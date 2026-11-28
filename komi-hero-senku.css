@@ -748,3 +748,20 @@ body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button):is(:
   body.komi-media-hub .komi-home-hero #heroSlider .hero-slide p.komi-hub-description { font-size: 14px !important; line-height: 1.45 !important; }
   body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button) { font-size: 14px !important; padding-inline: 16px !important; }
 }
+@media (max-width: 480px) {
+  .komi-media-hub .komi-home-storefront .komi-home-popular > .komi-home-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .komi-media-hub .komi-home-storefront .komi-home-popular .komi-home-all {
+    min-height: 44px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .komi-media-hub .komi-home-hero .komi-home-hero-content {
+    grid-template-rows: minmax(2.75rem, auto) auto 1.4rem auto;
+  }
+  .komi-media-hub .komi-home-hero .hero-slide p.komi-hub-description { -webkit-line-clamp: 1; }
+}
