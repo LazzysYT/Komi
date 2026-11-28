@@ -9,11 +9,7 @@
         .modal-overlay:not(.active),
         #komiFriendsDrawer:not(.open),
         #komiFriendsBackdrop:not(.open),
-        #komiMobileMoreMenu[hidden],
         .komi-hub-tools-menu:not([open]) > .komi-hub-tools-panel { display: none !important; }
-        @media (min-width: 768px) {
-            #komiMobileMoreToggle, #komiMobileMoreMenu { display: none !important; }
-        }
     </style>
     <title>KomiAnime — смотреть аниме онлайн</title>
     <meta name="description" content="KomiAnime (Коми Аниме) — аниме онлайн, каталог сериалов и фильмов, новые серии, поиск по жанрам и личные списки просмотра.">
@@ -21,7 +17,7 @@
     <meta name="komi-seo-revision" content="20261128-brand-discovery">
     <meta name="google-site-verification" content="Nzv_eECGzk4WUEI3NHG6YX6nwstJ8jVuypU15341JGA">
     <meta name="theme-color" content="#090909">
-    <meta name="komi-ui-revision" content="20261128-icon-search-fuzzy-admin-mfa-one-use-promos-aal2-auth-guard">
+    <meta name="komi-ui-revision" content="20261128-guest-watch-search-mobile">
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
     <meta name="komi-profile-revision" content="20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time">
@@ -63,7 +59,7 @@
     <script defer src="/komi-ads-loader.js?v=20261127-engagement-startup"></script>
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
-    <link rel="stylesheet" href="/komi.production.css?v=20261128-icon-search-fuzzy-admin-mfa-one-use-promos-aal2-auth-guard">
+    <link rel="stylesheet" href="/komi.production.css?v=20261128-guest-watch-search-mobile">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261126-comfort">
     <link rel="stylesheet" href="/komi-icon-rail.css?v=20261126-mobile-more-scroll">
     <link rel="stylesheet" href="/komi-collection.css?v=20261128-collection-pack-experience" media="print" data-komi-collection-style>
@@ -71,9 +67,9 @@
     <link rel="stylesheet" href="/komi-living-profile.css?v=20261127-frame-atelier-v3" media="print" data-komi-deferred-style="living">
     <link rel="stylesheet" href="/komi-shop-v6-goods.css?v=20261127-cover-atelier" media="print" data-komi-deferred-style="cosmetics">
     <link rel="stylesheet" href="/button-animations.css?v=20261125-editorial-r2" media="print" data-komi-deferred-style="motion">
-    <link rel="stylesheet" href="/komi-genre-moods.css?v=20261126-icon-search-footer-fuzzy">
-    <link rel="stylesheet" href="/komi-watch-compact-v6.css?v=20261127-cinema-compact-tracks" media="print" data-komi-deferred-style="watch">
-    <link rel="stylesheet" href="/komi-hero-senku.css?v=20261126-comfort">
+    <link rel="stylesheet" href="/komi-genre-moods.css?v=20261128-guest-watch-search-mobile">
+    <link rel="stylesheet" href="/komi-watch-compact-v6.css?v=20261128-guest-watch-search-mobile" media="print" data-komi-deferred-style="watch">
+    <link rel="stylesheet" href="/komi-hero-senku.css?v=20261128-guest-watch-search-mobile">
     <link rel="stylesheet" href="/profile-studio.css?v=20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time" media="print" data-komi-deferred-style="profile">
     <link rel="stylesheet" href="/public-info.css?v=20261126-footer">
     
@@ -255,6 +251,22 @@
                             </a>
                         </nav>
                         <p class="komi-tools-label komi-tools-divider">Разделы</p>
+                        <button type="button" data-komi-click="shop" class="komi-tools-row komi-tools-mobile-section">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Zm4 0V6a3 3 0 0 1 6 0v2"/></svg>
+                            <span>Магазин AniCoin</span>
+                        </button>
+                        <button type="button" data-komi-click="collection" class="komi-tools-row komi-tools-mobile-section">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="13" height="16" rx="2"/><path d="M3 7v10m7-7h5m-5 4h5"/></svg>
+                            <span>Коллекции и паки</span>
+                        </button>
+                        <button type="button" data-komi-click="watch-party" class="komi-tools-row komi-tools-mobile-section">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>
+                            <span>Смотреть с друзьями</span>
+                        </button>
+                        <button type="button" id="komiHeaderNotifications" data-komi-click="notifications" class="komi-tools-row komi-tools-mobile-section" hidden style="display:none!important">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16h12l-2-3V9a4 4 0 1 0-8 0v4l-2 3Zm4 3a2 2 0 0 0 4 0"/></svg>
+                            <span>Уведомления</span>
+                        </button>
                         <button type="button" data-komi-click="random" class="komi-tools-row">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M12 12h.01M16 16h.01"/></svg>
                             <span>Случайное аниме</span>
@@ -279,25 +291,6 @@
                         <div id="userHeaderArea"><button type="button" class="nav-btn" data-komi-onclick="playSound(); openAuthModal('login')" aria-label="Войти или зарегистрироваться">Войти / Регистрация</button></div>
                     </div>
                 </details>
-                <button type="button" id="komiMobileMoreToggle" class="komi-mobile-more-toggle"
-                    aria-haspopup="true" aria-expanded="false" aria-controls="komiMobileMoreMenu"
-                    aria-label="Дополнительные разделы">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span class="komi-mobile-more-caption">Ещё</span>
-                </button>
-                <div id="komiMobileMoreMenu" class="komi-mobile-more-menu" role="group"
-                    aria-label="Дополнительные разделы" aria-hidden="true" hidden inert>
-                    <button type="button" data-komi-mobile-extra="shop">Магазин AniCoin</button>
-                    <button type="button" data-komi-mobile-extra="collection">Коллекции и паки</button>
-                    <button type="button" data-komi-mobile-extra="party">Смотреть с друзьями</button>
-                    <button type="button" data-komi-mobile-extra="notifications" hidden style="display:none!important">Уведомления</button>
-                    <button type="button" data-komi-mobile-extra="partners">Партнёры</button>
-                    <a class="btn-secondary" href="/premium.html" style="display:flex;justify-content:center;text-decoration:none;border-radius:13px;padding:12px;">✧ Komi Premium</a>
-                    <button type="button" data-komi-click="random">Случайное аниме</button>
-                    <button type="button" id="komiMobileSoundToggle" class="komi-sound-toggle" data-komi-sound-toggle aria-pressed="true" aria-label="Выключить звук интерфейса" title="Выключить звук интерфейса">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
-                        <span class="komi-sound-label">Звук: включён</span>
-                    </button>
-                </div>
             </div>
             <div class="search-container">
                 <div class="search-bar">
@@ -535,19 +528,19 @@
     <script defer src="./komi-home-seed.js?v=20261125-v811-cinematic"></script>
     <script defer src="/komi-page-meta.js?v=20261127-collection-packs-meta"></script>
     <script defer src="./komi-collection-art.js?v=20261126-ghoul-r7"></script>
-    <script defer src="./komi-collection.js?v=20261128-collection-pack-experience"></script>
+    <script defer src="./komi-collection.js?v=20261128-guest-watch-search-mobile"></script>
     <script defer src="./komi-collector-showcase.js?v=20261128-collection-pack-experience"></script>
     <script defer src="./komi-profile-extras-loader.js?v=20261127-extras-lazy-v2"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
-    <script defer src="./app-main.js?v=20261128-icon-search-fuzzy-admin-mfa-one-use-promos-aal2-auth-guard-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-collection-pack-experience"></script>
+    <script defer src="./app-main.js?v=20261128-guest-watch-search-mobile-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-collection-pack-experience"></script>
     <script defer src="./catalog-quick-actions.js?v=20261121a"></script>
     <script defer src="./hero-hd-art.js?v=20261125-mobile-startup-r4"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
     <script defer src="./hybrid-search.js?v=20261122a"></script>
     <script defer src="./komi-comments.js?v=20261127-animated-shop-v4"></script>
-    <script defer src="./static-ui-events.js?v=20261126-collection-r1"></script>
+    <script defer src="./static-ui-events.js?v=20261128-guest-watch-search-mobile"></script>
     <script defer src="./accessibility.js"></script>
-    <script defer src="./mobile-nav.js?v=20261126-collection-r1"></script>
+    <script defer src="./mobile-nav.js?v=20261128-guest-watch-search-mobile"></script>
     <script defer src="./player-controls.js"></script>
     <script defer src="./komi-watch-stats.js?v=20261128-watch-time"></script>
     <script defer src="./player-runtime.js?v=20261128-watch-time"></script>
@@ -563,13 +556,13 @@
     <script defer src="./anicoin.js?v=20261128-one-use-codes"></script>
     <script defer src="./komi-shop-social.js?v=20261126-living-profile"></script>
     <script defer src="./dynamic-ui-events.js?v=20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time"></script>
-    <script defer src="./mobile-bottom-sheets.js?v=20261127-cinema-source-gate"></script>
+    <script defer src="./mobile-bottom-sheets.js?v=20261128-guest-watch-search-mobile"></script>
     <script defer src="./komi-ui-sound.js?v=20261128-collection-pack-experience"></script>
     <!-- Additive community tools; all existing scripts and handlers remain unchanged. -->
-    <script defer src="./komi-community.js?v=20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time"></script>
+    <script defer src="./komi-community.js?v=20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-guest-menu"></script>
     <script defer src="./komi-anime-social.js?v=20261123-six-fixes"></script>
     <script defer src="./komi-party-quiz.js"></script>
     <script defer src="./komi-icon-rail.js?v=20261126-collection-r1"></script>
-    <script defer src="./komi-watch-compact-v6.js?v=20261127-cinema-round-shelf"></script>
+    <script defer src="./komi-watch-compact-v6.js?v=20261128-guest-watch-search-mobile"></script>
 </body>
 </html>

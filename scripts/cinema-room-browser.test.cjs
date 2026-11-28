@@ -44,7 +44,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const next=p.locator('.komi-cinema-v7').getByRole('button',{name:'Следующая серия',exact:true});
   await next.waitFor();
   await p.waitForFunction(()=>document.querySelector('link[data-komi-deferred-style="watch"]')?.sheet);
-  const allow=p.getByRole('button',{name:'Открыть другой источник',exact:true});
+  const allow=p.locator('#komiAllowUnverifiedSource');
   await allow.waitFor();
   assert.equal(await frame.count(),0,'saved source and legacy preference must not load an unverified iframe');
   assert.equal(await p.locator('video#animeVideoPlayer').count(),0);

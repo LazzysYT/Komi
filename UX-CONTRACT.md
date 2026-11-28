@@ -51,6 +51,8 @@ The episode list never reuses title artwork. It prefers valid, distinct catalog 
 
 The existing media runtime, provider iframe, progress slots and Watch Party source indices remain authoritative. Episode navigation carries the selected voice-over when available. A temporary unavailable source uses the normal source-selection fallback and displays an explanation; the original intention remains available for the next episode and is not overwritten in persistent source preferences. Equivalent labels are matched through the existing source preference normalizer. Strict ad-free restrictions remain enforced by `KomiPlayerCore`.
 
+If no verified source is eligible, the player offers the available alternative with the advertising notice beside the action. The iframe or unverified direct stream loads only after that action, for the current episode. When none is available, the status leaves the episode picker reachable. Voice controls list actual eligible source names only.
+
 The list remains complete. For verified title 5114, season 1, numbers 65–68 with only STEPonee are labelled additional releases; the 64-episode main-series count is sourced from TBS and Aniplex, recorded in `docs/watch-experience-v9.md`. Original array indices, source URLs, season and progress slots are unchanged. No inference is made about their OVA identity. Other titles have no fixed-count rule.
 
 Desktop number search filters locally, has a visible clear control and keeps the current episode identity. The existing phone sheet moves the original episode rail rather than cloning it. Background siblings become inert while a sheet is open; Escape/backdrop/close restore their prior state and keyboard focus. Selecting the already active voice simply closes the sheet and restores focus.
@@ -71,6 +73,8 @@ The hero is followed by optional continue-watching, «Рекомендуем», 
 
 Genre cards have ordinary `/catalog?genre=…` links, so copying a link or opening it in another tab preserves the choice. An unmodified click uses the existing SPA route, selects that genre and resets catalogue pagination. Recommendation cards link to title details and expose no nested list/Watch Party controls. Existing generic catalogue cards retain their original actions.
 
+A partial catalogue can show confirmed matches while the full scan is pending. Header suggestions refresh for the current query when a complete cached snapshot or live scan becomes available. Only a complete snapshot can confirm zero matches. A failed scan without a complete snapshot offers a retry. On phones the single filter sheet owns sort, year, type and genre. Search, category shortcuts and the filter button stay above the grid.
+
 The first hero artwork retains high fetch priority and explicit geometry. Inactive slide images and shelves remain deferred; late media cannot delay the watch link. The static and boot home mirror the storefront hierarchy instead of flashing an old full grid before hydration.
 
 ## Release truth and recovery
@@ -81,7 +85,7 @@ The first hero artwork retains high fetch priority and explicit geometry. Inacti
 
 ## Guest shell and community
 
-Closed dialogs, the community drawer and the mobile overflow menu are hidden by the inline initial-visibility guard before external styles load. The guard follows the existing `.active`, `.open`, `hidden` and native disclosure state; existing owners still control opening, Escape and focus restoration. The mobile overflow is absent on desktop, and closing it synchronizes `hidden`, `inert` and `aria-hidden`.
+Closed dialogs, the community drawer and the shared header disclosure are hidden by the inline initial-visibility guard before external styles load. The guard follows the existing `.active`, `.open`, `hidden` and native disclosure state. The shared disclosure exposes the mobile shortcuts for collections, shop and Party, plus notifications for a verified account. Escape restores focus to the summary.
 
 The community drawer presents a sign-in action immediately for guests, matching the authenticated user-search flow. It does not render legacy cached profile names or request the profile directory before a verified session exists. Authenticated directory reads use the existing `komi_profiles` projection and RLS, share an in-flight request, and leave loading within eight seconds. Empty, error and retry states are distinct; a failed refresh can retain the same account's already loaded public directory. Account changes cancel/invalidate old reads before they can replace current results. No online status or activity ranking is inferred from this directory.
 

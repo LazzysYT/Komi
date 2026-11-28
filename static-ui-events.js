@@ -78,6 +78,11 @@
   const toolsMenu = document.querySelector('.komi-hub-tools-menu');
   if (toolsMenu) {
     const trigger = toolsMenu.querySelector('summary');
+    toolsMenu.querySelector('.komi-hub-tools-panel')?.addEventListener('click', event => {
+      if (!event.target.closest('[data-komi-click], .komi-tools-premium')) return;
+      toolsMenu.open = false;
+      trigger?.focus({preventScroll:true});
+    });
     document.addEventListener('pointerdown', event => {
       if (toolsMenu.open && !toolsMenu.contains(event.target)) toolsMenu.open = false;
     });

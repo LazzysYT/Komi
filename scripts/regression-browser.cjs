@@ -107,9 +107,9 @@ async function checkNotifications(page) {
    };
  });
  try {
-   if (await page.locator('#komiMobileMoreToggle').isVisible()) {
-     await page.locator('#komiMobileMoreToggle').click();
-     await page.locator('[data-komi-mobile-extra="notifications"]').click();
+   if (await page.evaluate(()=>matchMedia('(max-width:767px)').matches)) {
+     await page.locator('.komi-hub-tools-menu > summary').click();
+     await page.locator('#komiHeaderNotifications').click();
    } else {
      await page.locator('.komi-side-button[title="Уведомления"], #notifBellBtn')
        .filter({visible:true}).first().click();
@@ -510,7 +510,7 @@ async function checkNotifications(page) {
      localStorage.setItem('komi_source_1','Embed');
      return openWatchModal('1');
    });
-   await page.getByRole('button',{name:'Открыть другой источник',exact:true}).click();
+   await page.getByRole('button',{name:'Открыть источник',exact:true}).click();
    assert.equal(await page.locator('#komiWatchSourceSelect').inputValue(),'Direct');
    assert.equal(await page.locator('#watchModal .komi-watch-quick-actions > .komi-deck-more').count(),1,
      'Compact player must mount exactly one overflow menu');
@@ -551,15 +551,14 @@ async function checkNotifications(page) {
      });
      details.open = false;
      const desktop = document.querySelector('#komiSoundToggle');
-     const mobile = document.querySelector('#komiMobileSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
      desktop.click();
      const muted = desktop.getAttribute('aria-pressed');
-     const synced = mobile.getAttribute('aria-pressed');
+     const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
      const stored = localStorage.getItem('komi.ui.sound.enabled');
      desktop.click();
      const restored = desktop.getAttribute('aria-pressed');
-     return {socials, initial, muted, synced, stored, restored};
+     return {socials, initial, muted, soundButtons, stored, restored};
    });
    assert.deepEqual(uiPolish.socials.map(x=>x.label), ['Telegram', 'TikTok']);
    assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.display === 'flex'),
@@ -569,7 +568,7 @@ async function checkNotifications(page) {
              'Telegram and TikTok must share a row without overlap');
    assert.equal(uiPolish.initial, 'true');
    assert.equal(uiPolish.muted, 'false');
-   assert.equal(uiPolish.synced, 'false');
+   assert.equal(uiPolish.soundButtons, 1);
    assert.equal(uiPolish.stored, 'off');
    assert.equal(uiPolish.restored, 'true');
 

@@ -136,7 +136,7 @@
         const list = document.createElement('div');
         list.className = 'komi-mobile-sheet-options';
         for (const option of select.options) {
-            if (option.disabled || option.value === 'Недоступно') continue;
+            if (option.disabled) continue;
             const item = button(option.textContent, 'komi-mobile-sheet-option');
             item.setAttribute('aria-pressed', String(option.value === select.value));
             item.addEventListener('click', () => {
@@ -336,7 +336,9 @@
         if (!dock) {
             dock=document.createElement('div');
             dock.className='komi-mobile-watch-actions';
-            dock.append(button('Серии','komi-mobile-watch-episodes'),button('Озвучка','komi-mobile-watch-source'));
+            dock.append(button('Серии','komi-mobile-watch-episodes'));
+            if (content.querySelector('#komiWatchSourceSelect'))
+                dock.append(button('Озвучка','komi-mobile-watch-source'));
             for(const item of dock.children) {
                 item.setAttribute('aria-haspopup','dialog');
                 item.setAttribute('aria-controls','komiMobileSheet');

@@ -71,6 +71,7 @@ function watchFixture(episodes, options = {}) {
     komiAdFreeOnly: () => !!options.strict,
     setKomiAdFreeOnly: (_id, _season, _index, enabled) => { options.strict = enabled; },
     KOMI_ANIVIBE_LABEL: 'AniVibe · партнёрский',
+    komiAniVibeEnabled: async () => Boolean(options.partnerUrl),
     komiAniVibeEpisodeSource: async () => options.partnerUrl || '',
     getKomiProgress: () => options.progress || null,
     saveKomiEpisode: (...args) => saved.push(args),
@@ -83,7 +84,7 @@ function watchFixture(episodes, options = {}) {
     KomiPlayerUX: { mount(settings) { mounts.push(settings); lastNote = { textContent: '' }; return { note: lastNote }; } },
     KomiComments: { mount: (...args) => comments.push(args) },
     KomiMobileSheets: { ensureWatchDock() {} },
-    komiMountFollowButton: async () => {}, activePlayerSource: '',
+    komiMountFollowButton: async () => {},
     changePlayerSource() {}, playSound() {}, createWatchPartyFromAnime() {}, komiFindEpisode() {},
     saveProgress() {}, disposeKomiMedia() {}
   });
@@ -119,7 +120,21 @@ test('unavailable voice falls back to a valid source with an explanation and no 
   const f = watchFixture([ep(1, { Voice: embed(1) }), ep(2, { Direct: direct(2) })]);
   await f.open(1, 0, 'Voice'); await f.open(1, 1);
   assert.equal(f.selected, 'Direct'); assert.equal(f.bindings.at(-1)[3], direct(2));
-  assert.match(f.note, /Voice.*недоступна.*Direct/); assert.equal(f.storage.size, 0);
+  assert.match(f.note, /Voice.*недоступен.*Direct/); assert.equal(f.storage.size, 0);
+});
+
+test('the external player offer mounts only after consent and displays the actual voice', async () => {
+  const f = watchFixture([ep(9, {'Озвучка AniStar':embed(9)})], {strict:true});
+  await f.open(1, 0, null, 9);
+  assert.match(f.markup,/Есть внешний плеер[\s\S]*Возможна реклама[\s\S]*Открыть внешний плеер/);
+  assert.equal(f.frame,null);
+  assert.equal(f.selected,undefined);
+  assert.equal(f.saved.length,0);
+  f.elements.get('komiAllowUnverifiedSource').fire('click');
+  assert.ok(f.frame);
+  assert.equal(f.selected,'Озвучка AniStar');
+  assert.equal(f.note,'');
+  assert.match(f.context.lastUrl,/episode=9#player$/);
 });
 
 test('original voice returns after a temporary missing-voice fallback without changing explicit preference', async () => {
@@ -300,8 +315,10 @@ test('switch teardown saves and clears playback without hiding the watch surface
 
 test('cold episode request loads a single title before waiting for catalogue pagination',async()=>{
   const calls=[], loaded=[];
+  let ready;
   const query=new URLSearchParams({anime:'61469',season:'1',episode:'2'});
   const context=vm.createContext({
+    document:{readyState:'interactive',addEventListener(type,handler){if(type==='DOMContentLoaded')ready=handler;}},
     URLSearchParams,location:{search:'?'+query},sessionStorage:{getItem:()=>'',removeItem(){}},
     _supabase:{},animeList:[],
     history:{replaceState(_state,_name,url){calls.push(['route',url]);}},
@@ -313,6 +330,8 @@ test('cold episode request loads a single title before waiting for catalogue pag
   context.komiMaybeOpenSeoAnime();
   await Promise.resolve();await Promise.resolve();
   assert.deepEqual(loaded,['61469']);
+  assert.deepEqual(calls,[],'Player startup waits for the deferred UI scripts');
+  ready();
   assert.deepEqual(calls,[['route','/anime/61469?season=1&episode=2#player'],['watch','61469',1,0,null,2]]);
 });
 
@@ -361,7 +380,7 @@ test('deep-link episode 2 falls back from the dead player while keeping original
   assert.equal(f.mounts.at(-1).originalIndex,2,'Party uses the index of the original working record');
   assert.equal(f.mounts.at(-1).originalSource,'Альтернатива');
   assert.deepEqual(JSON.parse(JSON.stringify(f.mounts.at(-1).episodeSlots)),[[0],[1,2],[3]]);
-  assert.match(f.note,/AniDUB.*недоступна.*Альтернатива/);
+  assert.match(f.note,/AniDUB.*недоступен.*Альтернатива/);
   assert.doesNotMatch(f.markup,/kodikplayer\.com/);
   assert.match(f.markup,/komi-player-support[^>]*>[\s\S]*?id="komiPlayerHelp"/);
   const recovery = f.elements.get('komiPlayerRecovery'), help = f.elements.get('komiPlayerHelp');
@@ -377,10 +396,10 @@ test('deep-link episode 2 falls back from the dead player while keeping original
 test('episode 2 does not mount a broken iframe if there is no supported alternative', async () => {
   const f = watchFixture([ep(1,{AniDUB:embed(1)}),ep(2,{AniDUB:brokenAlchemyDub})]);
   await f.open(1,1,'AniDUB');
-  assert.equal(f.selected,'Недоступно');
+  assert.equal(f.selected,undefined);
   assert.equal(f.bindings.at(-1)[3],'');
   assert.equal(f.frame,null);
-  assert.match(f.note,/Других доступных источников нет/);
+  assert.match(f.markup,/Для этой серии пока нет доступного плеера/);
   assert.equal(f.storage.size,0);
 });
 
