@@ -73,7 +73,7 @@ The hero is followed by optional continue-watching, «Рекомендуем», 
 
 Genre cards have ordinary `/catalog?genre=…` links, so copying a link or opening it in another tab preserves the choice. An unmodified click uses the existing SPA route, selects that genre and resets catalogue pagination. Recommendation cards link to title details and expose no nested list/Watch Party controls. Existing generic catalogue cards retain their original actions.
 
-A partial catalogue can show confirmed matches while the full scan is pending. Header suggestions refresh for the current query when a complete cached snapshot or live scan becomes available. Only a complete snapshot can confirm zero matches. A failed scan without a complete snapshot offers a retry. On phones the single filter sheet owns sort, year, type and genre. Search, category shortcuts and the filter button stay above the grid.
+A partial catalogue can show confirmed matches while the full scan is pending. Header suggestions refresh for the current query when a complete cached snapshot or live scan becomes available. Only a complete snapshot can confirm zero matches. A failed scan without a complete snapshot offers a retry. On phones the single filter sheet owns sort, year, type and genre. Applying its filters keeps the category selected above the grid. Search, category shortcuts and the filter button stay above the grid.
 
 The first hero artwork retains high fetch priority and explicit geometry. Inactive slide images and shelves remain deferred; late media cannot delay the watch link. The static and boot home mirror the storefront hierarchy instead of flashing an old full grid before hydration.
 

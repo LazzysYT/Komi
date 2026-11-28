@@ -967,7 +967,6 @@ async function komiLoadCatalogPages(attempt = 0) {
             catalogFilterType = type;
             catalogSort = sort;
             komiHideWatched = values.hide === true;
-            catalogCategory = 'all';
             komiCatalogStateChanged();
             return true;
         }

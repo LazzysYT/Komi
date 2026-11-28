@@ -777,7 +777,10 @@ async function checkNotifications(page) {
    assert.equal(await providerFrame.getAttribute('src'),'https://media.test/player?a=1&b=2');
    assert.doesNotMatch(await providerFrame.getAttribute('sandbox'),/allow-popups|allow-top-navigation/);
    const provider = providerFrame.contentFrame();
-   await provider.getByRole('button',{name:'Запустить видео'}).click();
+   const providerStart = provider.getByRole('button',{name:'Запустить видео'});
+   await providerFrame.scrollIntoViewIfNeeded();
+   assert.equal(await providerStart.evaluate(button=>typeof button.onclick),'function');
+   await providerStart.click();
    await provider.getByRole('button',{name:'Видео запущено'}).waitFor();
    assert.equal(await page.locator('#komiPlayerRecovery').isVisible(),false,
      'A healthy external player must not inherit the failed native source recovery state');
