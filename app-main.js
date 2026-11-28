@@ -183,6 +183,7 @@
         let currentSlideIndex = 0;
         let slideInterval = null;
         let komiWatchSourceIntent = null;
+        let komiActiveWatchTitle = null;
         let globalAllOnlineUsersList = [];
         const myUniqueKey = 'user_' + Math.random().toString(36).substring(2, 9);
         
@@ -5617,6 +5618,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             if (keepWatchRoute !== true) {
                 komiWatchSourceIntent = null;
                 komiUnverifiedSourceConsent = null;
+                komiActiveWatchTitle = null;
             }
             if (keepWatchRoute !== true && /^\/anime\/[1-9][0-9]{0,11}$/.test(location.pathname) && location.hash === '#player') {
                 history.replaceState(null, '', '/');
@@ -5789,9 +5791,12 @@ async function komiLoadCatalogPages(attempt = 0) {
             siteStats.views++;
             saveData();
             
-            // Avoid fetching these tables on each episode switch.
-            const anime = animeList.find(a => String(a.id) === String(id));
+            // Background catalogue pages can temporarily replace the title that
+            // opened this viewer. Keep its episode order stable until closing.
+            const anime = String(komiActiveWatchTitle?.id) === String(id) ? komiActiveWatchTitle :
+                animeList.find(a => String(a.id) === String(id));
             if (!anime) return;
+            komiActiveWatchTitle = anime;
             // Carry the visible source across episode/season navigation. A remembered
             // preference alone ranks below direct streams, so it cannot preserve an
             // explicit iframe voice choice. This does not persist automatic fallbacks.

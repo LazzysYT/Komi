@@ -67,6 +67,7 @@ function watchFixture(episodes, options = {}) {
       komiDetailsLoaded: true, komiDetailsLoadedAt: 'ready', komiCardUpdatedAt: 'ready', episodes },
       ...(options.moreAnime || [])],
     siteStats: { views: 0 }, saveData() {}, komiDetailOpenToken: 0, komiWatchSourceIntent: null, komiUnverifiedSourceConsent: null,
+    komiActiveWatchTitle: null,
     KomiPlayerCore: core,
     komiAdFreeOnly: () => !!options.strict,
     setKomiAdFreeOnly: (_id, _season, _index, enabled) => { options.strict = enabled; },
@@ -130,11 +131,14 @@ test('the external player offer mounts only after consent and displays the actua
   assert.equal(f.frame,null);
   assert.equal(f.selected,undefined);
   assert.equal(f.saved.length,0);
+  f.context.animeList = [];
   f.elements.get('komiAllowUnverifiedSource').fire('click');
   assert.ok(f.frame);
   assert.equal(f.selected,'Озвучка AniStar');
   assert.equal(f.note,'');
   assert.match(f.context.lastUrl,/episode=9#player$/);
+  f.context.closeWatchModal();
+  assert.equal(f.context.komiActiveWatchTitle,null);
 });
 
 test('original voice returns after a temporary missing-voice fallback without changing explicit preference', async () => {
