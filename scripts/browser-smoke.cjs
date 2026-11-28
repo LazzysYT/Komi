@@ -41,13 +41,22 @@ function measureGenreLayout({ selector, withTools }) {
     const search = section.querySelector(':scope > .komi-catalog-search');
     const grid = moods.querySelector('.komi-moods-grid');
     const searchBox = search?.getBoundingClientRect();
-    const searchFirst = !!searchBox && headingBox.bottom <= searchBox.top + 3 &&
-      searchBox.bottom <= pillsBox.top + 3 && pillsBox.bottom <= moodsBox.top + 3;
+    const searchFirst = !!searchBox && headingBox.bottom <= searchBox.top + 3 && searchBox.bottom <= pillsBox.top + 3;
+    if (innerWidth < 768) {
+      const filter = heading.querySelector('.komi-mobile-filter-trigger');
+      const filterBox = filter?.getBoundingClientRect();
+      const sheetEntry = !!filterBox && filterBox.height >= 44 && filterBox.left >= headingBox.left && filterBox.right <= headingBox.right + 2;
+      const inlineControlsHidden = !moods.getClientRects().length && !heading.querySelector('.komi-catalog-tools')?.getClientRects().length;
+      const posterTop = document.querySelector('#komiCatalogGrid .komi-catalog-card')?.getBoundingClientRect().top;
+      const postersFollowCategories = posterTop >= pillsBox.bottom - 3 && posterTop - headingBox.top < 300;
+      return {ok:sheetEntry && inlineControlsHidden && searchFirst && postersFollowCategories && routeControls && !horizontalOverflow,
+        sheetEntry,inlineControlsHidden,searchFirst,postersFollowCategories,routeControls,horizontalOverflow};
+    }
     const compactTargets = boxes.every(box => box.height >= 44 && box.height <= 64 && box.width >= 44);
     const singleRow = boxes.every(box => Math.abs(box.top - boxes[0].top) <= 3);
     const scrollable = !!grid && getComputedStyle(grid).overflowX === 'auto' && grid.clientWidth <= contentWidth + 2;
     const genreActions = cards.every(card => card.tagName === 'BUTTON' && card.dataset.komiMoodGenre);
-    return {ok:fullWidth && alignedEdges && searchFirst && compactTargets && singleRow && scrollable &&
+    return {ok:fullWidth && alignedEdges && searchFirst && pillsBox.bottom <= moodsBox.top + 3 && compactTargets && singleRow && scrollable &&
       genreActions && routeControls && !horizontalOverflow,
       cards:cards.length,fullWidth,alignedEdges,searchFirst,compactTargets,singleRow,scrollable,genreActions,routeControls,horizontalOverflow};
   }

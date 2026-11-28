@@ -17,6 +17,8 @@ async function assertCanonicalRoute(page,pathname,view){
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
+      await page.waitForFunction(()=>!!document.querySelector('link[href^="/komi-genre-moods.css?"]')?.sheet);
+      await page.waitForFunction(()=>typeof openAuthModal==='function' && typeof navigate==='function');
       const menu=page.locator('.komi-hub-tools-menu');
       const trigger=menu.locator('summary');
       await trigger.waitFor({state:'attached'});
@@ -74,13 +76,13 @@ async function assertCanonicalRoute(page,pathname,view){
         assert.ok(state.railWidth<=width+2,'Mobile bar overflows the viewport');
         assert.ok(state.railTop>650,'Mobile navigation must stay at the bottom of the screen');
         await page.locator('.komi-side-bottom > .komi-side-account').click();
-        assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true,
-          'Guest account entry must open authentication');
+        await page.locator('#authModal.active').waitFor({state:'visible'});
         assert.equal(await page.locator('#loginFormContainer').isVisible(),true);
         await page.locator('#authModal .modal-close').click();
         assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),false);
         await trigger.click();
         assert.equal(await menu.evaluate(el=>el.open),true);
+        await menu.locator('[data-komi-click="collection"]').waitFor({state:'visible'});
         assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),3);
         await menu.locator('[data-komi-click="collection"]').click();
         await assertCanonicalRoute(page,'/collection','collection');
