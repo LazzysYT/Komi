@@ -5,7 +5,7 @@ const selector='[data-komi-premium-id],[data-komi-premium-username],[data-komi-p
 const friendAvatarSelector='img[data-komi-friend-avatar]';
 const friendAvatarStates=new WeakMap();
 const checkout='https://app.lava.top/products/b37a75ab-e500-4431-b61e-5c2a7e3edd8a/f1b11818-74d5-4e94-a013-15d89a545cdd?currency=USD';
-let client=null,pending=null,last=0,loaded=false;
+let client=null,pending=null,last=0,loaded=false,authEpoch=0,authSubscription=null;
 let activeIds=new Set(),names=new Map(),rewards=new Map(),media=new Map();
 const uid=name=>names.get(String(name||'').toLowerCase())||'';
 const isActiveId=id=>activeIds.has(String(id||''));
@@ -157,15 +157,21 @@ function stamp(){
 }
 async function refresh(force){
  if(!client||pending||(!force&&last&&Date.now()-last<30000))return pending;
+ const activeClient=client,epoch=authEpoch;
  pending=(async()=>{
   const old=stamp();
   try{
+   // Session existence gates the optional profile lookup; RLS still authorizes it.
+   const {data:auth,error:authError}=await activeClient.auth.getSession();
+   if(activeClient!==client||epoch!==authEpoch)return;
+   const signed=!!(!authError&&auth?.session?.user?.id);
    const [users,badges,bonus,appearance]=await Promise.all([
-    client.from('komi_profiles').select('user_id,username').limit(1000),
+    signed?activeClient.from('komi_profiles').select('user_id,username').limit(1000):Promise.resolve({data:[],error:null}),
     client.from('komi_premium_badges').select('user_id').limit(1000),
     client.from('komi_premium_rewards').select('user_id,xp_awarded').limit(1000),
     client.from('komi_premium_media').select('user_id,avatar_path,background_path').limit(1000)
    ]);
+   if(activeClient!==client||epoch!==authEpoch)return;
    if(badges.error)throw badges.error;
    activeIds=new Set((badges.data||[]).map(x=>String(x.user_id)));
    if(!users.error)names=new Map((users.data||[]).filter(x=>x.user_id&&x.username)
@@ -182,18 +188,30 @@ async function refresh(force){
    window.KomiPremiumDecor?.refresh();
    window.KomiPremiumStore?.refresh();
   }catch(e){
-   activeIds=new Set();rewards=new Map();media=new Map();last=0;loaded=false;
+   if(activeClient!==client||epoch!==authEpoch)return;
+   activeIds=new Set();names=new Map();rewards=new Map();media=new Map();last=0;loaded=false;
    apply(document);console.warn('Premium status unavailable',e?.message||String(e));
   }finally{pending=null;}
  })();
  return pending;
 }
 function setClient(c){
+ authSubscription?.unsubscribe();authSubscription=null;authEpoch++;
  client=c||null;last=0;loaded=false;activeIds=new Set();names=new Map();rewards=new Map();media=new Map();
  window.KomiPremiumThemes?.setClient(client);
  window.KomiPremiumDecor?.setClient(client);
  window.KomiPremiumStore?.setClient(client);
- if(client){refresh(true);client.auth.onAuthStateChange(()=>Promise.resolve().then(()=>refresh(true)));}
+ if(client){
+  const bound=client;
+  authSubscription=client.auth.onAuthStateChange((_event,session)=>{
+   if(client!==bound)return;
+   authEpoch++;
+   if(!session?.user?.id)names=new Map();
+   const epoch=authEpoch;
+   Promise.resolve(pending).then(()=>{if(client===bound&&epoch===authEpoch)refresh(true);});
+  })?.data?.subscription;
+  void Promise.resolve(pending).then(()=>{if(client===bound)refresh(true);});
+ }
 }
 function start(){
  const watchedSelector=selector+','+friendAvatarSelector;
