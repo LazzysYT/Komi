@@ -2095,7 +2095,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                     const index=saved?.anchor?filtered.findIndex(item=>String(item.id)===saved.anchor):-1;
                     if(index>=0)catalogVisibleCount=Math.max(catalogVisibleCount,Math.ceil((index+1)/komiCatalogPageSize())*komiCatalogPageSize());
                 }
-                const selectedConditions=[catalogFilterGenre!=='Все'?catalogFilterGenre:'',catalogFilterYear!=='Все'?catalogFilterYear:'',catalogFilterType!=='Все'?catalogFilterType:'',
+                const selectedConditions=[catalogFilterYear!=='Все'?catalogFilterYear:'',catalogFilterType!=='Все'?catalogFilterType:'',
                     {watchable:'Можно смотреть',announced:'Анонсы',ongoing:'Онгоинги',series:'Сериалы',movies:'Фильмы',top100:'Топ 100'}[catalogCategory],
                     {updated:'Новые серии',rating:'По рейтингу',year:'Сначала новые',alphabet:'По алфавиту'}[catalogSort],komiHideWatched?'Без просмотренного':''].filter(Boolean);
                 const quickGenreNames = Array.from(new Set([
@@ -2161,7 +2161,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                         <button type="button" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" title="Настроить фильтры на телефоне" ${catalogReady?'':'disabled'}>☷ Фильтры</button>
                     </section>
                     <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status" aria-live="polite">${komiCatalogCountText(filtered.length)}</span>
-                      ${selectedConditions.length?'<span class="komi-catalog-active-conditions">'+selectedConditions.map(x=>'<span>'+escapeFriendHtml(x)+'</span>').join('')+'</span>':''}</div>
+                      ${(catalogFilterGenre!=='Все'||selectedConditions.length)?'<div class="komi-catalog-active-conditions">'+(catalogFilterGenre!=='Все'?'<div class="komi-catalog-selected-genre"><button type="button" data-komi-mood-genre="Все" aria-label="Сбросить жанр '+escapeFriendHtml(catalogFilterGenre)+'">'+escapeFriendHtml(catalogFilterGenre)+' ×</button></div>':'')+selectedConditions.map(x=>'<span>'+escapeFriendHtml(x)+'</span>').join('')+'</div>':''}</div>
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid">
                       ${filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
                     </div>

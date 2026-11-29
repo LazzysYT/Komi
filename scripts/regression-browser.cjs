@@ -383,7 +383,9 @@ async function checkNotifications(page) {
    await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid .komi-catalog-card').length===1);
    assert.match(await page.locator('#komiCatalogGrid').textContent(),/Сериал 2026/);
    assert.equal(new URL(page.url()).searchParams.get('q'),'series');
-   assert.equal(await page.locator('#komiCatalogSearchStatus').textContent(),'Найдено: 1');
+   assert.equal(await page.locator('#komiCatalogCount').textContent(),'Найдено: 1');
+   assert.equal(await page.locator('#komiCatalogHeadingCount').isVisible(),false,'Only one result count is visible');
+   assert.doesNotMatch(await page.locator('#komiCatalogSearchStatus').textContent(),/Найдено:/);
    geometry=await searchGeometry();
    assert.ok(geometry.noInnerFrame&&geometry.iconInline&&geometry.fieldInside&&geometry.clearSeparated&&geometry.fieldWidth>100,JSON.stringify(geometry));
    await catalogSearch.fill('abkmv');
@@ -414,8 +416,25 @@ async function checkNotifications(page) {
      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sideCatalogBtn .komi-rail-tooltip')).visibility==='hidden');
    }
 
-   await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
-   await page.locator('#catalog [data-komi-quick-year="2026"]').click();
+   const mobileFilters=async values=>{
+     await page.locator('.komi-mobile-filter-trigger').click();
+     const panel=page.locator('#komiMobileSheet .komi-mobile-sheet-panel');
+     await panel.waitFor({state:'visible'});
+     for(const [label,value] of Object.entries(values))await panel.getByLabel(label,{exact:true}).selectOption(value);
+     await page.locator('.komi-mobile-sheet-apply').click();
+     await panel.waitFor({state:'hidden'});
+   };
+   if(width<=767){
+     for(const selector of ['.komi-catalog-tools','.komi-catalog-category-pills','.komi-moods'])
+       assert.equal(await page.locator('#catalog '+selector).isVisible(),false,'Mobile catalog has one filter entry');
+     const search=await catalogSearch.locator('..').boundingBox();
+     const button=await page.locator('.komi-mobile-filter-trigger').boundingBox();
+     assert.ok(search&&button&&search.x+search.width<=button.x+1&&Math.abs(search.y-button.y)<=3,'Search and filters share one row');
+     await mobileFilters({'Год':'2026'});
+   }else{
+     await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
+     await page.locator('#catalog [data-komi-quick-year="2026"]').click();
+   }
    await page.waitForFunction(()=>currentView==='catalog' && catalogFilterYear==='2026');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('year'),'2026');
@@ -426,26 +445,33 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('year'),'2026','Clearing text must preserve the year filter');
 
-   await page.locator('#catalog .komi-tool-menu').first().locator('summary').click();
-   await page.locator('#catalog [data-komi-quick-sort="rating"]').focus();
-   await page.evaluate(()=>render());
-   assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),'');
-   assert.equal(await page.locator('#catalog [data-komi-quick-sort="rating"]').evaluate(el=>el===document.activeElement),true);
-   await page.locator('#catalog [data-komi-quick-sort="rating"]').click();
+   if(width<=767)await mobileFilters({'Сортировка':'rating'});
+   else{
+     await page.locator('#catalog .komi-tool-menu').first().locator('summary').click();
+     await page.locator('#catalog [data-komi-quick-sort="rating"]').focus();
+     await page.evaluate(()=>render());
+     assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),'');
+     assert.equal(await page.locator('#catalog [data-komi-quick-sort="rating"]').evaluate(el=>el===document.activeElement),true);
+     await page.locator('#catalog [data-komi-quick-sort="rating"]').click();
+   }
    await page.waitForFunction(()=>currentView==='catalog' && catalogSort==='rating');
    assert.equal(await page.evaluate(()=>catalogFilterYear),'2026',
      'Sorting must preserve the previously chosen year');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('sort'),'rating');
-   assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),null,'Selecting an option closes its menu');
+   if(width>767)assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),null,'Selecting an option closes its menu');
 
-   await page.locator('#catalog [data-komi-category="movies"]').click();
+   if(width<=767)await mobileFilters({'Доступность':'movies'});
+   else await page.locator('#catalog [data-komi-category="movies"]').click();
    await page.waitForFunction(()=>currentView==='catalog' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),0,
      'Catalog category must combine with the chosen year rather than discard it');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-empty').isVisible(),true);
-   await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
-   await page.locator('#catalog [data-komi-quick-year="Все"]').click();
+   if(width<=767)await mobileFilters({'Год':'Все'});
+   else{
+     await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
+     await page.locator('#catalog [data-komi-quick-year="Все"]').click();
+   }
    await page.waitForFunction(()=>catalogFilterYear==='Все' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.match(await page.locator('#komiCatalogGrid .komi-catalog-card').textContent(),/Фильм 2025/);
@@ -453,16 +479,29 @@ async function checkNotifications(page) {
    if(width <= 767) {
      await page.locator('.komi-mobile-filter-trigger').click();
      await page.locator('#komiMobileSheet .komi-mobile-sheet-panel').waitFor({state:'visible'});
-     assert.equal(await page.locator('#komiMobileSheet select').count(),4,
-       'Phone sheet must expose the four canonical filter dimensions');
+     assert.equal(await page.locator('#komiMobileSheet select').count(),5,
+       'Phone sheet exposes original filter dimensions and availability');
      await page.locator('.komi-mobile-sheet-apply').click();
    } else {
      await page.locator('#catalog [data-komi-more-filters="catalog"]').click();
      assert.equal(await page.locator('#komiCatalogAdvanced').isVisible(),true,
        'All filters must reveal the real catalog filter panel');
    }
-   assert.equal(await page.locator('#komiCatalogGenre, #komiCatalogYear, #komiCatalogType, #komiCatalogSort').count(),4,
-     'Advanced filters must retain all original filtering dimensions');
+   assert.equal(await page.locator('#komiCatalogGenre, #komiCatalogYear, #komiCatalogType, #komiCatalogSort, #komiCatalogCategory').count(),5,
+     'Advanced filters retain all original dimensions and availability');
+   await page.evaluate(()=>{
+     animeList[0].syncStatus='synced';animeList[1].syncStatus='synced';
+     animeList.push({id:'103',title:'Анонс 2099',year:'2099',type:'Фильм',episodeCount:0,syncStatus:'no_match',genres:['Драма'],poster:''});
+     ++komiCatalogRevision;render();
+   });
+   if(width<=767)await mobileFilters({'Доступность':'announced'});
+   else await page.locator('#catalog [data-komi-category="announced"]').click();
+   assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
+   assert.match(await page.locator('#komiCatalogGrid').textContent(),/Анонс 2099/);
+   if(width<=767)await mobileFilters({'Доступность':'watchable'});
+   else await page.locator('#catalog [data-komi-category="watchable"]').click();
+   assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),2);
+   assert.doesNotMatch(await page.locator('#komiCatalogGrid').textContent(),/Анонс 2099/);
    assert.equal(new URL(page.url()).pathname,'/catalog');
    await page.evaluate(()=>navigate('home'));
    await page.waitForSelector('.komi-home-storefront .komi-home-genres-section');
