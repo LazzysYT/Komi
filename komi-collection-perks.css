@@ -50,6 +50,40 @@
 }
 .kp-wish[aria-pressed="true"] {color:#ffc1dc;border-color:#e085b2}
 .sv-animated-set > .kp-wish {margin:6px 0 0;justify-self:end}
+#shop.komi-shop-studio :is(.sv3-item-badges,.sv-animated-set) > button.kp-wish {
+ box-sizing:border-box;
+ display:grid;
+ place-items:center;
+ width:36px;
+ height:36px;
+ min-width:36px;
+ min-height:36px;
+ padding:0;
+ border:1px solid #fae7fc59;
+ border-radius:50%;
+ background:#19151e;
+ color:#fff4fa;
+ font:700 19px/1 system-ui,sans-serif;
+ pointer-events:auto;
+}
+#shop.komi-shop-studio :is(.sv3-item-badges,.sv-animated-set) > button.kp-wish[aria-pressed="true"] {
+ color:#ffc6e0;
+ background:#3a2534;
+ border-color:#e085b2;
+}
+#shop.komi-shop-studio :is(.sv3-item-badges,.sv-animated-set) > button.kp-wish:hover:not(:disabled) {
+ border-color:#fad9ec;
+}
+#shop.komi-shop-studio .sv3-item-badges:has(> .kp-wish) {
+ padding-inline-start:42px;
+ align-items:flex-start;
+}
+#shop.komi-shop-studio .sv3-item-badges > button.kp-wish {
+ position:absolute;
+ inset-block-start:0;
+ inset-inline-start:0;
+ margin:0;
+}
 .kp-field {display:grid;gap:5px;margin:10px 0;font-size:13px}
 .kp-field select {width:100%;color-scheme:dark}
 .kp-wish-list,.kp-history,.kp-route-steps,.kp-profile-stamps {
