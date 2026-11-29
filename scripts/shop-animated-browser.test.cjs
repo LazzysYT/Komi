@@ -29,7 +29,7 @@ test('animated shop: rarity, sets, dedicated slots and responsive layout',async(
   assert.equal(await page.locator('.profile-avatar-frame').evaluate(n=>getComputedStyle(n,'::after').animationName),'komi-frame-kakugan');
   assert.equal(await page.locator('.profile-avatar-frame').evaluate(n=>getComputedStyle(n,'::after').pointerEvents),'none');
   const audit=await page.evaluate(async()=>{
-    const ids=KomiShopCatalog.items.filter(p=>p.type==='frame');
+    const ids=KomiShopCatalog.items.filter(p=>p.type==='frame'&&!p.shopWave);
     const mount=document.createElement('div');mount.className='sv3-fitting';document.body.append(mount);
     const failures=[],motions=new Set();
     for(const p of ids){

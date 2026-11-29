@@ -1,0 +1,155 @@
+'use strict';
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const origin = 'https://komianime.online';
+const root = path.join(__dirname, '..');
+const styles = ['komi.production.css','komi-shop-v5.css','komi-living-profile.css','komi-shop-v6-goods.css'];
+const scripts = ['komi-shop-icons.js','komi-shop-catalog.js','komi-shop-v3.js','komi-premium-store.js','komi-shop-social.js'];
+const html = '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+
+  styles.map(f=>'<link rel="stylesheet" href="/'+f+'">').join('')+
+  '<body style="background:#09090b;color:#fff"><main id="mainContainer"></main>'+
+  scripts.map(f=>'<script src="/'+f+'"></script>').join('');
+
+async function mount(page){
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url()),file=url.pathname.slice(1);
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/shop')return route.fulfill({contentType:'text/html',body:html});
+    if(![...styles,...scripts].includes(file)&&!/^assets\/shop-(?:frame-wave|frames-atelier|station|title-cast|title-foil)\/[a-z0-9-]+\.svg$/.test(file))return route.abort();
+    const contentType=file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'application/javascript';
+    return route.fulfill({contentType,body:fs.readFileSync(path.join(root,file))});
+  });
+  await page.goto(origin+'/shop');
+  await page.evaluate(async()=>{
+    window.currentView='shop';
+    const catalog=window.KomiShopCatalog;
+    window.catalogBeforeRevision=catalog.isOnSale('frame_torii');
+    await catalog.checkWavePricing({rpc:async()=>({data:'20261129-amimagazin'})});
+    await catalog.checkPricing({rpc:async name=>({data:name==='komi_shop_living_revision'?catalog.revision:name==='komi_shop_frame_atelier_revision'?catalog.frameAtelierRevision:catalog.animatedRevision})});
+    window.shopFixture={owner:'fixture',store:{owned:[],balance:500},displayName:'Мой профиль',waveReady:true};
+    window.renderAniCoinShop=()=>window.KomiShopV3.render(document.querySelector('#mainContainer'),window.shopFixture);
+    window.renderAniCoinShop();
+  });
+}
+test('new art, set prices, combined fitting, frame design and motion settings work on desktop and phone',async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  try{
+    for(const width of [1440,390,320]){
+      const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'no-preference'});
+      const errors=[];page.on('pageerror',error=>errors.push(error.message));
+      await mount(page);
+      assert.equal(await page.evaluate(()=>window.catalogBeforeRevision),false);
+      await page.locator('[data-wave-season="festival"]').click();
+      assert.equal(new URL(page.url()).searchParams.get('shop_collection'),'festival');
+      assert.equal(await page.locator('[data-item-id="frame_torii"]').count(),1);
+      assert.equal(await page.locator('[data-item-id="frame_phoenix"]').count(),0);
+      await page.locator('[data-item-id="frame_torii"] [data-v3-try]').click();
+      const liveFrame=page.locator('.sv3-fitting .komi-store-frame-wave-torii');
+      assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'komi-wave-sway');
+      assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').pointerEvents),'none');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      if(width<980)await page.locator('[data-sv14-close]').click();
+      await page.locator('[data-wave-open-sets]').click();
+      const sets=[['chainsaw',65],['pirate',70],['death',60],['bleach',65],['cyber',60]];
+      for(const [id,cost] of sets){
+        assert.match(await page.locator('.komi-set-wave-'+id+' .sv15-set-quote').innerText(),new RegExp(cost+' AniCoin'));
+      }
+      await page.locator('[data-animated-set="anime-cyber"]').click();
+      assert.deepEqual(await page.evaluate(()=>window.KomiShopV3.selected()),['frame_night_machine','icon_digital_seal','overlay_cybernetic']);
+      assert.equal(await page.locator('.sv3-fitting .komi-wave-synergy[data-wave-cursor-zone]').count(),1);
+      if(width<980)await page.locator('[data-sv14-close]').click();
+      await page.locator('[data-wave-open-tools]').click();
+      await page.locator('[data-wave-frame="rim"]').selectOption('porcelain');
+      await page.locator('[data-wave-frame="detail"]').selectOption('wings');
+      await page.locator('[data-wave-frame="particles"]').selectOption('stars');
+      await page.locator('[data-wave-build]').click();
+      assert.equal(await page.locator('.sv3-fitting .komi-wave-design[data-rim="porcelain"][data-detail="wings"]').count(),1);
+      if(width<980)await page.locator('[data-sv14-close]').click();
+      await page.locator('[data-wave-motion="particles"]').selectOption('off');
+      assert.equal(await page.locator('html').getAttribute('data-komi-cosmetic-particles'),'off');
+      assert.equal(await page.locator('.sv3-fitting .komi-wave-design').evaluate(node=>getComputedStyle(node,'::after').visibility),'hidden');
+      await page.locator('[data-wave-look-name]').fill('Моя рамка');
+      await page.locator('[data-wave-save]').click();
+      assert.equal(await page.locator('[data-wave-look] option').last().textContent(),'Моя рамка');
+      await page.locator('[data-wave-restore]').click();
+      assert.equal(await page.locator('.sv3-fitting .komi-wave-design[data-rim="porcelain"]').count(),1);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+  } finally {await browser.close();}
+});
+
+test('every new frame decodes all three local layers, and every product has the authoritative SQL price',async()=>{
+  const migration=fs.readdirSync(path.join(root,'supabase','migrations')).find(f=>f.endsWith('_amimagazin_cosmetics.sql'));
+  const sql=fs.readFileSync(path.join(root,'supabase','migrations',migration),'utf8');
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  try{
+    const page=await browser.newPage();
+    await mount(page);
+    const rows=await page.evaluate(async()=>{
+      const products=window.KomiShopCatalog.items.filter(p=>p.shopWave);
+      for(const p of products.filter(p=>p.type==='frame')){
+        const name=p.frameClass.replace('frame-wave-','');
+        for(const layer of ['rim','detail','fx']){
+          const image=new Image();image.src='/assets/shop-frame-wave/'+name+'-'+layer+'.svg';
+          await image.decode();
+          if(!image.naturalWidth)throw Error('Empty '+image.src);
+        }
+      }
+      return products.map(p=>[p.id,p.cost,p.tradeable,p.setPiece===true]);
+    });
+    assert.equal(rows.length,39);
+    assert.equal(rows.filter(([id,,,set])=>!set&&id.startsWith('frame_')).length,16);
+    assert.equal(rows.filter(([id,,,set])=>!set&&id.startsWith('plate_')).length,4);
+    for(const [id,cost,tradeable] of rows)assert.ok(sql.includes("('"+id+"',"+cost+","+tradeable+")"),id);
+  } finally {await browser.close();}
+});
+
+test('recipient can review, cancel and explicitly confirm a cosmetic exchange',async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:820}});
+    await mount(page);
+    await page.evaluate(()=>{
+      const owner='00000000-0000-0000-0000-000000000012',friend='00000000-0000-0000-0000-000000000011';
+      window.currentUser={authUserId:owner};
+      window.shopFixture={...window.shopFixture,owner,store:{balance:190,owned:['plate_manga_bubble']}};
+      window.renderAniCoinShop();
+      const row={id:'trade-1',incoming:true,friend,offered:'frame_torii',wanted:'plate_manga_bubble',status:'pending'};
+      window.tradeActions=[];
+      window._supabase={
+        auth:{getSession:async()=>({data:{session:{user:{id:owner},access_token:'fixture'}}})},
+        from(table){return {select:()=>table==='komi_friendships'?
+          {or:()=>({limit:async()=>({data:[{user_a:friend,user_b:owner}]})})}:
+          {in:async()=>({data:[{user_id:friend,display_name:'Друг Komi'}]})}};},
+        rpc(name,args){
+          if(name==='komi_shop_gifts')return Promise.resolve({data:{sent:[],received:[]}});
+          if(name==='komi_shop_booster')return Promise.resolve({data:null});
+          return {setHeader:async()=>{
+            window.tradeActions.push(args.p_action);
+            if(args.p_action==='accept')row.status='accepted';
+            return {data:args.p_action==='read'?[row]:row};
+          }};
+        }
+      };
+      window.KomiShopSocial.mount(document.querySelector('#mainContainer'),{userId:owner,store:window.shopFixture.store});
+    });
+    await page.getByText('Обмен косметики',{exact:true}).click();
+    await page.getByRole('button',{name:'Принять',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Подтвердить обмен'});
+    assert.match(await dialog.innerText(),/Ты отдашь «Облачко из манги» и получишь «Врата тории»/);
+    await page.keyboard.press('Escape');
+    assert.equal(await dialog.count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.tradeActions),['read']);
+    await page.getByRole('button',{name:'Принять',exact:true}).click();
+    await dialog.getByRole('button',{name:'Обменять предметы'}).click();
+    await page.waitForFunction(()=>document.querySelector('.sv-wave-trade article small')?.textContent==='Обмен завершён');
+    assert.deepEqual(await page.evaluate(()=>window.tradeActions),['read','accept','read']);
+  } finally {await browser.close();}
+});

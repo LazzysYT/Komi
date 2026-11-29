@@ -204,6 +204,19 @@ window.komiShopCheckoutCart=async function(itemIds,expectedOwner){
         return data;
     }finally{aniCoinShopBusy=false;}
 };
+window.komiShopSaveFrameDesign=async function(owner,design){
+    if(!owner||currentUser?.authUserId!==owner||currentView!=='shop'||!window.KomiShopCatalog?.waveReady?.())return false;
+    const {data:auth,error:authError}=await _supabase.auth.getSession();
+    const session=auth?.session;
+    if(authError||session?.user?.id!==owner||currentUser?.authUserId!==owner||currentView!=='shop')
+        throw Error('Войди в аккаунт, чтобы сохранить рамку.');
+    const {error}=await _supabase.rpc('komi_shop_frame_design',{p_design:design}).setHeader('Authorization','Bearer '+session.access_token);
+    if(error)throw Error('Не удалось сохранить рамку. Попробуй ещё раз.');
+    if(currentUser?.authUserId!==owner)return false;
+    if(aniCoinShopWallet&&aniCoinShopOwner===owner&&design)aniCoinShopWallet={...aniCoinShopWallet,frame_id:null};
+    await window.KomiPremiumStore?.refresh?.();
+    return currentUser?.authUserId===owner;
+};
 
 function aniCoinShopFavoritePreview(id) {
     if(!id||typeof userFavorites==='undefined'||typeof animeList==='undefined'||!Array.isArray(animeList))return [];
@@ -214,6 +227,7 @@ function aniCoinShopFavoritePreview(id) {
     return keys.map(key=>found.get(key)).filter(Boolean).slice(0,3).map(({title,poster})=>({title,poster}));
 }
 let aniCoinAnimatedPricingRequest=null,aniCoinAnimatedPricingChecked=false;
+let wavePricingRequest=null,wavePricingAttemptedAt=0;
 function renderAniCoinShop(container) {
     if (!container) return;
     const id=currentUser?.authUserId;
@@ -222,6 +236,13 @@ function renderAniCoinShop(container) {
     const items=window.KomiShopCatalog?.items || [];
     if(window.KomiShopV3?.render){
         if(!aniCoinAnimatedPricingChecked&&!aniCoinAnimatedPricingRequest&&typeof _supabase!=='undefined'&&_supabase&&window.KomiShopCatalog?.isPreview?.()!==true&&window.KomiShopCatalog?.checkAnimatedPricing){aniCoinAnimatedPricingRequest=window.KomiShopCatalog.checkAnimatedPricing(_supabase).then(async ready=>{await window.KomiShopCatalog?.checkFrameAtelierPricing?.(_supabase);aniCoinAnimatedPricingChecked=true;if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));}).catch(()=>{}).finally(()=>{aniCoinAnimatedPricingRequest=null;});}
+        if(!wavePricingRequest&&!window.KomiShopCatalog.waveReady?.()&&Date.now()-wavePricingAttemptedAt>15000&&
+           typeof _supabase!=='undefined'&&_supabase&&window.KomiShopCatalog.isPreview?.()!==true&&window.KomiShopCatalog.checkWavePricing){
+            wavePricingAttemptedAt=Date.now();
+            wavePricingRequest=window.KomiShopCatalog.checkWavePricing(_supabase).then(ready=>{
+                if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
+            }).catch(()=>{}).finally(()=>{wavePricingRequest=null;});
+        }
         window.KomiShopV3.render(container,{
             owner:id||'',wallet,store,
             avatar:id===aniCoinShopOwner?aniCoinShopAvatar:'',
@@ -230,7 +251,7 @@ function renderAniCoinShop(container) {
             shopStatus:aniCoinShopStatus||aniCoinStatus||'',
             retryApplyItem:aniCoinShopRetryApply?.owner===id&&store?.owned?.includes(aniCoinShopRetryApply.item)&&
                 store?.[aniCoinShopRetryApply.type+'_id']!==aniCoinShopRetryApply.item?aniCoinShopRetryApply.item:'',
-            loading:aniCoinShopLoading,busy:aniCoinShopBusy,
+            loading:aniCoinShopLoading,busy:aniCoinShopBusy,waveReady:window.KomiShopCatalog.waveReady?.(),
             failedFor:aniCoinShopFailedFor===id&&id
         });
         window.KomiProfileExtras?.mountShop(container,{owner:id||'',avatar:id===aniCoinShopOwner?aniCoinShopAvatar:'',name:aniCoinShopDisplayName,login:()=>openAuthModal('login')});

@@ -8,13 +8,26 @@ const pendingPromos=new Map();
 const catalog=()=>root.KomiShopCatalog?.items||[];
 const find=id=>root.KomiShopCatalog?.find(id)||null;
 const onSale=p=>!!p&&root.KomiShopCatalog?.isOnSale?.(p.id)===true;
-const forSale=()=>catalog().filter(onSale);
+const forSale=()=>catalog().filter(p=>!p.setPiece&&onSale(p));
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const foilTitle=p=>root.KomiShopCatalog?.titleText?.(p)||p?.title||p?.label||'';
 const fmt=x=>Number(x||0).toLocaleString('ru-RU');
 const icon=(name,size=18)=>root.KomiShopIcons?.solid?.(name,size)||root.KomiShopIcons?.svg(name,size)||'';
 const rarityLabels={common:'Обычный',uncommon:'Необычный',rare:'Редкий',epic:'Эпический',legendary:'Легендарный',mythic:'Мифический'};
 const rarityOrder={mythic:0,legendary:1,epic:2,rare:3,uncommon:4,common:5};
+const seasons=root.KomiShopCatalog?.seasons||[];
+const frameOptions={
+ rim:{label:'Обод',values:{silk:'Лакированный',porcelain:'Фарфоровый',mechanical:'Механический'}},
+ detail:{label:'Декор',values:{none:'Без декора',cranes:'Бумажные журавлики',wings:'Белые крылья',gears:'Шестерёнки'}},
+ particles:{label:'Частицы',values:{none:'Без частиц',sparks:'Искры',mist:'Туман',stars:'Звёзды'}}
+};
+const motionFields={
+ intensity:{label:'Интенсивность',values:{full:'Полная',soft:'Мягкая',off:'Без движения'}},
+ speed:{label:'Скорость',values:{slow:'Медленно',normal:'Обычно',fast:'Быстро'}},
+ particles:{label:'Частицы',values:{on:'Включены',off:'Выключены'}}
+};
+const defaultFrameDesign={rim:'silk',detail:'none',particles:'none'};
+let season='',frameDesign=null,frameDraft={...defaultFrameDesign},savedLook='',lookDraft='',toolsOpen=false,appearanceMessage='';
 const categories=[['all','Всё'],['frame','Рамки и эффекты аватара'],['banner','Обложки'],['name','Никнеймы'],['title','Титулы'],['overlay','Эффекты'],['shape','Формы аватара'],['plate','Комментарии'],['icon','Значки'],['xp','Полоски XP'],['mascot','Маскоты'],['showcase','Витрины топ-3'],['card','Карточки'],['reaction','Реакции Party'],['aura','Ауры персонажей'],['commentfx','Реакции комментариев']];
 const fastCategoryLabels=Object.freeze({all:'Всё',frame:'Рамки',title:'Титулы',name:'Ники'});
 const sorts=[['default','Подборка Komi'],['new','Сначала новые'],['price-up','Сначала недорогие'],['price-down','Сначала дорогие'],['rarity','По редкости']];
@@ -43,14 +56,16 @@ function route(read=false,replace=false){
    const q=url.searchParams;
    state.view=q.get('shop_owned')==='1'?'owned':'catalog';
    const category=q.get('shop_category');
-   state.category=!q.has('shop_collection')&&categories.some(x=>x[0]===category)&&(state.view==='owned'||category==='all'||forSale().some(p=>p.type===category))?category:'all';
+   season=seasons.some(([id])=>id===q.get('shop_collection'))?q.get('shop_collection'):'';
+   state.category=(!q.has('shop_collection')||season)&&categories.some(x=>x[0]===category)&&
+     (state.view==='owned'||['all','frame','plate'].includes(category)||forSale().some(p=>p.type===category))?category:'all';
    state.sort=sorts.some(x=>x[0]===q.get('shop_sort'))?q.get('shop_sort'):'default';
    state.query=(q.get('shop_q')||'').slice(0,100);
    state.affordableOnly=q.get('shop_available')==='1';state.hideOwned=q.get('shop_hide_owned')==='1';
    state.limit=Math.min(240,Math.max(1,Number(q.get('shop_page'))||1))*PAGE_SIZE;
    return;
   }
-  const values={shop_owned:state.view==='owned'?'1':'',shop_category:state.category==='all'?'':state.category,shop_sort:state.sort==='default'?'':state.sort,shop_q:state.query,shop_collection:'',shop_available:state.affordableOnly?'1':'',shop_hide_owned:state.hideOwned?'1':'',shop_page:state.limit>PAGE_SIZE?String(Math.ceil(state.limit/PAGE_SIZE)):''};
+  const values={shop_owned:state.view==='owned'?'1':'',shop_category:state.category==='all'?'':state.category,shop_sort:state.sort==='default'?'':state.sort,shop_q:state.query,shop_collection:season,shop_available:state.affordableOnly?'1':'',shop_hide_owned:state.hideOwned?'1':'',shop_page:state.limit>PAGE_SIZE?String(Math.ceil(state.limit/PAGE_SIZE)):''};
   for(const [key,value] of Object.entries(values)){if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);}
   if(url.href!==root.location.href){
    const method=!replace&&typeof root.history.pushState==='function'?'pushState':'replaceState';
@@ -63,11 +78,11 @@ function availableCategories(ctx){
  const items=state.view==='owned'?catalog().filter(p=>ctx?.store?.owned?.includes(p.id)):forSale();
  return categories.filter(([id])=>id==='all'||id===state.category||items.some(p=>p.type===id));
 }
-function resetFilters(){state.category='all';state.sort='default';state.query='';state.affordableOnly=false;state.hideOwned=false;state.limit=PAGE_SIZE;}
+function resetFilters(){season='';state.category='all';state.sort='default';state.query='';state.affordableOnly=false;state.hideOwned=false;state.limit=PAGE_SIZE;}
 function currentItems(ctx){
  const owned=new Set(ctx.store?.owned||[]),query=normalized(state.query.trim());
  let items=catalog().filter(p=>(state.category==='all'||p.type===state.category)&&
-  (state.view==='owned'?owned.has(p.id):onSale(p))&&
+  (state.view==='owned'?owned.has(p.id):onSale(p)&&!p.setPiece)&&(!season||p.collection===season)&&
   (state.view==='owned'||!state.hideOwned||!owned.has(p.id))&&
   (!state.affordableOnly||(!!ctx.owner&&!!ctx.store&&(owned.has(p.id)||Number(p.cost)<=Number(ctx.store.balance))))&&
   (!query||normalized([p.label,p.title,p.description,p.character,p.anime,categoryName(p.type)].join(' ')).includes(query)));
@@ -99,16 +114,115 @@ function initialAvatar(avatar,name){
  return avatar?'<img src="'+avatar+'" alt="" loading="lazy" data-sv3-user-avatar><span hidden>'+esc((name||'K').charAt(0).toUpperCase())+'</span>':
  '<span aria-hidden="true">'+esc((name||'K').charAt(0).toUpperCase())+'</span>';
 }
+function frameParticles(frame){
+ return frame?.shopWave?'<i class="komi-wave-fx" aria-hidden="true"></i>':'';
+}
+function normalizeDesign(value){
+ if(!value||!Object.entries(frameOptions).every(([key,field])=>Object.hasOwn(field.values,value[key])))return null;
+ return Object.fromEntries(Object.keys(frameOptions).map(key=>[key,value[key]]));
+}
+function localLooks(owner){
+ if(!owner)return [];
+ try{
+  const rows=JSON.parse(root.localStorage?.getItem('komi:shop-looks:'+owner)||'[]');
+  return Array.isArray(rows)?rows.filter(row=>typeof row?.id==='string'&&typeof row.label==='string'&&Array.isArray(row.items)).slice(0,8):[];
+ }catch{return [];}
+}
+function writeLooks(owner,looks){
+ try{root.localStorage.setItem('komi:shop-looks:'+owner,JSON.stringify(looks));return true;}catch{return false;}
+}
+function selectFields(fields,values,attribute){
+ return Object.entries(fields).map(([key,{label,values:options}])=>
+  '<label><span>'+esc(label)+'</span><select '+attribute+'="'+key+'">'+Object.entries(options).map(([id,name])=>
+   '<option value="'+id+'"'+(values?.[key]===id?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>').join('');
+}
+function appearanceTools(ctx){
+ const looks=localLooks(ctx.owner),settings=root.KomiShopCatalog?.motion?.();
+ const ranges=(root.KomiShopCatalog?.rarityPrices||[]).map(([id,low,high])=>'<li data-rarity="'+id+'">'+esc(rarityLabels[id])+' <strong>'+low+'–'+high+' AC</strong></li>').join('');
+ return '<details class="sv-wave-tools"'+(toolsOpen?' open':'')+'><summary>Конструктор рамок и образы</summary><div class="sv-wave-tool-grid">'+
+ '<section><h3>Конструктор рамок</h3>'+selectFields(frameOptions,frameDraft,'data-wave-frame')+
+ '<div class="sv-wave-actions"><button type="button" data-wave-build>Примерить рамку</button>'+
+ (ctx.waveReady&&ctx.owner&&root.KomiPremiumStore?.frameDesign?.(ctx.owner)?'<button type="button" data-wave-clear-design'+(ctx.busy||state.busy?' disabled':'')+'>Снять свою рамку</button>':'')+'</div></section>'+
+ '<section><h3>Сохранённые образы</h3>'+(ctx.owner?'<label><span>Название образа</span><input type="text" data-wave-look-name maxlength="40" autocomplete="off" value="'+esc(lookDraft)+'" placeholder="Например, Ночной город"></label>'+
+ '<button type="button" data-wave-save'+(!selected().length&&!frameDesign||looks.length>=8||ctx.busy||state.busy?' disabled':'')+'>Сохранить текущую примерку</button>'+
+ (looks.length?'<label><span>Мои образы на этом устройстве</span><select data-wave-look><option value="">Выбрать образ</option>'+looks.map(row=>'<option value="'+esc(row.id)+'"'+(savedLook===row.id?' selected':'')+'>'+esc(row.label)+'</option>').join('')+'</select></label><div class="sv-wave-actions"><button type="button" data-wave-restore'+(!savedLook||ctx.busy||state.busy?' disabled':'')+'>Примерить образ</button><button type="button" data-wave-delete'+(!savedLook||ctx.busy||state.busy?' disabled':'')+'>Удалить образ</button></div>':'')+
+ (looks.length>=8?'<p>Есть восемь образов. Удали один, чтобы сохранить новый.</p>':''):'<button type="button" data-v7-login>Войти, чтобы сохранять образы</button>')+'</section>'+
+ '<section><h3>Анимация</h3>'+selectFields(motionFields,settings,'data-wave-motion')+'</section>'+
+ '</div><p class="sv-wave-feedback" role="status">'+esc(appearanceMessage)+'</p><details class="sv-wave-rarities"><summary>Редкости и цены</summary><ul>'+ranges+'</ul></details></details>';
+}
+function fittingStart(){
+ state.comparison='trial';state.previewMode='profile';state.sheetOpen=true;state.status='';resetPreviewScroll=true;
+}
+function revealFitting(){
+ if(narrow()){focusCurrent('[data-v3-sheet]');return;}
+ const heading=document.querySelector('#shop .sv3-fitting-head h2');
+ heading?.focus();heading?.scrollIntoView?.({block:'nearest'});
+}
+function artworkDesigner(section){
+ const design=normalizeDesign(Object.fromEntries([...section.querySelectorAll('[data-wave-frame]')].map(node=>[node.dataset.waveFrame,node.value])));
+ if(!design)return;
+ frameDesign=design;delete state.trial.frame;fittingStart();
+ lastTrySelector='[data-wave-build]';refresh();revealFitting();
+}
+function manageLook(action,section,ctx){
+ const looks=localLooks(ctx.owner),row=looks.find(x=>x.id===savedLook);
+ if(!ctx.owner||ctx.busy||state.busy)return;
+ if(action==='save'){
+  if(looks.length>=8||!selected().length&&!frameDesign)return;
+  const label=section.querySelector('[data-wave-look-name]')?.value.trim().slice(0,40)||'Образ '+(looks.length+1);
+  const id=root.crypto?.randomUUID?.()||Date.now().toString(36);
+  if(writeLooks(ctx.owner,[...looks,{id,label,items:selected().map(p=>p.id),design:frameDesign}])){
+   savedLook=id;lookDraft='';appearanceMessage='Образ сохранён.';
+  }else appearanceMessage='Не удалось сохранить образ в этом браузере.';
+ }else if(action==='delete'){
+  if(!row)return;
+  if(writeLooks(ctx.owner,looks.filter(x=>x.id!==row.id))){savedLook='';appearanceMessage='Образ удалён.';}
+  else appearanceMessage='Не удалось удалить образ.';
+ }else if(row){
+  state.trial=Object.create(null);state.reactionPreview=null;
+  const allowed=row.items.map(find).filter(p=>p&&(onSale(p)||ctx.store?.owned?.includes(p.id)));
+  for(const p of allowed)state.trial[p.type]=p.id;
+  frameDesign=normalizeDesign(row.design);
+  if(frameDesign)frameDraft={...frameDesign};
+  fittingStart();
+  if(frameDesign)delete state.trial.frame;
+  appearanceMessage=allowed.length===row.items.length?'Образ открыт в примерочной.':'Часть предметов больше недоступна.';
+  lastTrySelector='[data-wave-restore]';
+  if(allowed.length||frameDesign){refresh();revealFitting();}else refresh(lastTrySelector);
+  return;
+ }
+ refresh(action==='save'?'[data-wave-look]':'[data-wave-look-name]');
+}
+async function equipDesign(ctx,design){
+ if(!ctx.owner){if(typeof openAuthModal==='function')openAuthModal('login');return;}
+ if(!ctx.waveReady||ctx.busy||state.busy||!inShop()||!root.komiShopSaveFrameDesign)return;
+ state.busy=true;state.status='Сохраняем рамку…';refresh();
+ try{
+  if(await root.komiShopSaveFrameDesign(ctx.owner,design)&&state.owner===ctx.owner){
+   if(design)state.status='Своя рамка надета.';
+   else{state.status='';appearanceMessage='Своя рамка снята.';}
+  }
+ }catch(error){
+  if(state.owner===ctx.owner){
+   const message=error?.message||'Не удалось сохранить рамку.';
+   if(design)state.status=message;else appearanceMessage=message;
+  }
+ }finally{if(state.owner===ctx.owner){
+  state.busy=false;
+  if(design){refresh();revealFitting();}else refresh('[data-wave-build]');
+ }}
+}
 function visual(product,avatar,name,favorites){
  const cls=esc(product.cosmeticClass||'');
  if(['aura','commentfx'].includes(product.type))return '<span class="sv-fx-sample komi-fx-'+cls+'"><b>'+esc(product.symbol||'✧')+'</b><small>'+esc(categoryName(product.type))+'</small></span>';
- if(product.type==='frame')return '<span class="komi-coin-frame komi-store-'+esc(product.frameClass)+'">'+initialAvatar(avatar,name)+'</span>';
+ if(product.type==='frame')return '<span class="komi-coin-frame komi-store-'+esc(product.frameClass)+'">'+initialAvatar(avatar,name)+frameParticles(product)+'</span>';
  if(product.type==='shape')return '<span class="sv3-shape komi-store-'+cls+'">'+initialAvatar(avatar,name)+'</span>';
  if(product.type==='title')return '<span class="sv3-title-sample" data-komi-title-id="'+esc(product.id)+'">'+esc(foilTitle(product))+'</span>';
  if(product.type==='banner')return '<span class="sv8-banner-context"><span class="store-banner-swatch '+esc(product.bannerClass)+'">KOMI</span><span class="sv8-banner-profile"><span class="sv7-card-avatar">'+initialAvatar(avatar,name)+'</span><span>Твой профиль</span></span></span>';
  if(product.type==='overlay')return '<span class="sv3-overlay-sample komi-preview-cover'+(product.id==='overlay_station_rain'?' sv10-station-rain-sample':'')+'"><span class="sv7-cover-motif" aria-hidden="true"></span><span class="komi-shop-overlay-layer '+cls+'"></span><span class="sv7-cover-title">KOMI ANIME</span></span>';
  if(product.type==='reaction')return '<span class="komi-shop-reaction-swatch">'+(product.reactions||[]).map(x=>'<span role="img" aria-label="'+esc(x.label||x.id||'Реакция')+'">'+(root.KomiShopReactions?.render(x.emoji)||esc(x.label||'Реакция'))+'</span>').join('')+'</span>';
  if(product.id==='showcase_personal_cinema')return cinemaPosters(favorites);
+ if(product.id==='showcase_treasure_map')return '<span class="komi-store-showcase-treasure-map">'+cinemaPosters(favorites)+'</span>';
  if(product.type==='showcase')return '<span class="komi-shop-showcase-demo komi-store-'+cls+'"><i><b>01</b></i><i><b>02</b></i><i><b>03</b></i></span>';
  if(product.type==='icon')return '<span class="sv7-icon-example"><span>Твой ник</span><span class="komi-shop-icon-swatch komi-store-'+cls+'">'+esc(product.symbol||'✧')+'</span></span>';
  if(product.type==='card')return '<span class="komi-shop-mini-swatch sv7-card-example komi-store-'+cls+'"><span class="sv7-card-avatar">'+initialAvatar(avatar,name)+'</span><span><strong>Твой профиль</strong><small>Участник Komi</small></span></span>';
@@ -119,9 +233,9 @@ function visual(product,avatar,name,favorites){
  return '<span>KOMI</span>';
 }
 // The same renderer still owns card actions and purchase confirmation.
-const animeSets=()=> (root.KomiShopCatalog?.animatedSets||[]).filter(set=>set.items.every(id=>onSale(find(id))));
+const animeSets=()=> [...(root.KomiShopCatalog?.waveSets||[]),...(root.KomiShopCatalog?.animatedSets||[])].filter(set=>set.items.every(id=>onSale(find(id))));
 function setGallery(ctx,avatar,name){
- if(state.view!=='catalog'||state.category!=='all'||state.query.trim()||!state.affordableOnly&&(state.hideOwned||state.sort!=='default'))return '';
+ if(state.view!=='catalog'||state.category!=='all'||season||state.query.trim()||!state.affordableOnly&&(state.hideOwned||state.sort!=='default'))return '';
  const balance=ctx.store?.balance,owned=new Set(ctx.store?.owned||[]);
  if(state.affordableOnly&&(!ctx.owner||balance==null||!Number.isFinite(Number(balance))))return '';
  const sets=animeSets().map(set=>{
@@ -130,9 +244,9 @@ function setGallery(ctx,avatar,name){
    }).filter(row=>!state.affordableOnly||row.cost<=Number(balance)&&(!state.hideOwned||row.ownedCount<row.products.length));
  if(!sets.length)return '';
  const sectionTitle=state.affordableOnly?'Наборы по твоему балансу':'Аниме-наборы';
- return '<section class="sv-animated-sets" aria-label="'+sectionTitle+'"><h2>'+sectionTitle+'</h2><p>Готовый образ из трёх предметов. Уже купленное не оплачивается повторно.</p><div class="sv-animated-set-grid">'+sets.map(({set,products,cost,ownedCount})=>
-   '<article class="sv-animated-set '+esc(set.className)+'"><div class="sv-animated-set-art">'+visual(products[0],avatar,name)+visual(products[2],avatar,name)+'</div>'+
-   '<h3>'+esc(set.label)+'</h3><p>'+esc(products.map(p=>p.label).join(' · '))+'</p>'+
+ return '<section class="sv-animated-sets" aria-labelledby="svWaveSets"><h2 id="svWaveSets" tabindex="-1">'+sectionTitle+'</h2><div class="sv-animated-set-grid">'+sets.map(({set,products,cost,ownedCount})=>
+   '<article class="sv-animated-set '+esc(set.className)+'"><div class="sv-animated-set-art'+(set.shopWave?' komi-wave-synergy':'')+'">'+visual(products[0],avatar,name)+(set.shopWave?'':visual(products[2],avatar,name))+'</div>'+
+   '<h3>'+esc(set.label)+'</h3><p>'+esc(set.description||products.map(p=>p.label).join(' · '))+'</p>'+
    '<p class="sv15-set-quote"><strong>'+(ownedCount?cost===0?'Уже в коллекции':'За недостающие: '+fmt(cost)+' AniCoin':'Набор: '+fmt(cost)+' AniCoin')+'</strong>'+
    (ownedCount?'<span>'+ownedCount+' из '+products.length+' уже есть</span>':'')+'</p>'+
    '<button type="button" data-animated-set="'+esc(set.id)+'"'+(ctx.busy||state.busy?' disabled':'')+'>Примерить набор</button></article>').join('')+'</div></section>';
@@ -192,15 +306,17 @@ function preview(store,avatar,name,favorites){
  const selectedIcon=current('icon'),xp=current('xp'),mascot=current('mascot'),
  showcase=current('showcase'),cardStyle=current('card');
  const sets=root.KomiShopCatalog?.activeSets?.(Object.fromEntries(
-   ['frame','shape','title','plate','mascot','name'].map(t=>[t+'_id',current(t)?.id||null])
+   categories.map(([type])=>[type+'_id',current(type)?.id||null])
  ))||[];
- return '<div class="sv7-preview-panel" id="sv7ProfilePreview"'+(state.previewMode==='profile'?'':' hidden')+'><div class="sv3-profile">'+
+ const wave=sets.find(set=>set.shopWave),design=state.comparison==='trial'&&frameDesign||!frame&&normalizeDesign(root.KomiPremiumStore?.frameDesign?.(state.owner));
+ return '<div class="sv7-preview-panel" id="sv7ProfilePreview"'+(state.previewMode==='profile'?'':' hidden')+'><div class="sv3-profile'+(wave?' komi-wave-synergy '+esc(wave.className):'')+'"'+(wave?.id==='anime-cyber'?' data-wave-cursor-zone':'')+'>'+
  '<div class="sv3-profile-cover '+(banner?'komi-store-'+esc(banner.bannerClass):'')+'">'+
  (overlay?'<span class="komi-shop-overlay-layer '+esc(overlay.cosmeticClass)+'"></span>':'')+
  '<span class="sv3-cover-word">KOMI ANIME</span></div>'+
  '<div class="sv3-profile-details">'+
- '<span class="sv3-profile-avatar '+(frame?'komi-store-'+esc(frame.frameClass):'')+'">'+
- '<span class="sv3-avatar-cut '+(shape?'komi-store-'+esc(shape.cosmeticClass):'')+'">'+initialAvatar(avatar,name)+'</span></span>'+
+ '<span class="sv3-profile-avatar '+(frame&&!design?'komi-store-'+esc(frame.frameClass):'')+'">'+
+ '<span class="sv3-avatar-cut '+(shape?'komi-store-'+esc(shape.cosmeticClass):'')+'">'+initialAvatar(avatar,name)+'</span>'+
+ (design?'<i class="komi-wave-design" data-rim="'+esc(design.rim)+'" data-detail="'+esc(design.detail)+'" data-particles="'+esc(design.particles)+'" aria-hidden="true"></i>':frameParticles(frame))+'</span>'+
  (mascot?'<span class="sv3-profile-mascot komi-profile-mascot komi-store-'+esc(mascot.cosmeticClass)+'"></span>':'')+
  '<div class="sv3-profile-name"><strong class="'+(nameStyle?'komi-store-'+esc(nameStyle.cosmeticClass):'')+'">'+esc(name)+'</strong>'+
  (selectedIcon?' <span class="komi-store-'+esc(selectedIcon.cosmeticClass)+'">'+esc(selectedIcon.symbol||'✧')+'</span>':'')+'</div>'+
@@ -232,7 +348,7 @@ function card(p,ctx,avatar,name){
  return '<article class="komi-coin-card sv3-item '+(equipped?'is-equipped ':'')+(chosen?'is-trying':'')+'" data-rarity="'+esc(p.rarity||'common')+'" data-item-id="'+esc(p.id)+'" data-item-type="'+esc(p.type)+'">'+
  '<div class="sv3-item-badges"><span class="komi-shop-rarity">'+esc(rarityLabels[p.rarity]||rarityLabels.common)+'</span>'+badge+'</div>'+
  '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name)+'</div>'+
- '<div class="sv3-item-copy"><h3>'+esc(p.label)+'</h3><p class="sv7-item-kind">'+esc(context)+'</p>'+
+ '<div class="sv3-item-copy"><h3>'+esc(p.label)+'</h3><p class="sv7-item-kind">'+esc(p.shopWave?p.description:context)+'</p>'+
  (p.character&&p.anime?'<p class="sv13-title-origin">'+esc(p.character)+' <span>· '+esc(p.anime)+'</span></p>':'')+
  '<p class="sv3-unit-price">'+icon('coins',16)+' <strong>'+fmt(p.cost)+'</strong> <span>AniCoin</span></p></div>'+
  '<div class="komi-coin-actions sv3-item-actions">'+
@@ -257,21 +373,25 @@ function layout(ctx){
  const disabled=checkoutLocked||state.busy||ctx.busy||!!owner&&(!store||!items.length||total>Number(store.balance));
  const notice=previewOnly()?'Предпросмотр оформления. Покупки и подарки здесь отключены.':owner&&store&&!canCheckout()?'Каталог обновляется. Примерка доступна; покупки откроются после подтверждения цен.':'';
  const empty=state.view==='owned'&&!owner?'Войди, чтобы увидеть свои предметы.':state.view==='owned'&&!store?(ctx.failedFor?'Не удалось загрузить твои предметы.':'Загружаем твои предметы…'):state.view==='owned'&&!ownedCount?'Здесь появятся твои покупки.':state.affordableOnly&&!owner?'Войди, чтобы подобрать товары по балансу.':'Таких предметов пока нет.';
- const countable=state.view==='owned'?catalog().filter(p=>store?.owned?.includes(p.id)):forSale();
+ const countable=state.view==='owned'?catalog().filter(p=>store?.owned?.includes(p.id)):forSale().filter(p=>!season||p.collection===season);
  const counts=Object.fromEntries(categories.map(([id])=>[id,countable.filter(p=>id==='all'||p.type===id).length]));
  const options=availableCategories(ctx).map(([id,label])=>'<option value="'+id+'"'+(state.category===id?' selected':'')+'>'+esc(label)+' · '+counts[id]+'</option>').join('');
  const reaction=find(state.reactionPreview);
  const allowedCategories=availableCategories(ctx);
  const fastCategories=Object.entries(fastCategoryLabels).filter(([id])=>allowedCategories.some(([key])=>key===id));
  const filterCount=Number(state.sort!=='default')+Number(state.affordableOnly)+Number(state.hideOwned&&state.view!=='owned')+Number(!fastCategories.some(([id])=>id===state.category));
- const hasContent=!!(items.length||reaction||(state.sheetOpen&&(state.busy||ctx.busy||state.status||ctx.shopStatus||ctx.retryApplyItem)));
+ const hasContent=!!(items.length||frameDesign||reaction||(state.sheetOpen&&(state.busy||ctx.busy||state.status||ctx.shopStatus||ctx.retryApplyItem)));
+ const canApplyDesign=frameDesign&&ctx.waveReady&&!previewOnly();
+ const gallery=setGallery(ctx,avatar,name);
+ const showWaveNav=forSale().some(p=>p.shopWave);
  const showGallery=state.view==='catalog'&&state.category==='title'&&!state.query&&!state.affordableOnly&&!state.hideOwned&&state.sort==='default'&&state.limit===PAGE_SIZE;
- const sheetSummary=reaction?(items.length?items.length+' выбрано · '+fmt(total)+' AC + реакции':'Реакции · отдельно'):items.length+' выбрано · '+fmt(total)+' AC';
+ const sheetSummary=reaction?(items.length?items.length+' выбрано · '+fmt(total)+' AC + реакции':'Реакции · отдельно'):frameDesign&&items.length===0?'Своя рамка':items.length+' выбрано · '+fmt(total)+' AC';
  return '<section id="shop" class="anicoin-shop komi-shop-v3 komi-shop-v4 komi-shop-v5 komi-shop-studio" data-fitting-active="'+String(hasContent)+'" aria-labelledby="anicoin-title">'+
  '<header class="sv3-topbar"><div class="sv3-heading"><h1 id="anicoin-title">Магазин оформления</h1><p>Примерь титулы, рамки и другие эффекты на своём профиле.</p></div>'+
  '<div class="sv3-top-actions"><span class="sv3-balance" aria-label="Баланс AniCoin">'+icon('coins',22)+'<span><small>Твой баланс</small><strong class="sv3-tabular">'+balanceText+' <span>AniCoin</span></strong></span></span>'+
  '<details class="sv3-earn"><summary>'+icon('plus',16)+' Как заработать</summary><div class="sv3-earn-pop"><strong>Как получить AniCoin</strong><p>За каждые 20 минут подтверждённого просмотра — 1 AniCoin. Ежедневные задания тоже приносят награды.</p><p>При активации Premium начисляется разовый бонус 500 AniCoin.</p><a href="/premium.html">Возможности Premium</a></div></details><button type="button" class="sv3-promo-entry" data-v3-promo>'+icon('gift',16)+' Активировать код</button></div></header>'+
  (notice?'<p class="sv3-price-notice" role="status">'+esc(notice)+'</p>':'')+
+ (showWaveNav?'<div class="sv-wave-nav"><button type="button" data-wave-open-sets>Аниме-наборы</button><div role="group" aria-label="Сезонные коллекции">'+seasons.map(([id,label])=>'<button type="button" data-wave-season="'+id+'" aria-pressed="'+String(season===id)+'">'+esc(label)+'</button>').join('')+'</div><button type="button" data-wave-open-tools>Конструктор и образы</button><a data-wave-open-cursors href="/shop?profile_extras=1">Курсоры</a></div>':'')+
  '<div class="sv7-toolbar" role="search" aria-label="Поиск товаров"><div class="sv7-browse-head"><div class="sv7-view-tabs" role="group" aria-label="Раздел магазина"><button type="button" data-v7-view="catalog" aria-pressed="'+String(state.view==='catalog')+'">Каталог <span>'+forSale().length+'</span></button><button type="button" data-v7-view="owned" aria-pressed="'+String(state.view==='owned')+'">Мои предметы <span>'+ownedCount+'</span></button></div>'+
  '<div class="sv7-search"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><label class="sv7-sr-only" for="sv7Search">Найти оформление</label><input type="search" id="sv7Search" data-v7-search placeholder="'+(state.view==='owned'?'Поиск предметов':'Поиск оформления')+'" maxlength="100" autocomplete="off" value="'+esc(state.query)+'">'+(state.query?'<button type="button" data-v7-clear-search aria-label="Очистить поиск">×</button>':'')+'</div></div>'+
  '<div class="sv14-controls"><div class="sv14-categories" role="group" aria-label="Быстрые категории">'+fastCategories.map(([id,label])=>'<button type="button" data-sv14-category="'+id+'" aria-pressed="'+String(state.category===id)+'">'+esc(label)+'</button>').join('')+'</div>'+
@@ -280,18 +400,20 @@ function layout(ctx){
  '<label class="sv7-select sv7-sort-select"><span class="sv7-sr-only">Сортировка</span><select data-v3-sort aria-label="Сортировка">'+sorts.map(([id,label])=>'<option value="'+id+'"'+(state.sort===id?' selected':'')+'>'+label+'</option>').join('')+'</select>'+icon('chevron',14)+'</label>'+
  '<div class="sv7-toggles"><label class="sv3-hide-toggle"><input type="checkbox" data-v7-affordable'+(state.affordableOnly?' checked':'')+(!owner||!store?' disabled':'')+'><span>По моему балансу</span></label><label class="sv3-hide-toggle"><input type="checkbox" data-v3-hide-owned'+(state.hideOwned&&state.view!=='owned'?' checked':'')+(!owner||!store||state.view==='owned'?' disabled':'')+'><span>Скрыть купленные</span></label></div></div></details></div></div>'+
  '<div class="sv3-layout"><div class="sv3-market"><div class="sv3-market-caption"><h2>'+(state.view==='owned'?'Твои предметы':state.query?'Результаты поиска':state.category==='all'?'Всё оформление':esc(categoryName(state.category)))+'</h2><span role="status" aria-live="polite">'+(state.view==='owned'?products.length+' в коллекции':'Товаров: '+products.length)+'</span>'+
- (state.query||state.category!=='all'||state.affordableOnly||state.hideOwned?'<button type="button" data-v3-reset-filters>Сбросить фильтры</button>':'')+'</div>'+
+ (state.query||state.category!=='all'||season||state.affordableOnly||state.hideOwned?'<button type="button" data-v3-reset-filters>Сбросить фильтры</button>':'')+'</div>'+
  '<div class="komi-coin-grid sv3-product-grid">'+(visible.length?visible.map(p=>card(p,ctx,avatar,name)).join(''):'<div class="sv3-no-results">'+icon('palette',28)+'<h3>'+esc(empty)+'</h3><p>'+(state.view==='owned'?'Посмотри, что есть в каталоге.':'Попробуй другое название или убери фильтры.')+'</p><button type="button" '+(state.view==='owned'&&!owner?'data-v7-login':'data-v7-browse')+'>'+(state.view==='owned'&&!owner?'Войти':'Открыть весь каталог')+'</button></div>')+'</div>'+
  (products.length>visible.length?'<div class="sv7-load-more"><button type="button" data-v7-more>Показать ещё '+Math.min(PAGE_SIZE,products.length-visible.length)+'</button><span>Показано '+visible.length+' из '+products.length+'</span></div>':'')+'</div>'+
  '<aside class="sv3-fitting'+(hasContent?' has-content':'')+(state.sheetOpen&&hasContent?' is-open':'')+'" aria-label="Примерочная"><button type="button" class="sv3-sheet-toggle" aria-controls="sv7FittingBody" aria-expanded="'+String(state.sheetOpen&&hasContent)+'" data-v3-sheet><span>'+icon('palette',20)+' Примерочная <small>'+esc(sheetSummary)+'</small></span><span class="sv3-sheet-chevron">'+icon('chevron',18)+'</span></button>'+
- '<div class="sv3-fitting-body" id="sv7FittingBody"><div class="sv7-fitting-header"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2><div class="sv14-fit-actions"><button type="button" class="sv3-reset sv14-close" data-sv14-close aria-label="Свернуть примерочную">×</button><button type="button" class="sv3-reset" data-v3-reset aria-label="Сбросить примерку"'+(!items.length&&!reaction||state.busy||ctx.busy?' disabled':'')+'>'+icon('reset',16)+'</button></div></div>'+
+ '<div class="sv3-fitting-body" id="sv7FittingBody"><div class="sv7-fitting-header"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2><div class="sv14-fit-actions"><button type="button" class="sv3-reset sv14-close" data-sv14-close aria-label="Свернуть примерочную">×</button><button type="button" class="sv3-reset" data-v3-reset aria-label="Сбросить примерку"'+(!items.length&&!frameDesign&&!reaction||state.busy||ctx.busy?' disabled':'')+'>'+icon('reset',16)+'</button></div></div>'+
  '<div class="sv7-preview-tabs" role="group" aria-label="Где посмотреть оформление"><button type="button" data-v7-preview="profile" aria-controls="sv7ProfilePreview" aria-pressed="'+String(state.previewMode==='profile')+'">Профиль</button><button type="button" data-v7-preview="comment" aria-controls="sv7CommentPreview" aria-pressed="'+String(state.previewMode==='comment')+'">Комментарий</button>'+(reaction?'<button type="button" data-v7-preview="reaction" aria-controls="sv7ReactionPreview" aria-pressed="'+String(state.previewMode==='reaction')+'">Реакции</button>':'')+'</div></div>'+
  '<div class="sv7-fitting-scroll" tabindex="0" role="region" aria-label="Предпросмотр и выбранные предметы">'+(items.length&&state.previewMode!=='reaction'?'<div class="sv14-compare" role="group" aria-label="Сравнить оформление"><button type="button" data-sv14-compare="current" aria-pressed="'+String(state.comparison==='current')+'">Сейчас</button><button type="button" data-sv14-compare="trial" aria-pressed="'+String(state.comparison==='trial')+'">С новым оформлением</button></div>':'')+'<p class="sv7-preview-note">Примерка не меняет твой профиль.</p>'+preview(store,avatar,name,ctx.favorites)+(reaction?'<div class="sv7-preview-panel" id="sv7ReactionPreview"'+(state.previewMode==='reaction'?'':' hidden')+'><div class="sv5-reaction-preview"><strong>Реакции Watch Party</strong><div class="sv8-party-context"><span class="sv8-party-screen">'+icon('movie',25)+'<small>Совместный просмотр</small></span><span class="sv8-party-chat"><strong>'+esc(name)+'</strong><small>Вот это момент!</small></span>'+visual(reaction,avatar,name)+'</div><p class="sv14-item-note">'+esc(reaction.description||descriptionFor(reaction.type))+'</p><small>'+(store?.owned?.includes(reaction.id)?'Набор уже в коллекции.':fmt(reaction.cost)+' AC · Покупаются отдельно на карточке.')+'</small></div></div>':'')+
  (items.length?'<div class="sv3-selection"><strong>В образе <span>'+items.length+'</span></strong>'+selectedList(store,state.busy||ctx.busy)+'<details class="sv14-selection-details"><summary>О выбранных предметах</summary>'+items.map(p=>'<p><strong>'+esc(p.label)+'</strong><br>'+esc(p.description||descriptionFor(p.type))+'</p>').join('')+'</details></div>':'')+'</div><div class="sv7-checkout-footer">'+'<p class="sv3-status" role="status" aria-live="polite">'+esc(state.status||ctx.shopStatus||'')+'</p>'+(ctx.retryApplyItem?'<button type="button" class="sv3-retry" data-shop-item-action="'+esc(ctx.retryApplyItem)+'" data-shop-operation="equip">Применить купленный предмет</button>':'')+
- (items.length?'<div class="sv3-checkout-info"><span>'+(total===0?'Уже в коллекции':'К оплате')+'</span><strong class="sv3-tabular">'+fmt(total)+' <small>AniCoin</small></strong></div>':'<p class="sv3-empty-selection">Нажми «Примерить» на понравившемся товаре.</p>')+
+ (canApplyDesign?'<button type="button" class="sv3-retry" data-wave-equip-design'+(ctx.busy||state.busy?' disabled':'')+'>Надеть свою рамку</button>':'')+
+ (items.length?'<div class="sv3-checkout-info"><span>'+(total===0?'Уже в коллекции':'К оплате')+'</span><strong class="sv3-tabular">'+fmt(total)+' <small>AniCoin</small></strong></div>':frameDesign?'':'<p class="sv3-empty-selection">Нажми «Примерить» на понравившемся товаре.</p>')+
  '<button class="sv3-checkout" type="button" data-v3-checkout'+(!items.length?' hidden':'')+(disabled?' disabled':'')+'>'+icon('bag',18)+' '+esc(action)+'</button>'+(items.length?'<p class="sv3-checkout-note">'+(owner&&store&&total<=Number(store.balance)?'Останется '+fmt(Number(store.balance)-total)+' AniCoin · списание после подтверждения':'Списание только после подтверждения.')+'</p>':'')+'</div></div></aside></div>'+
- (showGallery?titleGallery(ctx.busy||state.busy):'')+setGallery(ctx,avatar,name)+
+ (showGallery?titleGallery(ctx.busy||state.busy):'')+gallery+(showWaveNav?appearanceTools(ctx):'')+
  (ctx.failedFor?'<button type="button" data-shop-retry class="sv3-retry">Повторить загрузку баланса и покупок</button>':'')+
+ (ctx.waveReady?'<div id="komiShopTradeArea"></div>':'')+
  '<details class="sv7-extras"><summary>'+icon('gift',18)+' Подарки '+icon('chevron',16)+'</summary><div class="sv3-shop-extras"><div id="komiShopSocialArea" class="komi-shop-social"></div></div></details></section>';
 }
 // A native, body-level dialog keeps its input and focus during hydration.
@@ -412,6 +534,7 @@ function filterChanged(selector,replaceRoute=false){state.limit=PAGE_SIZE;route(
 function tryItem(id,trigger){
  if(state.busy||latestCtx?.busy)return;
  const p=find(id);if(!p||(!onSale(p)&&!latestCtx?.store?.owned?.includes(id)))return;
+ if(p.type==='frame')frameDesign=null;
  if(p.type==='reaction'){state.reactionPreview=state.reactionPreview===id?null:id;}
  else{state.trial[p.type]=state.trial[p.type]===id?null:id;}
  lastTrySelector=(trigger?.closest?.('.sv12-gallery')?'.sv12-gallery ':'.sv3-item ')+'[data-v3-try="'+id+'"]';state.comparison='trial';
@@ -463,22 +586,45 @@ async function checkout(ctx){
  finally{if(state.owner===owner){state.busy=false;refresh('[data-v3-checkout]');}}
 }
 function mount(section,ctx){
+ root.KomiPremiumStore?.bindWaveCursor?.(section.querySelector('[data-wave-cursor-zone]'));
  for(const img of section.querySelectorAll('[data-sv3-user-avatar]'))img.addEventListener('error',()=>{img.hidden=true;if(img.nextElementSibling)img.nextElementSibling.hidden=false;},{once:true});
  section.addEventListener('click',async event=>{
+  const cursorLink=event.target.closest?.('[data-wave-open-cursors]');
+  const cursorPanel=cursorLink&&section.querySelector('[data-kpe-shop]');
+  if(cursorPanel&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+   event.preventDefault();cursorPanel.open=true;cursorPanel.querySelector('summary')?.focus();cursorPanel.scrollIntoView?.({block:'start'});return;
+  }
   const summary=event.target.closest?.('.sv14-filters > summary');
   if(summary?.parentElement){event.preventDefault();const details=summary.parentElement;details.open=!details.open;state.filtersOpen=details.open;return;}
   const t=event.target.closest('button');if(!t||t.disabled)return;
+  if(t.hasAttribute('data-wave-open-sets')){
+   if(!section.querySelector('#svWaveSets')){state.view='catalog';resetFilters();route();refresh();}
+   const heading=document.querySelector('#svWaveSets');heading?.focus();heading?.scrollIntoView?.({block:'start'});return;
+  }
+  if(t.hasAttribute('data-wave-open-tools')){
+   const tools=section.querySelector('.sv-wave-tools');if(tools){toolsOpen=true;tools.open=true;tools.querySelector('summary')?.focus();tools.scrollIntoView?.({block:'start'});}return;
+  }
+  if(t.hasAttribute('data-wave-season')){
+   const id=t.dataset.waveSeason;
+   if(seasons.some(([key])=>key===id)){const next=season===id?'':id;state.view='catalog';resetFilters();season=next;filterChanged('[data-wave-season="'+id+'"]');}return;
+  }
+  if(t.hasAttribute('data-wave-build')){if(!ctx.busy&&!state.busy)artworkDesigner(section);return;}
+  if(t.hasAttribute('data-wave-equip-design')){if(frameDesign)await equipDesign(ctx,frameDesign);return;}
+  if(t.hasAttribute('data-wave-clear-design')){await equipDesign(ctx,null);return;}
+  if(t.hasAttribute('data-wave-save')){manageLook('save',section,ctx);return;}
+  if(t.hasAttribute('data-wave-restore')){manageLook('restore',section,ctx);return;}
+  if(t.hasAttribute('data-wave-delete')){manageLook('delete',section,ctx);return;}
   if(t.hasAttribute('data-shop-item-action')){state.status='';if(ctx.owner)state.sheetOpen=true;return;}
   if((state.busy||ctx.busy)&&['data-v3-try','data-v3-remove','data-v3-reset'].some(attr=>t.hasAttribute(attr)))return;
   if(t.hasAttribute('data-sv14-category')){const id=t.dataset.sv14Category;if(availableCategories(ctx).some(([key])=>key===id)){state.category=id;filterChanged('[data-sv14-category="'+id+'"]');}return;}
   if(t.hasAttribute('data-sv14-compare')){state.comparison=t.dataset.sv14Compare==='current'?'current':'trial';refresh('[data-sv14-compare="'+state.comparison+'"]');return;}
   if(t.hasAttribute('data-v7-view')){state.view=t.dataset.v7View==='owned'?'owned':'catalog';resetFilters();filterChanged('[data-v7-view="'+state.view+'"]');return;}
   if(t.hasAttribute('data-v3-sort')){if(sorts.some(s=>s[0]===t.dataset.v3Sort))state.sort=t.dataset.v3Sort;filterChanged('[data-v3-sort]');return;}
-  if(t.hasAttribute('data-animated-set')){if(state.busy||ctx.busy)return;const set=animeSets().find(s=>s.id===t.dataset.animatedSet);if(!set)return;state.trial=Object.create(null);for(const id of set.items){const p=find(id);state.trial[p.type]=id;}state.reactionPreview=null;state.comparison='trial';state.previewMode='profile';state.sheetOpen=true;state.status='';resetPreviewScroll=true;lastTrySelector='[data-animated-set="'+set.id+'"]';refresh(narrow()?'[data-v3-sheet]':lastTrySelector);return;}
+  if(t.hasAttribute('data-animated-set')){if(state.busy||ctx.busy)return;const set=animeSets().find(s=>s.id===t.dataset.animatedSet);if(!set)return;state.trial=Object.create(null);frameDesign=null;for(const id of set.items){const p=find(id);state.trial[p.type]=id;}state.reactionPreview=null;fittingStart();lastTrySelector='[data-animated-set="'+set.id+'"]';refresh(narrow()?'[data-v3-sheet]':lastTrySelector);if(set.shopWave&&!narrow())revealFitting();return;}
   if(t.hasAttribute('data-v3-try')){tryItem(t.dataset.v3Try,t);return;}
   if(t.hasAttribute('data-v7-preview')){const mode=t.dataset.v7Preview;state.previewMode=mode==='reaction'&&state.reactionPreview?'reaction':mode==='comment'?'comment':'profile';resetPreviewScroll=true;refresh('[data-v7-preview="'+state.previewMode+'"]');return;}
   if(t.hasAttribute('data-v3-remove')){delete state.trial[t.dataset.v3Remove];if(!selected().length&&!state.reactionPreview){state.sheetOpen=false;state.status='';}refresh(narrow()&&!selected().length&&!state.reactionPreview?'[data-v7-search]':'[data-v3-reset]');return;}
-  if(t.hasAttribute('data-v3-reset')){state.trial=Object.create(null);state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';resetPreviewScroll=true;refresh(narrow()?'[data-v7-search]':'[data-v7-preview="profile"]');return;}
+  if(t.hasAttribute('data-v3-reset')){state.trial=Object.create(null);frameDesign=null;state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';resetPreviewScroll=true;refresh(narrow()?'[data-v7-search]':'[data-v7-preview="profile"]');return;}
   if(t.hasAttribute('data-v3-reset-filters')||t.hasAttribute('data-v7-browse')){if(t.hasAttribute('data-v7-browse'))state.view='catalog';resetFilters();route();refresh('[data-v7-search]');return;}
   if(t.hasAttribute('data-v7-clear-search')){state.query='';filterChanged('[data-v7-search]');return;}
   if(t.hasAttribute('data-v7-more')){const nextId=currentItems(ctx)[state.limit]?.id;state.limit+=PAGE_SIZE;route();refresh(nextId?'[data-v3-try="'+nextId+'"]':'[data-v7-more]');return;}
@@ -488,6 +634,7 @@ function mount(section,ctx){
   if(t.hasAttribute('data-v3-checkout'))await checkout(ctx);
  });
  const search=event=>{
+  if(event.target.matches?.('[data-wave-look-name]')){lookDraft=event.target.value.slice(0,40);return;}
   if(!event.target.matches?.('[data-v7-search]')||event.isComposing)return;
   state.query=event.target.value.slice(0,100);const caret=event.target.selectionStart;
   filterChanged('[data-v7-search]',true);const input=document.querySelector?.('#sv7Search');try{input?.setSelectionRange(caret,caret);}catch{}
@@ -495,6 +642,9 @@ function mount(section,ctx){
  section.addEventListener('input',search);section.addEventListener('compositionend',search);
  section.addEventListener('change',event=>{
   const t=event.target;
+  if(t.matches('[data-wave-frame]')){frameDraft={...frameDraft,[t.dataset.waveFrame]:t.value};return;}
+  if(t.matches('[data-wave-motion]')){root.KomiShopCatalog?.setMotion?.(t.dataset.waveMotion,t.value);return;}
+  if(t.matches('[data-wave-look]')){savedLook=t.value;refresh('[data-wave-look]');return;}
   const details=section.querySelector?.('.sv14-filters');if(details)state.filtersOpen=!!details.open;
   if(t.matches('[data-v3-sort]')){state.sort=sorts.some(s=>s[0]===t.value)?t.value:'default';filterChanged('[data-v3-sort]');}
   else if(t.matches('[data-v7-category-select]')){state.category=categories.some(c=>c[0]===t.value&&availableCategories(latestCtx).some(([id])=>id===t.value))?t.value:'all';filterChanged('[data-v7-category-select]');}
@@ -502,6 +652,7 @@ function mount(section,ctx){
   else if(t.matches('[data-v7-affordable]')){state.affordableOnly=t.checked;filterChanged('[data-v7-affordable]');}
  });
  section.querySelector?.('.sv14-filters')?.addEventListener('toggle',event=>{if(section.isConnected)state.filtersOpen=event.currentTarget.open;});
+ section.querySelector?.('.sv-wave-tools')?.addEventListener('toggle',event=>{if(section.isConnected)toolsOpen=event.currentTarget.open;});
  section.addEventListener('keydown',event=>{if(event.key==='Escape'&&!activePromo&&state.sheetOpen&&narrow()){state.sheetOpen=false;refresh(lastTrySelector||'[data-v3-sheet]');}});
 }
 function render(container,ctx){
@@ -514,7 +665,7 @@ function render(container,ctx){
  const previousSearch=container.querySelector?.('#shop [data-v7-search]');
  const searchFocus=state.owner===owner&&previousSearch&&document.activeElement===previousSearch
   ?{start:previousSearch.selectionStart,end:previousSearch.selectionEnd,direction:previousSearch.selectionDirection}:null;
- if(state.owner!==owner){dismissPromo(activePromo,false);if(pendingConfirmation&&pendingConfirmation.owner!==owner)pendingConfirmation.cancel();state.owner=owner;state.comparison='trial';lastTrySelector=null;state.trial=Object.create(null);state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.busy=false;state.status='';resetPreviewScroll=true;}
+ if(state.owner!==owner){dismissPromo(activePromo,false);if(pendingConfirmation&&pendingConfirmation.owner!==owner)pendingConfirmation.cancel();state.owner=owner;state.comparison='trial';lastTrySelector=null;state.trial=Object.create(null);frameDesign=null;frameDraft={...defaultFrameDesign};savedLook='';lookDraft='';appearanceMessage='';state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.busy=false;state.status='';resetPreviewScroll=true;}
  const previewScroll=resetPreviewScroll?0:container.querySelector?.('.sv7-fitting-scroll')?.scrollTop||0;
  resetPreviewScroll=false;
  container.innerHTML=layout(ctx);const section=container.querySelector('#shop.komi-shop-v3');
@@ -531,5 +682,5 @@ function render(container,ctx){
 }
 function routeChanged(){if(!inShop()){dismissPromo(activePromo,false);pendingConfirmation?.cancel();return;}route(true);refresh();}
 root.addEventListener?.('popstate',routeChanged);root.addEventListener?.('hashchange',routeChanged);
-root.KomiShopV3={render,priceOf,confirmPurchase,tryItem,selected:()=>selected().map(p=>p.id),reset(){state.trial=Object.create(null);state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';refresh();}};
+root.KomiShopV3={render,priceOf,confirmPurchase,tryItem,selected:()=>selected().map(p=>p.id),reset(){state.trial=Object.create(null);frameDesign=null;state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';refresh();}};
 })(window);

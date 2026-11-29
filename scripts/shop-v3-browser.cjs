@@ -19,11 +19,16 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    const shop=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await shop.waitFor({timeout:20000});
    const cards=shop.locator('.sv3-item');
+   const available=await page.evaluate(()=>{
+    const c=window.KomiShopCatalog;
+    return c.items.filter(item=>!item.setPiece&&c.isOnSale(item.id)).map(item=>item.id);
+   });
    assert.equal(await cards.count(),24);
    assert.equal(await shop.locator('.sv12-gallery').count(),0,'no gallery in the general catalog');
    assert.equal(await shop.locator('[data-v7-category-select]').count(),1);
-   for(const id of expectedIds)assert.equal(await shop.locator('[data-item-id="'+id+'"]').count(),1);
-   assert.equal(await shop.locator('.sv3-item:not([data-item-type="title"])').count(),4);
+   for(const id of expectedIds)assert.ok(available.includes(id),id+' stays on sale');
+   assert.ok(await shop.locator('.sv3-item:not([data-item-type="title"])').count()>=4);
+   if(available.includes('frame_torii'))assert.equal(await shop.locator('[data-item-id="frame_torii"]').count(),1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    await shop.locator('[data-sv14-category="title"]').click();
    assert.equal(await shop.locator('.sv12-gallery').count(),1,'gallery is shown in Titles');
@@ -32,7 +37,8 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    assert.equal(await cards.count(),24);
    assert.equal(await shop.locator('.sv12-gallery').count(),0);
    await shop.locator('[data-v7-more]').click();
-   assert.equal(await cards.count(),44);
+   assert.equal(await cards.count(),Math.min(48,available.length));
+   for(const id of expectedIds)assert.equal(await shop.locator('[data-item-id="'+id+'"]').count(),1,id);
    assert.equal(await shop.locator('.sv12-gallery').count(),0);
    const search=shop.locator('[data-v7-search]');
    await search.fill('ронИн');
