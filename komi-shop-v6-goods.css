@@ -544,6 +544,10 @@
  width:clamp(67px,12vw,92px)!important;height:clamp(67px,12vw,92px)!important;
  max-width:none;max-height:none;
 }
+#shop.komi-shop-studio .sv3-item[data-item-type="frame"]:is(.is-frame-on-screen,:hover,:focus-within) .sv3-item-scene .komi-coin-frame::after,
+#shop.komi-shop-studio .sv3-item[data-item-type="frame"]:is(.is-frame-on-screen,:hover,:focus-within) .sv3-item-scene .komi-wave-fx {
+ animation-play-state:running!important;
+}
 @supports selector(:has(*)) {
  #shop .sv3-item-scene:has(.komi-store-frame-wave-torii,.komi-store-frame-wave-phoenix,.komi-store-frame-wave-sky-smith) {--frame-scene-tint:#f58270}
  #shop .sv3-item-scene:has(.komi-store-frame-wave-seraph,.komi-store-frame-wave-pirate-king,.komi-store-frame-wave-timekeeper) {--frame-scene-tint:#eec27d}

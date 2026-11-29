@@ -46,6 +46,14 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
       assert.equal(new URL(page.url()).searchParams.get('shop_collection'),'festival');
       assert.equal(await page.locator('[data-item-id="frame_torii"]').count(),1);
       assert.equal(await page.locator('[data-item-id="frame_phoenix"]').count(),0);
+      const tile=page.locator('[data-item-id="frame_torii"]');
+      await tile.scrollIntoViewIfNeeded();
+      await page.mouse.move(0,0);
+      await page.locator('[data-item-id="frame_torii"].is-frame-on-screen').waitFor();
+      const tileFrame=tile.locator('.komi-store-frame-wave-torii');
+      assert.equal(await tile.evaluate(node=>node.matches(':hover,:focus-within')),false);
+      assert.equal(await tileFrame.evaluate(node=>getComputedStyle(node,'::after').animationPlayState),'running');
+      assert.equal(await tileFrame.locator('.komi-wave-fx').evaluate(node=>getComputedStyle(node).animationPlayState),'running');
       await page.locator('[data-item-id="frame_torii"] [data-v3-try]').click();
       const liveFrame=page.locator('.sv3-fitting .komi-store-frame-wave-torii');
       assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'komi-wave-sway');
