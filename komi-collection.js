@@ -1481,6 +1481,8 @@ function paint(nextFocus=null){
   body=reelMarkup(s)+reward+'<div class="kc-pack-browser'+(showDetails?' kc-pack-browser-detail':'')+'">'+seriesPicker()+panel+'</div>';
  }
  const markup='<section class="kc-page kc-theme-'+seriesKey+(inAlbum?' kc-clean-album':' kc-packs-page')+(tab==='mine'?' kc-my-album':'')+'" data-komi-aura="'+esc(s.auraClass||'')+'" aria-label="Коллекции и паки">'+header+'<button type="button" class="kc-mobile-friends" data-komi-click="friends">Люди и друзья</button>'+tabs+(inAlbum?seriesPicker()+notice(s):'')+body+'</section>';
+ const viewerPrograms=host.querySelector('[data-kcc-programs]');
+ const programFocus=viewerPrograms?.contains(document.activeElement)?document.activeElement:null;
  const sheetWasOpen=!!packSheet?.open, sheetScroll=packSheet?.scrollTop||0;
  if(sheetWasOpen&&typeof packSheet.close==='function')packSheet.close();
  packSheet=null;
@@ -1489,6 +1491,8 @@ function paint(nextFocus=null){
   host.querySelector('.kc-page').replaceWith(template.content);
  }else host.innerHTML=markup;
  void root.KomiCollectionPerks?.mountCollection(host.querySelector('.kc-page'));
+ root.KomiCommunityCinema?.mountCollection(host.querySelector('.kc-page'),viewerPrograms);
+ programFocus?.focus?.({preventScroll:true});
  openPackSheet(!sheetWasOpen);
  if(sheetWasOpen&&packSheet)packSheet.scrollTop=sheetScroll;
  bindArtwork(host);

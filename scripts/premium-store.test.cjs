@@ -137,7 +137,7 @@ test('all social UI modules parse and show the correct checkout contract',()=>{
   assert.match(html,/src="\.\/komi-comments\.js\?/);
   assert.match(watch,/komi_shop_reaction/);
   assert.match(comments,/komi_shop_highlight/);
-  assert.match(gift,/komi_shop_gifts/);
+  assert.match(gift,/komi_postcard_gifts/);
   assert.match(gift,/komi_shop_booster/);
   assert.match(coin,/product\.type==='reaction'/);
   assert.match(studio,/product\.type==='reaction'/);

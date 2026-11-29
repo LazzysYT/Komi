@@ -2,8 +2,9 @@
 (function(root){
  'use strict';
  const state={owner:'',friends:[],received:[],sent:[],booster:null,loading:false,loaded:false,status:'',store:null};
- const newTrades=()=>({open:false,ready:false,busy:false,rows:[],message:'',draft:{}});
+ const newTrades=()=>({open:false,ready:false,busy:false,rows:[],message:'',draft:{},offered:[],matches:[],suggestionError:false});
  let trades=newTrades(),tradeConfirmation=null;
+ const postcardStyles={lantern:'Бумажные фонарики',stars:'Звёздная ночь',film:'Киноплёнка'};
  const $=id=>document.getElementById(id);
  const safeUser=()=>typeof currentUser==='undefined'?'':(currentUser?.authUserId||'');
  const api=()=>typeof _supabase==='undefined'?null:_supabase;
@@ -21,7 +22,7 @@
    try{
      const [friendResult,gifts,boost]=await Promise.all([
        api().from('komi_friendships').select('user_a,user_b').or('user_a.eq.'+owner+',user_b.eq.'+owner).limit(1000),
-       api().rpc('komi_shop_gifts',{p_action:'read'}),
+       api().rpc('komi_postcard_gifts',{p_action:'read'}),
        api().rpc('komi_shop_booster',{p_action:'read'})
      ]);
      if(safeUser()!==owner)return;
@@ -48,6 +49,27 @@
    const day=Math.floor(Date.now()/86400000);
    const week=Math.floor((day+3)/7);
    return [0,1,2].map((_,i)=>list[(week*7+i*13+5)%list.length]).filter(Boolean);
+ }
+ function postcardArt(style){
+   const art=create('span','kcc-postcard-art');
+   art.dataset.postcard=style;art.setAttribute('aria-hidden','true');
+   for(let i=0;i<5;i++)art.append(create('i'));
+   return art;
+ }
+ function openPostcard(gift,trigger){
+   if(!Object.hasOwn(postcardStyles,gift.postcard)||!currentSection()||!safeUser())return;
+   root.KomiCommunityCinema?.useStyles?.();
+   const dialog=create('dialog','komi-shop-dialog kcc-postcard-dialog');
+   dialog.setAttribute('aria-label','Открытка от '+gift.from);
+   const close=()=>dialog.close();
+   dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+   const done=create('button','kcc-button','Закрыть открытку');done.type='button';done.addEventListener('click',close);
+   const caption=create('div','kcc-postcard-copy');
+   caption.append(create('small','',postcardStyles[gift.postcard]),create('h2','','Подарок от '+gift.from),
+    create('strong','',productLabel(gift.item)));
+   if(gift.note)caption.append(create('p','',gift.note));
+   dialog.append(postcardArt(gift.postcard),caption,done);
+   currentSection().append(dialog);dialog.showModal();done.focus();
  }
  function renderArea(){
    const section=currentSection();if(!section)return;
@@ -79,7 +101,11 @@
      for(const gift of state.received.slice(0,10)){
        const itemRow=create('div','komi-shop-gift-entry');
        itemRow.append(create('strong','',productLabel(gift.item)),create('small','',gift.from+' · '+date(gift.date)));
-       if(gift.note)itemRow.append(create('p','',gift.note));
+       if(Object.hasOwn(postcardStyles,gift.postcard)){
+         root.KomiCommunityCinema?.useStyles?.();
+         const open=create('button','kcc-button','Открыть открытку');open.type='button';
+         open.addEventListener('click',()=>openPostcard(gift,open));itemRow.append(open);
+       }else if(gift.note)itemRow.append(create('p','',gift.note));
        received.append(itemRow);
      }
      if(!state.received.length)received.append(create('p','komi-shop-muted','Подарков пока нет.'));
@@ -93,8 +119,12 @@
    }
    area.append(gifting);
    const status=create('p','komi-shop-social-status',state.status);status.id='komiShopSocialStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');area.append(status);
+   const previous=$('komiShopGiftDialog');
+   if(previous?.open&&previous.dataset.owner===user)return;
+   previous?.remove();
    const dialog=create('dialog','komi-shop-dialog komi-shop-gift-dialog');
    dialog.id='komiShopGiftDialog';
+   dialog.dataset.owner=user;
    dialog.setAttribute('aria-labelledby','komiShopGiftTitle');
    dialog.setAttribute('aria-describedby','komiShopGiftLabel');
    const form=create('form','komi-shop-dialog-inner');form.method='dialog';form.id='komiShopGiftForm';
@@ -104,13 +134,26 @@
    const friendSelect=create('select','');friendSelect.id='komiShopGiftRecipient';friendSelect.required=true;friendSelect.name='recipient';
    for(const friend of state.friends){const option=create('option','',friend.name);option.value=friend.id;friendSelect.append(option);}
    friendLabel.append(friendSelect);form.append(friendLabel);
-   const noteLabel=create('label','','Открытка (необязательно)');
+   const postcardLabel=create('label','','Оформление открытки'),postcardSelect=create('select');
+   postcardSelect.id='komiShopGiftPostcard';postcardSelect.name='postcard';
+   for(const [style,label] of [...Object.entries(postcardStyles),['','Без оформления']]){
+     const option=create('option','',label);option.value=style;postcardSelect.append(option);
+   }
+   postcardLabel.append(postcardSelect);form.append(postcardLabel);
+   const illustration=create('div','kcc-postcard-preview');
+   const updatePostcard=()=>{
+     illustration.replaceChildren();
+     if(postcardSelect.value)illustration.append(postcardArt(postcardSelect.value));
+   };
+   postcardSelect.addEventListener('change',updatePostcard);updatePostcard();form.append(illustration);
+   const noteLabel=create('label','','Пожелание (необязательно)');
    const note=create('textarea','');note.id='komiShopGiftMessage';note.maxLength=120;note.rows=3;note.placeholder='Приятного просмотра!';noteLabel.append(note);form.append(noteLabel);
    const controls=create('div','komi-shop-gift-controls');
    const cancel=create('button','','Отмена');cancel.type='button';cancel.dataset.komiShopGiftClose='';
    const confirm=create('button','komi-shop-primary','Отправить подарок');confirm.type='submit';confirm.disabled=!state.friends.length;
-   controls.append(cancel,confirm);form.append(controls);
-   dialog.append(form);area.append(dialog);
+   const feedback=create('p','komi-shop-social-status');feedback.dataset.giftFeedback='';feedback.setAttribute('role','status');
+   controls.append(cancel,confirm);form.append(feedback,controls);
+   dialog.append(form);section.append(dialog);
  }
  function refreshGiftButtons(){
    const section=currentSection();if(!section)return;
@@ -138,6 +181,36 @@
    select.disabled=trades.busy;
    select.addEventListener('change',()=>{trades.draft[name]=select.value;});
    field.append(select);form.append(field);
+ }
+ function renderTradeHints(panel,give){
+   const hint=create('section','kcc-trade-hints');
+   hint.append(create('h3','','Подсказки для обмена'),
+    create('p','','Отметь рамки, которые готов отдать, а нужные добавь в вишлист. Здесь появятся друзья со встречным пожеланием.'));
+   if(trades.suggestionError)hint.append(create('p','sv-wave-feedback','Не удалось обновить подсказки.'));
+   const ownedFrames=give.filter(p=>p.type==='frame');
+   if(ownedFrames.length){
+     const list=create('div','kcc-trade-options');
+     for(const frame of ownedFrames){
+       const label=create('label'),input=create('input');input.type='checkbox';input.name='trade-offer-'+frame.id;
+       input.checked=trades.offered.includes(frame.id);input.disabled=trades.busy||root.KomiShopCatalog?.isPreview?.()===true;
+       input.addEventListener('change',()=>saveTradeOffer(frame.id,input.checked));
+       label.append(input,document.createTextNode(frame.label));list.append(label);
+     }
+     hint.append(list);
+   }else hint.append(create('p','','Когда у тебя появится рамка, доступная для обмена, её можно будет отметить здесь.'));
+   for(const match of trades.matches){
+     const friend=state.friends.find(entry=>entry.id===match.friend);
+     if(!friend||!give.some(p=>p.id===match.offered))continue;
+     const row=create('article');
+     const suggest=tradeButton('Подставить в предложение',()=>{
+       trades.draft={friend:match.friend,offered:match.offered,wanted:match.wanted};renderTrades();
+       $('komiShopTradeArea')?.querySelector('form select')?.focus();
+     });
+     row.append(create('strong','',friend.name),create('span','',productLabel(match.offered)+' ↔ '+productLabel(match.wanted)),suggest);
+     hint.append(row);
+   }
+   if(trades.ready&&!trades.matches.length)hint.append(create('p','','Встречных пожеланий пока нет.'));
+   panel.append(hint);
  }
  function renderTrades(){
    const host=$('komiShopTradeArea');if(!host)return;
@@ -178,6 +251,8 @@
    }else panel.append(create('p','',!state.loaded?'Загружаем друзей и инвентарь…':!state.friends.length?'Добавь друга, чтобы предложить обмен.':!state.store?'Дождись загрузки инвентаря.':'Для обмена подойдут новые рамки и стили комментариев из твоей коллекции.'));
    const status=create('p','sv-wave-feedback',trades.message||(!trades.ready&&trades.busy?'Загружаем предложения…':''));
    status.setAttribute('role','status');panel.append(status);
+   root.KomiCommunityCinema?.useStyles?.();
+   renderTradeHints(panel,give);
    panel.append(tradeButton('Обновить предложения',fetchTrades));
    if(trades.ready){
      panel.append(create('h3','','Предложения'));
@@ -196,14 +271,17 @@
        panel.append(entry);
      }
    }
-   if(hadFocus){const field=focusName&&panel.querySelector('select[name="'+CSS.escape(focusName)+'"]');(field||summary).focus({preventScroll:true});}
+   if(hadFocus){const field=focusName&&panel.querySelector('[name="'+CSS.escape(focusName)+'"]');(field&&!field.disabled?field:summary).focus({preventScroll:true});}
  }
- async function tradeRpc(action,args,owner){
+ async function socialRpc(name,args,owner){
    if(!owner||!api())throw Error('Войди, чтобы обмениваться предметами.');
    const result=await api().auth.getSession();
    const session=result.data?.session;
    if(result.error||session?.user?.id!==owner||safeUser()!==owner||!currentSection())throw Error('Войди заново и открой магазин.');
-   const {data,error}=await api().rpc('komi_shop_cosmetic_trade',{p_action:action,...args}).setHeader('Authorization','Bearer '+session.access_token);
+   return api().rpc(name,args).setHeader('Authorization','Bearer '+session.access_token);
+ }
+ async function tradeRpc(action,args,owner){
+   const {data,error}=await socialRpc('komi_shop_cosmetic_trade',{p_action:action,...args},owner);
    if(error){
      const messages={'Trade inventory changed':'Инвентарь изменился. Отклони предложение или попроси друга создать новое.',
        'Trade closed':'Предложение уже закрыто. Обнови список.','Confirmed friends required':'Обмен доступен между друзьями.',
@@ -212,12 +290,29 @@
    }
    return data;
  }
+ async function loadTradeHints(requestState,owner,args={}){
+   try{
+     const {data,error}=await socialRpc('komi_trade_suggestions',args,owner);
+     if(error)throw error;
+     if(trades===requestState&&safeUser()===owner){
+       trades.offered=data?.offered||[];trades.matches=data?.matches||[];trades.suggestionError=false;
+     }
+   }catch{if(trades===requestState)trades.suggestionError=true;}
+ }
+ async function saveTradeOffer(item,checked){
+   const owner=safeUser(),requestState=trades;
+   if(!owner||trades.busy||root.KomiShopCatalog?.isPreview?.()===true)return;
+   trades.busy=true;renderTrades();
+   await loadTradeHints(requestState,owner,{p_item:item,p_offer:checked});
+   if(trades===requestState){trades.busy=false;renderTrades();
+     $('komiShopTradeArea')?.querySelector('[name="'+CSS.escape('trade-offer-'+item)+'"]')?.focus({preventScroll:true});}
+ }
  async function fetchTrades(){
    const owner=safeUser(),requestState=trades;
    if(!owner||trades.busy)return;
    trades.busy=true;renderTrades();
    try{
-     const data=await tradeRpc('read',{},owner);
+     const [data]=await Promise.all([tradeRpc('read',{},owner),loadTradeHints(requestState,owner)]);
      if(trades===requestState&&safeUser()===owner){trades.rows=Array.isArray(data)?data:[];trades.ready=true;trades.message='';}
    }catch(error){if(trades===requestState)trades.message=error.message;}
    finally{if(trades===requestState){trades.busy=false;renderTrades();}}
@@ -235,7 +330,7 @@
        await root.komiShopReloadStore?.(owner);
        root.KomiCollectionPerks?.refreshHistory?.();
      }
-     const rows=await tradeRpc('read',{},owner).catch(()=>null);
+     const [rows]=await Promise.all([tradeRpc('read',{},owner).catch(()=>null),loadTradeHints(requestState,owner)]);
      if(trades===requestState&&Array.isArray(rows)){trades.rows=rows;trades.ready=true;}
    }catch(error){if(trades===requestState)trades.message=error.message;}
    finally{if(trades===requestState){trades.busy=false;renderTrades();}}
@@ -280,6 +375,7 @@
    if(root.KomiShopCatalog?.canCheckout?.()!==true){showStatus('Подарки временно недоступны: цены ещё не подтверждены.');return;}
    if(!state.loaded){showStatus('Загружаем список друзей…');void update();return;}
    if(!state.friends.length){showStatus('Для подарков нужны подтверждённые друзья.');return;}
+   root.KomiCommunityCinema?.useStyles?.();
    const product=item(id);if(!product||root.KomiShopCatalog?.isGiftable?.(product.id)!==true)return;
    const dialog=$('komiShopGiftDialog');
    if(!dialog||dialog.open)return;
@@ -291,6 +387,7 @@
    }else recipient.selectedIndex=0;
    $('komiShopGiftLabel').textContent=product.label+' · '+product.cost+' AniCoin. Подарок отправится выбранному другу.';
    $('komiShopGiftMessage').value='';
+   dialog.querySelector('[data-gift-feedback]').textContent='';
    dialog.querySelector('[type="submit"]').textContent='Подарить за '+product.cost+' AniCoin';
    dialog.showModal();
    dialog.querySelector('[data-komi-shop-gift-close]')?.focus();
@@ -326,16 +423,18 @@
    const dialog=$('komiShopGiftDialog');const product=item(dialog?.dataset.item);
    const owner=safeUser();const recipient=$('komiShopGiftRecipient')?.value;
    const note=$('komiShopGiftMessage')?.value||'';
+   const postcard=$('komiShopGiftPostcard')?.value||null;
    if(!owner||!product||root.KomiShopCatalog?.isGiftable?.(product.id)!==true||!recipient||!state.friends.some(friend=>friend.id===recipient)||root.KomiShopCatalog?.canCheckout?.()!==true)return;
    const confirm=event.target.querySelector('[type="submit"]');if(confirm.disabled)return;confirm.disabled=true;
-   showStatus('Отправляем подарок…');
+   const feedback=event.target.querySelector('[data-gift-feedback]');
+   feedback.textContent='Отправляем подарок…';
    try{
      const auth=await api().auth.getSession();
      const session=auth.data?.session;
      if(auth.error||session?.user?.id!==owner||safeUser()!==owner||!dialog.isConnected||!dialog.open)
        throw Error('Повтори вход в аккаунт.');
-     const {data,error}=await api().rpc('komi_shop_gifts',{
-       p_action:'send',p_item:product.id,p_recipient:recipient,p_message:note
+     const {data,error}=await api().rpc('komi_postcard_gifts',{
+       p_action:'send',p_item:product.id,p_recipient:recipient,p_message:note,p_style:postcard
      }).setHeader('Authorization','Bearer '+session.access_token);
      if(error)throw error;
      if(safeUser()===owner){
@@ -344,11 +443,18 @@
        state.loaded=true;
        dialog.close();
        state.status='Подарок отправлен. Получатель увидит его в магазине.';
+       const giftsPanel=currentSection()?.querySelector('.sv7-extras');
+       if(giftsPanel)giftsPanel.open=true;
        if(typeof root.komiShopReloadStore==='function')void root.komiShopReloadStore();
        root.KomiCollectionPerks?.refreshHistory?.();
        renderArea();refreshGiftButtons();
      }
-   }catch(error){showStatus(error?.message||'Подарок не отправлен. Монеты не списаны.');}
+   }catch(error){
+     if(safeUser()!==owner||!dialog.isConnected)return;
+     const messages={'Daily gift limit reached (3)':'Сегодня уже отправлено три подарка.',
+       'Friend already owns this item':'У друга уже есть этот предмет.','Not enough AniCoin':'Не хватает AniCoin.'};
+     feedback.textContent=messages[error?.message]||'Подарок не отправлен. Попробуй ещё раз.';
+   }
    finally{confirm.disabled=false;}
  });
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{

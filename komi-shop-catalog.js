@@ -35,7 +35,7 @@ const waveSetsData=[
   ['frame','black_feathers','Чёрные перья',25],['plate','notebook','Страница тетради',10],['name','handwritten','Рукописный ник',15],['title','justice','Правосудие',10]]],
  ['bleach','Блич — «Общество душ»','Духовный клинок, белые частицы, печать синигами и титул',[
   ['frame','spirit_blade','Духовный клинок',25],['overlay','white_spirits','Белые частицы',15],['icon','shinigami_seal','Печать синигами',10,'◇'],['title','bankai','Банкай',15]]],
- ['cyber','Cyberpunk — «Ночной город»','Механика, цифровая печать, интерфейс и импульс курсора',[
+ ['cyber','Cyberpunk — «Ночной город»','Механическая рамка, цифровая печать и световая развёртка интерфейса',[
   ['frame','night_machine','Механическая рамка',25],['icon','digital_seal','Цифровая печать',10,'▣'],['overlay','cybernetic','Кибернетический интерфейс',25]]]
 ];
 const waveProduct=(type,key,label,cost,rarity,description,collection='',symbol='')=>{

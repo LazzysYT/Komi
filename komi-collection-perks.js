@@ -8,6 +8,9 @@ const sources={watch:'Просмотр',premium_welcome:'Активация Prem
  referral_reward:'Приглашение друга',promo_anicoin_code:'Промокод AniCoin',shop_retirement_refund:'Возврат за косметику',
  checkout_bonus:'Бонус за покупку',comment_highlight:'Выделение комментария',quest_xp_booster:'Усилитель опыта',
  viewer:'Значок зрителя',explorer:'Значок исследователя',collector:'Значок коллекционера'};
+const retiredCursors={cursor_katana:'Клинок самурая',cursor_sakura:'Лепесток сакуры',cursor_ghoul:'Алый глаз',
+ cursor_alchemy:'Круг алхимии',cursor_infinity:'Бесконечность',cursor_frost:'Ледяная игла',cursor_flame:'Пламенный клинок',
+ cursor_shadow:'Тень монарха',cursor_kitsune:'Маска кицунэ',cursor_star:'Падающая звезда'};
 const viewer=()=>typeof currentUser==='undefined'?'':currentUser?.authUserId||'';
 const client=()=>typeof _supabase==='undefined'?null:_supabase;
 const catalogue=()=>root.KomiShopCatalog;
@@ -88,7 +91,7 @@ function productName(id){
   const series=root.KomiCollection?.seriesList?.[id.slice(5)];
   return series?.title?'Пак «'+series.title+'»':'Коллекционный пак';
  }
- return catalogue()?.find(id)?.label||root.KomiExtrasCatalog?.products?.find(p=>p.id===id)?.label||sources[id]||
+ return catalogue()?.find(id)?.label||root.KomiExtrasCatalog?.products?.find(p=>p.id===id)?.label||retiredCursors[id]||sources[id]||
   (id.startsWith('cursor_')?'Курсор профиля':id.startsWith('friend_fx_')?'Эффект мини-карточки':'Предмет или операция Komi');
 }
 function wishControls(s){

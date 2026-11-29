@@ -44,25 +44,6 @@ function decorateFrame(frame,product,design){
   if(design)layer.dataset[key]=design[key];else delete layer.dataset[key];
  }
 }
-function bindWaveCursor(zone){
- if(!zone||zone.querySelector(':scope > .komi-wave-cursor'))return;
- const mark=document.createElement('span');mark.className='komi-wave-cursor';mark.setAttribute('aria-hidden','true');zone.append(mark);
- let point=null,request=null;
- zone.addEventListener('pointermove',event=>{
-  if(event.pointerType!=='mouse'||!zone.hasAttribute('data-wave-cursor-zone')||
-   root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||root.KomiShopCatalog?.motion?.().intensity==='off')return;
-  point={x:event.clientX,y:event.clientY};
-  if(request!==null)return;
-  request=root.requestAnimationFrame(()=>{
-   request=null;
-   if(!point||!zone.isConnected||!zone.hasAttribute('data-wave-cursor-zone'))return;
-   const {left,top}=zone.getBoundingClientRect();
-   mark.style.transform='translate3d('+Math.round(point.x-left+7)+'px,'+Math.round(point.y-top+7)+'px,0)';
-   mark.classList.add('is-visible');
-  });
- });
- zone.addEventListener('pointerleave',()=>{point=null;mark.classList.remove('is-visible');});
-}
 function apply(){
  const profile=document.querySelector('#profile[data-profile-user]');
  if(!profile)return;
@@ -150,10 +131,6 @@ function apply(){
   const active=root.KomiShopCatalog?.activeSets?.(item)||[];
   for(const set of active)header.classList.add(set.className);
   header.classList.toggle('komi-wave-synergy',active.some(set=>set.shopWave));
-  const cyber=active.some(set=>set.id==='anime-cyber');
-  header.toggleAttribute('data-wave-cursor-zone',cyber);
-  if(cyber)bindWaveCursor(header);
-  else header.querySelector(':scope > .komi-wave-cursor')?.classList.remove('is-visible');
   let setLabel=header.querySelector('[data-komi-shop-set-label]');
   if(active.length){
    if(!setLabel){setLabel=document.createElement('span');setLabel.dataset.komiShopSetLabel='';setLabel.className='komi-shop-set-status';header.querySelector('.profile-info-grid')?.append(setLabel);}
@@ -315,5 +292,5 @@ function start(){
  apply();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-root.KomiPremiumStore={setClient,mount,refresh,apply,frameDesign,bindWaveCursor};
+root.KomiPremiumStore={setClient,mount,refresh,apply,frameDesign};
 })(window);

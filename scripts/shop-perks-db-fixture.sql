@@ -6,7 +6,7 @@ create table public.komi_anicoin_ledger (
 create table public.komi_anicoin_purchases (user_id uuid not null,item_id text not null,purchased_at timestamptz not null default now());
 alter table komi_private.premium_store_purchases add column acquisition text not null default 'purchase';
 alter table komi_private.premium_store_purchases add column purchased_at timestamptz not null default now();
-create table komi_private.shop_gifts (sender_id uuid not null,recipient_id uuid not null,item_id text not null,price int not null,created_at timestamptz not null default now());
+create table komi_private.shop_gifts (id bigint generated always as identity primary key,sender_id uuid not null,recipient_id uuid not null,item_id text not null,price int not null,note text not null default '',created_at timestamptz not null default now());
 create table komi_private.shop_consumable_orders(user_id uuid not null,kind text not null,price int not null,created_at timestamptz not null default now());
 create schema komi_profile_extras_private;
 create table komi_profile_extras_private.purchases(user_id uuid not null,item_id text not null,price int not null,purchased_at timestamptz not null default now());
@@ -65,7 +65,7 @@ do $$ declare a uuid:='00000000-0000-0000-0000-000000000011'; b uuid:='00000000-
  update public.komi_anicoin_wallets set balance=balance+12 where user_id=a;
  insert into public.komi_anicoin_ledger(user_id,delta,reason) values(a,9,'watch');
  update public.komi_anicoin_wallets set balance=balance-10 where user_id=a;
- insert into komi_private.shop_gifts values(a,b,'frame_torii',10,now());
+ insert into komi_private.shop_gifts(sender_id,recipient_id,item_id,price) values(a,b,'frame_torii',10);
 end $$;
 
 set role authenticated;
