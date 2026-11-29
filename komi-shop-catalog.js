@@ -2230,7 +2230,7 @@ const isOnSale=id=>{
  if(p.shopWave)return preview()||wavePricingConfirmed;
  return p.frameAtelier?(animatedPreview()||frameAtelierConfirmed):p.animatedShop?(animatedPreview()||animatedPricingConfirmed):(p.type==='title'||livingProfileIds.has(id));
 };
-const isGiftable=id=>isOnSale(id)&&items.find(p=>p.id===id)?.giftable!==false;
+const isGiftable=id=>isOnSale(id)&&(byId.get(id)?.giftable!==false||root.KomiCollectionPerks?.canGift?.(byId.get(id))===true);
 const canCheckout=()=>!preview()&&pricingConfirmed;
 root.KomiShopCatalog=Object.freeze({items,sets,animatedSets,waveSets,seasons,rarityPrices,collections,revision,animatedRevision,frameAtelierRevision,checkAnimatedPricing,checkFrameAtelierPricing,checkWavePricing,waveReady:()=>wavePricingConfirmed,titleText,isArchived,isOnSale,isGiftable,isPreview:preview,checkPricing,canCheckout,setMotion,motion:()=>({...motion}),find(id){return byId.get(id)||null;},rarityFor(id){return byId.get(id)?.rarity||'common';},activeSets(equip){return [...sets,...animatedSets,...waveSets].filter(set=>set.items.every(id=>equip?.[id.split('_',1)[0]+'_id']===id));}});
 })(window);

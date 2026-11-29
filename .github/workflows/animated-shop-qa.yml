@@ -12,10 +12,13 @@ on:
       - 'komi-premium-store.js'
       - 'assets/shop-frame-wave/**'
       - 'supabase/migrations/*_amimagazin_cosmetics.sql'
+      - 'supabase/migrations/*_komi_shop_journal_and_routes.sql'
+      - 'komi-collection-perks.*'
       - 'docs/animated-shop-catalog.sql'
       - 'docs/animated-shop-retirement.sql'
       - 'scripts/*animated*'
       - 'scripts/shop-amimagazin*'
+      - 'scripts/shop-perks*'
       - '.github/workflows/animated-shop-qa.yml'
 permissions:
   contents: read
@@ -41,7 +44,7 @@ jobs:
       - name: Verify isolated SQL purchase and RLS flow
         env:
           PGPASSWORD: fixture-only
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/animated-shop-db-fixture.sql -f scripts/shop-amimagazin-db-fixture.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/animated-shop-db-fixture.sql -f scripts/shop-amimagazin-db-fixture.sql -f scripts/shop-perks-db-fixture.sql
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -58,4 +61,4 @@ jobs:
           npm install --no-save playwright@1.58.2
           npx playwright install chromium
       - name: Verify new effects and store on desktop and mobile
-        run: node --test scripts/shop-animated-browser.test.cjs scripts/shop-amimagazin-browser.test.cjs
+        run: node --test scripts/shop-animated-browser.test.cjs scripts/shop-amimagazin-browser.test.cjs scripts/shop-perks-browser.test.cjs

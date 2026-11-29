@@ -41,7 +41,7 @@
      }
      if(safeUser()===owner&&state.owner===owner)state.loaded=true;
    }catch(error){if(state.owner===owner)state.status=error?.message||'Не удалось загрузить дополнительные возможности магазина.';}
-   finally{if(state.owner===owner){state.loading=false;renderArea();renderTrades();refreshGiftButtons();}}
+   finally{if(state.owner===owner){state.loading=false;renderArea();renderTrades();refreshGiftButtons();root.KomiCollectionPerks?.refreshFriends?.();}}
  }
  function featured(){
    const list=catalog().filter(p=>root.KomiShopCatalog?.isGiftable?.(p.id)===true);
@@ -95,8 +95,10 @@
    const status=create('p','komi-shop-social-status',state.status);status.id='komiShopSocialStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');area.append(status);
    const dialog=create('dialog','komi-shop-dialog komi-shop-gift-dialog');
    dialog.id='komiShopGiftDialog';
+   dialog.setAttribute('aria-labelledby','komiShopGiftTitle');
+   dialog.setAttribute('aria-describedby','komiShopGiftLabel');
    const form=create('form','komi-shop-dialog-inner');form.method='dialog';form.id='komiShopGiftForm';
-   form.append(create('h2','','Подарить другу'));
+   const title=create('h2','','Подарить другу');title.id='komiShopGiftTitle';form.append(title);
    const productName=create('p','');productName.id='komiShopGiftLabel';form.append(productName);
    const friendLabel=create('label','','Получатель');
    const friendSelect=create('select','');friendSelect.id='komiShopGiftRecipient';friendSelect.required=true;friendSelect.name='recipient';
@@ -231,6 +233,7 @@
      if(action==='accept'){
        void root.KomiPremiumStore?.refresh?.();
        await root.komiShopReloadStore?.(owner);
+       root.KomiCollectionPerks?.refreshHistory?.();
      }
      const rows=await tradeRpc('read',{},owner).catch(()=>null);
      if(trades===requestState&&Array.isArray(rows)){trades.rows=rows;trades.ready=true;}
@@ -271,7 +274,29 @@
    state.loaded=false;state.status='';
    await load(safeUser());
  }
- root.KomiShopSocial={mount,refresh:update};
+ function openGift(id,preferredRecipient=''){
+   if(!currentSection())return;
+   if(!safeUser()){if(typeof openAuthModal==='function')openAuthModal('login');return;}
+   if(root.KomiShopCatalog?.canCheckout?.()!==true){showStatus('Подарки временно недоступны: цены ещё не подтверждены.');return;}
+   if(!state.loaded){showStatus('Загружаем список друзей…');void update();return;}
+   if(!state.friends.length){showStatus('Для подарков нужны подтверждённые друзья.');return;}
+   const product=item(id);if(!product||root.KomiShopCatalog?.isGiftable?.(product.id)!==true)return;
+   const dialog=$('komiShopGiftDialog');
+   if(!dialog||dialog.open)return;
+   dialog.dataset.item=product.id;
+   const recipient=$('komiShopGiftRecipient');
+   if(preferredRecipient){
+     if(!state.friends.some(friend=>friend.id===preferredRecipient))return;
+     recipient.value=preferredRecipient;
+   }else recipient.selectedIndex=0;
+   $('komiShopGiftLabel').textContent=product.label+' · '+product.cost+' AniCoin. Подарок отправится выбранному другу.';
+   $('komiShopGiftMessage').value='';
+   dialog.querySelector('[type="submit"]').textContent='Подарить за '+product.cost+' AniCoin';
+   dialog.showModal();
+   dialog.querySelector('[data-komi-shop-gift-close]')?.focus();
+ }
+ root.KomiShopSocial={mount,refresh:update,openGift,refreshGiftButtons,
+  friends:()=>state.owner===safeUser()?state.friends.map(friend=>({...friend})):[]};
  for(const event of ['popstate','hashchange'])root.addEventListener?.(event,()=>{
    if(!currentSection())tradeConfirmation?.();
  });
@@ -291,18 +316,7 @@
    }
    const gift=event.target.closest?.('[data-komi-shop-gift]');
    if(gift&&currentSection()){
-     if(!safeUser()){if(typeof openAuthModal==='function')openAuthModal('login');return;}
-     if(root.KomiShopCatalog?.canCheckout?.()!==true){showStatus('Подарки временно недоступны: цены ещё не подтверждены.');return;}
-     if(!state.loaded){showStatus('Загружаем список друзей…');void update();return;}
-     if(!state.friends.length){showStatus('Для подарков нужны подтверждённые друзья.');return;}
-     const product=item(gift.dataset.komiShopGift);if(!product||root.KomiShopCatalog?.isGiftable?.(product.id)!==true)return;
-     const dialog=$('komiShopGiftDialog');
-     if(!dialog)return;
-     dialog.dataset.item=product.id;
-     $('komiShopGiftLabel').textContent=product.label+' · '+product.cost+' AniCoin. Подарок не подлежит возврату.';
-     $('komiShopGiftMessage').value='';
-     dialog.showModal();
-     return;
+     openGift(gift.dataset.komiShopGift);
    }
 
  });
@@ -313,15 +327,16 @@
    const owner=safeUser();const recipient=$('komiShopGiftRecipient')?.value;
    const note=$('komiShopGiftMessage')?.value||'';
    if(!owner||!product||root.KomiShopCatalog?.isGiftable?.(product.id)!==true||!recipient||!state.friends.some(friend=>friend.id===recipient)||root.KomiShopCatalog?.canCheckout?.()!==true)return;
-   const confirm=event.target.querySelector('[type="submit"]');confirm.disabled=true;
-   if(!root.confirm('Подарить «'+product.label+'» за '+product.cost+' AniCoin?')){confirm.disabled=false;return;}
+   const confirm=event.target.querySelector('[type="submit"]');if(confirm.disabled)return;confirm.disabled=true;
    showStatus('Отправляем подарок…');
    try{
-     const auth=await api().auth.getUser();
-     if(auth.error||auth.data?.user?.id!==owner)throw Error('Повтори вход в аккаунт.');
+     const auth=await api().auth.getSession();
+     const session=auth.data?.session;
+     if(auth.error||session?.user?.id!==owner||safeUser()!==owner||!dialog.isConnected||!dialog.open)
+       throw Error('Повтори вход в аккаунт.');
      const {data,error}=await api().rpc('komi_shop_gifts',{
        p_action:'send',p_item:product.id,p_recipient:recipient,p_message:note
-     });
+     }).setHeader('Authorization','Bearer '+session.access_token);
      if(error)throw error;
      if(safeUser()===owner){
        state.received=data?.received||state.received;
@@ -330,6 +345,7 @@
        dialog.close();
        state.status='Подарок отправлен. Получатель увидит его в магазине.';
        if(typeof root.komiShopReloadStore==='function')void root.komiShopReloadStore();
+       root.KomiCollectionPerks?.refreshHistory?.();
        renderArea();refreshGiftButtons();
      }
    }catch(error){showStatus(error?.message||'Подарок не отправлен. Монеты не списаны.');}

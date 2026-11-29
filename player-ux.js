@@ -84,6 +84,7 @@
                 });
             if (error) throw error;
         }
+        if(rows.length&&cloudEnabled(context))root.KomiCollectionPerks?.watchMarkerSaved?.(context.authId);
     }
     async function loadCloudWatched(context) {
         if (!activeCloudContext(context)) return;

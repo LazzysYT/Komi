@@ -1488,6 +1488,7 @@ function paint(nextFocus=null){
   const template=document.createElement('template');template.innerHTML=markup;
   host.querySelector('.kc-page').replaceWith(template.content);
  }else host.innerHTML=markup;
+ void root.KomiCollectionPerks?.mountCollection(host.querySelector('.kc-page'));
  openPackSheet(!sheetWasOpen);
  if(sheetWasOpen&&packSheet)packSheet.scrollTop=sheetScroll;
  bindArtwork(host);

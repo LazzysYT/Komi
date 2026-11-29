@@ -137,6 +137,10 @@ The frame constructor previews a combination of a rim, ornament and particles. A
 
 The exchange disclosure shares the store's confirmed friends and inventory. The new standalone frames and comment styles are eligible. The recipient confirms an exchange in a native dialog. Closing the dialog preserves the pending proposal. Accepted exchanges change both owners atomically, clear outgoing equipped copies and cost zero AniCoin. `supabase/migrations/20261129183323_amimagazin_cosmetics.sql` owns eligibility, participant authorization, expiry and custody transfer.
 
+`KomiCollectionPerks` mounts wishlist and wallet history disclosures in the existing shop. Hearts save frames and anime sets for the signed-in owner. Confirmed friends can read those wishes. The existing gift dialog can open with a friend and one eligible product selected, including a component of a wished-for set. The server owns gifting prices and recipient eligibility. Native selects are used for friend selection.
+
+The history is private to the signed-in owner and loads in pages of 25. Source events record credits, purchases, gifts and accepted exchanges. Wallet entries record any remaining balance change after the named operations from the same transaction are reconciled. Historical accepted exchanges display the recorded offer date. The route picker sits below collection navigation. Guests can browse it. A signed-in user can claim a profile stamp after the corresponding private watched markers exist for all films. Earlier completions count. Stamps are idempotent and use the existing profile visibility rule. The new migration owns these rules.
+
 
 ## Discovery comfort revision (26 November 2026)
 
