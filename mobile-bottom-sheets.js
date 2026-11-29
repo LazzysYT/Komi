@@ -215,11 +215,13 @@
             if (!field) return false;
             fields[key] = field;
         }
+        const categoryField=filterInput('komiCatalogCategory','Доступность');
         const view = open('filters', 'Фильтры каталога', origin, 'catalog');
         if (!view) return false;
         const form = document.createElement('form');
         form.className = 'komi-mobile-sheet-filters';
         for (const [key] of fieldSpec) form.append(fields[key].row);
+        if(categoryField)form.append(categoryField.row);
         const switchRow = document.createElement('label');
         switchRow.className = 'komi-mobile-sheet-hide';
         const hide = document.createElement('input');
@@ -236,6 +238,7 @@
             fields.type.select.value='Все';
             fields.sort.select.value='popular';
             hide.checked=false;
+            if(categoryField)categoryField.select.value='all';
         });
         const apply = button('Применить', 'komi-mobile-sheet-apply');
         apply.type='submit';
@@ -244,7 +247,7 @@
             const snapshot = {
                 genre:fields.genre.select.value, year:fields.year.select.value,
                 type:fields.type.select.value, sort:fields.sort.select.value,
-                hide:hide.checked
+                hide:hide.checked,category:categoryField?.select.value
             };
             const applied = typeof root.komiApplyMobileFilters === 'function' &&
                 root.komiApplyMobileFilters(snapshot);

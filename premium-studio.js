@@ -46,7 +46,7 @@
   let storeCategory = 'all';
   const state = {
     client:null, userId:'', displayName:'Пользователь Komi', avatarUrl:'',
-    entitled:false, entitlementChecked:false, saved:{style:0,nick_theme:0,status_emoji:'',music_theme:0},
+    entitled:false, entitlementChecked:false, accountLoading:true, saved:{style:0,nick_theme:0,status_emoji:'',music_theme:0},
     draft:{style:0,nick_theme:0,status_emoji:'',music_theme:0},
     wallet:null, equipped:{frame_id:null,title_id:null,banner_id:null,overlay_id:null,showcase_id:null,card_id:null,icon_id:null,shape_id:null,plate_id:null,mascot_id:null,xp_id:null,name_id:null},
     trial:{frame:null,title:null,banner:null,overlay:null,showcase:null,card:null,icon:null,shape:null,plate:null,mascot:null,xp:null,name:null}, saving:false, shopping:false, serial:0
@@ -221,12 +221,17 @@
     if (offer) offer.hidden = !state.entitlementChecked || state.entitled;
     const canSave = state.userId && state.entitled && state.entitlementChecked;
     $('save-style').disabled = !canSave || state.saving || !isDirty();
-    if (!state.entitlementChecked) {
+    const login=$('premium-guest-login');
+    if(login)login.hidden=state.accountLoading||!!state.userId||!state.entitlementChecked;
+    if(state.accountLoading){
+      message('premium-access','Проверяем аккаунт…');
+      message('studio-availability','Проверяем возможность сохранения.');
+    } else if (!state.entitlementChecked) {
       message('premium-access','Статус не удалось проверить');
       message('studio-availability','Сохранение недоступно, пока не подтверждён статус Premium.');
     } else if (!state.userId) {
-      message('premium-access','Гостевой предпросмотр');
-      message('studio-availability','Войди на главной странице, чтобы сохранить оформление.');
+      message('premium-access','Войди, чтобы проверить статус Premium');
+      message('studio-availability','Предпросмотр доступен без входа. Войди, чтобы сохранять оформление.');
     } else if (!state.entitled) {
       message('premium-access','Premium не активен');
       message('studio-availability','Сначала активируй Premium. Примерять стили можно бесплатно.');
@@ -556,6 +561,7 @@
   async function loadAccount() {
     const request=++state.serial;
     stopAudio();
+    state.accountLoading=true;
     state.entitlementChecked=false;
     state.userId='';state.entitled=false;state.wallet=null;state.avatarUrl='';
     state.displayName='Пользователь Komi';
@@ -567,14 +573,21 @@
     message('store-status','');
     message('save-status','');
     refreshSelected();paintStore();
-    if (!state.client) {message('premium-access','Supabase недоступен');return;}
+    if (!state.client) {state.accountLoading=false;message('premium-access','Supabase недоступен');return;}
     try {
+      const session=await state.client.auth.getSession();
+      if(request!==state.serial)return;
+      if(session.error)throw session.error;
+      if(!session.data?.session?.user?.id){
+        state.accountLoading=false;state.entitlementChecked=true;refreshSelected();paintStore();return;
+      }
+      // Session existence gates the read; getUser still verifies authenticated membership.
       const auth=await state.client.auth.getUser();
       if (request!==state.serial)return;
       if (auth.error) throw auth.error;
       const id=auth.data?.user?.id;
       if (!id) {
-        state.entitlementChecked=true;refreshSelected();paintStore();return;
+        state.accountLoading=false;state.entitlementChecked=true;refreshSelected();paintStore();return;
       }
       state.userId=id;
       const results=await Promise.allSettled([
@@ -592,7 +605,7 @@
       if (results[2].status==='rejected' || results[3].status==='rejected')
         throw Error('Не удалось загрузить текущие настройки Premium. Сохранение отключено.');
       state.entitled=Boolean(val(1)?.user_id);
-      state.entitlementChecked=true;
+      state.accountLoading=false;state.entitlementChecked=true;
       const profile=val(0);
       state.displayName=String(profile?.display_name || profile?.username ||
         auth.data.user.user_metadata?.display_name ||
@@ -620,7 +633,7 @@
       refreshSelected();paintStore();
     } catch (error) {
       if (request!==state.serial)return;
-      state.entitlementChecked=false;state.entitled=false;
+      state.accountLoading=false;state.entitlementChecked=false;state.entitled=false;
       message('save-status',error?.message||'Не удалось загрузить настройки.');
       refreshSelected();paintStore();
     }
@@ -640,7 +653,7 @@
     });
     window.addEventListener('pagehide',stopAudio);
     if (!window.supabase?.createClient) {
-      state.entitlementChecked=false;
+      state.accountLoading=false;state.entitlementChecked=false;
       message('save-status','Не удалось загрузить библиотеку Supabase.');
       message('premium-access','Нет соединения');
       return;

@@ -1,6 +1,11 @@
 'use strict';
 const {CANONICAL,html,safeImage,plainText,read,send} = require('./_seo');
 const {posterApiUrl} = require('../poster-cache-client');
+function notFound(req,res) {
+  res.setHeader('X-Robots-Tag','noindex, follow');
+  const page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>Аниме не найдено — KomiAnime</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box}body{background:#09090b;color:#fff;font:16px/1.5 system-ui;margin:0;padding:24px}main{max-width:540px;margin:12vh auto;padding:24px;background:#16161a;border:1px solid #ffffff20;border-radius:24px}h1{font-size:clamp(24px,6vw,38px);margin:12px 0}p{color:#aaa}a,button,input{font:inherit}a,button{display:inline-flex;align-items:center;justify-content:center;background:white;color:#111;padding:12px 16px;border-radius:12px;border:0;text-decoration:none;font-weight:700}a.secondary{background:#26262b;color:white}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{min-width:0;flex:1 1 180px;padding:12px;border:1px solid #ffffff30;border-radius:12px;color:white;background:#101013}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:#aaa}</style></head><body><main><small>KomiAnime · 404</small><h1>Аниме не найдено</h1><p>Возможно, ссылка устарела или тайтл ещё не добавлен. Найди его по названию в каталоге.</p><form action="/catalog" method="get"><input type="search" name="q" aria-label="Название аниме" placeholder="Название аниме" maxlength="120"><button type="submit">Найти</button></form><nav><a href="/catalog">В каталог</a><a class="secondary" href="/">На главную</a></nav></main></body></html>';
+  return send(res,404,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
+}
 module.exports = async function animePage(req,res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow','GET, HEAD');
@@ -8,7 +13,7 @@ module.exports = async function animePage(req,res) {
   }
   const rawId = String(req.query?.id ?? '');
   if (!/^[1-9][0-9]{0,11}$/.test(rawId)) {
-    return send(res,404,'text/plain; charset=utf-8','Аниме не найдено');
+    return notFound(req,res);
   }
   try {
     const rows = await read('anime_catalog', {
@@ -16,7 +21,7 @@ module.exports = async function animePage(req,res) {
     });
     const row = rows[0];
     if (!row || !row.data || typeof row.data !== 'object') {
-      return send(res,404,'text/plain; charset=utf-8','Аниме не найдено');
+      return notFound(req,res);
     }
     const data = row.data;
     const title = plainText(data.title || data.originalTitle || 'Без названия').slice(0,180);
@@ -32,6 +37,12 @@ module.exports = async function animePage(req,res) {
     const year = /^[0-9]{4}$/.test(String(data.year||'')) ? String(data.year) : '';
     const genres = Array.isArray(data.genres) ? data.genres.slice(0,12).map(plainText).filter(Boolean) : [];
     const count = Array.isArray(data.episodes) ? data.episodes.length : Math.max(0,Number(data.episodeCount)||0);
+    const scheduledNumber=Number(data.nextEpisodeNumber);
+    const scheduledAt=Date.parse(data.nextEpisodeAt||data.next_episode_at||data.nextEpisodeDate);
+    const lastAvailable=Array.isArray(data.episodes)?data.episodes.reduce((max,ep)=>Math.max(max,Number(ep?.number)||0),0):count;
+    const scheduleNote=Number.isSafeInteger(scheduledNumber)&&scheduledNumber>lastAvailable&&Number.isFinite(scheduledAt)
+      ? 'Серия '+scheduledNumber+' по расписанию: '+new Date(scheduledAt).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' (UTC). Озвучка может появиться позже.':'';
+    const watchLabel=count?'▷ Смотреть в KomiAnime':'Список серий';
     const type = movie ? 'Movie' : 'TVSeries';
     const coverUrl = poster.startsWith('https:') ? poster : CANONICAL + poster;
     const schema = {
@@ -62,14 +73,15 @@ module.exports = async function animePage(req,res) {
 <meta name="twitter:image:alt" content="Постер аниме «${html(title)}»">
 <meta name="komi-anime-id" content="${rawId}"><script defer src="/komi-ref-capture.js?v=20261121"></script><script defer src="/anime-watch-bridge.js?v=20261125-exact-release"></script>
 <script type="application/ld+json">${jsonLd}</script>
-<style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:#090909;color:#f2f2f2;font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid #282828}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:#1e1e1e;border:1px solid #292929}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:#c0c0c0}small{color:#a6a6a6}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid #444;border-radius:12px;text-decoration:none;font-weight:700;background:#191919}.primary{background:#e6e6e6;color:#111}@media(max-width:650px){main{grid-template-columns:1fr;margin:22px auto}img{max-width:260px}}</style>
+<style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:#090909;color:#f2f2f2;font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid #282828}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:#1e1e1e;border:1px solid #292929}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:#c0c0c0}small{color:#a6a6a6}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid #444;border-radius:12px;text-decoration:none;font-weight:700;background:#191919}.primary{background:#e6e6e6;color:#111}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
 </head><body><header><a href="/">KomiAnime</a></header><main>
 <div><img id="komiSeoPoster" src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
 <article><h1>${html(title)}</h1><small>${html([year,movie?'Фильм':'Сериал'].filter(Boolean).join(' · '))}</small>
+<nav class="actions" aria-label="Действия"><a class="action primary" href="${watchUrl}">${watchLabel}</a><a class="action" href="/catalog">Весь каталог</a><a class="action" href="/about">О проекте</a><a class="action" href="/contacts">Контакты</a></nav>
+${count?'<p>Доступно серий: '+Math.floor(count)+'</p>':'<p>Серии пока не добавлены.</p>'}
+${scheduleNote?'<p role="status">'+html(scheduleNote)+'</p>':''}
 <p>${desc}</p>
 ${genres.length?'<p>Жанры: '+genres.map(html).join(', ')+'</p>':''}
-${count?'<p>Количество серий: '+Math.floor(count)+'</p>':''}
-<nav class="actions" aria-label="Действия"><a class="action primary" href="${watchUrl}">▷ Смотреть в KomiAnime</a><a class="action" href="/catalog">Весь каталог</a><a class="action" href="/about">О проекте</a><a class="action" href="/contacts">Контакты</a></nav>
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
 </article></main></body></html>`;
     return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
