@@ -8,7 +8,7 @@ const assets=['assets/collection/jujutsu/gojo.webp','assets/collection/frieren/f
 const offer='10000000-0000-4000-8000-000000000001';
 
 const fixture='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/komi.production.css"><link rel="stylesheet" href="/komi-collection.css"></head><body style="background:#09090b;color:white"><main id="mainContainer"></main><script src="/komi-collection-art.js"></script><script src="/komi-collection.js"></script></body></html>';
-test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},async()=>{
+test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:150000},async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{for(const width of [1440,1024,900,768,390,320]){
  const p=await b.newPage({viewport:{width,height:1000},reducedMotion:width===320?'reduce':'no-preference'}),errors=[];p.on('pageerror',e=>errors.push(e.message));

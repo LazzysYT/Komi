@@ -5969,8 +5969,15 @@ async function komiLoadCatalogPages(attempt = 0) {
             komiWatchSourceIntent = {animeId:String(id), name:activeUrl ? (sourcePlan.availableNames.includes(sourceRequest) ? sourceRequest : selectedSource) : null};
             const sourceOrigin = currentEp.origins[selectedSource] || {index:currentEp.originalIdx, name:selectedSource};
             const alternateSource = KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {adFreeOnly}).name;
+            // The consent gate must remember an explicit voice/subtitle choice,
+            // but it may not open that stream until consent for this episode.
             const unverifiedFallback = adFreeOnly && !alternateSource
-                ? KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource).name : '';
+                ? (sourcePlan.strictBlocked
+                    ? KomiPlayerCore.selectPlaybackSource(sources, {
+                        requestedSource: matchedSourceRequest, preferredSource: effectivePreference
+                    }).name
+                    : KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource).name)
+                : '';
             const isExternalPlayer = komiPlayerKind(activeUrl) === 'embed';
             window.komiActiveAnimeId=String(anime.id);
             window.komiActiveSeason=Number(activeSeason);
