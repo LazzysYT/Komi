@@ -21,7 +21,7 @@ function mount(){
  const search=K().node('input');search.type='search';search.placeholder='Найди название аниме…';search.setAttribute('aria-label','Угадать аниме по опенингу');
  const score=K().node('div');
  box.append(controls,audio,status,search,candidates,score);
- form.before(box);
+ form.parentNode.append(box);
  const currentId=r.id,host=r.host===K().owner();
  const rounds=K().node('select');
  for(const count of [3,5]){const o=K().node('option',count+' треков');o.value=String(count);rounds.append(o)}
