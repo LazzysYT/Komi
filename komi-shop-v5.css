@@ -723,3 +723,54 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 @media(forced-colors:active){
  #shop.komi-shop-studio .sv3-item-actions .sv15-preview-button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
 }
+.sv-wave-nav,.sv-wave-nav > div,.sv-wave-actions {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:8px;
+}
+.sv-wave-nav {margin:0 0 18px}
+.sv-wave-nav > div {padding-inline:10px;border-inline:1px solid #ffffff21}
+.sv-wave-nav :is(button,a),.sv-wave-tools button,.sv-wave-trade button,.sv-wave-tools select,.sv-wave-tools input,.sv-wave-trade select {
+ font:inherit;
+ color:var(--shop-fg,#f5f5f5);
+ background:var(--shop-raised,#18181c);
+ border:1px solid #ffffff30;
+ border-radius:10px;
+ min-height:38px;
+ padding:7px 12px;
+}
+.sv-wave-nav a {display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none}
+.sv-wave-nav button,.sv-wave-tools button,.sv-wave-trade button,.sv-wave-tools summary,.sv-wave-trade summary {cursor:pointer}
+.sv-wave-nav :is(button,a):hover,.sv-wave-tools button:hover,.sv-wave-trade button:hover {border-color:#ffffff8a}
+.sv-wave-nav button[aria-pressed="true"] {background:#f0edf5;color:#141118;border-color:#f0edf5}
+.sv-wave-nav :is(button,a):focus-visible,.sv-wave-tools :is(button,summary,select,input):focus-visible,.sv-wave-trade :is(button,summary,select):focus-visible {outline:2px solid #e9d7ff;outline-offset:2px}
+.sv-wave-tools button:disabled,.sv-wave-trade button:disabled {opacity:.5;cursor:default}
+.sv-wave-tools,.sv-wave-trade {
+ margin-block:18px;
+ padding:14px 16px;
+ border:1px solid #ffffff22;
+ border-radius:16px;
+ background:var(--shop-bg,#141418);
+}
+.sv-wave-tools > summary,.sv-wave-trade > summary {font-weight:750;padding-block:5px}
+.sv-wave-tool-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:12px}
+.sv-wave-tool-grid > section {padding:14px;border-radius:12px;background:#ffffff08;min-width:0}
+.sv-wave-tool-grid h3,.sv-wave-trade h3 {margin:0 0 10px;font-size:15px}
+.sv-wave-tool-grid label,.sv-wave-trade label {display:grid;gap:4px;margin:0 0 9px;font-size:13px}
+.sv-wave-tool-grid select,.sv-wave-tool-grid input,.sv-wave-trade select {width:100%;box-sizing:border-box;color-scheme:dark}
+.sv-wave-tool-grid button,.sv-wave-trade button {font-size:13px}
+.sv-wave-feedback {min-height:1.25em;color:#ded3ef}
+.sv-wave-rarities ul {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0;margin:10px 0 0}
+.sv-wave-rarities li {background:#ffffff08;padding:8px;border-radius:8px;font-size:13px}
+.sv-wave-rarities li strong {white-space:nowrap}
+.sv-wave-trade article {display:grid;gap:6px;margin:10px 0;border-top:1px solid #ffffff22;padding-top:10px}
+.sv-wave-trade p {margin:0 0 8px}
+.sv-wave-trade form {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.sv-wave-trade form label {margin:0}
+.sv-wave-trade form button {grid-column:1/-1;justify-self:start}
+@media (max-width:680px) {
+ .sv-wave-tool-grid,.sv-wave-trade form {grid-template-columns:1fr}
+ .sv-wave-rarities ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sv-wave-nav > div {order:2;flex-basis:100%;padding:0;border:0}
+}

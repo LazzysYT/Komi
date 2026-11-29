@@ -498,3 +498,257 @@
  .sv3-item:hover .store-banner-swatch[class*="banner-"]{--komi-cover-art:var(--komi-cover-motion)}
 }
 @media(prefers-reduced-motion:reduce){[class*="komi-store-banner-"],[class*="banner-"]{--komi-cover-art:var(--komi-cover-still)}}
+
+/* АмиМагазин. Static base with separate composited decoration and particles. */
+.komi-store-frame-wave-torii{--wave-tint:#f06b72;--wave-rim:url("/assets/shop-frame-wave/torii-rim.svg");--wave-detail:url("/assets/shop-frame-wave/torii-detail.svg");--wave-fx:url("/assets/shop-frame-wave/torii-fx.svg")}
+.komi-store-frame-wave-origami{--wave-tint:#e2b8ab;--wave-rim:url("/assets/shop-frame-wave/origami-rim.svg");--wave-detail:url("/assets/shop-frame-wave/origami-detail.svg");--wave-fx:url("/assets/shop-frame-wave/origami-fx.svg")}
+.komi-store-frame-wave-raven-wings{--wave-tint:#b3a7cd;--wave-rim:url("/assets/shop-frame-wave/raven-wings-rim.svg");--wave-detail:url("/assets/shop-frame-wave/raven-wings-detail.svg");--wave-fx:url("/assets/shop-frame-wave/raven-wings-fx.svg")}
+.komi-store-frame-wave-timekeeper{--wave-tint:#f0c481;--wave-rim:url("/assets/shop-frame-wave/timekeeper-rim.svg");--wave-detail:url("/assets/shop-frame-wave/timekeeper-detail.svg");--wave-fx:url("/assets/shop-frame-wave/timekeeper-fx.svg")}
+.komi-store-frame-wave-golden-koi{--wave-tint:#78b8bf;--wave-rim:url("/assets/shop-frame-wave/golden-koi-rim.svg");--wave-detail:url("/assets/shop-frame-wave/golden-koi-detail.svg");--wave-fx:url("/assets/shop-frame-wave/golden-koi-fx.svg")}
+.komi-store-frame-wave-checkmate{--wave-tint:#c9c7d4;--wave-rim:url("/assets/shop-frame-wave/checkmate-rim.svg");--wave-detail:url("/assets/shop-frame-wave/checkmate-detail.svg");--wave-fx:url("/assets/shop-frame-wave/checkmate-fx.svg")}
+.komi-store-frame-wave-sky-smith{--wave-tint:#ef8869;--wave-rim:url("/assets/shop-frame-wave/sky-smith-rim.svg");--wave-detail:url("/assets/shop-frame-wave/sky-smith-detail.svg");--wave-fx:url("/assets/shop-frame-wave/sky-smith-fx.svg")}
+.komi-store-frame-wave-kintsugi{--wave-tint:#d7cecb;--wave-rim:url("/assets/shop-frame-wave/kintsugi-rim.svg");--wave-detail:url("/assets/shop-frame-wave/kintsugi-detail.svg");--wave-fx:url("/assets/shop-frame-wave/kintsugi-fx.svg")}
+.komi-store-frame-wave-grimoire{--wave-tint:#bf88cb;--wave-rim:url("/assets/shop-frame-wave/grimoire-rim.svg");--wave-detail:url("/assets/shop-frame-wave/grimoire-detail.svg");--wave-fx:url("/assets/shop-frame-wave/grimoire-fx.svg")}
+.komi-store-frame-wave-crimson-threads{--wave-tint:#c45072;--wave-rim:url("/assets/shop-frame-wave/crimson-threads-rim.svg");--wave-detail:url("/assets/shop-frame-wave/crimson-threads-detail.svg");--wave-fx:url("/assets/shop-frame-wave/crimson-threads-fx.svg")}
+.komi-store-frame-wave-marionette{--wave-tint:#c1c6dc;--wave-rim:url("/assets/shop-frame-wave/marionette-rim.svg");--wave-detail:url("/assets/shop-frame-wave/marionette-detail.svg");--wave-fx:url("/assets/shop-frame-wave/marionette-fx.svg")}
+.komi-store-frame-wave-seraph{--wave-tint:#e6c7a6;--wave-rim:url("/assets/shop-frame-wave/seraph-rim.svg");--wave-detail:url("/assets/shop-frame-wave/seraph-detail.svg");--wave-fx:url("/assets/shop-frame-wave/seraph-fx.svg")}
+.komi-store-frame-wave-pirate-king{--wave-tint:#ac794d;--wave-rim:url("/assets/shop-frame-wave/pirate-king-rim.svg");--wave-detail:url("/assets/shop-frame-wave/pirate-king-detail.svg");--wave-fx:url("/assets/shop-frame-wave/pirate-king-fx.svg")}
+.komi-store-frame-wave-clockwork-heart{--wave-tint:#8db7d1;--wave-rim:url("/assets/shop-frame-wave/clockwork-heart-rim.svg");--wave-detail:url("/assets/shop-frame-wave/clockwork-heart-detail.svg");--wave-fx:url("/assets/shop-frame-wave/clockwork-heart-fx.svg")}
+.komi-store-frame-wave-last-panel{--wave-tint:#d9d1cc;--wave-rim:url("/assets/shop-frame-wave/last-panel-rim.svg");--wave-detail:url("/assets/shop-frame-wave/last-panel-detail.svg");--wave-fx:url("/assets/shop-frame-wave/last-panel-fx.svg")}
+.komi-store-frame-wave-phoenix{--wave-tint:#ff916b;--wave-rim:url("/assets/shop-frame-wave/phoenix-rim.svg");--wave-detail:url("/assets/shop-frame-wave/phoenix-detail.svg");--wave-fx:url("/assets/shop-frame-wave/phoenix-fx.svg")}
+.komi-store-frame-wave-saw{--wave-tint:#f27971;--wave-rim:url("/assets/shop-frame-wave/saw-rim.svg");--wave-detail:url("/assets/shop-frame-wave/saw-detail.svg");--wave-fx:url("/assets/shop-frame-wave/saw-fx.svg")}
+.komi-store-frame-wave-treasure-compass{--wave-tint:#eac782;--wave-rim:url("/assets/shop-frame-wave/treasure-compass-rim.svg");--wave-detail:url("/assets/shop-frame-wave/treasure-compass-detail.svg");--wave-fx:url("/assets/shop-frame-wave/treasure-compass-fx.svg")}
+.komi-store-frame-wave-black-feathers{--wave-tint:#ad99c6;--wave-rim:url("/assets/shop-frame-wave/black-feathers-rim.svg");--wave-detail:url("/assets/shop-frame-wave/black-feathers-detail.svg");--wave-fx:url("/assets/shop-frame-wave/black-feathers-fx.svg")}
+.komi-store-frame-wave-spirit-blade{--wave-tint:#d9eaf0;--wave-rim:url("/assets/shop-frame-wave/spirit-blade-rim.svg");--wave-detail:url("/assets/shop-frame-wave/spirit-blade-detail.svg");--wave-fx:url("/assets/shop-frame-wave/spirit-blade-fx.svg")}
+.komi-store-frame-wave-night-machine{--wave-tint:#b8e47a;--wave-rim:url("/assets/shop-frame-wave/night-machine-rim.svg");--wave-detail:url("/assets/shop-frame-wave/night-machine-detail.svg");--wave-fx:url("/assets/shop-frame-wave/night-machine-fx.svg")}
+[class*="komi-store-frame-wave-"] {
+ position:relative;
+ overflow:visible!important;
+ isolation:isolate;
+ --wave-distance:7px;
+ --wave-scale:1.13;
+ --wave-turn:9deg;
+ --wave-duration:4.8s;
+ --wave-motion:komi-wave-drift;
+ --wave-fx-motion:komi-wave-float;
+}
+[class*="komi-store-frame-wave-"]::before,
+[class*="komi-store-frame-wave-"]::after,
+[class*="komi-store-frame-wave-"] > .komi-wave-fx {
+ content:"";
+ position:absolute;
+ inset:-23%;
+ z-index:2;
+ display:block;
+ height:auto;
+ width:auto;
+ pointer-events:none;
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+ background:var(--wave-rim) center / contain no-repeat;
+}
+[class*="komi-store-frame-wave-"]::after {
+ z-index:3;
+ background-image:var(--wave-detail);
+ animation:var(--wave-motion) calc(var(--wave-duration) * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+[class*="komi-store-frame-wave-"] > .komi-wave-fx {
+ z-index:4;
+ background-image:var(--wave-fx);
+ animation:var(--wave-fx-motion) calc(4.4s * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+.komi-store-frame-wave-torii {--wave-motion:komi-wave-sway;--wave-fx-motion:komi-wave-mist}
+.komi-store-frame-wave-torii::after {transform-origin:50% 38%}
+.komi-store-frame-wave-origami {--wave-motion:komi-wave-fold}
+.komi-store-frame-wave-raven-wings,.komi-store-frame-wave-seraph {--wave-motion:komi-wave-wing}
+.komi-store-frame-wave-timekeeper,.komi-store-frame-wave-golden-koi,
+.komi-store-frame-wave-pirate-king,.komi-store-frame-wave-treasure-compass {--wave-motion:komi-wave-spin;--wave-duration:12s}
+:is(.komi-store-frame-wave-timekeeper,.komi-store-frame-wave-golden-koi,.komi-store-frame-wave-pirate-king,.komi-store-frame-wave-treasure-compass)::after {animation-timing-function:linear}
+.komi-store-frame-wave-golden-koi {--wave-fx-motion:komi-wave-ripple;--wave-duration:8s}
+.komi-store-frame-wave-checkmate {--wave-motion:komi-wave-swap;--wave-duration:8s}
+.komi-store-frame-wave-sky-smith,.komi-store-frame-wave-kintsugi {--wave-motion:komi-wave-heat;--wave-fx-motion:komi-wave-spark}
+.komi-store-frame-wave-kintsugi {--wave-fx-motion:komi-wave-glint;--wave-duration:6s}
+.komi-store-frame-wave-grimoire {--wave-motion:komi-wave-fold}
+.komi-store-frame-wave-crimson-threads {--wave-motion:komi-wave-sway;--wave-duration:3.4s}
+.komi-store-frame-wave-marionette {--wave-motion:komi-wave-sway}
+.komi-store-frame-wave-marionette::after {transform-origin:50% 13%}
+.komi-store-frame-wave-clockwork-heart {--wave-motion:komi-wave-assemble}
+.komi-store-frame-wave-last-panel {--wave-motion:komi-wave-panel;--wave-fx-motion:komi-wave-glint;--wave-duration:6s}
+.komi-store-frame-wave-phoenix {--wave-motion:komi-wave-rebirth;--wave-fx-motion:komi-wave-spark;--wave-duration:6s}
+.komi-store-frame-wave-night-machine,.komi-store-frame-wave-saw {--wave-motion:komi-wave-sway;--wave-fx-motion:komi-wave-glint}
+.komi-store-frame-wave-spirit-blade {--wave-fx-motion:komi-wave-spark}
+@keyframes komi-wave-drift {50% {transform:translateY(calc(-1 * var(--wave-distance,7px))) rotate(var(--wave-turn,9deg))}}
+@keyframes komi-wave-sway {25% {transform:rotate(var(--wave-turn,9deg))} 75% {transform:rotate(calc(-1 * var(--wave-turn,9deg)))}}
+@keyframes komi-wave-mist {0%,100% {opacity:.22;transform:translateX(calc(-1 * var(--wave-distance,7px)))} 50% {opacity:.74;transform:translateX(var(--wave-distance,7px))}}
+@keyframes komi-wave-fold {20% {transform:scaleX(.66) rotate(-7deg)} 56% {transform:translateY(calc(-1 * var(--wave-distance,7px))) scale(var(--wave-scale,1.13)) rotate(var(--wave-turn,9deg))}}
+@keyframes komi-wave-wing {35% {transform:scaleX(.82) translateY(3px)} 69% {transform:scaleX(var(--wave-scale,1.13)) translateY(-3px)}}
+@keyframes komi-wave-spin {to {transform:rotate(1turn)}}
+@keyframes komi-wave-ripple {0% {opacity:.75;transform:scale(.91)} 75%,100% {opacity:.08;transform:scale(var(--wave-scale,1.13))}}
+@keyframes komi-wave-swap {10%,90% {transform:none} 45%,65% {transform:rotate(180deg)}}
+@keyframes komi-wave-heat {15%,27% {opacity:1} 65%,100% {opacity:.24}}
+@keyframes komi-wave-spark {0%,15% {opacity:0;transform:translateY(3px)} 32% {opacity:.9} 76%,100% {opacity:0;transform:translateY(calc(-1.8 * var(--wave-distance,7px))) scale(var(--wave-scale,1.13))}}
+@keyframes komi-wave-float {0%,100% {opacity:.26} 50% {opacity:.84;transform:translateY(calc(-1 * var(--wave-distance,7px)))}}
+@keyframes komi-wave-assemble {0%,100% {transform:rotate(-17deg) scale(var(--wave-scale,1.13));opacity:.48} 43%,76% {transform:none;opacity:1}}
+@keyframes komi-wave-panel {0%,100% {transform:scale(.95) rotate(5deg);opacity:.3} 40%,73% {transform:none;opacity:1}}
+@keyframes komi-wave-rebirth {0%,100% {opacity:.32;transform:translateY(6px) scaleX(.8)} 50%,68% {opacity:1;transform:translateY(calc(-1 * var(--wave-distance,7px))) scaleX(var(--wave-scale,1.13))}}
+@keyframes komi-wave-glint {0%,100% {opacity:.28} 55% {opacity:1}}
+.komi-store-plate-manga-bubble,
+.komi-store-plate-letter,
+.komi-store-plate-isekai,
+.komi-store-plate-edge,
+.komi-store-plate-notebook {
+ position:relative;
+ isolation:isolate;
+}
+.komi-store-plate-manga-bubble {
+ color:#fff4e6!important;
+ background:#2e2632!important;
+ border:2px solid #e7d8c7!important;
+ border-radius:24px 24px 24px 7px!important;
+}
+.komi-store-plate-letter {
+ background:repeating-linear-gradient(0deg,#342638 0 15px,#4a3442 16px 17px)!important;
+ color:#fff4e4!important;
+ border:1px solid #aa816f!important;
+}
+.komi-store-plate-isekai {
+ color:#e7f8ff!important;
+ background:linear-gradient(135deg,#172333,#1e3446)!important;
+ border:1px solid #77abc5!important;
+ border-radius:5px!important;
+}
+.komi-store-plate-edge {background:#1b1c25!important;border:1px solid #83869e!important}
+.komi-store-plate-notebook {
+ color:#f4edf7!important;
+ background:linear-gradient(90deg,transparent 0 10px,#9b526866 10px 11px,transparent 11px),repeating-linear-gradient(0deg,#241c2b 0 13px,#69527177 14px 15px)!important;
+ border:1px solid #887493!important;
+}
+:is(.komi-store-plate-manga-bubble,.komi-store-plate-letter,.komi-store-plate-isekai,.komi-store-plate-edge,.komi-store-plate-notebook)::after {
+ content:"";
+ position:absolute;
+ inset:1px;
+ z-index:-1;
+ border:1px solid transparent;
+ border-radius:inherit;
+ pointer-events:none;
+ animation:komi-wave-glint calc(3.5s * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+.komi-store-plate-manga-bubble::after {border-left-color:#fff4e6;transform:scale(.96)}
+.komi-store-plate-letter::after {inset:auto 8px 6px auto;width:12px;height:12px;border-radius:50%;background:#cf7182}
+.komi-store-plate-isekai::after {border-inline-color:#b9ecff;transform:scale(.95)}
+.komi-store-plate-edge::after {border-color:#ddd9ff;transform:scale(.96)}
+.komi-store-plate-notebook::after {border-bottom-color:#d9b9e6}
+.komi-profile-mascot.komi-store-mascot-pochita {
+ background:url("/assets/shop-frame-wave/pochita.svg") center / 125% auto no-repeat!important;
+ box-shadow:none!important;
+ animation:komi-wave-drift calc(4.4s * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+.komi-profile-mascot.komi-store-mascot-pochita::before,.komi-profile-mascot.komi-store-mascot-pochita::after {content:none}
+.komi-store-name-red-strokes {color:#ffacac!important;text-shadow:2px -2px #951c3f,-2px 2px #542453}
+.komi-store-name-handwritten {color:#f5d5e4!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.025em}
+.komi-store-icon-gold-seal {color:#ffde95!important;text-shadow:0 0 10px #ffb449}
+.komi-store-icon-shinigami-seal {color:#ecf8ff!important;text-shadow:0 0 10px #a1d7ff}
+.komi-store-icon-digital-seal {color:#cbf777!important;text-shadow:0 0 9px #8cf89a}
+.komi-store-showcase-treasure-map {
+ background:radial-gradient(ellipse at 30% 60%,#a97a4b88,transparent 70%),repeating-linear-gradient(32deg,#332422 0 10px,#453227 11px 12px)!important;
+ border:1px dashed #ccab6b!important;
+ border-radius:12px;
+ padding:10px;
+}
+.komi-store-showcase-treasure-map :is(i,.komi-cinema-poster){border:1px solid #d7ac6c;border-radius:6px}
+.komi-wave-treasure-list .profile-main-content {
+ padding:clamp(10px,2vw,20px);
+ border:1px dashed #bb9869;
+ border-radius:12px;
+ background:
+  radial-gradient(ellipse at 76% 12%,#6d4733aa,transparent 46%),
+  repeating-linear-gradient(32deg,#332422 0 10px,#453227 11px 12px);
+}
+.komi-wave-treasure-list .profile-collection-heading > h3 {color:#f8dfb1}
+:is(.overlay-industrial,.komi-store-overlay-industrial,.overlay-white-spirits,.komi-store-overlay-white-spirits,.overlay-cybernetic,.komi-store-overlay-cybernetic) {
+ --wave-banner:repeating-linear-gradient(125deg,#a5434336 0 12px,transparent 13px 25px),radial-gradient(ellipse at 80% 20%,#98493777,transparent 67%);
+}
+:is(.overlay-white-spirits,.komi-store-overlay-white-spirits) {--wave-banner:radial-gradient(circle at 22% 50%,#fff 1px,transparent 2px),radial-gradient(circle at 59% 20%,#eef9ff 1px,transparent 2px),radial-gradient(circle at 83% 68%,#fff 1px,transparent 3px),radial-gradient(ellipse at 70% 35%,#b5d8e063,transparent 50%)}
+:is(.overlay-cybernetic,.komi-store-overlay-cybernetic) {--wave-banner:repeating-linear-gradient(0deg,#deff7133 0 1px,transparent 1px 8px),linear-gradient(98deg,transparent 53%,#b8fa5b70 54%,#3a8b5888 56%,transparent 57%)}
+:is(.overlay-industrial,.komi-store-overlay-industrial,.overlay-white-spirits,.komi-store-overlay-white-spirits,.overlay-cybernetic,.komi-store-overlay-cybernetic)::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ border-radius:inherit;
+ pointer-events:none;
+ background:var(--wave-banner);
+ animation:komi-wave-glint calc(5s * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+:is(.komi-set-wave-chainsaw,.komi-set-wave-pirate,.komi-set-wave-death,.komi-set-wave-bleach,.komi-set-wave-cyber) {--wave-set-color:#ff825f}
+.komi-set-wave-pirate {--wave-set-color:#e9c278}
+.komi-set-wave-death {--wave-set-color:#c59ce6}
+.komi-set-wave-bleach {--wave-set-color:#bce7fa}
+.komi-set-wave-cyber {--wave-set-color:#c4ed7f}
+.komi-wave-synergy {position:relative;isolation:isolate}
+.komi-wave-synergy::before {
+ content:"";
+ position:absolute;
+ inset:-6%;
+ pointer-events:none;
+ z-index:-1;
+ border-radius:inherit;
+ background:radial-gradient(ellipse at 38% 40%,color-mix(in srgb,var(--wave-set-color,#e6cfec) 38%,transparent),transparent 61%);
+ animation:komi-wave-glint calc(4.5s * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+.komi-wave-cursor {
+ pointer-events:none;
+ display:none;
+ position:absolute;
+ inset:0 auto auto 0;
+ width:18px;
+ height:18px;
+ z-index:90;
+}
+.komi-wave-cursor::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ border:1px dashed #d1ff72;
+ border-radius:5px;
+ animation:komi-wave-spin calc(2.6s * var(--komi-wave-speed,1)) linear infinite;
+}
+@media (hover:hover) and (pointer:fine) {.komi-wave-cursor.is-visible {display:block}}
+.komi-wave-design {position:absolute;inset:-13%;border:2px solid #f9ccb4;border-radius:50%;pointer-events:none;z-index:5}
+.komi-wave-design[data-rim="porcelain"] {border:7px double #f9ded7}
+.komi-wave-design[data-rim="mechanical"] {border:5px dashed #c1d9df}
+.komi-wave-design[data-detail="petals"]::before,.komi-wave-design[data-detail="wings"]::before,.komi-wave-design[data-detail="gears"]::before,.komi-wave-design[data-particles]:not([data-particles="none"])::after {
+ content:"";
+ position:absolute;
+ inset:-22%;
+ background:var(--wave-builder-art) center / contain no-repeat;
+ animation:komi-wave-drift calc(5s * var(--komi-wave-speed,1)) ease-in-out infinite;
+}
+.komi-wave-design[data-detail="petals"]::before {--wave-builder-art:url("/assets/shop-frame-wave/origami-detail.svg")}
+.komi-wave-design[data-detail="wings"]::before {--wave-builder-art:url("/assets/shop-frame-wave/seraph-detail.svg")}
+.komi-wave-design[data-detail="gears"]::before {--wave-builder-art:url("/assets/shop-frame-wave/timekeeper-fx.svg")}
+.komi-wave-design[data-particles="sparks"]::after {--wave-builder-art:url("/assets/shop-frame-wave/sky-smith-fx.svg")}
+.komi-wave-design[data-particles="mist"]::after {--wave-builder-art:url("/assets/shop-frame-wave/torii-fx.svg")}
+.komi-wave-design[data-particles="stars"]::after {--wave-builder-art:url("/assets/shop-frame-wave/seraph-fx.svg")}
+.komi-wave-design[data-particles]:not([data-particles="none"])::after {animation-name:komi-wave-float}
+.sv3-item:not(:hover):not(:focus-within):not(.is-trying),
+.sv-animated-set:not(:hover):not(:focus-within) {--wave-play-state:paused}
+[class*="komi-store-frame-wave-"]::after,.komi-wave-fx,
+:is(.komi-store-plate-manga-bubble,.komi-store-plate-letter,.komi-store-plate-isekai,.komi-store-plate-edge,.komi-store-plate-notebook)::after,
+.komi-store-mascot-pochita,.komi-wave-synergy::before {animation-play-state:var(--wave-play-state,running)}
+:root[data-komi-cosmetic-speed="slow"] {--komi-wave-speed:1.65}
+:root[data-komi-cosmetic-speed="fast"] {--komi-wave-speed:.72}
+:root[data-komi-cosmetic-intensity="soft"] [class*="komi-store-frame-wave-"] {--wave-distance:3px;--wave-scale:1.06;--wave-turn:4deg}
+:root[data-komi-cosmetic-intensity="soft"] .komi-wave-fx {filter:opacity(.55)}
+:root[data-komi-cosmetic-particles="off"] .komi-wave-fx,
+:root[data-komi-cosmetic-particles="off"] :is(.komi-store-overlay-white-spirits,.overlay-white-spirits,.komi-wave-design)::after {visibility:hidden}
+:root[data-komi-cosmetic-intensity="off"] .komi-wave-cursor {display:none}
+:root[data-komi-cosmetic-intensity="off"] :is(.komi-wave-fx,.komi-store-mascot-pochita),
+:root[data-komi-cosmetic-intensity="off"] :is(.komi-wave-synergy,.komi-wave-design)::before,
+:root[data-komi-cosmetic-intensity="off"] :is([class*="komi-store-frame-wave-"],.komi-store-plate-manga-bubble,.komi-store-plate-letter,.komi-store-plate-isekai,.komi-store-plate-edge,.komi-store-plate-notebook,.overlay-industrial,.komi-store-overlay-industrial,.overlay-white-spirits,.komi-store-overlay-white-spirits,.overlay-cybernetic,.komi-store-overlay-cybernetic,.komi-wave-design)::after {animation:none}
+@media (prefers-reduced-motion:reduce) {
+ [class*="komi-store-frame-wave-"]::after,.komi-wave-fx,
+ :is(.komi-store-plate-manga-bubble,.komi-store-plate-letter,.komi-store-plate-isekai,.komi-store-plate-edge,.komi-store-plate-notebook,.overlay-industrial,.komi-store-overlay-industrial,.overlay-white-spirits,.komi-store-overlay-white-spirits,.overlay-cybernetic,.komi-store-overlay-cybernetic)::after,
+ .komi-store-mascot-pochita,.komi-wave-synergy::before,.komi-wave-design::before,.komi-wave-design::after {animation:none!important}
+ .komi-wave-cursor {display:none!important}
+}

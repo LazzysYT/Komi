@@ -1,7 +1,86 @@
 /* Shared AniCoin catalog. Target prices and revision mirror the checked-in shop migration. */
 (function(root){
 'use strict';
+const shopWaveRevision='20261129-amimagazin';
+const waveFrames=[
+ ['torii','Врата тории',25,'rare','Качающиеся фонарики и туман между красными воротами.','festival'],
+ ['origami','Оригами',25,'rare','Бумажные журавлики складываются и разлетаются.','festival'],
+ ['raven_wings','Крылья ворона',35,'epic','Чёрные крылья раскрываются среди падающих перьев.','halloween'],
+ ['timekeeper','Повелитель времени',40,'epic','Шестерёнки и стрелки вращаются с разной скоростью.','winter'],
+ ['golden_koi','Золотые карпы',35,'epic','Две рыбки плывут по кругу и оставляют рябь.','summer'],
+ ['checkmate','Шах и мат',35,'epic','Парящие шахматные фигуры меняются местами.','winter'],
+ ['sky_smith','Небесный кузнец',40,'epic','Металл раскаляется, остывает и рассыпает искры.','winter'],
+ ['kintsugi','Кинцуги',30,'rare','Золотые швы переливаются на фарфоровом ободе.','festival'],
+ ['grimoire','Запретный гримуар',50,'legendary','Страницы с древними символами парят вокруг аватара.','halloween'],
+ ['crimson_threads','Багровые нити',35,'epic','Красные нити переплетаются вокруг аватара.','halloween'],
+ ['marionette','Марионетка',50,'legendary','Серебряные нити раскачивают подвески.','halloween'],
+ ['seraph','Крылья серафима',55,'legendary','Три пары белых крыльев плавно раскрываются.','winter'],
+ ['pirate_king','Король пиратов',55,'legendary','Золотые монеты блестят, штурвал вращается над компасом.','summer'],
+ ['clockwork_heart','Сердце механизма',60,'legendary','Механические пластины сходятся в единое кольцо.','winter'],
+ ['last_panel','Последний кадр',70,'mythic','Вокруг аватара разворачивается сцена из панелей манги.','festival'],
+ ['phoenix','Феникс',75,'mythic','Огненная птица поднимается из пепла и раскрывает крылья.','summer']
+];
+const wavePlates=[
+ ['manga_bubble','Облачко из манги',10,'common','Реплика в облачке с чернильным контуром.'],
+ ['letter','Письмо',15,'uncommon','Тёплая бумага, строки и мерцающая сургучная печать.'],
+ ['isekai','Системное окно из исекая',20,'rare','Полупрозрачная панель с пульсирующими углами.'],
+ ['edge','Минималистичная карточка',25,'rare','Тихая матовая поверхность с бегущим светом по кромке.']
+];
+const waveSetsData=[
+ ['chainsaw','Человек-бензопила — «Охотник на демонов»','Зубчатая сталь, красные штрихи и Почита',[
+  ['frame','saw','Зубчатая сталь',25],['mascot','pochita','Почита',15],['name','red_strokes','Красные штрихи',10],['overlay','industrial','Индустриальный профиль',15]]],
+ ['pirate','One Piece — «Великая эра пиратов»','Компас, пиратский титул, карта сокровищ и золотая печать',[
+  ['frame','treasure_compass','Рамка-компас',25],['title','ocean_pirate','Пират Великой эры',15],['showcase','treasure_map','Карта сокровищ',20],['icon','gold_seal','Золотая печать',10,'✺']]],
+ ['death','Тетрадь смерти — «Новый мир»','Чёрные перья, страницы тетради, рукописный ник и титул',[
+  ['frame','black_feathers','Чёрные перья',25],['plate','notebook','Страница тетради',10],['name','handwritten','Рукописный ник',15],['title','justice','Правосудие',10]]],
+ ['bleach','Блич — «Общество душ»','Духовный клинок, белые частицы, печать синигами и титул',[
+  ['frame','spirit_blade','Духовный клинок',25],['overlay','white_spirits','Белые частицы',15],['icon','shinigami_seal','Печать синигами',10,'◇'],['title','bankai','Банкай',15]]],
+ ['cyber','Cyberpunk — «Ночной город»','Механика, цифровая печать, интерфейс и импульс курсора',[
+  ['frame','night_machine','Механическая рамка',25],['icon','digital_seal','Цифровая печать',10,'▣'],['overlay','cybernetic','Кибернетический интерфейс',25]]]
+];
+const waveProduct=(type,key,label,cost,rarity,description,collection='',symbol='')=>{
+ const css=key.replaceAll('_','-');
+ return {id:type+'_'+key,type,label,cost,rarity,description,collection,symbol,cosmeticClass:type+'-'+css,
+  frameClass:type==='frame'?'frame-wave-'+css:undefined,title:type==='title'?label:undefined,
+  giftable:false,shopWave:true,introducedAt:'2026-11-29',tradeable:type==='frame'&&waveFrames.some(([id])=>id===key)||type==='plate'&&wavePlates.some(([id])=>id===key)};
+};
+const waveItems=[
+ ...waveFrames.map(([key,label,cost,rarity,description,season])=>waveProduct('frame',key,label,cost,rarity,description,season)),
+ ...wavePlates.map(row=>waveProduct('plate',...row)),
+ ...waveSetsData.flatMap(([id,label,description,rows])=>rows.map(([type,key,name,price,symbol])=>({...waveProduct(type,key,name,price,price>=20?'rare':'uncommon',description,id,symbol),setPiece:true})))
+];
+const waveSets=Object.freeze(waveSetsData.map(([id,label,description,rows])=>Object.freeze({
+ id:'anime-'+id,label,description,items:Object.freeze(rows.map(([type,key])=>type+'_'+key)),className:'komi-set-wave-'+id,shopWave:true
+})));
+const seasons=Object.freeze([
+ ['winter','Зима'],['summer','Лето'],['halloween','Хэллоуин'],['festival','Японские фестивали']
+]);
+const rarityPrices=Object.freeze([['common',5,10],['uncommon',10,20],['rare',20,30],['epic',30,45],['legendary',45,60],['mythic',60,75]]);
+const motionKey='komi:cosmetic-motion';
+const motionOptions=Object.freeze({intensity:['off','soft','full'],speed:['slow','normal','fast'],particles:['on','off']});
+function normalizeMotion(raw){
+ const defaults={intensity:'full',speed:'normal',particles:'on'};
+ return Object.fromEntries(Object.entries(defaults).map(([key,value])=>[key,motionOptions[key].includes(raw?.[key])?raw[key]:value]));
+}
+let motion=normalizeMotion(null);
+try{motion=normalizeMotion(JSON.parse(root.localStorage?.getItem(motionKey)||'null'));}catch{}
+function applyMotion(){
+ const data=root.document?.documentElement?.dataset;
+ if(data){data.komiCosmeticIntensity=motion.intensity;data.komiCosmeticSpeed=motion.speed;data.komiCosmeticParticles=motion.particles;}
+}
+applyMotion();
+root.addEventListener?.('storage',event=>{
+ if(event.key!==motionKey&&event.key!==null)return;
+ try{motion=normalizeMotion(JSON.parse(event.newValue||'null'));}catch{motion=normalizeMotion(null);}
+ applyMotion();
+});
+function setMotion(key,value){
+ if(!motionOptions[key]?.includes(value))return;
+ motion={...motion,[key]:value};applyMotion();
+ try{root.localStorage?.setItem(motionKey,JSON.stringify(motion));}catch{}
+}
 const items=Object.freeze([
+ ...waveItems,
 {
   "id": "frame_silver_bloom",
   "type": "frame",
@@ -2096,6 +2175,17 @@ const collections=Object.freeze([
 const revision='20261126-living-profile';
 const animatedRevision='20261127-animated-shop';
 const frameAtelierRevision='20261127-frame-atelier-v2';
+let wavePricingConfirmed=false,waveChecking=null;
+function checkWavePricing(client){
+ if(preview()||!client?.rpc)return Promise.resolve(false);
+ if(wavePricingConfirmed)return Promise.resolve(true);
+ if(waveChecking)return waveChecking;
+ waveChecking=Promise.resolve().then(()=>client.rpc('komi_shop_amimagazin_revision')).then(r=>{
+  wavePricingConfirmed=!r?.error&&r?.data===shopWaveRevision;
+  return wavePricingConfirmed;
+ },()=>false).finally(()=>{waveChecking=null;});
+ return waveChecking;
+}
 const animatedSets=Object.freeze([{"id":"anime-ghoul","label":"Токийский гуль — Пробуждение","items":["frame_kakugan","name_crimson_reflection","title_one_eyed_king"],"className":"komi-set-anime-ghoul"},{"id":"anime-jujutsu","label":"Магическая битва — Бесконечность","items":["frame_cursed_energy","name_infinity_light","title_gojo_infinity"],"className":"komi-set-anime-jujutsu"},{"id":"anime-shadow","label":"Поднятие уровня в одиночку — Монарх теней","items":["frame_shadow_monarch","name_shadow_glow","title_shadow_sovereign"],"className":"komi-set-anime-shadow"},{"id":"anime-demon","label":"Клинок, рассекающий демонов — Дыхание стихии","items":["frame_water_breath","name_wave_glimmer","title_tanjiro_current"],"className":"komi-set-anime-demon"}].map(set=>Object.freeze({...set,items:Object.freeze(set.items)})));
 let animatedPricingConfirmed=false,animatedChecking=null;
 const animatedPreview=()=>preview()&&/(?:^|[?&])animated_shop=1(?:&|$)/.test(root.location?.search||'');
@@ -2133,8 +2223,14 @@ function checkPricing(client){
 }
 const livingProfileIds=new Set(["frame_ghoul_seal", "name_mangaka_ink", "xp_story_rhythm", "showcase_personal_cinema"]);
 const retiredFromSale=new Set(['aura_crimson','aura_starlight']);
-const isOnSale=id=>!retiredFromSale.has(id)&&items.some(p=>p.id===id&&p.type!=='banner'&&(p.frameAtelier?(animatedPreview()||frameAtelierConfirmed):p.animatedShop?(animatedPreview()||animatedPricingConfirmed):(p.type==='title'||livingProfileIds.has(id))))&&!isArchived(id);
+const byId=new Map(items.map(item=>[item.id,item]));
+const isOnSale=id=>{
+ const p=byId.get(id);
+ if(!p||retiredFromSale.has(id)||isArchived(id)||p.type==='banner')return false;
+ if(p.shopWave)return preview()||wavePricingConfirmed;
+ return p.frameAtelier?(animatedPreview()||frameAtelierConfirmed):p.animatedShop?(animatedPreview()||animatedPricingConfirmed):(p.type==='title'||livingProfileIds.has(id));
+};
 const isGiftable=id=>isOnSale(id)&&items.find(p=>p.id===id)?.giftable!==false;
 const canCheckout=()=>!preview()&&pricingConfirmed;
-root.KomiShopCatalog=Object.freeze({items,sets,animatedSets,collections,revision,animatedRevision,frameAtelierRevision,checkAnimatedPricing,checkFrameAtelierPricing,titleText,isArchived,isOnSale,isGiftable,isPreview:preview,checkPricing,canCheckout,find(id){return items.find(item=>item.id===id)||null;},rarityFor(id){return items.find(x=>x.id===id)?.rarity||'common';},activeSets(equip){return [...sets,...animatedSets].filter(set=>set.items.every(id=>equip?.[id.split('_',1)[0]+'_id']===id));}});
+root.KomiShopCatalog=Object.freeze({items,sets,animatedSets,waveSets,seasons,rarityPrices,collections,revision,animatedRevision,frameAtelierRevision,checkAnimatedPricing,checkFrameAtelierPricing,checkWavePricing,waveReady:()=>wavePricingConfirmed,titleText,isArchived,isOnSale,isGiftable,isPreview:preview,checkPricing,canCheckout,setMotion,motion:()=>({...motion}),find(id){return byId.get(id)||null;},rarityFor(id){return byId.get(id)?.rarity||'common';},activeSets(equip){return [...sets,...animatedSets,...waveSets].filter(set=>set.items.every(id=>equip?.[id.split('_',1)[0]+'_id']===id));}});
 })(window);

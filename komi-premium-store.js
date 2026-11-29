@@ -32,17 +32,50 @@ function css(){
 function verifiedOwner(){
  try{return typeof currentUser==='undefined'?'':currentUser?.authUserId||'';}catch{return '';}
 }
+function frameDesign(id){return publicItems.get(id)?.frame_design||null;}
+function decorateFrame(frame,product,design){
+ let layer=frame.querySelector(':scope > [data-komi-frame-extra]');
+ if(!product?.shopWave&&!design){layer?.remove();return;}
+ if(!layer){
+  layer=document.createElement('i');layer.dataset.komiFrameExtra='';layer.setAttribute('aria-hidden','true');frame.append(layer);
+ }
+ layer.className=design?'komi-wave-design':'komi-wave-fx';
+ for(const key of ['rim','detail','particles']){
+  if(design)layer.dataset[key]=design[key];else delete layer.dataset[key];
+ }
+}
+function bindWaveCursor(zone){
+ if(!zone||zone.querySelector(':scope > .komi-wave-cursor'))return;
+ const mark=document.createElement('span');mark.className='komi-wave-cursor';mark.setAttribute('aria-hidden','true');zone.append(mark);
+ let point=null,request=null;
+ zone.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||!zone.hasAttribute('data-wave-cursor-zone')||
+   root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||root.KomiShopCatalog?.motion?.().intensity==='off')return;
+  point={x:event.clientX,y:event.clientY};
+  if(request!==null)return;
+  request=root.requestAnimationFrame(()=>{
+   request=null;
+   if(!point||!zone.isConnected||!zone.hasAttribute('data-wave-cursor-zone'))return;
+   const {left,top}=zone.getBoundingClientRect();
+   mark.style.transform='translate3d('+Math.round(point.x-left+7)+'px,'+Math.round(point.y-top+7)+'px,0)';
+   mark.classList.add('is-visible');
+  });
+ });
+ zone.addEventListener('pointerleave',()=>{point=null;mark.classList.remove('is-visible');});
+}
 function apply(){
  const profile=document.querySelector('#profile[data-profile-user]');
  if(!profile)return;
  const user=profile.getAttribute('data-profile-user');
  const id=root.KomiPremium?.idForUsername?.(user);
  const item=publicItems.get(id);
+ profile.classList.toggle('komi-wave-treasure-list',item?.showcase_id==='showcase_treasure_map');
  const frame=profile.querySelector('.profile-avatar-frame');
  if(frame){
   frame.classList.remove(...products.filter(x=>x.type==='frame').map(x=>'komi-store-'+x.frameClass));
   const frameProduct=products.find(x=>x.id===item?.frame_id);
   if(frameProduct?.frameClass)frame.classList.add('komi-store-'+frameProduct.frameClass);
+  decorateFrame(frame,frameProduct,frameProduct?null:item?.frame_design);
   if(frameProduct?.id==='frame_ghoul_seal'&&!frame.hasAttribute('tabindex')){frame.tabIndex=0;frame.dataset.komiLivingFrameFocus='';}
   else if(frameProduct?.id!=='frame_ghoul_seal'&&frame.hasAttribute('data-komi-living-frame-focus')){delete frame.dataset.komiLivingFrameFocus;if(!frame.querySelector('[data-komi-shop-hover-card]'))frame.removeAttribute('tabindex');}
  }
@@ -62,8 +95,7 @@ function apply(){
   favoriteShowcase.hidden=!favoriteStyle || !favoriteShowcase.querySelector('[data-komi-shop-favorite]');
   if(favoriteStyle?.cosmeticClass)favoriteShowcase.classList.add('komi-store-'+favoriteStyle.cosmeticClass);
   const heading=favoriteShowcase.querySelector('h3');
-  const cinema=favoriteStyle?.id==='showcase_personal_cinema';
-  const label=cinema?'Личный кинотеатр':'Топ избранного';
+  const label=favoriteStyle?.id==='showcase_personal_cinema'?'Личный кинотеатр':favoriteStyle?.id==='showcase_treasure_map'?'Карта сокровищ':'Топ избранного';
   if(heading&&heading.textContent!==label)heading.textContent=label;
   favoriteShowcase.setAttribute('aria-label',label);
  }
@@ -113,10 +145,15 @@ function apply(){
    if(!mascotNode){mascotNode=document.createElement('span');mascotNode.dataset.komiShopMascot='';mascotNode.setAttribute('aria-hidden','true');header.append(mascotNode);}
    mascotNode.className='komi-profile-mascot komi-store-'+mascot.cosmeticClass;
   }else mascotNode?.remove();
-  const allSets=[...(root.KomiShopCatalog?.sets||[]),...(root.KomiShopCatalog?.animatedSets||[])];
+  const allSets=[...(root.KomiShopCatalog?.sets||[]),...(root.KomiShopCatalog?.animatedSets||[]),...(root.KomiShopCatalog?.waveSets||[])];
   header.classList.remove(...allSets.map(set=>set.className));
   const active=root.KomiShopCatalog?.activeSets?.(item)||[];
   for(const set of active)header.classList.add(set.className);
+  header.classList.toggle('komi-wave-synergy',active.some(set=>set.shopWave));
+  const cyber=active.some(set=>set.id==='anime-cyber');
+  header.toggleAttribute('data-wave-cursor-zone',cyber);
+  if(cyber)bindWaveCursor(header);
+  else header.querySelector(':scope > .komi-wave-cursor')?.classList.remove('is-visible');
   let setLabel=header.querySelector('[data-komi-shop-set-label]');
   if(active.length){
    if(!setLabel){setLabel=document.createElement('span');setLabel.dataset.komiShopSetLabel='';setLabel.className='komi-shop-set-status';header.querySelector('.profile-info-grid')?.append(setLabel);}
@@ -144,7 +181,8 @@ function apply(){
 async function refresh(){
  if(!client)return;
  const fields='user_id,frame_id,title_id,banner_id,overlay_id,showcase_id,card_id,icon_id,shape_id,plate_id,mascot_id,xp_id,name_id';
- let result=await client.from('komi_premium_cosmetic_equips').select(fields+',aura_id,commentfx_id').limit(1000);
+ let result=await client.from('komi_premium_cosmetic_equips').select(fields+',aura_id,commentfx_id,frame_design').limit(1000);
+ if(result.error)result=await client.from('komi_premium_cosmetic_equips').select(fields+',aura_id,commentfx_id').limit(1000);
  if(result.error)result=await client.from('komi_premium_cosmetic_equips').select(fields).limit(1000);
  const {data,error}=result;
  if(error){console.warn('Premium store items unavailable:',error.message);return;}
@@ -155,7 +193,7 @@ async function loadWallet(id){
  if(!client||!id||verifiedOwner()!==id)return;
  const {data,error}=await client.rpc('komi_premium_store',{p_action:'read',p_item:null});
  if(error)throw error;
- await root.KomiShopCatalog?.checkPricing?.(client);
+ await Promise.all([root.KomiShopCatalog?.checkPricing?.(client),root.KomiShopCatalog?.checkWavePricing?.(client)]);
  if(verifiedOwner()!==id)return;
  if(!data||!Number.isSafeInteger(Number(data.balance))||!Array.isArray(data.owned))throw Error('Invalid wallet');
  wallet=data;owner=id;
@@ -172,7 +210,7 @@ function paint(panel){
   if(!product)continue;
   const owned=wallet.owned.includes(product.id);
   const equipped=wallet[product.type+'_id']===product.id;
-  if(root.KomiShopCatalog?.isOnSale?.(product.id)!==true)button.closest('article').hidden=!owned;
+  button.closest('article').hidden=!owned&&(product.setPiece||root.KomiShopCatalog?.isOnSale?.(product.id)!==true);
   button.dataset.action=product.type==='reaction'?(owned?'owned':'buy'):equipped?'unequip':owned?'equip':'buy_equip';
   const locked=root.KomiShopCatalog?.isPreview?.()===true||!owned&&root.KomiShopCatalog?.canCheckout?.()!==true;
   button.disabled=locked || busy || (product.type==='reaction'&&owned)||(!owned&&Number(wallet.balance)<product.cost);
@@ -193,13 +231,13 @@ function mount(container,id,active){
  for(const product of products){
   if(extraSlots.includes(product.type))continue;
   const item=document.createElement('article');item.className='komi-premium-store-item';
-  if(root.KomiShopCatalog?.isOnSale?.(product.id)!==true)item.hidden=true;
+  if(product.setPiece||root.KomiShopCatalog?.isOnSale?.(product.id)!==true)item.hidden=true;
   const label=document.createElement('h3');label.textContent=product.label;
   const button=document.createElement('button');button.type='button';button.dataset.premiumItem=product.id;
   button.disabled=true;button.textContent='Загрузка…';
   const sample=document.createElement('div');sample.className='komi-coin-sample';
   if(product.type==='frame'){
-   const avatar=document.createElement('span');avatar.className='komi-coin-frame komi-store-'+product.frameClass;avatar.textContent='K';sample.append(avatar);
+   const avatar=document.createElement('span');avatar.className='komi-coin-frame komi-store-'+product.frameClass;avatar.textContent='K';decorateFrame(avatar,product,null);sample.append(avatar);
   }else if(product.type==='banner'){
    const cover=document.createElement('span');cover.className='store-banner-swatch '+product.bannerClass;cover.textContent='KOMI';sample.append(cover);
   }else if(product.type==='title'){
@@ -277,5 +315,5 @@ function start(){
  apply();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-root.KomiPremiumStore={setClient,mount,refresh,apply};
+root.KomiPremiumStore={setClient,mount,refresh,apply,frameDesign,bindWaveCursor};
 })(window);

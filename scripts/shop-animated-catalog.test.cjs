@@ -68,7 +68,7 @@ test('all existing covers have independent static and motion illustrations',()=>
 
 
 test('frame atelier keeps every old frame ID, animates all 49 frames, and removes banners only from sale',async()=>{
- const c=load(),p=load('preview.example'),frames=c.items.filter(x=>x.type==='frame'),fresh=frames.filter(x=>x.frameAtelier),css=read('komi-living-profile.css'),sql=read('docs/frame-atelier-v2.sql');
+ const c=load(),p=load('preview.example'),frames=c.items.filter(x=>x.type==='frame'&&!x.shopWave),fresh=frames.filter(x=>x.frameAtelier),css=read('komi-living-profile.css'),sql=read('docs/frame-atelier-v2.sql');
  assert.equal(frames.length,49);assert.equal(fresh.length,6);
  for(const f of frames){const name=f.frameClass.slice(6);assert.ok(css.includes('.komi-store-'+f.frameClass+'{--komi-motion-color:'),f.id);for(const suffix of ['rim','fx']){const path='assets/shop-frames-atelier/'+name+'-'+suffix+'.svg';const svg=read(path);assert.match(svg,/^<svg [\s\S]+<\/svg>$/);assert.match(svg,/viewBox=['"]0 0 240 240['"]/);assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b/);assert.ok(svg.length<18000,path);}}
  for(const b of c.items.filter(x=>x.type==='banner')){assert.ok(c.find(b.id));assert.equal(c.isOnSale(b.id),false);assert.equal(p.isOnSale(b.id),false);assert.equal(p.isGiftable(b.id),false);}

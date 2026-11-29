@@ -2,6 +2,8 @@
 (function(root){
  'use strict';
  const state={owner:'',friends:[],received:[],sent:[],booster:null,loading:false,loaded:false,status:'',store:null};
+ const newTrades=()=>({open:false,ready:false,busy:false,rows:[],message:'',draft:{}});
+ let trades=newTrades(),tradeConfirmation=null;
  const $=id=>document.getElementById(id);
  const safeUser=()=>typeof currentUser==='undefined'?'':(currentUser?.authUserId||'');
  const api=()=>typeof _supabase==='undefined'?null:_supabase;
@@ -37,9 +39,9 @@
            state.friends=(profiles.data||[]).map(p=>({id:p.user_id,name:String(p.display_name||p.username||'Участник Komi').slice(0,50)}));
        }
      }
-     state.loaded=true;
-   }catch(error){state.status=error?.message||'Не удалось загрузить дополнительные возможности магазина.';}
-   finally{state.loading=false;renderArea();refreshGiftButtons();}
+     if(safeUser()===owner&&state.owner===owner)state.loaded=true;
+   }catch(error){if(state.owner===owner)state.status=error?.message||'Не удалось загрузить дополнительные возможности магазина.';}
+   finally{if(state.owner===owner){state.loading=false;renderArea();renderTrades();refreshGiftButtons();}}
  }
  function featured(){
    const list=catalog().filter(p=>root.KomiShopCatalog?.isGiftable?.(p.id)===true);
@@ -121,15 +123,147 @@
      actions.append(button);
    }
  }
+ const tradeStatuses={pending:'Ожидает ответа',accepted:'Обмен завершён',rejected:'Отклонён',cancelled:'Отозван',expired:'Срок истёк'};
+ const tradeMessages={send:'Предложение отправлено.',accept:'Обмен завершён.',reject:'Предложение отклонено.',cancel:'Предложение отозвано.'};
+ function tradeButton(label,handler){
+   const button=create('button','',label);button.type='button';button.disabled=trades.busy;button.addEventListener('click',handler);return button;
+ }
+ function tradeField(form,name,label,options){
+   const field=create('label','',label),select=create('select');select.name=name;
+   const placeholder=create('option','','Выбрать');placeholder.value='';select.append(placeholder);
+   for(const [key,text] of options){const option=create('option','',text);option.value=key;select.append(option);}
+   select.value=options.some(([key])=>key===trades.draft[name])?trades.draft[name]:'';
+   select.disabled=trades.busy;
+   select.addEventListener('change',()=>{trades.draft[name]=select.value;});
+   field.append(select);form.append(field);
+ }
+ function renderTrades(){
+   const host=$('komiShopTradeArea');if(!host)return;
+   const previous=host.querySelector('details'),hadFocus=previous?.contains(document.activeElement);
+   const focusName=hadFocus?document.activeElement.name:'';
+   const panel=create('details','sv-wave-trade');panel.open=trades.open;
+   const summary=create('summary','','Обмен косметики');panel.append(summary);
+   host.replaceChildren(panel);
+   panel.addEventListener('toggle',()=>{
+     if(!panel.isConnected)return;
+     const opening=panel.open&&!trades.open;
+     trades.open=panel.open;
+     if(opening&&!trades.ready&&!trades.busy&&safeUser())void fetchTrades();
+   });
+   if(!safeUser()){
+     panel.append(create('p','','Войди, чтобы предложить обмен другу.'),tradeButton('Войти',()=>{if(typeof openAuthModal==='function')openAuthModal('login');}));
+     return;
+   }
+   const owned=new Set(state.store?.owned||[]);
+   const eligible=catalog().filter(p=>p.tradeable);
+   const give=eligible.filter(p=>owned.has(p.id)),take=eligible.filter(p=>!owned.has(p.id));
+   panel.append(create('p','','Предложи другу один предмет за другой. После согласия предметы поменяют владельцев, а надетые предметы из предложения снимутся.'));
+   if(give.length&&take.length&&state.friends.length){
+     const form=create('form');form.noValidate=true;
+     tradeField(form,'friend','Друг',state.friends.map(f=>[f.id,f.name]));
+     tradeField(form,'offered','Предлагаю',give.map(p=>[p.id,p.label]));
+     tradeField(form,'wanted','Хочу получить',take.map(p=>[p.id,p.label]));
+     const send=create('button','','Предложить обмен');send.type='submit';send.disabled=trades.busy;form.append(send);
+     form.addEventListener('submit',event=>{
+       event.preventDefault();
+       const fields=new FormData(form);
+       for(const name of ['friend','offered','wanted'])if(!fields.get(name)){
+         const status=panel.querySelector('[role="status"]');status.textContent='Выбери друга и оба предмета.';form.elements.namedItem(name)?.focus();return;
+       }
+       void tradeAction('send',{p_friend:fields.get('friend'),p_offered:fields.get('offered'),p_wanted:fields.get('wanted')});
+     });
+     panel.append(form);
+   }else panel.append(create('p','',!state.loaded?'Загружаем друзей и инвентарь…':!state.friends.length?'Добавь друга, чтобы предложить обмен.':!state.store?'Дождись загрузки инвентаря.':'Для обмена подойдут новые рамки и стили комментариев из твоей коллекции.'));
+   const status=create('p','sv-wave-feedback',trades.message||(!trades.ready&&trades.busy?'Загружаем предложения…':''));
+   status.setAttribute('role','status');panel.append(status);
+   panel.append(tradeButton('Обновить предложения',fetchTrades));
+   if(trades.ready){
+     panel.append(create('h3','','Предложения'));
+     if(!trades.rows.length)panel.append(create('p','','Предложений пока нет.'));
+     for(const row of trades.rows){
+       const entry=create('article'),friend=state.friends.find(f=>f.id===row.friend)?.name||'Участник Komi';
+       entry.append(create('strong','',(row.incoming?'От ':'Для ')+friend),
+         create('span','',productLabel(row.offered)+' ↔ '+productLabel(row.wanted)),
+         create('small','',tradeStatuses[row.status]||'Закрыт'));
+       if(row.status==='pending'){
+         const controls=create('div','sv-wave-actions');
+         if(row.incoming)controls.append(tradeButton('Принять',()=>confirmTrade(row)),tradeButton('Отклонить',()=>tradeAction('reject',{p_trade:row.id})));
+         else controls.append(tradeButton('Отозвать',()=>tradeAction('cancel',{p_trade:row.id})));
+         entry.append(controls);
+       }
+       panel.append(entry);
+     }
+   }
+   if(hadFocus){const field=focusName&&panel.querySelector('select[name="'+CSS.escape(focusName)+'"]');(field||summary).focus({preventScroll:true});}
+ }
+ async function tradeRpc(action,args,owner){
+   if(!owner||!api())throw Error('Войди, чтобы обмениваться предметами.');
+   const result=await api().auth.getSession();
+   const session=result.data?.session;
+   if(result.error||session?.user?.id!==owner||safeUser()!==owner||!currentSection())throw Error('Войди заново и открой магазин.');
+   const {data,error}=await api().rpc('komi_shop_cosmetic_trade',{p_action:action,...args}).setHeader('Authorization','Bearer '+session.access_token);
+   if(error){
+     const messages={'Trade inventory changed':'Инвентарь изменился. Отклони предложение или попроси друга создать новое.',
+       'Trade closed':'Предложение уже закрыто. Обнови список.','Confirmed friends required':'Обмен доступен между друзьями.',
+       'Too many open trades':'У тебя уже десять открытых предложений.','Your inventory has changed':'Инвентарь изменился. Обнови магазин.'};
+     throw Error(messages[error.message]||'Не удалось обновить обмен. Проверь предложения и попробуй ещё раз.');
+   }
+   return data;
+ }
+ async function fetchTrades(){
+   const owner=safeUser(),requestState=trades;
+   if(!owner||trades.busy)return;
+   trades.busy=true;renderTrades();
+   try{
+     const data=await tradeRpc('read',{},owner);
+     if(trades===requestState&&safeUser()===owner){trades.rows=Array.isArray(data)?data:[];trades.ready=true;trades.message='';}
+   }catch(error){if(trades===requestState)trades.message=error.message;}
+   finally{if(trades===requestState){trades.busy=false;renderTrades();}}
+ }
+ async function tradeAction(action,args){
+   const owner=safeUser(),requestState=trades;
+   if(!owner||trades.busy)return;
+   trades.busy=true;trades.message='Сохраняем предложение…';renderTrades();
+   try{
+     await tradeRpc(action,args,owner);
+     if(trades!==requestState||safeUser()!==owner)return;
+     trades.message=tradeMessages[action];if(action==='send')trades.draft={};
+     if(action==='accept'){
+       void root.KomiPremiumStore?.refresh?.();
+       await root.komiShopReloadStore?.(owner);
+     }
+     const rows=await tradeRpc('read',{},owner).catch(()=>null);
+     if(trades===requestState&&Array.isArray(rows)){trades.rows=rows;trades.ready=true;}
+   }catch(error){if(trades===requestState)trades.message=error.message;}
+   finally{if(trades===requestState){trades.busy=false;renderTrades();}}
+ }
+ function confirmTrade(row){
+   if(tradeConfirmation||trades.busy)return;
+   const owner=safeUser(),before=document.activeElement;
+   const dialog=create('dialog','sv7-purchase-dialog');
+   dialog.setAttribute('aria-label','Подтвердить обмен');
+   const description='Ты отдашь «'+productLabel(row.wanted)+'» и получишь «'+productLabel(row.offered)+'».';
+   const close=()=>{
+     tradeConfirmation=null;dialog.remove();if(before?.isConnected)before.focus({preventScroll:true});
+   };
+   const cancel=tradeButton('Отмена',close);
+   const accept=tradeButton('Обменять предметы',()=>{close();if(owner===safeUser())void tradeAction('accept',{p_trade:row.id});});
+   const actions=create('div','sv7-confirm-actions');actions.append(cancel,accept);
+   dialog.append(create('h2','','Подтвердить обмен'),create('p','',description),actions);
+   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+   tradeConfirmation=close;document.body.append(dialog);
+   try{dialog.showModal();cancel.focus();}catch{close();}
+ }
  function mount(container,props){
    if(!container?.querySelector('#shop.anicoin-shop'))return;
    const owner=props?.userId||'';
    if(state.owner!==owner){
+     tradeConfirmation?.();trades=newTrades();
      state.owner=owner;state.friends=[];state.received=[];state.sent=[];
      state.booster=null;state.loaded=false;state.loading=false;state.status='';
    }
    state.store=props?.store||null;
-   renderArea();refreshGiftButtons();
+   renderArea();renderTrades();refreshGiftButtons();
    if(owner&&!state.loaded&&!state.loading)void load(owner);
  }
  async function update(){
@@ -138,6 +272,9 @@
    await load(safeUser());
  }
  root.KomiShopSocial={mount,refresh:update};
+ for(const event of ['popstate','hashchange'])root.addEventListener?.(event,()=>{
+   if(!currentSection())tradeConfirmation?.();
+ });
  document.addEventListener('click',async event=>{
    const featuredButton=event.target.closest?.('[data-komi-shop-featured]');
    if(featuredButton&&currentSection()){
