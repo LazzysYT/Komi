@@ -55,7 +55,7 @@
         drawer.setAttribute('aria-hidden',String(!opened));
         if (opened && !drawerOpen) requestAnimationFrame(() => {
             if (drawer.classList.contains('open') && !drawer.contains(document.activeElement))
-                drawer.querySelector('#komiFriendsSearch')?.focus({preventScroll:true});
+                drawer.querySelector('.komi-friends-close')?.focus({preventScroll:true});
         });
         drawerOpen=opened;
     }

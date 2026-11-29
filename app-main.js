@@ -509,6 +509,14 @@ async function komiLoadCatalogPages(attempt = 0) {
 
         // Community drawer: available on every page, without taking space from the hero.
         let komiFriendsTab = 'all';
+        let komiFriendsReturnFocus = null;
+        let komiCommunitySending = new Map();
+        let komiCommunitySent = new Map();
+        const normalizeCommunityQuery = value => String(value || '').trim().replace(/^@+/, '').toLocaleLowerCase('ru').replace(/ё/g,'е');
+        function communityFeedback(message) {
+            const node=document.getElementById('komiFriendsFeedback');
+            if(node) node.textContent=message;
+        }
         function escapeFriendHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
@@ -520,7 +528,8 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
         function openFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
-            if (!drawer) return;
+            if (!drawer || drawer.classList.contains('open')) return;
+            komiFriendsReturnFocus = document.activeElement;
             drawer.removeAttribute('inert');
             drawer.removeAttribute('aria-hidden');
             drawer.classList.add('open');
@@ -528,13 +537,15 @@ async function komiLoadCatalogPages(attempt = 0) {
             document.getElementById('sideFriendsBtn')?.setAttribute('aria-expanded','true');
             renderFriendsDrawer();
             void loadKomiCommunityProfiles();
-            document.getElementById('komiFriendsSearch')?.focus();
+            drawer.querySelector('.komi-friends-close')?.focus({preventScroll:true});
         }
         function closeFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
             if (drawer?.contains(document.activeElement)) {
-                document.getElementById('sideFriendsBtn')?.focus();
+                const trigger = komiFriendsReturnFocus;
+                (trigger?.isConnected && trigger !== document.body && trigger.getClientRects().length ? trigger : document.getElementById('sideFriendsBtn'))?.focus({preventScroll:true});
             }
+            komiFriendsReturnFocus = null;
             drawer?.classList.remove('open');
             drawer?.setAttribute('inert', '');
             drawer?.setAttribute('aria-hidden', 'true');
@@ -543,6 +554,7 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
         function setFriendsDrawerTab(tab) {
             komiFriendsTab = tab === 'friends' ? 'friends' : 'all';
+            document.querySelector('#komiFriendsDrawer .komi-friends-body')?.scrollTo(0,0);
             renderFriendsDrawer();
         }
         function openCommunityProfile(name) {
@@ -550,9 +562,27 @@ async function komiLoadCatalogPages(attempt = 0) {
             openProfile(name);
         }
         async function requestCommunityFriend(name) {
-            await sendFriendRequest(name);
-            await loadKomiCommunityProfiles();
+            const owner = currentUser?.authUserId;
+            if (!owner || !komiCommunityVerifiedNames.has(name) || komiCommunitySending.has(name) || (komiCommunitySent.get(name) || 0) > Date.now() ||
+                (protectedFriendSent.owner === owner && protectedFriendSent.names.has(name))) return;
+            const token = {};
+            komiCommunitySending.set(name, token);
+            communityFeedback('');
             renderFriendsDrawer();
+            try {
+                const result = await sendFriendRequest(name, { quiet:true });
+                if (currentUser?.authUserId !== owner || komiCommunitySending.get(name) !== token) return;
+                if (result === 'sent') {
+                    if (protectedFriendSent.owner !== owner || !protectedFriendSent.names.has(name))
+                        komiCommunitySent.set(name,Date.now()+45000);
+                    communityFeedback('Заявка отправлена.');
+                } else if (result === 'error') communityFeedback('Не удалось отправить заявку. Попробуйте ещё раз.');
+            } finally {
+                if (komiCommunitySending.get(name) === token) {
+                    komiCommunitySending.delete(name);
+                    if (currentUser?.authUserId === owner) renderFriendsDrawer();
+                }
+            }
         }
         let komiCommunityVerifiedNames = new Set();
         let komiCommunityState = { owner:null, status:'idle', request:null };
@@ -560,6 +590,9 @@ async function komiLoadCatalogPages(attempt = 0) {
             komiCommunityState.request?.controller.abort();
             komiCommunityState = { owner, status:'idle', request:null };
             komiCommunityVerifiedNames = new Set();
+            komiCommunitySending = new Map();
+            komiCommunitySent = new Map();
+            communityFeedback('');
         }
         async function loadKomiCommunityProfiles() {
             const uid = currentUser?.authUserId || null;
@@ -621,8 +654,15 @@ async function komiLoadCatalogPages(attempt = 0) {
             if (!list) return;
             // Keep keyboard users in the drawer when retry/results replace
             // the focused list control; this search field survives the render.
-            if (list.contains(document.activeElement))
-                document.getElementById('komiFriendsSearch')?.focus({preventScroll:true});
+            const focused = list.contains(document.activeElement) ? document.activeElement : null;
+            const restoreFocus = () => {
+                if (!focused) return;
+                const key = focused.getAttribute('data-komi-community-key');
+                const row = key && Array.from(list.querySelectorAll('[data-komi-community-key]'))
+                    .filter(node => node.getAttribute('data-komi-community-key') === key);
+                const target = row && (row.find(node => node.className === focused.className) || row[0]);
+                (target || document.getElementById('komiFriendsSearch'))?.focus({preventScroll:true});
+            };
             const uid = currentUser?.authUserId || null;
             if (komiCommunityState.owner !== uid) resetKomiCommunityProfiles(uid);
             list.setAttribute('aria-busy', String(!!uid && komiCommunityState.status === 'loading'));
@@ -631,16 +671,20 @@ async function komiLoadCatalogPages(attempt = 0) {
                 list.innerHTML = '<div class="komi-friends-empty"><strong>Сообщество KomiAnime</strong><p>Войдите, чтобы видеть друзей и участников сообщества.</p><button type="button" class="btn-glow" data-komi-click="friends-login">Войти</button></div>';
                 return;
             }
-            document.getElementById('komiFriendsAllTab')?.classList.toggle('active', komiFriendsTab === 'all');
-            document.getElementById('komiFriendsMyTab')?.classList.toggle('active', komiFriendsTab === 'friends');
-            const query = (document.getElementById('komiFriendsSearch')?.value || '').trim().toLocaleLowerCase();
+            for (const [id,active] of [['komiFriendsAllTab',komiFriendsTab==='all'],['komiFriendsMyTab',komiFriendsTab==='friends']]) {
+                const button=document.getElementById(id);
+                button?.classList.toggle('active',active);
+                button?.setAttribute('aria-pressed',String(active));
+            }
+            const query = normalizeCommunityQuery(document.getElementById('komiFriendsSearch')?.value);
             const me = currentUser?.username;
             const friends = me ? friendsFor(me) : [];
             const pendingNames = protectedFriendSent.owner === currentUser?.authUserId
                 ? protectedFriendSent.names : new Set();
             const names = komiFriendsTab === 'friends' ? friends : [...komiCommunityVerifiedNames];
             const unique = [...new Set(names)].filter(n => n && n !== me && (
-                n.toLocaleLowerCase().includes(query) || (userProfiles[n]?.displayName || '').toLocaleLowerCase().includes(query)
+                !query || (!/^google_/i.test(n) && normalizeCommunityQuery(n).includes(query)) ||
+                normalizeCommunityQuery(userProfiles[n]?.displayName).includes(query)
             )).sort((a,b)=>(userProfiles[a]?.displayName || a).localeCompare(userProfiles[b]?.displayName || b,'ru'));
             window.komiFriendNames = unique;
             if (!unique.length && komiFriendsTab === 'all' && komiCommunityState.status !== 'ready') {
@@ -652,27 +696,41 @@ async function komiLoadCatalogPages(attempt = 0) {
                         'Проверьте соединение и попробуйте ещё раз.' : 'Откройте список, чтобы найти друзей.') + '</p>' +
                     (loading ? '' : '<button type="button" class="btn-secondary" data-komi-click="friends-retry">' +
                         (failed ? 'Попробовать снова' : 'Показать участников') + '</button>') + '</div>';
+                restoreFocus();
                 return;
             }
             if (!unique.length) {
-                list.innerHTML = '<div class="komi-friends-empty"><span></span><strong>'+(query ? 'Никого не найдено' : komiFriendsTab === 'friends' ? 'Пока нет друзей' : 'Пользователей пока нет')+'</strong><p>'+(query ? 'Попробуй другой ник.' : 'Пользователи появятся здесь после создания профиля.')+'</p></div>';
+                list.innerHTML = '<div class="komi-friends-empty"><span></span><strong>'+(query ? 'Никого не найдено' : komiFriendsTab === 'friends' ? 'Пока нет друзей' : 'Пользователей пока нет')+'</strong><p>'+(query ? 'Проверьте написание или попробуйте другой ник.' : komiFriendsTab === 'friends' ? 'Найдите знакомых во вкладке «Все участники».' : 'Здесь появятся участники с профилем KomiAnime.')+'</p></div>';
                 return;
             }
+            const friendSet = new Set(friends);
             const refreshNotice = komiFriendsTab === 'all' && komiCommunityState.status === 'error'
                 ? '<div class="komi-friends-empty" role="status"><p>Не удалось обновить список. Показаны ранее загруженные участники.</p><button type="button" class="btn-secondary" data-komi-click="friends-retry">Попробовать снова</button></div>' : '';
             list.innerHTML = refreshNotice+'<div class="komi-friends-count">Найдено: '+unique.length+'</div>'+unique.map((name,index)=>{
                 const profile = userProfiles[name] || {};
                 const safeName = escapeFriendHtml(komiVisibleUsername(name, profile, false));
-                const avatar = escapeFriendHtml(profile.avatar || '/icon.svg');
-                const isFriend = friends.includes(name);
-                const isPending = pendingNames.has(name);
+                const avatar = escapeFriendHtml(komiSafeAvatarUrl(profile.avatar) || '/icon.svg');
+                const isFriend = friendSet.has(name);
+                const isPending = pendingNames.has(name) || (komiCommunitySent.get(name) || 0) > Date.now();
+                const sending = komiCommunitySending.has(name);
                 const canRequest = Boolean(currentUser?.authUserId && komiCommunityVerifiedNames.has(name) && name !== me);
-                return '<div class="komi-friends-person"><button class="komi-friends-identity"'+(isFriend?' data-kpe-friend':'')+' data-komi-onclick="openCommunityProfile(window.komiFriendNames['+index+'])"><img src="'+avatar+'" alt="" loading="lazy" data-komi-friend-avatar="'+escapeFriendHtml(profile.publicAvatarUserId?'':name)+'" data-komi-friend-avatar-id="'+escapeFriendHtml(profile.publicAvatarUserId||'')+'" data-komi-friend-avatar-placeholder><span><strong data-komi-premium-username="'+escapeFriendHtml(name)+'">'+safeName+'</strong><small>'+(isFriend?'✓ В друзьях':isPending?' Заявка отправлена':(canRequest?'Участник Komi':'Старый профиль · без привязки'))+'</small></span></button>'+(isFriend?'<span class="komi-friends-added">✓</span>':isPending?'<span class="komi-friends-pending">Ожидание</span>' : canRequest ? '<button class="komi-friends-add" data-komi-onclick="requestCommunityFriend(window.komiFriendNames['+index+'])" title="Добавить в друзья">＋</button>' : '<span class="komi-friends-unavailable" title="Для заявок нужен аккаунт Supabase у обоих пользователей">Недоступно</span>')+'</div>';
+                const key = ' data-komi-community-key="'+escapeFriendHtml(name)+'"';
+                const state = isFriend ? '<span class="komi-friends-status"><span aria-hidden="true">✓</span> Друг</span>' :
+                    isPending ? '<span class="komi-friends-status">Заявка отправлена</span>' :
+                    canRequest ? '<button type="button" class="komi-friends-add"'+key+' data-komi-onclick="requestCommunityFriend(window.komiFriendNames['+index+'])" aria-label="Добавить в друзья: '+safeName+'" '+(sending?'aria-disabled="true"':'')+'><span aria-hidden="true">'+(sending?'…':'+')+'</span></button>' : '';
+                return '<div class="komi-friends-person"><button type="button" class="komi-friends-identity"'+key+(isFriend?' data-kpe-friend':'')+' data-komi-onclick="openCommunityProfile(window.komiFriendNames['+index+'])"><span class="komi-friends-avatar"><img src="'+avatar+'" alt="" loading="lazy" decoding="async" data-komi-friend-avatar="'+escapeFriendHtml(profile.publicAvatarUserId?'':name)+'" data-komi-friend-avatar-id="'+escapeFriendHtml(profile.publicAvatarUserId||'')+'" data-komi-friend-avatar-placeholder></span><span class="komi-friends-name"><strong data-komi-premium-username="'+escapeFriendHtml(name)+'">'+safeName+'</strong><small>'+(isFriend?'Открыть профиль':'Участник Komi')+'</small></span></button>'+state+'</div>';
             }).join('');
-            window.komiFriendNames = unique;
+            restoreFocus();
+            window.KomiPremium?.apply?.(list);
             void window.KomiProfileExtras?.decorateFriends(list);
         }
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFriendsDrawer(); });
+
+        document.getElementById('komiFriendsDrawerList')?.addEventListener('error', event => {
+            if (window.KomiPremium?.apply) return;
+            const image = event.target;
+            if (image?.matches?.('.komi-friends-avatar img[data-komi-friend-avatar-placeholder]') &&
+                image.getAttribute('src') !== '/icon.svg') image.src = '/icon.svg';
+        }, true);
 
         function handleFriendSearchInput(inputVal) {
             const listEl = document.getElementById('dynamicFriendSearchResults');
@@ -3949,7 +4007,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             }
         }
 
-        async function sendFriendRequest(targetUsername) {
+        async function sendFriendRequest(targetUsername, {quiet=false}={}) {
             const sender = currentUser?.authUserId;
             if (!sender) { openAuthModal('login'); return; }
             if (currentUser.username === targetUsername) return;
@@ -3964,9 +4022,11 @@ async function komiLoadCatalogPages(attempt = 0) {
                     .insert({ sender_id: sender, receiver_id: target.user_id });
                 if (error) throw error;
                 await loadProtectedFriends().catch(e => console.warn('Обновление заявок:', e.message));
-                if (currentUser?.authUserId === sender) alert('Заявка отправлена.');
+                if (currentUser?.authUserId === sender && !quiet) alert('Заявка отправлена.');
+                return 'sent';
             } catch (error) {
-                if (currentUser?.authUserId === sender) alert('Не удалось отправить заявку: ' + error.message);
+                if (currentUser?.authUserId === sender && !quiet) alert('Не удалось отправить заявку: ' + error.message);
+                return 'error';
             }
         }
 

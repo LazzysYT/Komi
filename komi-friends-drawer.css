@@ -1,0 +1,52 @@
+/* Komi community drawer: a fixed header and a single scroll region for rooms and people. */
+.komi-media-hub #komiFriendsDrawer{
+  --kd-fg:#fff;--kd-muted:#b3b3b7;--kd-bg:#131315;--kd-border:#37373b;
+  position:fixed;inset:12px 12px 12px auto;box-sizing:border-box;
+  width:min(452px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+  gap:12px;padding:18px;background:var(--kd-bg);
+  border:1px solid var(--kd-border);border-radius:22px;overflow:hidden;
+  transition:transform 240ms cubic-bezier(.22,1,.36,1),visibility 240ms;
+}
+.komi-media-hub #komiFriendsDrawer .komi-friends-heading{align-items:center;gap:12px}
+.komi-media-hub #komiFriendsDrawer .komi-friends-heading h2{margin:3px 0 0;font:800 clamp(21px,4vw,27px)/1.13 Manrope,Inter,system-ui,sans-serif;letter-spacing:-.035em}
+.komi-media-hub #komiFriendsDrawer .komi-friends-kicker{margin:0;color:var(--kd-muted);font:700 11px/1.4 Inter,system-ui,sans-serif;letter-spacing:.045em}
+.komi-media-hub #komiFriendsDrawer .komi-friends-close{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;background:#202023;border-color:var(--kd-border);border-radius:13px;padding:0}
+.komi-media-hub #komiFriendsDrawer .komi-friends-search{height:46px;min-height:46px;border:1px solid var(--kd-border);background:#1a1a1d;border-radius:13px;padding:0 12px;box-shadow:none}
+.komi-media-hub #komiFriendsDrawer .komi-friends-search>span{display:grid;place-items:center}
+.komi-media-hub #komiFriendsDrawer .komi-friends-search:focus-within{border-color:#d1d1d4;box-shadow:0 0 0 2px #ffffff2b}
+.komi-media-hub #komiFriendsDrawer #komiFriendsSearch{width:100%;height:100%;min-width:0;margin:0;padding:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;border-radius:0;color-scheme:dark;color:#fff;font-size:16px}
+.komi-media-hub #komiFriendsDrawer #komiFriendsSearch::placeholder{color:#b0b0b6;opacity:1}
+.komi-media-hub #komiFriendsDrawer .komi-friends-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:4px;padding:4px;background:#1a1a1d;border:1px solid var(--kd-border);border-radius:14px;overflow:visible}
+.komi-media-hub #komiFriendsDrawer .komi-friends-tabs button{min-height:44px;width:100%;margin:0;padding:5px 8px;border:1px solid transparent;border-radius:10px;background:none;color:var(--kd-muted);font-size:13px;box-shadow:none}
+.komi-media-hub #komiFriendsDrawer .komi-friends-tabs button[aria-pressed=true]{background:#f4f4f5;color:#141416;border-color:#f4f4f5}
+.komi-media-hub #komiFriendsDrawer .komi-friends-body{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#55555c transparent;scroll-padding-block:5px}
+.komi-media-hub #komiFriendsDrawer .komi-friends-results{min-height:0;padding:0;overflow:visible}
+.komi-media-hub #komiFriendsDrawer .komi-friends-count{color:var(--kd-muted);margin:0 0 8px;padding-inline:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.komi-media-hub #komiFriendsDrawer .komi-friends-person{gap:8px;margin:0 0 6px;padding:4px 8px 4px 4px;background:#19191c;border:1px solid #2d2d31;border-radius:14px;min-height:60px}
+.komi-media-hub #komiFriendsDrawer .komi-friends-person:hover{background:#222225;border-color:#414146}
+.komi-media-hub #komiFriendsDrawer .komi-friends-identity{min-height:48px;gap:9px;padding:4px;margin:0;border-radius:10px;text-align:left;box-shadow:none}
+.komi-media-hub #komiFriendsDrawer .komi-friends-avatar{display:block;position:relative;overflow:hidden;flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#29292d}
+.komi-media-hub #komiFriendsDrawer .komi-friends-avatar img{display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.komi-media-hub #komiFriendsDrawer .komi-friends-name{display:grid;gap:2px;min-width:0;flex:1}
+.komi-media-hub #komiFriendsDrawer .komi-friends-name strong{font:750 14px/1.25 Inter,system-ui,sans-serif}
+.komi-media-hub #komiFriendsDrawer .komi-friends-name small{color:var(--kd-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.komi-media-hub #komiFriendsDrawer .komi-friends-add{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:#f4f4f5;color:#141416;border:1px solid #f4f4f5;border-radius:12px;font:650 22px/1 Inter,system-ui,sans-serif}
+.komi-media-hub #komiFriendsDrawer .komi-friends-add[aria-disabled=true]{background:#2a2a2f;border-color:var(--kd-border);color:var(--kd-muted);cursor:wait}
+.komi-media-hub #komiFriendsDrawer .komi-friends-status{max-width:84px;color:#d8d8dc;font:650 11px/1.25 Inter,system-ui,sans-serif;overflow-wrap:anywhere;text-align:right}
+.komi-media-hub #komiFriendsDrawer .komi-friends-feedback{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#252528;color:#fff;font-size:12px}
+.komi-media-hub #komiFriendsDrawer .komi-friends-feedback:empty{display:none}
+.komi-media-hub #komiFriendsDrawer .komi-friends-empty{min-height:120px;padding:18px 12px;color:#fff;border:1px dashed var(--kd-border);border-radius:14px}
+.komi-media-hub #komiFriendsDrawer .komi-friends-empty p{margin:0;color:var(--kd-muted)}
+.komi-media-hub #komiFriendsDrawer .komi-friend-rooms-section{margin:0 0 10px;padding:6px 10px 9px;border:1px solid var(--kd-border);border-radius:13px;background:#19191c}
+.komi-media-hub #komiFriendsDrawer .komi-friend-rooms-heading{margin:0;gap:8px}
+.komi-media-hub #komiFriendsDrawer #komiFriendRoomsRefresh{min-height:44px;padding:0 6px}
+.komi-media-hub #komiFriendsDrawer .komi-friend-rooms-muted{margin:0;color:var(--kd-muted)}
+.komi-media-hub #komiFriendsDrawer button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.komi-media-hub #komiFriendsDrawer [hidden]{display:none!important}
+@media(max-width:540px){.komi-media-hub #komiFriendsDrawer{inset:0;max-height:100dvh;width:100%;gap:9px;border:0;border-radius:0;padding: max(12px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.komi-media-hub #komiFriendsDrawer{transition:none}}
+
+/* The mobile navigation sits at 1100; the drawer and its backdrop cover it. */
+.komi-media-hub #komiFriendsBackdrop{z-index:1101!important}
+.komi-media-hub #komiFriendsDrawer{z-index:1102!important}
+.komi-media-hub #komiFriendsDrawer .komi-friends-name .komi-premium-badge:empty{display:none!important}

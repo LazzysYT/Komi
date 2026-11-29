@@ -61,6 +61,7 @@
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
     <link rel="stylesheet" href="/komi.production.css?v=20261129-guest-audit-r6-merged">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261126-comfort">
+    <link rel="stylesheet" href="/komi-friends-drawer.css?v=1">
     <link rel="stylesheet" href="/komi-icon-rail.css?v=20261126-mobile-more-scroll">
     <link rel="stylesheet" href="/komi-collection.css?v=20261129-collection-viewer-programs" media="print" data-komi-collection-style>
     <link rel="stylesheet" href="/komi-shop-v5.css?v=20261129-amimagazin" media="print" data-komi-deferred-style="shop">
@@ -224,15 +225,18 @@
     <button type="button" id="sideFriendsBtn" class="komi-hub-community" data-komi-click="friends" title="Люди и друзья" aria-label="Люди и друзья" aria-expanded="false" aria-controls="komiFriendsDrawer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 4a5 5 0 0 1 3 5"/></svg><span class="komi-hub-community-label">Сообщество</span>
         <span class="online-counter" hidden><span class="online-dot" aria-hidden="true"></span><span id="onlineCountText" role="status" aria-live="polite"></span></span></button>
     <div id="komiFriendsBackdrop" class="komi-friends-backdrop" data-komi-click="friends-close"></div>
-    <aside id="komiFriendsDrawer" class="komi-friends-drawer" aria-label="Люди и друзья" aria-hidden="true" inert>
-        <div class="komi-friends-heading"><h2>Люди и друзья</h2><button class="komi-friends-close" data-komi-click="friends-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <aside id="komiFriendsDrawer" class="komi-friends-drawer" role="dialog" aria-modal="true" aria-labelledby="komiFriendsTitle" aria-hidden="true" inert>
+        <div class="komi-friends-heading"><div><p class="komi-friends-kicker">Сообщество KomiAnime</p><h2 id="komiFriendsTitle">Люди и друзья</h2></div><button type="button" class="komi-friends-close" data-komi-click="friends-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
         <div class="komi-friends-search"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span><input id="komiFriendsSearch" type="search" placeholder="Поиск по нику" data-komi-input="friends-search" autocomplete="off" aria-label="Поиск по нику"></div>
-        <div class="komi-friends-tabs"><button id="komiFriendsAllTab" class="active" data-komi-click="friends-all">Все пользователи</button><button id="komiFriendsMyTab" hidden style="display:none!important" data-komi-click="friends-following">Мои друзья</button></div>
+        <div class="komi-friends-tabs" role="group" aria-label="Фильтр участников"><button type="button" id="komiFriendsAllTab" class="active" aria-pressed="true" data-komi-click="friends-all">Все участники</button><button type="button" id="komiFriendsMyTab" aria-pressed="false" hidden style="display:none!important" data-komi-click="friends-following">Мои друзья</button></div>
+        <div class="komi-friends-body">
         <section id="komiFriendRoomsSection" class="komi-friend-rooms-section" aria-label="Комнаты друзей" hidden>
             <div class="komi-friend-rooms-heading"><strong>Смотрят вместе</strong><button type="button" id="komiFriendRoomsRefresh">Обновить</button></div>
             <div id="komiFriendRoomsList" aria-live="polite" aria-relevant="additions text"></div>
         </section>
-        <div id="komiFriendsDrawerList" class="komi-friends-results" aria-live="polite"><div class="komi-friends-empty"><strong>Сообщество KomiAnime</strong><p>Войдите, чтобы видеть друзей и участников сообщества.</p><button type="button" class="btn-glow" data-komi-click="friends-login">Войти</button></div></div>
+        <p id="komiFriendsFeedback" class="komi-friends-feedback" role="status"></p>
+        <div id="komiFriendsDrawerList" class="komi-friends-results"><div class="komi-friends-empty"><strong>Сообщество KomiAnime</strong><p>Войдите, чтобы видеть друзей и участников сообщества.</p><button type="button" class="btn-glow" data-komi-click="friends-login">Войти</button></div></div>
+        </div>
     </aside>
     <div class="app-layout" id="mainAppLayoutContainer">
         <header class="komi-hub-overlay" aria-label="Поиск и быстрый доступ">
@@ -533,16 +537,16 @@
     <script defer src="./komi-community-cinema.js?v=20261129-frame-cinema"></script>
     <script defer src="./komi-collection.js?v=20261129-collection-viewer-programs"></script>
     <script defer src="./komi-collector-showcase.js?v=20261129-collection-viewer-programs"></script>
-    <script defer src="./komi-profile-extras-loader.js?v=20261129-frame-cinema"></script>
+    <script defer src="./komi-profile-extras-loader.js?v=20261129-frame-cinema-friends-drawer"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
-    <script defer src="./app-main.js?v=20261129-guest-audit-r6-merged-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-collection-viewer-programs"></script>
+    <script defer src="./app-main.js?v=20261129-guest-audit-r6-merged-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-collection-viewer-programs-friends-drawer"></script>
     <script defer src="./catalog-quick-actions.js?v=20261121a"></script>
     <script defer src="./hero-hd-art.js?v=20261125-mobile-startup-r4"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
     <script defer src="./hybrid-search.js?v=20261122a"></script>
     <script defer src="./komi-comments.js?v=20261127-animated-shop-v4"></script>
     <script defer src="./static-ui-events.js?v=20261128-guest-watch-search-mobile"></script>
-    <script defer src="./accessibility.js"></script>
+    <script defer src="./accessibility.js?v=1-friends-drawer"></script>
     <script defer src="./mobile-nav.js?v=20261128-guest-watch-search-mobile"></script>
     <script defer src="./player-controls.js"></script>
     <script defer src="./komi-watch-stats.js?v=20261128-watch-time"></script>
@@ -554,7 +558,7 @@
     <script defer src="./cinema-watch-monochrome.js?v=20261125-guest-fixes-r4"></script>
     <script defer src="./anime-details.js"></script>
     <script defer src="./watch-party.js?v=20261127-avatar-atelier"></script>
-    <script defer src="./friend-party.js"></script>
+    <script defer src="./friend-party.js?v=1-friends-drawer"></script>
     <script defer src="./komi-shop-v3.js?v=20261129-frame-cinema"></script>
     <script defer src="./anicoin.js?v=20261129-amimagazin-shop-journal"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
