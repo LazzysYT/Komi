@@ -447,6 +447,7 @@ async function enterParty(room) {
     let renderedChat = [];
     let chatRevision = 0;
     let chatWrites = 0;
+    let chatWritesOverlap = false;
     let chatSending = false;
     const nearChatEnd = () => chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
     chatLatest.addEventListener('click',()=>{
@@ -530,20 +531,31 @@ async function enterParty(room) {
         event.preventDefault();
         if(!chatButton.disabled)chatForm.requestSubmit();
     });
+    function beginChatWrite(){
+        // Polls started before this write cannot confirm the chat, even if it times out.
+        chatRevision++;
+        if(chatWrites++===0)chatWritesOverlap=false;
+        else chatWritesOverlap=true;
+    }
+    function confirmChatWrite(updated){
+        if(!Array.isArray(updated?.messages))throw Error('Missing chat confirmation');
+        // Overlapping RPCs can return snapshots in a different order than they committed.
+        // Keep the existing chat and let the first post-batch poll reconcile it.
+        if(!chatWritesOverlap)showMessages(updated.messages);
+    }
+    function endChatWrite(){chatWrites--;}
     async function postMessage(message) {
         if(!isActive())return false;
-        chatWrites++;
+        beginChatWrite();
         try {
             const updated=await partyCall('chat',room.id,{message});
             if(!isActive())return false;
-            if(!Array.isArray(updated?.messages))throw Error('Missing chat confirmation');
-            chatRevision++;
-            showMessages(updated.messages);
+            confirmChatWrite(updated);
             return true;
         } catch {
             if(isActive())chatStatus.textContent='Не удалось отправить. Попробуйте ещё раз.';
             return false;
-        } finally {chatWrites--;}
+        } finally {endChatWrite();}
     }
     chatForm.onsubmit=async event=>{
         event.preventDefault();
@@ -601,13 +613,13 @@ async function enterParty(room) {
                 button.addEventListener('click',async()=>{
                     if(!isActive()||button.disabled)return;
                     button.disabled=true;
-                    chatWrites++;
+                    beginChatWrite();
                     try{
                         const response=await _supabase.rpc('komi_shop_reaction',{p_room:room.id,p_reaction:reaction.id});
                         if(response.error)throw response.error;
-                        if(isActive()&&Array.isArray(response.data?.messages)){chatRevision++;showMessages(response.data.messages);}
+                        if(isActive())confirmChatWrite(response.data);
                     }catch(error){if(isActive())status.textContent='Реакция: '+(error?.message||'Недоступна');}
-                    finally{chatWrites--;if(isActive())button.disabled=false;}
+                    finally{endChatWrite();if(isActive())button.disabled=false;}
                 });
                 row.append(button);
             }

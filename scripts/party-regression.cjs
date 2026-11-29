@@ -8,6 +8,7 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
  let roomCreates=0;
  let failNextChat=false;
  let holdHostSnapshot=false,releaseHostSnapshot=null,markHostSnapshotHeld=null;
+ let markChatAckHeld, releaseChatAck;
  let viewerReads=0;
  const pages=[];
  try {
@@ -30,10 +31,16 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
     }
     if(action==='state') {assert.equal(owner,'host');Object.assign(state,args,{changed_at:new Date().toISOString()});}
     if(action==='invite') state.invited = args.username;
-    if(action==='chat') {
+    if(action==='chat' || action==='paid-reaction') {
       if(failNextChat){failNextChat=false;throw Error('fixture connection loss');}
-      state.messages.push({author:owner,text:args.message});
+      state.messages.push(action==='chat'?{author:owner,text:args.message}:
+        {author:owner,text:'💫 Тест',kind:'reaction',event_id:'test-reaction'});
       if(state.messages.length>50)state.messages.shift();
+      if(owner==='host' && args.message?.startsWith('Задержанный ответ ')){
+       const committed=structuredClone(state);
+       await new Promise(resolve=>{releaseChatAck=resolve;markChatAckHeld();});
+       return committed;
+      }
     }
     if(action==='close') return null;
     return {...state,server_now:new Date().toISOString()};
@@ -44,11 +51,14 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
     currentUser={authUserId:owner,username:owner};
     animeList=[{id:'1',title:'Тест',komiDetailsLoaded:true,episodes:[{season:1,number:1,sources:{Embed:'<iframe src="https://media.test/player?a=1&amp;b=2"></iframe>',Direct:'https://media.test/a.mp4'}},{season:2,number:7,sources:{Direct:'https://media.test/b.mp4'}}]}];
     _supabase={
-      rpc:async(name,{action,args})=>({data:await window.testPartyRpc(action,args)}),
+      rpc:async(name,{action,args})=>({data:name==='komi_premium_store'?{owned:['test-pack']}:
+        await window.testPartyRpc(name==='komi_shop_reaction'?'paid-reaction':action,args||{})}),
       from:table=>({select:()=>table==='komi_friendships'
         ? Promise.resolve({data:[{user_a:'host',user_b:'friend-id'}],error:null})
         : {in:()=>Promise.resolve({data:[{user_id:'friend-id',username:'friend_test',display_name:'Тестовый друг',avatar_url:null}],error:null})}})
     };
+    window.KomiShopCatalog={items:[{id:'test-pack',type:'reaction',label:'Тестовый набор',
+      reactions:[{id:'test-reaction',emoji:'💫',label:'Тест'}]}]};
     await enterParty(state);
     const video=document.getElementById('partyVideoElement');
     Object.defineProperty(video,'readyState',{configurable:true,value:4});
@@ -181,6 +191,27 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   await hostPage.getByRole('button',{name:'К новым сообщениям ↓'}).click();
   assert.ok(await stream.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<3));
   assert.equal(await stream.locator('.komi-party-chat-message').count(),50);
+  for(const [i,reaction] of ['🔥 Класс','💫 Тест'].entries()){
+    const delayedText='Задержанный ответ '+i;
+    const held=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('No delayed chat acknowledgement for '+delayedText)),8000);
+      markChatAckHeld=()=>{clearTimeout(timer);resolve();};
+    });
+    await composer.fill(delayedText);
+    await composer.press('Enter');
+    await held;
+    const reactionButton=hostPage.getByRole('button',{name:reaction,exact:true});
+    await reactionButton.click();
+    await hostPage.waitForFunction(label=>Array.from(document.querySelectorAll('.party-react-btn'))
+      .some(button=>button.textContent===label && !button.disabled),reaction);
+    await pages[1].locator('#partyChatBox').getByText(reaction,{exact:true}).waitFor();
+    assert.equal(await stream.getByText(reaction,{exact:true}).count(),0,
+      'Overlapping acknowledgements must not redraw the chat before reconciliation');
+    releaseChatAck();
+    await stream.getByText(delayedText,{exact:true}).waitFor();
+    await stream.getByText(reaction,{exact:true}).waitFor();
+    assert.equal(await composer.inputValue(),'','Successful background confirmation still clears the draft');
+  }
   await hostPage.locator('#watchPartyModalContent').evaluate(el=>{el.scrollTop=0;});
   await hostPage.screenshot({path:path.join(output,'cinema-party-chat-desktop.png')});
   await hostPage.setViewportSize({width:320,height:720});
