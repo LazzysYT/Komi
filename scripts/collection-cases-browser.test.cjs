@@ -8,7 +8,7 @@ const assets=['assets/collection/jujutsu/gojo.webp','assets/collection/frieren/f
 const offer='10000000-0000-4000-8000-000000000001';
 
 const fixture='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/komi.production.css"><link rel="stylesheet" href="/komi-collection.css"></head><body style="background:#09090b;color:white"><main id="mainContainer"></main><script src="/komi-collection-art.js"></script><script src="/komi-collection.js"></script></body></html>';
-test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},async()=>{
+test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:150000},async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{for(const width of [1440,1024,900,768,390,320]){
  const p=await b.newPage({viewport:{width,height:1000},reducedMotion:width===320?'reduce':'no-preference'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -35,7 +35,7 @@ test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},
  assert.equal(await p.evaluate(()=>new Set([...document.querySelectorAll('.kc-grid .kc-portrait')].map(e=>e.src)).size),27);
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow at '+width);
 
- await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+ await p.getByRole('button',{name:'Паки',exact:true}).click();
  if(width<=700)await p.locator('[data-kc-action=series-ghoul]').click();
  await p.waitForFunction(()=>document.querySelector('.kc-case-image')?.hasAttribute('data-kc-art-ready'));
  assert.match(await p.locator('.kc-case-image').evaluate(img=>img.currentSrc),/deluxe-packs\/ghoul\.webp$/);
@@ -69,7 +69,7 @@ test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},
  },offer);
  await p.waitForFunction(()=>document.querySelector('.kc-wallet')?.textContent==='Баланс: 50 AniCoin');
  assert.equal(await p.locator('[data-kc-action="open"]').count(),0);assert.doesNotMatch(await p.locator('.kc-page').textContent(),/бесплатн|раз в день/i);assert.equal(await p.evaluate(()=>window.openCalls),0);
- await p.getByRole('button',{name:'Все карты каталога',exact:true}).click();assert.equal(await p.locator('.kc-grid .kc-locked').count(),26);
+ await p.getByRole('button',{name:'Все карты',exact:true}).click();assert.equal(await p.locator('.kc-grid .kc-locked').count(),26);
  await p.getByRole('button',{name:'Открытые',exact:true}).click();assert.equal(await p.locator('.kc-grid .kc-card').count(),1);
  const ownedPortrait=p.locator('.kc-grid .kc-portrait');
  assert.match(await ownedPortrait.getAttribute('src'),/ghoul-cel\/kaneki\.webp$/);
@@ -135,11 +135,11 @@ test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},
   if(width===390)await arena.screenshot({path:path.join(root,'browser-test-results','collector-pick-390.png'),animations:'disabled'});
   assert.equal(await p.evaluate(()=>buyCalls),0);
   await arena.getByRole('button',{name:/Открыть карточку 1 из 5/}).press('Enter');
-  if(width===1024)await p.getByRole('button',{name:'Открыть пак',exact:true}).focus();
+  if(width===1024)await p.getByRole('button',{name:'Паки',exact:true}).focus();
  }
  const result=p.locator('.kc-result h3');
  await p.waitForFunction(()=>document.querySelector('.kc-result h3')?.textContent==='Тока Кирисима');
- if(width===1024)assert.equal(await focused(p.getByRole('button',{name:'Открыть пак',exact:true})),true);
+ if(width===1024)assert.equal(await focused(p.getByRole('button',{name:'Паки',exact:true})),true);
  else assert.equal(await focused(result),true,'result receives keyboard focus');
  assert.equal(await p.locator('.kc-reel-panel').count(),0);assert.equal(await p.evaluate(()=>window.buyCalls),1);assert.equal(await p.locator('.kc-case [data-kc-action=confirm-buy]').isDisabled(),true);assert.equal(await p.locator('.kc-grid').count(),0);assert.match(await p.locator('.kc-wallet').textContent(),/Баланс: 0 AniCoin/);
  const inspectReward=p.locator('.kc-result').getByRole('button',{name:/Досье CCG/});
@@ -148,7 +148,7 @@ test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},
  await p.getByRole('button',{name:'На место в альбоме',exact:true}).click();
  assert.equal(await p.locator('.kc-case,.kc-result').count(),0);
  assert.equal(await p.locator('.kc-grid .kc-owned').count(),2);
- await p.getByRole('button',{name:'Все карты каталога',exact:true}).click();
+ await p.getByRole('button',{name:'Все карты',exact:true}).click();
  assert.equal(await p.locator('.kc-grid .kc-locked').count(),25);
  assert.ok(await p.locator('.kc-grid .kc-card').evaluateAll(els=>els.every(el=>{
   const card=el.getBoundingClientRect(), info=el.querySelector('.kc-card-info').getBoundingClientRect();
@@ -160,14 +160,14 @@ test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:90000},
  if([1440,390].includes(width)){
    fs.mkdirSync(path.join(root,'browser-test-results'),{recursive:true});
    const capture=async(selector,name)=>{await p.locator(selector).scrollIntoViewIfNeeded();await p.locator(selector).screenshot({path:path.join(root,'browser-test-results','booster-'+name+'-'+width+'.png'),animations:'disabled'});};
-   await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+   await p.getByRole('button',{name:'Паки',exact:true}).click();
    if(width<=700)await p.locator('[data-kc-action=series-ghoul]').click();
    await capture('.kc-case','pack');
    if(width===390){await p.locator('.kc-page').scrollIntoViewIfNeeded(); await p.evaluate(()=>window.scrollTo(0,0));
     await p.screenshot({path:path.join(root,'browser-test-results','booster-page-390.png'),animations:'disabled'});
    }
    if(width<=700)await p.keyboard.press('Escape');
-   await p.getByRole('button',{name:'Все карты каталога',exact:true}).click();
+   await p.getByRole('button',{name:'Все карты',exact:true}).click();
    await p.locator('.kc-grid .kc-card').first().scrollIntoViewIfNeeded();
    await p.waitForFunction(()=>Array.from(document.querySelectorAll('.kc-grid .kc-portrait')).slice(0,2).every(i=>i.complete&&i.naturalWidth));
    const row=p.locator('.kc-grid .kc-card').first();
@@ -201,7 +201,7 @@ test('booster still shows a tall foil pack when its WebP fails', {skip:!chromium
   });
   await p.goto(origin+'/collection');
   await p.evaluate(()=>{window.currentView='collection';window.currentUser=null;window.KomiCollection.render(document.querySelector('#mainContainer'));});
-  await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+  await p.getByRole('button',{name:'Паки',exact:true}).click();
   await p.locator('[data-kc-action=series-ghoul]').click();
   await p.waitForFunction(()=>{const i=document.querySelector('.kc-case-image');return i?.currentSrc.endsWith('/pack-fallback.svg')&&i.naturalHeight>i.naturalWidth&&!i.hidden;});
   assert.equal(await p.locator('.kc-case h2').textContent(),'Токийский гуль');

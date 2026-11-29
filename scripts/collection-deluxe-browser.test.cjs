@@ -61,7 +61,7 @@ test('deluxe: progress, stamps, safe private repeat, actual PNG and full album f
  assert.equal(picture.subarray(1,4).toString(),'PNG');
  assert.deepEqual([picture.readUInt32BE(16),picture.readUInt32BE(20)],[720,1000]);
  await viewer.getByRole('button',{name:'Закрыть просмотр'}).click();
- await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+ await p.getByRole('button',{name:'Паки',exact:true}).click();
  if(width<=700)await p.locator('[data-kc-action=series-frieren]').click();
  await p.getByRole('button',{name:'Купить за 50 AniCoin',exact:true}).click();
  await p.getByRole('button',{name:'Подтвердить · 50 AniCoin'}).click();

@@ -37,7 +37,7 @@ test('pack tile opens mobile details immediately, owns focus, and exposes only t
    };
    KomiCollection.render(document.querySelector('main'));
   });
-  await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+  await p.getByRole('button',{name:'Паки',exact:true}).click();
   assert.equal(await p.getByRole('dialog').count(),0);
   assert.equal(await p.getByRole('button',{name:'Купить за 50 AniCoin',exact:true}).count(),0);
   assert.equal(await p.locator('.kc-grid,.kc-album-tools,.kc-shelf-hero').count(),0);
@@ -95,7 +95,7 @@ test('pack tile opens mobile details immediately, owns focus, and exposes only t
   const s=await shelf.boundingBox(),detail=await panel.boundingBox();
   assert.ok(s.x+s.width<=detail.x&&Math.abs(s.y-detail.y)<2,'desktop details sit beside the shelf');
   if(output)await p.screenshot({path:path.join(output,'chainsaw-desktop.png'),animations:'disabled'});
-  await p.getByRole('button',{name:'Все карты каталога',exact:true}).click();
+  await p.getByRole('button',{name:'Все карты',exact:true}).click();
   assert.equal(await p.locator('.kc-pack-browser,.kc-pack-sheet,.kc-case').count(),0);
   assert.ok(await p.locator('.kc-grid').isVisible());
   assert.equal(await p.evaluate(()=>calls.filter(c=>c.name.endsWith('_pack_open_v3')||c.name.endsWith('_pack_claim_v3')).length),0);

@@ -70,7 +70,7 @@ test('fourteen worlds: separate album, full-body view, one-time reveal and safe 
    const filtered=await p.locator('.kc-grid .kc-card').evaluateAll(els=>els.map(el=>el.className.match(/kc-tier-(\w+)/)[1]));
    assert.deepEqual(filtered,[...filtered].sort((a,b)=>rank[a]-rank[b]),'rarity order preserved under ownership filter');
    await p.getByRole('button',{name:'Все',exact:true}).click();
-   await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+   await p.getByRole('button',{name:'Паки',exact:true}).click();
    if(width<=700)await p.locator('[data-kc-action=series-'+series+']').click();
    assert.equal(await p.locator('.kc-case h2').textContent(),title);
    assert.equal(await p.locator('.kc-album,.kc-grid').count(),0);
@@ -83,7 +83,7 @@ test('fourteen worlds: separate album, full-body view, one-time reveal and safe 
    }
    if(series!=='ghoul')await p.waitForFunction(()=>document.querySelector('.kc-case-image')?.naturalWidth>0);
    if(width<=700)await p.keyboard.press('Escape');
-   await p.getByRole('button',{name:'Все карты каталога',exact:true}).click();
+   await p.getByRole('button',{name:'Все карты',exact:true}).click();
    assert.equal(await p.locator('.kc-album .kc-slot').count(),size);
    assert.equal(await p.locator('.kc-album .kc-slot:not(.kc-slot-owned) img[src*="/locked/"]').count(),size-1);
    assert.equal(await p.locator('.kc-grid .kc-locked .kc-view-hero').count(),0);
@@ -123,7 +123,7 @@ test('fourteen worlds: separate album, full-body view, one-time reveal and safe 
    await p.locator('[data-kc-action="series-sololeveling"]').click();
    await p.locator('.kc-grid [data-kc-card="jinwoo"].kc-owned').waitFor();
   }
-  await p.getByRole('button',{name:'Открыть пак',exact:true}).click();
+  await p.getByRole('button',{name:'Паки',exact:true}).click();
   if(width<=700)await p.locator('[data-kc-action=series-'+(width===390?'sololeveling':'frieren')+']').click();
   const buy=p.getByRole('button',{name:'Купить за 50 AniCoin',exact:true});
   await buy.click();await p.getByRole('button',{name:'Отмена'}).click();
@@ -146,7 +146,7 @@ test('fourteen worlds: separate album, full-body view, one-time reveal and safe 
   await p.getByRole('dialog').waitFor();
   await p.evaluate(()=>{window.currentUser={authUserId:'qa-b'};window.KomiCollection.authChanged('qa-b');window.KomiCollection.render(document.querySelector('#mainContainer'));});
   assert.equal(await p.getByRole('dialog').count(),0);
-  await p.getByRole('button',{name:'Все карты каталога',exact:true}).click();
+  await p.getByRole('button',{name:'Все карты',exact:true}).click();
   assert.equal(await p.locator('.kc-grid .kc-owned').count(),0);
   assert.deepEqual(errors,[]);
   await p.close();

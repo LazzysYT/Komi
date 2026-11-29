@@ -1,0 +1,32 @@
+/* Guest audit: responsive overrides; no payment or authorization changes. */
+#mainContainer #catalog .komi-catalog-number[hidden]{display:none!important}
+#mainContainer .komi-catalog-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.komi-catalog-active-conditions{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
+.komi-catalog-active-conditions>span{font-size:11px;border:1px solid #ffffff26;border-radius:999px;padding:4px 9px;color:#c4c4cb;background:#17171b}
+body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre{display:flex;align-items:center;margin:0;gap:0}
+body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre button{font-size:11px;padding:7px 10px;min-height:32px}
+.kc-mobile-friends{display:none}
+@media(max-width:767px){
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 :is(.komi-catalog-tools,.komi-moods,.komi-catalog-category-pills,.komi-catalog-advanced){display:none!important}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5.komi-hub-catalog-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:8px!important}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-catalog-head-row{grid-area:1/1/2/3!important;margin:0!important}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-catalog-search{grid-area:2/1/3/2!important;min-width:0!important;max-width:none!important;margin:0!important;width:100%!important;padding-inline:9px!important;gap:8px!important}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-catalog-search-feedback{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%)}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-mobile-filter-trigger{display:flex!important;grid-area:2/2/3/3!important;align-items:center;justify-content:center;align-self:stretch;min-height:44px;margin:0!important;padding:0 9px!important;border-radius:12px;white-space:nowrap;width:auto!important}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-mobile-filter-trigger:disabled{opacity:.5}
+ body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre button{min-height:44px}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 ~ .komi-catalog-status{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px!important}
+ body:has(#watchModal.active) .komi-hub-overlay .search-container{display:none!important}
+ #watchModal .komi-watch-sidebar:not(#komiMobileSheet .komi-watch-sidebar) .komi-episode-search{display:none!important}
+ #watchModal #komiMobileSheet .komi-episode-search{display:flex!important}
+ .kc-page.kc-clean-album .kc-world-shelves{display:flex!important;overflow-x:auto;overflow-y:hidden;min-width:0;gap:8px;padding:4px 3px 8px;margin-bottom:8px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#444 transparent}
+ .kc-page.kc-clean-album .kc-world-shelves .kc-world-window{flex:0 0 138px;width:138px;min-height:54px!important;max-height:54px;padding:6px 10px;border-radius:14px;scroll-snap-align:start;align-items:center;background:#17171b;box-shadow:none}
+ .kc-page.kc-clean-album .kc-world-window :is(.kc-shelf-hero,.kc-window-shade,.kc-window-motif){display:none}
+ .kc-page.kc-clean-album .kc-world-label{gap:3px}
+ .kc-page.kc-clean-album .kc-window-label strong{font-size:12px;text-shadow:none}
+ .kc-page.kc-clean-album .kc-window-label small{font-size:10px;text-shadow:none}
+ .kc-page.kc-clean-album .kc-window-label::after{display:none}
+ .kc-page.kc-clean-album .kc-world-shelves .kc-world-window[aria-pressed=true]{background:#242429;border-color:#eee;box-shadow:none}
+ body:has(.kc-page) #sideFriendsBtn{display:none!important}
+ .kc-page .kc-mobile-friends{display:inline-flex;min-height:44px;align-items:center;padding:6px 12px;border:1px solid #ffffff26;background:#16161a;color:#eee;border-radius:12px;margin-bottom:8px;font-size:12px}
+}

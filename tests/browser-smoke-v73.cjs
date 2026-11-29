@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const pathname=url.pathname;
  if(pathname.startsWith('/api/')){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({embedEnabled:false}));}
- const route=['/','/catalog','/shop','/profile','/partners'].includes(pathname)?'/index.html':pathname;
+ const route=['/','/catalog','/shop','/profile','/partners','/collection','/packs'].includes(pathname)?'/index.html':pathname;
  const file=path.resolve(root,'.'+route);
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Content-Security-Policy':csp,'Cache-Control':'no-store'});
@@ -58,7 +58,7 @@ async function run(){
  const browser=await chromium.launch({headless:true});
  const failures=[];
  try{
-  for(const [name,options] of [['desktop',{viewport:{width:1440,height:900}}],['mobile-390',{...devices['iPhone 13']}],['mobile-360',{viewport:{width:360,height:800},isMobile:true,hasTouch:true,deviceScaleFactor:2}]]){
+  for(const [name,options] of [['desktop',{viewport:{width:1440,height:900}}],['mobile-390',{...devices['iPhone 13']}],['mobile-320',{viewport:{width:320,height:690},isMobile:true,hasTouch:true,deviceScaleFactor:2}]]){
    const context=await browser.newContext({...options,serviceWorkers:'block'});
    await installFixtures(context,origin);
    const page=await context.newPage(),errors=[];
@@ -105,12 +105,28 @@ async function run(){
     await page.locator('#watchModal .komi-episode-view-toggle [data-view="list"]').click();
     await page.locator('#watchModal .komi-episode-thumb-image').first().waitFor({state:'visible'});
     if (name.startsWith('mobile')) await page.locator('#watchModal .komi-mobile-sheet-close').click();
+    await page.evaluate(()=>history.replaceState(null,'','/anime/900001?season=1&episode=2#player'));
+    await page.locator('#komiPrevEpisode').click();
+    await page.waitForFunction(()=>new URL(location.href).searchParams.get('episode')==='1');
+    await page.locator('#komiNextEpisode').click();
+    await page.waitForFunction(()=>new URL(location.href).searchParams.get('episode')==='2');
+    const consent=page.locator('#komiAllowUnverifiedSource');
+    if(await consent.isVisible()){
+      await consent.click();
+      await page.waitForFunction(()=>!!document.querySelector('#watchModal video,#watchModal iframe'));
+    }
+    await page.evaluate(()=>{history.replaceState(null,'','/anime/900001?season=1&episode=999#player');return openWatchModal('900001',null,0,null,999);});
+    await page.locator('#komiOpenEpisodeList').click();
+    await page.waitForFunction(()=>!!document.querySelector('#watchModal .komi-episode-number')&&new URL(location.href).searchParams.get('episode')!=='999');
+    await page.evaluate(()=>window.KomiMobileSheets?.close?.(false));
     await page.locator('#watchModal .modal-close').first().click();
     assert.equal(await page.locator('#watchModal').evaluate(el=>el.classList.contains('active')),false);
     await page.goto(origin+'/#catalog',{waitUntil:'domcontentloaded'});
     await card.waitFor({state:'visible',timeout:45000});
     await page.goto(origin+'/shop',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>document.documentElement.dataset.komiShopRoute==='true');
+    await page.goto(origin+'/packs',{waitUntil:'domcontentloaded'});
+    await page.locator('.kc-page.kc-packs-page').waitFor({state:'visible',timeout:20000});
     await page.goto(origin+'/partners',{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>typeof currentView!=='undefined'&&currentView==='partners');
     await page.goto(origin+'/profile',{waitUntil:'domcontentloaded'});

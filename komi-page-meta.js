@@ -21,7 +21,7 @@
   function metadata(view, pathname, search) {
     // Title detail and player URLs own their server-rendered anime metadata.
     if (/^\/anime\//.test(pathname || '')) return null;
-    const page = pages[view];
+    const page = view === 'collection' && pathname === '/packs' ? {...pages.collection,path:'/packs',title:'Паки — KomiAnime'} : pages[view];
     if (!page) return null;
     const indexable = view === 'home' || (view === 'catalog' && !search);
     return Object.assign({}, page, {

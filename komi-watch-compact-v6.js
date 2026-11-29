@@ -99,9 +99,12 @@
       const sourceButton = mobileDock.querySelector('.komi-mobile-watch-source');
       const selected = source?.querySelector('select')?.selectedOptions[0]?.textContent.trim();
       if (sourceButton && selected) {
-        const studio = selected.replace(/^(?:Озвучка\s+|Без рекламы\s*·\s*)/u,'');
-        sourceButton.replaceChildren(create('span','komi-cinema-dock-caption','Озвучка'),create('strong','komi-cinema-dock-value',studio));
-        sourceButton.setAttribute('aria-label','Озвучка: '+studio);
+        const unavailable = selected==='Недоступно';
+        const gated = !!wrapper.querySelector('.komi-cinema-source-gate');
+        const studio=unavailable?(gated?'Нужно согласие':'Нет источника'):selected.replace(/^(?:Озвучка\s+|Без рекламы\s*·\s*)/u,'');
+        const caption=unavailable?'Источник':'Озвучка';
+        sourceButton.replaceChildren(create('span','komi-cinema-dock-caption',caption),create('strong','komi-cinema-dock-value',studio));
+        sourceButton.setAttribute('aria-label',caption+': '+studio);
       }
       const help = mobileDock.querySelector('#komiPlayerHelp');
       if (help) {

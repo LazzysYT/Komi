@@ -32,7 +32,7 @@ function measureGenreLayout({ selector, withTools }) {
   const pillsBox = pills?.getBoundingClientRect();
   const belowGenres = !withTools || headingBox.top >= Math.max(...boxes.map(box => box.bottom)) - 3;
   const pillsBelow = !withTools || pillsBox.top >= headingBox.bottom - 3;
-  const routeControls = withTools ? pills.querySelectorAll('[data-komi-category]').length === 5
+  const routeControls = withTools ? ['all','watchable','announced','ongoing','series','movies','top100'].every(key=>pills.querySelector('[data-komi-category="'+key+'"]')) && pills.querySelectorAll('[data-komi-category]').length===7
     : cards.every(card => card.tagName === 'A' && new URL(card.href).pathname === '/catalog' &&
         new URL(card.href).searchParams.get('genre') === card.dataset.komiMoodGenre) &&
       !document.querySelector('.komi-home-storefront .komi-catalog-tools, #komiCatalogGrid');
@@ -41,6 +41,17 @@ function measureGenreLayout({ selector, withTools }) {
     const search = section.querySelector(':scope > .komi-catalog-search');
     const grid = moods.querySelector('.komi-moods-grid');
     const searchBox = search?.getBoundingClientRect();
+    if(innerWidth<=767){
+      const button=section.querySelector('.komi-mobile-filter-trigger');
+      const box=button?.getBoundingClientRect();
+      const hidden=node=>!!node&&getComputedStyle(node).display==='none';
+      const oneEntry=hidden(moods)&&hidden(pills)&&(!section.querySelector('.komi-catalog-tools')||hidden(section.querySelector('.komi-catalog-tools')))&&!!box&&box.width>0&&box.height>=44;
+      const oneRow=!!searchBox&&!!box&&searchBox.right<=box.left+1&&Math.abs(searchBox.top-box.top)<=3;
+      const count=document.getElementById('komiCatalogCount');
+      const extra=document.getElementById('komiCatalogHeadingCount');
+      const oneCount=!!count&&count.getBoundingClientRect().height>0&&!!extra&&getComputedStyle(extra).display==='none';
+      return {ok:oneEntry&&oneRow&&oneCount&&routeControls&&!horizontalOverflow,oneEntry,oneRow,oneCount,routeControls,horizontalOverflow};
+    }
     const searchFirst = !!searchBox && headingBox.bottom <= searchBox.top + 3 && searchBox.bottom <= pillsBox.top + 3;
     if (innerWidth < 768) {
       const filter = heading.querySelector('.komi-mobile-filter-trigger');
@@ -95,7 +106,7 @@ function measureGenreLayout({ selector, withTools }) {
         selector:'.komi-home-discovery .komi-home-genres-section', withTools:false
       });
       await page.evaluate(() => navigate('catalog'));
-      await page.waitForSelector('#catalog.komi-catalog-v5 .komi-catalog-category-pills');
+      await page.waitForSelector('#catalog.komi-catalog-v5 .komi-catalog-category-pills',{state:'attached'});
       await page.locator('#catalog.komi-catalog-v5').scrollIntoViewIfNeeded();
       const catalogLayout = await page.evaluate(measureGenreLayout, {selector:'#catalog.komi-catalog-v5',withTools:true});
       await page.evaluate(() => navigate('home'));
