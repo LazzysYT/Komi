@@ -6,6 +6,9 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
  const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
  let state={id:'test-room',host:'host',anime_id:'1',name:'Тест комнаты',episode:0,source:'Direct',position:0,playing:false,messages:[],changed_at:new Date().toISOString()};
  let roomCreates=0;
+ let failNextChat=false;
+ let holdHostSnapshot=false,releaseHostSnapshot=null,markHostSnapshotHeld=null;
+ let markChatAckHeld, releaseChatAck;
  let viewerReads=0;
  const pages=[];
  try {
@@ -13,6 +16,13 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
    const page=await browser.newPage();pages.push(page);
    await page.route('https://**/*',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
    await page.exposeFunction('testPartyRpc',async(action,args)=>{
+    if(owner==='host'&&holdHostSnapshot&&['read','heartbeat'].includes(action)){
+     holdHostSnapshot=false;
+     const old={...structuredClone(state),server_now:new Date().toISOString()};
+     await new Promise(resolve=>{releaseHostSnapshot=resolve;markHostSnapshotHeld?.();});
+     releaseHostSnapshot=null;
+     return old;
+    }
     if(action==='list') return [];
     if(action==='read' && owner==='viewer') viewerReads++;
     if(action==='create') {
@@ -21,7 +31,17 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
     }
     if(action==='state') {assert.equal(owner,'host');Object.assign(state,args,{changed_at:new Date().toISOString()});}
     if(action==='invite') state.invited = args.username;
-    if(action==='chat') state.messages.push({author:owner,text:args.message});
+    if(action==='chat' || action==='paid-reaction') {
+      if(failNextChat){failNextChat=false;throw Error('fixture connection loss');}
+      state.messages.push(action==='chat'?{author:owner,text:args.message}:
+        {author:owner,text:'💫 Тест',kind:'reaction',event_id:'test-reaction'});
+      if(state.messages.length>50)state.messages.shift();
+      if(owner==='host' && args.message?.startsWith('Задержанный ответ ')){
+       const committed=structuredClone(state);
+       await new Promise(resolve=>{releaseChatAck=resolve;markChatAckHeld();});
+       return committed;
+      }
+    }
     if(action==='close') return null;
     return {...state,server_now:new Date().toISOString()};
    });
@@ -29,13 +49,16 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
    await page.waitForFunction(()=>typeof enterParty==='function');
    await page.evaluate(async({owner,state})=>{
     currentUser={authUserId:owner,username:owner};
-    animeList=[{id:'1',title:'Тест',komiDetailsLoaded:true,episodes:[{season:1,number:1,sources:{Embed:'<iframe src="https://media.test/player?a=1&amp;b=2"></iframe>',Direct:'https://media.test/a.mp4'}}]}];
+    animeList=[{id:'1',title:'Тест',komiDetailsLoaded:true,episodes:[{season:1,number:1,sources:{Embed:'<iframe src="https://media.test/player?a=1&amp;b=2"></iframe>',Direct:'https://media.test/a.mp4'}},{season:2,number:7,sources:{Direct:'https://media.test/b.mp4'}}]}];
     _supabase={
-      rpc:async(name,{action,args})=>({data:await window.testPartyRpc(action,args)}),
+      rpc:async(name,{action,args})=>({data:name==='komi_premium_store'?{owned:['test-pack']}:
+        await window.testPartyRpc(name==='komi_shop_reaction'?'paid-reaction':action,args||{})}),
       from:table=>({select:()=>table==='komi_friendships'
         ? Promise.resolve({data:[{user_a:'host',user_b:'friend-id'}],error:null})
         : {in:()=>Promise.resolve({data:[{user_id:'friend-id',username:'friend_test',display_name:'Тестовый друг',avatar_url:null}],error:null})}})
     };
+    window.KomiShopCatalog={items:[{id:'test-pack',type:'reaction',label:'Тестовый набор',
+      reactions:[{id:'test-reaction',emoji:'💫',label:'Тест'}]}]};
     await enterParty(state);
     const video=document.getElementById('partyVideoElement');
     Object.defineProperty(video,'readyState',{configurable:true,value:4});
@@ -79,6 +102,7 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   assert.ok(cinema.width>1100 && cinema.height>630,'Party should occupy almost the full desktop window');
   assert.ok(cinema.radius>=15 && cinema.chatRadius>=12,'Party panels should be rounded');
   assert.ok(cinema.chatWidth>=280,'Desktop chat should be a visible side panel');
+  await hostPage.locator('#watchPartyModalContent').evaluate(x=>x.scrollTop=0);
   await hostPage.screenshot({path:path.join(output,'cinema-party-desktop.png')});
   await hostPage.locator('.komi-party-fullscreen-btn').click();
   assert.equal(await hostPage.locator('#watchPartyModal').evaluate(el=>el.classList.contains('komi-party-fullscreen')),true);
@@ -122,25 +146,97 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   await pages[1].waitForTimeout(200);
   assert.ok(viewerReads>readsBeforeResume,
     'Resuming a background room must immediately request fresh server state');
+  // Hold a read completed before the send so the stale response cannot replace the fresh chat.
+  holdHostSnapshot=true;
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('No held read')),10000);markHostSnapshotHeld=()=>{clearTimeout(timer);resolve();};});
   // Both sides can send chat messages, but untrusted text must stay inert.
-  await pages[0].locator('#partyChat input').fill('Сообщение ведущего');
-  await pages[0].locator('#partyChat button').click();
-  await pages[1].locator('#partyChatBox').getByText('host: Сообщение ведущего').waitFor({timeout:10000});
-  await pages[1].locator('#partyChat input').fill('Тест <img src=x onerror=alert(1)>');
+  await pages[0].locator('#partyChat textarea').fill('Сообщение ведущего');
+  await pages[0].evaluate(()=>{
+    const form=document.getElementById('partyChat');
+    form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+  });
+  await pages[1].locator('#partyChatBox').getByText('Сообщение ведущего').waitFor({timeout:10000});
+  await hostPage.locator('#partyChatBox').getByText('Сообщение ведущего',{exact:true}).waitFor();
+  releaseHostSnapshot();
+  await hostPage.waitForTimeout(180);
+  assert.equal(await hostPage.locator('#partyChatBox').getByText('Сообщение ведущего',{exact:true}).isVisible(),true);
+  await pages[1].locator('#partyChat textarea').fill('Тест <img src=x onerror=alert(1)>');
   await pages[1].locator('#partyChat button').click();
-  await pages[0].locator('#partyChatBox').getByText('viewer: Тест <img src=x onerror=alert(1)>').waitFor({timeout:10000});
+  await pages[0].locator('#partyChatBox').getByText('Тест <img src=x onerror=alert(1)>').waitFor({timeout:10000});
   assert.equal(await pages[0].locator('#partyChatBox img').count(),0,'Chat must not turn message text into HTML');
   assert.equal(state.messages.length,2,'Both messages must reach the server');
-  await pages[0].selectOption('#partyEpisode','1');
+  const composer=hostPage.locator('#partyChat textarea');
+  await composer.fill('Первая строка');
+  await composer.press('Shift+Enter');
+  await composer.press('End');
+  await composer.type('Вторая строка');
+  assert.equal(await composer.inputValue(),'Первая строка\nВторая строка');
+  assert.equal(state.messages.length,2,'Shift+Enter does not submit');
+  failNextChat=true;
+  await composer.press('Enter');
+  await hostPage.locator('#partyChatStatus').getByText('Не удалось отправить.',{exact:false}).waitFor();
+  assert.equal(await composer.inputValue(),'Первая строка\nВторая строка','Failed sends preserve the draft');
+  await composer.press('Enter');
+  await hostPage.waitForFunction(()=>!document.querySelector('#partyChat textarea').value);
+  assert.equal(state.messages.length,3,'Retry sends the draft once');
+  for(let i=3;i<50;i++)state.messages.push({author:i%2?'host':'viewer',text:'Сообщение '+i});
+  const stream=hostPage.locator('#partyChatBox');
+  await stream.getByText('Сообщение 49',{exact:true}).waitFor();
+  await stream.evaluate(el=>{el.scrollTop=40;});
+  state.messages.shift();
+  state.messages.push({author:'viewer',text:'Сообщение 50'});
+  await hostPage.getByRole('button',{name:'К новым сообщениям ↓'}).waitFor();
+  assert.ok(await stream.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop>36),'New posts do not pull the reader to the bottom');
+  await hostPage.getByRole('button',{name:'К новым сообщениям ↓'}).click();
+  assert.ok(await stream.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<3));
+  assert.equal(await stream.locator('.komi-party-chat-message').count(),50);
+  for(const [i,reaction] of ['🔥 Класс','💫 Тест'].entries()){
+    const delayedText='Задержанный ответ '+i;
+    const held=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('No delayed chat acknowledgement for '+delayedText)),8000);
+      markChatAckHeld=()=>{clearTimeout(timer);resolve();};
+    });
+    await composer.fill(delayedText);
+    await composer.press('Enter');
+    await held;
+    const reactionButton=hostPage.getByRole('button',{name:reaction,exact:true});
+    await reactionButton.click();
+    await hostPage.waitForFunction(label=>Array.from(document.querySelectorAll('.party-react-btn'))
+      .some(button=>button.textContent===label && !button.disabled),reaction);
+    await pages[1].locator('#partyChatBox').getByText(reaction,{exact:true}).waitFor();
+    assert.equal(await stream.getByText(reaction,{exact:true}).count(),0,
+      'Overlapping acknowledgements must not redraw the chat before reconciliation');
+    releaseChatAck();
+    await stream.getByText(delayedText,{exact:true}).waitFor();
+    await stream.getByText(reaction,{exact:true}).waitFor();
+    assert.equal(await composer.inputValue(),'','Successful background confirmation still clears the draft');
+  }
+  await hostPage.locator('#watchPartyModalContent').evaluate(el=>{el.scrollTop=0;});
+  await hostPage.screenshot({path:path.join(output,'cinema-party-chat-desktop.png')});
+  await hostPage.setViewportSize({width:320,height:720});
+  await composer.scrollIntoViewIfNeeded();
+  const composerSize=await composer.evaluate(x=>({left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,w:innerWidth,
+    sendRight:x.form.querySelector('button').getBoundingClientRect().right}));
+  assert.ok(composerSize.left>=0&&composerSize.sendRight<=composerSize.w,JSON.stringify(composerSize));
+  await hostPage.screenshot({path:path.join(output,'cinema-party-chat-mobile.png')});
+  await hostPage.setViewportSize({width:1280,height:720});
+  await pages[0].selectOption('#partyDubbing','1');
   await pages[1].waitForFunction(()=>document.getElementById('partyEmbedElement').getAttribute('src')==='https://media.test/player?a=1&b=2');
   assert.equal(state.source,'Embed');assert.equal(state.position,0);
   for(const page of pages) {
     assert.equal(await page.locator('#partySyncMode').getAttribute('data-mode'),'limited');
     assert.match(await page.locator('#partySyncMode').innerText(),/не синхронизируются/);
   }
-  await pages[0].selectOption('#partyEpisode','0');
+  await pages[0].selectOption('#partyDubbing','0');
   await pages[1].waitForFunction(()=>document.getElementById('partyEmbedElement').getAttribute('src')===null);
   for(const page of pages) assert.equal(await page.locator('#partySyncMode').getAttribute('data-mode'),'full');
+  await pages[0].selectOption('#partyEpisode','1');
+  await pages[0].waitForFunction(()=>document.getElementById('partyDubbing').options.length===1);
+  assert.equal(await pages[0].locator('#partyDubbing option:checked').innerText(),'Direct');
+  assert.match(await pages[0].locator('#partyEpisode option:checked').innerText(),/Сезон 2 · Серия 7/);
+  await pages[1].waitForFunction(()=>document.getElementById('partyVideoElement').getAttribute('src')==='https://media.test/b.mp4');
+  assert.equal(state.episode,1);
   for(const page of pages) await page.evaluate(()=>leaveWatchPartyRoom());
   const readsAfterLeave=viewerReads;
   await pages[1].evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -154,13 +250,30 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   hostPage.on('pageerror',error=>submitErrors.push(error.message));
   await hostPage.evaluate(()=>openWatchPartyHub());
   await hostPage.locator('#partyCreateForm').waitFor({timeout:8000});
-  assert.match(await hostPage.locator('.komi-party-sync-explanation').innerText(),/MP4\/HLS/);
+  assert.ok(await hostPage.getByText('Как работает синхронизация',{exact:true}).isVisible());
+  await hostPage.locator('#partyAnimeSearch').fill('несуществующее');
+  assert.equal(await hostPage.getByRole('button',{name:'Создать комнату',exact:true}).isEnabled(),false);
+  assert.equal(await hostPage.locator('#partyAnimePick').isEnabled(),false);
+  await hostPage.locator('#partyAnimeSearch').fill('тест');
+  await hostPage.locator('#partyRoomName').fill('Сохранённое название');
+  await hostPage.locator('#partyCreateForm input[type="checkbox"]').check();
+  await hostPage.locator('#partyRefreshRooms').click();
+  assert.equal(await hostPage.locator('#partyRoomName').inputValue(),'Сохранённое название');
+  assert.equal(await hostPage.locator('#partyCreateForm input[type="checkbox"]').isChecked(),true);
+  assert.equal(await hostPage.locator('#partyAnimePick').inputValue(),'1');
+  await hostPage.screenshot({path:path.join(output,'cinema-party-lobby-desktop.png')});
+  await hostPage.setViewportSize({width:390,height:844});
+  const compact=await hostPage.locator('#watchPartyModalContent').evaluate(x=>({w:x.clientWidth,scroll:x.scrollWidth}));
+  assert.ok(compact.scroll<=compact.w+1,JSON.stringify(compact));
+  assert.equal(await hostPage.locator('.komi-side-nav').isVisible(),false);
+  await hostPage.screenshot({path:path.join(output,'cinema-party-lobby-mobile.png')});
   await hostPage.evaluate(()=>{
     const form=document.getElementById('partyCreateForm');
     form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
     form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   });
   await hostPage.locator('#partyVideoElement').waitFor({timeout:8000});
+  assert.equal(state.name,'Сохранённое название');
   assert.equal(roomCreates,1,'Enter-style duplicate submits must create only one room');
   assert.equal(state.source,'Direct','New room should start with controllable media');
   assert.deepEqual(submitErrors,[],'Submitting without event.submitter must not throw');

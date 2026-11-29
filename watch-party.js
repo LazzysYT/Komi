@@ -27,7 +27,7 @@ function partyOptions(anime) {
                 /^https:\/\/(?:commondatastorage|storage)\.googleapis\.com\/gtv-videos-bucket\/sample\//i.test(url)) return [];
             const synchronized = kind === 'video' || kind === 'hls';
             return [{
-                episode: index, source, url, synchronized,
+                episode: index, season: Number(episode.season) || 1, number: Number(episode.number) || index + 1, source, url, synchronized,
                 kind: synchronized ? 'video' : 'iframe',
                 label: `Сезон ${Number(episode.season) || 1} · Серия ${Number(episode.number) || index + 1} · ${source} · ${synchronized ? 'Полная синхронизация' : 'Без общей паузы'}`
             }];
@@ -48,7 +48,9 @@ function partyPanel(html, isRoom = false) {
     const modal = document.getElementById('watchPartyModal');
     modal.classList.toggle('komi-party-room-active', isRoom);
     modal.classList.remove('komi-party-fullscreen');
-    document.getElementById('watchPartyModalContent').innerHTML = html;
+    const content = document.getElementById('watchPartyModalContent');
+    content.innerHTML = html;
+    content.setAttribute('aria-labelledby', isRoom ? 'partyRoomTitle' : 'partyLobbyTitle');
     modal.classList.add('active');
 }
 
@@ -68,68 +70,118 @@ function toggleKomiPartyFullscreen() {
 async function openWatchPartyHub() {
     if (!partySignedIn()) return;
     if (partyRoom) await leaveWatchPartyRoom();
-    const generation = ++partyGeneration;
-    try {
-        const rooms = await partyCall('list');
-        if (generation !== partyGeneration) return;
-        const available = animeList.filter(anime => (anime.episodeCount || anime.episodes?.length || 0) > 0);
-        partyPanel(`
-            <button class="modal-close" data-komi-onclick="leaveWatchPartyRoom()">×</button>
-            <h2>Совместный просмотр</h2>
-            <form id="partyCreateForm">
-                <label>Аниме <input id="partyAnimeSearch" type="search" placeholder="Найти аниме по названию" autocomplete="off" style="width:100%;min-height:44px;margin:8px 0"><select name="anime" required style="width:100%;min-height:44px">${available.map(anime =>
-                    `<option value="${escapeFriendHtml(anime.id)}">${escapeFriendHtml(anime.title)}</option>`).join('')}</select></label>
-                <label>Комната <input name="room" maxlength="100" placeholder="Совместный просмотр"></label>
-                <label><input type="checkbox" name="private"> Только по приглашению</label>
-                <p class="komi-party-sync-explanation">Полная синхронизация паузы и перемотки работает только с управляемыми MP4/HLS-потоками. Внешние плееры остаются доступными, но синхронизируют только серию и источник.</p>
-                <button class="btn-glow" ${available.length ? '' : 'disabled'}>Создать комнату</button>
-            </form>
-            <h3>Доступные комнаты</h3>
-            <div id="partyRoomList"></div>
-            <button class="btn-secondary" data-komi-onclick="openWatchPartyHub()">Обновить список</button>
-        `);
-        const search = document.getElementById('partyAnimeSearch');
-        const animeSelect = document.querySelector('#partyCreateForm select[name="anime"]');
-        const allAnimeOptions = available.map(anime => ({id: String(anime.id), title: anime.title || 'Аниме'}));
-        const updateAnimeChoices = () => {
-            const term = search.value.trim().toLocaleLowerCase();
-            const matching = allAnimeOptions.filter(item => item.title.toLocaleLowerCase().includes(term)).slice(0, 150);
-            const previous = animeSelect.value;
-            animeSelect.replaceChildren(...matching.map(item => new Option(item.title, item.id)));
-            if (matching.some(item => item.id === previous)) animeSelect.value = previous;
-        };
-        search.addEventListener('input', updateAnimeChoices);
-        updateAnimeChoices();
-        const list = document.getElementById('partyRoomList');
-        if (!rooms.length) list.textContent = 'Активных комнат пока нет.';
-        for (const room of rooms) {
-            const button = document.createElement('button');
-            button.className = 'btn-secondary';
-            button.textContent = room.name;
-            button.onclick = () => joinWatchPartyRoom(room.id);
-            list.append(button);
-        }
-        const createForm = document.getElementById('partyCreateForm');
-        let creatingRoom = false;
-        createForm.onsubmit = async event => {
-            event.preventDefault();
-            // Enter and requestSubmit() do not always provide a submitter.
-            // Also block duplicate room creation while the RPC is in flight.
-            if (creatingRoom) return;
-            creatingRoom = true;
-            const submitButton = event.submitter || createForm.querySelector('button[type="submit"], button:not([type])');
-            if (submitButton) submitButton.disabled = true;
-            try {
-                const form = new FormData(createForm);
-                await createWatchPartyFromAnime(form.get('anime'), form.get('room'), form.has('private'));
-            } finally {
-                creatingRoom = false;
-                if (submitButton?.isConnected) submitButton.disabled = false;
-            }
-        };
-    } catch (error) {
-        if (generation === partyGeneration) alert('Не удалось загрузить комнаты: ' + error.message);
+    ++partyGeneration;
+    const lobbyOwner = currentUser.authUserId;
+    partyPanel(
+        '<div class="komi-party-lobby"><header class="komi-party-lobby-head">'+
+        '<div><p class="komi-party-lobby-kicker">КИНОЗАЛ KOMI</p><h2 id="partyLobbyTitle">Смотреть вместе</h2>'+
+        '<p>Создайте комнату или присоединитесь к друзьям.</p></div>'+
+        '<button type="button" class="modal-close" data-komi-onclick="leaveWatchPartyRoom()" aria-label="Закрыть">×</button></header>'+
+        '<div class="komi-party-lobby-grid"><form id="partyCreateForm" class="komi-party-lobby-card">'+
+        '<h3>Создать комнату</h3><label for="partyAnimeSearch">Найти аниме</label>'+
+        '<input id="partyAnimeSearch" type="search" placeholder="Введите название" autocomplete="off">'+
+        '<label for="partyAnimePick">Аниме для просмотра</label><select id="partyAnimePick" name="anime" required></select>'+
+        '<small id="partyAnimeResultStatus" role="status"></small>'+
+        '<label for="partyRoomName">Название комнаты</label><input id="partyRoomName" name="room" maxlength="100" placeholder="Совместный просмотр">'+
+        '<label class="komi-party-lobby-private"><input type="checkbox" name="private"><span>Только по приглашению</span></label>'+
+        '<details><summary>Как работает синхронизация</summary><p>Во встроенном плеере общие пауза и перемотка. Во внешнем плеере общие только серия и источник.</p></details>'+
+        '<button type="submit" class="btn-glow" disabled>Создать комнату</button></form>'+
+        '<section class="komi-party-lobby-card" aria-label="Доступные комнаты"><div class="komi-party-lobby-listhead">'+
+        '<h3>Доступные комнаты</h3><button type="button" class="btn-secondary" id="partyRefreshRooms">Обновить</button></div>'+
+        '<p id="partyRoomListStatus" role="status"></p><div id="partyRoomList"></div></section></div></div>'
+    );
+    const createForm = document.getElementById('partyCreateForm');
+    const search = document.getElementById('partyAnimeSearch');
+    const animeSelect = createForm.elements.anime;
+    const resultStatus = document.getElementById('partyAnimeResultStatus');
+    const submitButton = createForm.querySelector('button[type="submit"]');
+    const list = document.getElementById('partyRoomList');
+    const listStatus = document.getElementById('partyRoomListStatus');
+    const refreshButton = document.getElementById('partyRefreshRooms');
+    const normalize = value => String(value || '').trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
+    const available = animeList.filter(anime => (anime.episodeCount || anime.episodes?.length || 0) > 0);
+    let creating = false, refreshing = false;
+    function updateAnimeChoices() {
+        const term = normalize(search.value);
+        const previous = animeSelect.value;
+        const matching = available.filter(item => normalize(item.title).includes(term));
+        const choices = matching.slice(0,150).map(item => new Option(item.title || 'Аниме',String(item.id)));
+        const placeholder = new Option(choices.length ? 'Выберите аниме' : 'Ничего не найдено','');
+        placeholder.disabled = true;
+        animeSelect.replaceChildren(placeholder,...choices);
+        animeSelect.value = choices.some(item => item.value === previous) ? previous : (choices.length === 1 ? choices[0].value : '');
+        animeSelect.disabled = creating || !choices.length;
+        submitButton.disabled = creating || !animeSelect.value;
+        resultStatus.textContent = !choices.length ? 'Попробуйте другое название.' :
+            matching.length > choices.length ? 'Показаны первые 150. Уточните название для поиска.' : '';
     }
+    search.addEventListener('input',updateAnimeChoices);
+    animeSelect.addEventListener('change',() => {submitButton.disabled=creating || !animeSelect.value;});
+    updateAnimeChoices();
+
+    async function refreshRooms() {
+        if (refreshing) return;
+        refreshing = true;
+        refreshButton.disabled = true;
+        list.setAttribute('aria-busy','true');
+        listStatus.textContent = 'Загружаем комнаты…';
+        try {
+            const rooms = await partyCall('list');
+            if (!list.isConnected || currentUser?.authUserId !== lobbyOwner) return;
+            if (!Array.isArray(rooms)) throw Error('Некорректный список комнат');
+            const titleById = new Map(animeList.map(item=>[String(item.id),item.title]));
+            list.replaceChildren();
+            listStatus.textContent = rooms.length ? '' : 'Сейчас нет доступных комнат. Создайте свою и пригласите друзей.';
+            for (const room of rooms) {
+                if (!room?.id) continue;
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'komi-party-lobby-room';
+                const text = document.createElement('span');
+                const name = document.createElement('strong');
+                name.textContent = room.name || 'Совместный просмотр';
+                const anime = document.createElement('small');
+                anime.textContent = titleById.get(String(room.anime_id)) || 'Комната просмотра';
+                text.append(name,anime);
+                const action = document.createElement('span');
+                action.className = 'komi-party-lobby-join';
+                action.textContent='Войти';
+                row.append(text,action);
+                row.addEventListener('click',async()=>{
+                    if(list.querySelector('[aria-busy="true"]'))return;
+                    row.setAttribute('aria-busy','true');
+                    try {await joinWatchPartyRoom(room.id,()=>{listStatus.textContent='Не удалось войти. Возможно, комната закрылась. Обновите список.';});}
+                    finally {row.removeAttribute('aria-busy');}
+                });
+                list.append(row);
+            }
+        } catch {
+            if (list.isConnected) listStatus.textContent = 'Не удалось обновить комнаты. Попробуйте ещё раз.';
+        } finally {
+            refreshing = false;
+            list.removeAttribute('aria-busy');
+            refreshButton.disabled = false;
+        }
+    }
+    refreshButton.addEventListener('click',refreshRooms);
+    void refreshRooms();
+    createForm.onsubmit = async event => {
+        event.preventDefault();
+        if (creating || !animeSelect.value) return;
+        const form = new FormData(createForm);
+        creating = true;
+        search.disabled = animeSelect.disabled = submitButton.disabled = true;
+        submitButton.textContent = 'Создаём…';
+        try { await createWatchPartyFromAnime(form.get('anime'), form.get('room'), form.has('private')); }
+        finally {
+            creating = false;
+            if (createForm.isConnected) {
+                search.disabled = false;
+                submitButton.textContent='Создать комнату';
+                updateAnimeChoices();
+            }
+        }
+    };
 }
 
 async function createWatchPartyFromAnime(animeId, name = '', privateRoom = false, episodeIndex = null, source = '', startPosition = 0) {
@@ -176,13 +228,17 @@ async function createWatchPartyFromAnime(animeId, name = '', privateRoom = false
     } catch (error) { alert('Не удалось создать комнату: ' + error.message); }
 }
 
-async function joinWatchPartyRoom(id) {
+async function joinWatchPartyRoom(id, reportError = null) {
     if (!partySignedIn()) return;
     const generation = ++partyGeneration;
     try {
         const room = await partyCall('read', id);
         if (generation === partyGeneration) await enterParty(room);
-    } catch (error) { alert('Не удалось войти в комнату: ' + error.message); }
+    } catch (error) {
+        if (generation !== partyGeneration) return;
+        if (reportError) reportError();
+        else alert('Не удалось войти в комнату: ' + error.message);
+    }
 }
 
 async function partyQueueCall(roomId, action, options={}) {
@@ -240,7 +296,7 @@ async function enterParty(room) {
             <div class="komi-party-room-header" role="group" aria-label="Информация о комнате">
                 <div class="komi-party-room-identity">
                     <div class="komi-party-kicker">KOMI WATCH PARTY <span class="komi-party-role">${host ? 'ВЕДУЩИЙ' : 'ЗРИТЕЛЬ'}</span></div>
-                    <h2>${escapeFriendHtml(room.name)}</h2>
+                    <h2 id="partyRoomTitle">${escapeFriendHtml(room.name)}</h2>
                     <p>${escapeFriendHtml(anime?.title || 'Аниме')} · совместный просмотр</p>
                     <div id="partyParticipants" role="group" aria-label="Участники Watch Party"></div>
                 </div>
@@ -252,22 +308,31 @@ async function enterParty(room) {
             <div class="komi-party-room-layout">
                 <section class="komi-party-screen-panel" aria-label="Видеоплеер совместного просмотра">
                     <div class="komi-party-video-frame" id="partyPlayerFrame"><div class="komi-party-reactions-overlay" id="partyReactionsOverlay" aria-hidden="true"></div><video id="partyVideoElement" style="width:100%;height:100%" playsinline preload="metadata" ${host ? 'controls' : ''}></video><iframe id="partyEmbedElement" title="Внешний видеоплеер" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay;fullscreen;picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:none"></iframe></div>
-                    <p id="partyEmbedHint" style="display:none">Внешний плеер: серия и источник меняются для всех участников. Play, паузой и перемоткой стороннего плеера каждый управляет самостоятельно.</p>
                     <p id="partyStatus" role="status"></p>
                     <p id="partySyncMode" class="komi-party-sync-notice" role="status" aria-live="polite"></p>
                     <div class="komi-party-source-panel">
-                        ${host ? '<label for="partyEpisode">Серия и озвучка <select id="partyEpisode"></select></label>' : '<button id="partyUnlock" class="btn-secondary" hidden>Разрешить воспроизведение</button>'}
+                        ${host ? '<div class="komi-party-source-grid"><label for="partyEpisode">Серия<select id="partyEpisode"></select></label><label for="partyDubbing">Озвучка и источник<select id="partyDubbing"></select></label></div>' : '<button id="partyUnlock" class="btn-secondary" hidden>Разрешить воспроизведение</button>'}
                     </div>
                     <section class="komi-party-queue-panel" aria-label="Очередь Watch Party" style="padding:10px;border:1px solid #ffffff33;border-radius:12px;margin:12px 0">
-                        <h3 style="font-size:14px;margin:0 0 6px">Очередь серий</h3>
-                        ${host ? '<button type="button" id="partyQueueAdd" class="btn-secondary">+ Добавить выбранную серию</button> <button type="button" id="partyQueueNext" class="btn-secondary">Следующая из очереди</button>' : ''}
+                        <h3>Очередь серий</h3>
+                        ${host ? '<button type="button" id="partyQueueAdd" class="btn-secondary">+ Добавить выбранную серию</button> <button type="button" id="partyQueueNext" class="btn-secondary" disabled>Следующая из очереди</button>' : ''}
                         <div id="partyQueueList" role="list" aria-live="polite"></div>
                     </section>
                 </section>
                 <section class="komi-party-social-panel" aria-label="Чат и реакции Watch Party">
-                    <div class="komi-party-panel-heading"><h3>Чат комнаты</h3><small>Общайтесь во время просмотра</small></div>
-                    <div id="partyChatBox" class="party-chat-box" role="log" aria-label="Сообщения в комнате"></div>
-                    <form id="partyChat"><input name="message" maxlength="300" required placeholder="Написать сообщение…" aria-label="Новое сообщение"><button class="btn-secondary">Отправить</button></form>
+                    <div class="komi-party-panel-heading"><h3>Чат комнаты</h3></div>
+                    <div class="komi-party-chat-stream">
+                        <div id="partyChatBox" class="party-chat-box" role="log" tabindex="0" aria-label="Сообщения в комнате"></div>
+                        <button type="button" id="partyChatLatest" class="btn-secondary" hidden>К новым сообщениям ↓</button>
+                    </div>
+                    <form id="partyChat">
+                        <textarea name="message" rows="2" maxlength="300" required placeholder="Написать сообщение…" aria-label="Новое сообщение"></textarea>
+                        <button class="btn-secondary" type="submit" disabled>Отправить</button>
+                    </form>
+                    <div class="komi-party-chat-tools">
+                        <p id="partyChatStatus" role="status"></p>
+                        <small id="partyChatLength" aria-label="Число символов">0 / 300</small>
+                    </div>
                     <div>
                         <p class="komi-party-reaction-title">Быстрые реакции</p>
                         <div id="partyReactions"></div>
@@ -285,13 +350,32 @@ async function enterParty(room) {
     `, true);
     const video = document.getElementById('partyVideoElement');
     const embed = document.getElementById('partyEmbedElement');
-    const embedHint = document.getElementById('partyEmbedHint');
     const status = document.getElementById('partyStatus');
     const syncMode = document.getElementById('partySyncMode');
     const unlock = document.getElementById('partyUnlock');
     const select = document.getElementById('partyEpisode');
+    const dubbing = document.getElementById('partyDubbing');
+    const selectedOption = () => {
+        const value = dubbing?.value;
+        return value ? options[Number(value)] : null;
+    };
+    function setRoomControls(option) {
+        if (!select || !dubbing || !option) return;
+        select.value = String(option.episode);
+        if (dubbing.dataset.episode !== select.value) {
+            dubbing.replaceChildren(...options.flatMap((item,index) =>
+                item.episode === option.episode ? [new Option(item.source + (item.synchronized ? '' : ' · внешний плеер'),String(index))] : []));
+            dubbing.dataset.episode = select.value;
+        }
+        dubbing.value=String(options.indexOf(option));
+    }
     const chatBox = document.getElementById('partyChatBox');
     const chatForm = document.getElementById('partyChat');
+    const chatField = chatForm.elements.message;
+    const chatButton = chatForm.querySelector('button[type="submit"]');
+    const chatStatus = document.getElementById('partyChatStatus');
+    const chatLength = document.getElementById('partyChatLength');
+    const chatLatest = document.getElementById('partyChatLatest');
     const memberList=document.getElementById('partyParticipants');
     const queueList=document.getElementById('partyQueueList');
     let lastQueueRefresh=0,lastPresenceRefresh=performance.now();
@@ -318,13 +402,17 @@ async function enterParty(room) {
         if(!isActive()||!queueList)return;
         queueList.replaceChildren();
         const items=Array.isArray(data?.items)?data.items:[];
+        const nextButton = document.getElementById('partyQueueNext');
+        if(nextButton) nextButton.disabled = !items.length;
         if(!items.length){const empty=document.createElement('small');empty.textContent='Очередь пуста';queueList.append(empty);}
         for(const item of items.slice(0,30)){
             const row=document.createElement('div');
             row.setAttribute('role','listitem');
             row.style.cssText='display:flex;align-items:center;gap:8px;margin-top:6px';
             const label=document.createElement('span');
-            label.textContent='Серия '+(Number(item.episode)+1)+' · '+String(item.source||'').slice(0,120);
+            const queued = options.find(option=>option.episode===Number(item.episode)&&option.source===item.source);
+            const episodeLabel = queued ? 'Сезон '+queued.season+' · Серия '+queued.number : 'Серия '+(Number(item.episode)+1);
+            label.textContent=episodeLabel+' · '+String(item.source||'').slice(0,120);
             row.append(label);
             if(host){
                 const remove=document.createElement('button');
@@ -341,7 +429,7 @@ async function enterParty(room) {
     }
     if(host){
         document.getElementById('partyQueueAdd')?.addEventListener('click',async()=>{
-            const selected=options[Number(select?.value)];
+            const selected=selectedOption();
             if(!selected)return;
             try{await partyQueueCall(room.id,'add',{episode:selected.episode,source:selected.source});await refreshQueue();}
             catch(error){status.textContent='Очередь: '+error.message;}
@@ -356,7 +444,19 @@ async function enterParty(room) {
     }
     void refreshQueue().catch(error=>{if(isActive())status.textContent='Очередь: '+error.message;});
     let lastMessages = '';
-    const seenReactionEvents=new Set((room.messages||[]).filter(m=>m?.kind==='reaction').map(m=>m.event_id).filter(Boolean));
+    let renderedChat = [];
+    let chatRevision = 0;
+    let chatWrites = 0;
+    let chatWritesOverlap = false;
+    let chatSending = false;
+    const nearChatEnd = () => chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
+    chatLatest.addEventListener('click',()=>{
+        chatBox.scrollTop=chatBox.scrollHeight;
+        chatLatest.hidden=true;
+        chatBox.focus({preventScroll:true});
+    });
+    chatBox.addEventListener('scroll',()=>{if(nearChatEnd())chatLatest.hidden=true;});
+    const seenReactionEvents=new Set((Array.isArray(room.messages)?room.messages:[]).filter(m=>m?.kind==='reaction').map(m=>m.event_id).filter(Boolean));
     const reactionsOverlay=document.getElementById('partyReactionsOverlay');
     function animateReaction(message){
         if(!isActive()||!reactionsOverlay||document.hidden)return;
@@ -368,6 +468,7 @@ async function enterParty(room) {
         setTimeout(()=>token.remove(),1800);
     }
     function showMessages(messages = []) {
+        messages = Array.isArray(messages) ? messages : [];
         const serialized = JSON.stringify(messages);
         if (serialized === lastMessages) return;
         lastMessages = serialized;
@@ -380,34 +481,109 @@ async function enterParty(room) {
             const recent=messages.filter(m=>m?.kind==='reaction').map(m=>m.event_id).filter(Boolean);
             seenReactionEvents.clear();for(const id of recent)seenReactionEvents.add(id);
         }
-        chatBox.replaceChildren(...messages.map(message => {
-            const line = document.createElement('div');
-            line.textContent = message.author + ': ' + message.text;
-            return line;
-        }));
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-    async function postMessage(message) {
-        try {
-            const updated = await partyCall('chat', room.id, { message });
-            showMessages(updated.messages);
-            return true;
-        } catch (error) {
-            status.textContent = 'Чат: ' + error.message;
-            return false;
+        const chat = messages.filter(message=>message && typeof message.text==='string').slice(-50);
+        const keys = chat.map(message=>JSON.stringify([message.author,message.text,message.kind,message.event_id]));
+        let retained = Math.min(renderedChat.length,keys.length);
+        while(retained && !renderedChat.slice(-retained).every((key,i)=>key===keys[i])) retained--;
+        const atBottom=nearChatEnd();
+        const previousTop=chatBox.scrollTop;
+        const oldNodes=Array.from(chatBox.querySelectorAll('.komi-party-chat-message'));
+        const anchor=oldNodes.findIndex(node=>node.getBoundingClientRect().bottom>chatBox.getBoundingClientRect().top);
+        const anchorTop=anchor>=0 ? oldNodes[anchor].getBoundingClientRect().top-chatBox.getBoundingClientRect().top : 0;
+        const dropped=renderedChat.length-retained;
+        // In the usual append case, keep old message nodes for reading position and screen readers.
+        if (!renderedChat.length) chatBox.replaceChildren();
+        else if (dropped) oldNodes.slice(0,dropped).forEach(node=>node.remove());
+        for(let i=retained;i<chat.length;i++){
+            const message=chat[i];
+            const author=String(message.author || 'Участник');
+            const line=document.createElement('div');
+            line.className='komi-party-chat-message';
+            if(message.kind==='reaction')line.classList.add('komi-party-chat-reaction');
+            const name=document.createElement('strong');
+            name.textContent=author;
+            const body=document.createElement('p');
+            body.textContent=message.text;
+            line.append(name,body);
+            chatBox.append(line);
         }
+        if (!chat.length) {
+            const empty=document.createElement('p');
+            empty.className='komi-party-chat-empty';
+            empty.textContent='Пока тихо. Напишите первое сообщение.';
+            chatBox.replaceChildren(empty);
+        }
+        if(atBottom)chatBox.scrollTop=chatBox.scrollHeight;
+        else if(anchor>=dropped && oldNodes[anchor]?.isConnected) {
+            chatBox.scrollTop += oldNodes[anchor].getBoundingClientRect().top-chatBox.getBoundingClientRect().top-anchorTop;
+        } else chatBox.scrollTop=previousTop;
+        if(!atBottom && keys.length>retained)chatLatest.hidden=false;
+        renderedChat=keys;
     }
-    chatForm.onsubmit = async event => {
+    function updateChatComposer(){
+        chatLength.textContent=chatField.value.length+' / '+chatField.maxLength;
+        chatButton.disabled=chatSending || !chatField.value.trim();
+        chatButton.textContent=chatSending?'Отправляем…':'Отправить';
+    }
+    chatField.addEventListener('input',updateChatComposer);
+    chatField.addEventListener('keydown',event=>{
+        if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
         event.preventDefault();
-        const field = chatForm.elements.message;
-        const message = field.value.trim();
-        if (message && await postMessage(message) && field.value.trim() === message) field.value = '';
+        if(!chatButton.disabled)chatForm.requestSubmit();
+    });
+    function beginChatWrite(){
+        // Polls started before this write cannot confirm the chat, even if it times out.
+        chatRevision++;
+        if(chatWrites++===0)chatWritesOverlap=false;
+        else chatWritesOverlap=true;
+    }
+    function confirmChatWrite(updated){
+        if(!Array.isArray(updated?.messages))throw Error('Missing chat confirmation');
+        // Overlapping RPCs can return snapshots in a different order than they committed.
+        // Keep the existing chat and let the first post-batch poll reconcile it.
+        if(!chatWritesOverlap)showMessages(updated.messages);
+    }
+    function endChatWrite(){chatWrites--;}
+    async function postMessage(message) {
+        if(!isActive())return false;
+        beginChatWrite();
+        try {
+            const updated=await partyCall('chat',room.id,{message});
+            if(!isActive())return false;
+            confirmChatWrite(updated);
+            return true;
+        } catch {
+            if(isActive())chatStatus.textContent='Не удалось отправить. Попробуйте ещё раз.';
+            return false;
+        } finally {endChatWrite();}
+    }
+    chatForm.onsubmit=async event=>{
+        event.preventDefault();
+        const draft=chatField.value;
+        const message=draft.trim();
+        if(!message||chatSending)return;
+        chatSending=true;
+        chatStatus.textContent='';
+        updateChatComposer();
+        try{
+            if(await postMessage(message) && chatField.value===draft)chatField.value='';
+        }finally{
+            chatSending=false;
+            if(isActive())updateChatComposer();
+        }
     };
+    updateChatComposer();
     for (const reaction of ['🔥 Класс', '❤️ Нравится', '😂 Смешно', '😮 Удивило', '👏 Отлично']) {
         const button = document.createElement('button');
         button.className = 'party-react-btn';
         button.textContent = reaction;
-        button.onclick = () => postMessage(reaction);
+        button.type='button';
+        button.onclick=async()=>{
+            if(button.disabled)return;
+            button.disabled=true;
+            chatStatus.textContent='';
+            try{await postMessage(reaction);}finally{button.disabled=false;}
+        };
         document.getElementById('partyReactions').append(button);
     }
     const paidContainer=document.getElementById('partyPaidReactions');
@@ -437,12 +613,13 @@ async function enterParty(room) {
                 button.addEventListener('click',async()=>{
                     if(!isActive()||button.disabled)return;
                     button.disabled=true;
+                    beginChatWrite();
                     try{
                         const response=await _supabase.rpc('komi_shop_reaction',{p_room:room.id,p_reaction:reaction.id});
                         if(response.error)throw response.error;
-                        if(isActive())showMessages(response.data?.messages||[]);
+                        if(isActive())confirmChatWrite(response.data);
                     }catch(error){if(isActive())status.textContent='Реакция: '+(error?.message||'Недоступна');}
-                    finally{if(isActive())button.disabled=false;}
+                    finally{endChatWrite();if(isActive())button.disabled=false;}
                 });
                 row.append(button);
             }
@@ -480,7 +657,6 @@ async function enterParty(room) {
             video.pause();
             video.style.display = external ? 'none' : 'block';
             embed.style.display = external ? 'block' : 'none';
-            embedHint.style.display = external ? 'block' : 'none';
             if (external) {
                 disposeKomiMedia(video);
                 embed.src = option.url;
@@ -492,10 +668,10 @@ async function enterParty(room) {
         }
         if (option.kind === 'iframe') {
             if (unlock) unlock.hidden = true;
-            if (select) select.value = String(options.indexOf(option));
+            setRoomControls(option);
             return;
         }
-        if (select) select.value = String(options.indexOf(option));
+        setRoomControls(option);
         if (host || video.readyState < 1) return;
         const elapsed = state.playing ? Math.max(0, Date.parse(state.server_now) - Date.parse(state.changed_at) + performance.now() - sampleAt) / 1000 : 0;
         const desired = Math.min(video.duration || Infinity, Number(state.position) + elapsed);
@@ -531,10 +707,12 @@ async function enterParty(room) {
                 await partyWrites;
             }
             const requestAt = performance.now();
+            const messageRevisionAtRead = chatRevision;
+            const mayApplyMessages = chatWrites === 0;
             const state = await partyCall(heartbeat ? 'heartbeat' : 'read', room.id);
             if (!isActive()) return;
             status.textContent = '';
-            showMessages(state.messages);
+            if(mayApplyMessages && chatWrites===0 && messageRevisionAtRead===chatRevision && Array.isArray(state.messages))showMessages(state.messages);
             if (!host) {
                 partyRoom = state;
                 sampleAt = (requestAt + performance.now()) / 2;
@@ -562,13 +740,20 @@ async function enterParty(room) {
 
     video.onerror = () => { status.textContent = 'Не удалось загрузить видео.'; };
     if (host) {
-        for (const [index, option] of options.entries()) select.add(new Option(option.label, index));
-        select.onchange = () => {
-            const option = options[Number(select.value)];
-            if (!option) return;
+        const episodes = new Map();
+        for (const option of options) if (!episodes.has(option.episode)) episodes.set(option.episode,option);
+        select.replaceChildren(...Array.from(episodes.values(), option =>
+            new Option('Сезон '+option.season+' · Серия '+option.number,String(option.episode))));
+        const chooseOption = option => {
+            if (!option || option === loadedOption) return;
             applyState({episode: option.episode, source: option.source, playing: false, position: 0});
             publish(option, 0, false);
         };
+        select.onchange = () => {
+            const next = options.filter(option=>option.episode === Number(select.value));
+            chooseOption(next.find(option=>option.source===loadedOption?.source)||next[0]);
+        };
+        dubbing.onchange = () => chooseOption(selectedOption());
         for (const event of ['playing', 'pause', 'seeked', 'waiting', 'ended']) {
             video.addEventListener(event, () => {
                 if (!isActive() || switchingSource || loadedOption?.kind !== 'video' || video.readyState < 1) return;
