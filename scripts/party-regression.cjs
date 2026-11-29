@@ -6,6 +6,8 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
  const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
  let state={id:'test-room',host:'host',anime_id:'1',name:'Тест комнаты',episode:0,source:'Direct',position:0,playing:false,messages:[],changed_at:new Date().toISOString()};
  let roomCreates=0;
+ let failNextChat=false;
+ let holdHostSnapshot=false,releaseHostSnapshot=null,markHostSnapshotHeld=null;
  let viewerReads=0;
  const pages=[];
  try {
@@ -13,6 +15,13 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
    const page=await browser.newPage();pages.push(page);
    await page.route('https://**/*',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
    await page.exposeFunction('testPartyRpc',async(action,args)=>{
+    if(owner==='host'&&holdHostSnapshot&&['read','heartbeat'].includes(action)){
+     holdHostSnapshot=false;
+     const old={...structuredClone(state),server_now:new Date().toISOString()};
+     await new Promise(resolve=>{releaseHostSnapshot=resolve;markHostSnapshotHeld?.();});
+     releaseHostSnapshot=null;
+     return old;
+    }
     if(action==='list') return [];
     if(action==='read' && owner==='viewer') viewerReads++;
     if(action==='create') {
@@ -21,7 +30,11 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
     }
     if(action==='state') {assert.equal(owner,'host');Object.assign(state,args,{changed_at:new Date().toISOString()});}
     if(action==='invite') state.invited = args.username;
-    if(action==='chat') state.messages.push({author:owner,text:args.message});
+    if(action==='chat') {
+      if(failNextChat){failNextChat=false;throw Error('fixture connection loss');}
+      state.messages.push({author:owner,text:args.message});
+      if(state.messages.length>50)state.messages.shift();
+    }
     if(action==='close') return null;
     return {...state,server_now:new Date().toISOString()};
    });
@@ -123,19 +136,60 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   await pages[1].waitForTimeout(200);
   assert.ok(viewerReads>readsBeforeResume,
     'Resuming a background room must immediately request fresh server state');
+  // Hold a read completed before the send so the stale response cannot replace the fresh chat.
+  holdHostSnapshot=true;
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('No held read')),10000);markHostSnapshotHeld=()=>{clearTimeout(timer);resolve();};});
   // Both sides can send chat messages, but untrusted text must stay inert.
-  await pages[0].locator('#partyChat input').fill('Сообщение ведущего');
+  await pages[0].locator('#partyChat textarea').fill('Сообщение ведущего');
   await pages[0].evaluate(()=>{
     const form=document.getElementById('partyChat');
     form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
     form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
   });
-  await pages[1].locator('#partyChatBox').getByText('host: Сообщение ведущего').waitFor({timeout:10000});
-  await pages[1].locator('#partyChat input').fill('Тест <img src=x onerror=alert(1)>');
+  await pages[1].locator('#partyChatBox').getByText('Сообщение ведущего').waitFor({timeout:10000});
+  await hostPage.locator('#partyChatBox').getByText('Сообщение ведущего',{exact:true}).waitFor();
+  releaseHostSnapshot();
+  await hostPage.waitForTimeout(180);
+  assert.equal(await hostPage.locator('#partyChatBox').getByText('Сообщение ведущего',{exact:true}).isVisible(),true);
+  await pages[1].locator('#partyChat textarea').fill('Тест <img src=x onerror=alert(1)>');
   await pages[1].locator('#partyChat button').click();
-  await pages[0].locator('#partyChatBox').getByText('viewer: Тест <img src=x onerror=alert(1)>').waitFor({timeout:10000});
+  await pages[0].locator('#partyChatBox').getByText('Тест <img src=x onerror=alert(1)>').waitFor({timeout:10000});
   assert.equal(await pages[0].locator('#partyChatBox img').count(),0,'Chat must not turn message text into HTML');
   assert.equal(state.messages.length,2,'Both messages must reach the server');
+  const composer=hostPage.locator('#partyChat textarea');
+  await composer.fill('Первая строка');
+  await composer.press('Shift+Enter');
+  await composer.press('End');
+  await composer.type('Вторая строка');
+  assert.equal(await composer.inputValue(),'Первая строка\nВторая строка');
+  assert.equal(state.messages.length,2,'Shift+Enter does not submit');
+  failNextChat=true;
+  await composer.press('Enter');
+  await hostPage.locator('#partyChatStatus').getByText('Не удалось отправить.',{exact:false}).waitFor();
+  assert.equal(await composer.inputValue(),'Первая строка\nВторая строка','Failed sends preserve the draft');
+  await composer.press('Enter');
+  await hostPage.waitForFunction(()=>!document.querySelector('#partyChat textarea').value);
+  assert.equal(state.messages.length,3,'Retry sends the draft once');
+  for(let i=3;i<50;i++)state.messages.push({author:i%2?'host':'viewer',text:'Сообщение '+i});
+  const stream=hostPage.locator('#partyChatBox');
+  await stream.getByText('Сообщение 49',{exact:true}).waitFor();
+  await stream.evaluate(el=>{el.scrollTop=40;});
+  state.messages.shift();
+  state.messages.push({author:'viewer',text:'Сообщение 50'});
+  await hostPage.getByRole('button',{name:'К новым сообщениям ↓'}).waitFor();
+  assert.ok(await stream.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop>36),'New posts do not pull the reader to the bottom');
+  await hostPage.getByRole('button',{name:'К новым сообщениям ↓'}).click();
+  assert.ok(await stream.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<3));
+  assert.equal(await stream.locator('.komi-party-chat-message').count(),50);
+  await hostPage.locator('#watchPartyModalContent').evaluate(el=>{el.scrollTop=0;});
+  await hostPage.screenshot({path:path.join(output,'cinema-party-chat-desktop.png')});
+  await hostPage.setViewportSize({width:320,height:720});
+  await composer.scrollIntoViewIfNeeded();
+  const composerSize=await composer.evaluate(x=>({left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,w:innerWidth,
+    sendRight:x.form.querySelector('button').getBoundingClientRect().right}));
+  assert.ok(composerSize.left>=0&&composerSize.sendRight<=composerSize.w,JSON.stringify(composerSize));
+  await hostPage.screenshot({path:path.join(output,'cinema-party-chat-mobile.png')});
+  await hostPage.setViewportSize({width:1280,height:720});
   await pages[0].selectOption('#partyDubbing','1');
   await pages[1].waitForFunction(()=>document.getElementById('partyEmbedElement').getAttribute('src')==='https://media.test/player?a=1&b=2');
   assert.equal(state.source,'Embed');assert.equal(state.position,0);

@@ -321,8 +321,18 @@ async function enterParty(room) {
                 </section>
                 <section class="komi-party-social-panel" aria-label="Чат и реакции Watch Party">
                     <div class="komi-party-panel-heading"><h3>Чат комнаты</h3></div>
-                    <div id="partyChatBox" class="party-chat-box" role="log" aria-label="Сообщения в комнате"></div>
-                    <form id="partyChat"><input name="message" maxlength="300" required placeholder="Написать сообщение…" aria-label="Новое сообщение"><button class="btn-secondary">Отправить</button></form>
+                    <div class="komi-party-chat-stream">
+                        <div id="partyChatBox" class="party-chat-box" role="log" tabindex="0" aria-label="Сообщения в комнате"></div>
+                        <button type="button" id="partyChatLatest" class="btn-secondary" hidden>К новым сообщениям ↓</button>
+                    </div>
+                    <form id="partyChat">
+                        <textarea name="message" rows="2" maxlength="300" required placeholder="Написать сообщение…" aria-label="Новое сообщение"></textarea>
+                        <button class="btn-secondary" type="submit" disabled>Отправить</button>
+                    </form>
+                    <div class="komi-party-chat-tools">
+                        <p id="partyChatStatus" role="status"></p>
+                        <small id="partyChatLength" aria-label="Число символов">0 / 300</small>
+                    </div>
                     <div>
                         <p class="komi-party-reaction-title">Быстрые реакции</p>
                         <div id="partyReactions"></div>
@@ -361,6 +371,11 @@ async function enterParty(room) {
     }
     const chatBox = document.getElementById('partyChatBox');
     const chatForm = document.getElementById('partyChat');
+    const chatField = chatForm.elements.message;
+    const chatButton = chatForm.querySelector('button[type="submit"]');
+    const chatStatus = document.getElementById('partyChatStatus');
+    const chatLength = document.getElementById('partyChatLength');
+    const chatLatest = document.getElementById('partyChatLatest');
     const memberList=document.getElementById('partyParticipants');
     const queueList=document.getElementById('partyQueueList');
     let lastQueueRefresh=0,lastPresenceRefresh=performance.now();
@@ -429,7 +444,18 @@ async function enterParty(room) {
     }
     void refreshQueue().catch(error=>{if(isActive())status.textContent='Очередь: '+error.message;});
     let lastMessages = '';
-    const seenReactionEvents=new Set((room.messages||[]).filter(m=>m?.kind==='reaction').map(m=>m.event_id).filter(Boolean));
+    let renderedChat = [];
+    let chatRevision = 0;
+    let chatWrites = 0;
+    let chatSending = false;
+    const nearChatEnd = () => chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
+    chatLatest.addEventListener('click',()=>{
+        chatBox.scrollTop=chatBox.scrollHeight;
+        chatLatest.hidden=true;
+        chatBox.focus({preventScroll:true});
+    });
+    chatBox.addEventListener('scroll',()=>{if(nearChatEnd())chatLatest.hidden=true;});
+    const seenReactionEvents=new Set((Array.isArray(room.messages)?room.messages:[]).filter(m=>m?.kind==='reaction').map(m=>m.event_id).filter(Boolean));
     const reactionsOverlay=document.getElementById('partyReactionsOverlay');
     function animateReaction(message){
         if(!isActive()||!reactionsOverlay||document.hidden)return;
@@ -454,49 +480,98 @@ async function enterParty(room) {
             const recent=messages.filter(m=>m?.kind==='reaction').map(m=>m.event_id).filter(Boolean);
             seenReactionEvents.clear();for(const id of recent)seenReactionEvents.add(id);
         }
-        const atBottom = chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
+        const chat = messages.filter(message=>message && typeof message.text==='string').slice(-50);
+        const keys = chat.map(message=>JSON.stringify([message.author,message.text,message.kind,message.event_id]));
+        let retained = Math.min(renderedChat.length,keys.length);
+        while(retained && !renderedChat.slice(-retained).every((key,i)=>key===keys[i])) retained--;
+        const atBottom=nearChatEnd();
         const previousTop=chatBox.scrollTop;
-        const entries = messages.map(message => {
-            const line = document.createElement('div');
-            line.textContent = message.author + ': ' + message.text;
-            return line;
-        });
-        if (!entries.length) {
+        const oldNodes=Array.from(chatBox.querySelectorAll('.komi-party-chat-message'));
+        const anchor=oldNodes.findIndex(node=>node.getBoundingClientRect().bottom>chatBox.getBoundingClientRect().top);
+        const anchorTop=anchor>=0 ? oldNodes[anchor].getBoundingClientRect().top-chatBox.getBoundingClientRect().top : 0;
+        const dropped=renderedChat.length-retained;
+        // In the usual append case, keep old message nodes for reading position and screen readers.
+        if (!renderedChat.length) chatBox.replaceChildren();
+        else if (dropped) oldNodes.slice(0,dropped).forEach(node=>node.remove());
+        for(let i=retained;i<chat.length;i++){
+            const message=chat[i];
+            const author=String(message.author || 'Участник');
+            const line=document.createElement('div');
+            line.className='komi-party-chat-message';
+            if(message.kind==='reaction')line.classList.add('komi-party-chat-reaction');
+            const name=document.createElement('strong');
+            name.textContent=author;
+            const body=document.createElement('p');
+            body.textContent=message.text;
+            line.append(name,body);
+            chatBox.append(line);
+        }
+        if (!chat.length) {
             const empty=document.createElement('p');
             empty.className='komi-party-chat-empty';
             empty.textContent='Пока тихо. Напишите первое сообщение.';
-            entries.push(empty);
+            chatBox.replaceChildren(empty);
         }
-        chatBox.replaceChildren(...entries);
-        chatBox.scrollTop=atBottom?chatBox.scrollHeight:previousTop;
+        if(atBottom)chatBox.scrollTop=chatBox.scrollHeight;
+        else if(anchor>=dropped && oldNodes[anchor]?.isConnected) {
+            chatBox.scrollTop += oldNodes[anchor].getBoundingClientRect().top-chatBox.getBoundingClientRect().top-anchorTop;
+        } else chatBox.scrollTop=previousTop;
+        if(!atBottom && keys.length>retained)chatLatest.hidden=false;
+        renderedChat=keys;
     }
+    function updateChatComposer(){
+        chatLength.textContent=chatField.value.length+' / '+chatField.maxLength;
+        chatButton.disabled=chatSending || !chatField.value.trim();
+        chatButton.textContent=chatSending?'Отправляем…':'Отправить';
+    }
+    chatField.addEventListener('input',updateChatComposer);
+    chatField.addEventListener('keydown',event=>{
+        if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
+        event.preventDefault();
+        if(!chatButton.disabled)chatForm.requestSubmit();
+    });
     async function postMessage(message) {
+        if(!isActive())return false;
+        chatWrites++;
         try {
-            const updated = await partyCall('chat', room.id, { message });
+            const updated=await partyCall('chat',room.id,{message});
+            if(!isActive())return false;
+            if(!Array.isArray(updated?.messages))throw Error('Missing chat confirmation');
+            chatRevision++;
             showMessages(updated.messages);
             return true;
-        } catch (error) {
-            status.textContent = 'Чат: ' + error.message;
+        } catch {
+            if(isActive())chatStatus.textContent='Не удалось отправить. Попробуйте ещё раз.';
             return false;
-        }
+        } finally {chatWrites--;}
     }
-    let chatSending = false;
-    chatForm.onsubmit = async event => {
+    chatForm.onsubmit=async event=>{
         event.preventDefault();
-        const field = chatForm.elements.message;
-        const message = field.value.trim();
-        if (!message || chatSending) return;
-        chatSending = true;
-        const button=chatForm.querySelector('button');
-        button.disabled=true;
-        try { if (await postMessage(message) && field.value.trim() === message) field.value = ''; }
-        finally {chatSending=false;button.disabled=false;}
+        const draft=chatField.value;
+        const message=draft.trim();
+        if(!message||chatSending)return;
+        chatSending=true;
+        chatStatus.textContent='';
+        updateChatComposer();
+        try{
+            if(await postMessage(message) && chatField.value===draft)chatField.value='';
+        }finally{
+            chatSending=false;
+            if(isActive())updateChatComposer();
+        }
     };
+    updateChatComposer();
     for (const reaction of ['🔥 Класс', '❤️ Нравится', '😂 Смешно', '😮 Удивило', '👏 Отлично']) {
         const button = document.createElement('button');
         button.className = 'party-react-btn';
         button.textContent = reaction;
-        button.onclick = () => postMessage(reaction);
+        button.type='button';
+        button.onclick=async()=>{
+            if(button.disabled)return;
+            button.disabled=true;
+            chatStatus.textContent='';
+            try{await postMessage(reaction);}finally{button.disabled=false;}
+        };
         document.getElementById('partyReactions').append(button);
     }
     const paidContainer=document.getElementById('partyPaidReactions');
@@ -526,12 +601,13 @@ async function enterParty(room) {
                 button.addEventListener('click',async()=>{
                     if(!isActive()||button.disabled)return;
                     button.disabled=true;
+                    chatWrites++;
                     try{
                         const response=await _supabase.rpc('komi_shop_reaction',{p_room:room.id,p_reaction:reaction.id});
                         if(response.error)throw response.error;
-                        if(isActive())showMessages(response.data?.messages||[]);
+                        if(isActive()&&Array.isArray(response.data?.messages)){chatRevision++;showMessages(response.data.messages);}
                     }catch(error){if(isActive())status.textContent='Реакция: '+(error?.message||'Недоступна');}
-                    finally{if(isActive())button.disabled=false;}
+                    finally{chatWrites--;if(isActive())button.disabled=false;}
                 });
                 row.append(button);
             }
@@ -619,10 +695,12 @@ async function enterParty(room) {
                 await partyWrites;
             }
             const requestAt = performance.now();
+            const messageRevisionAtRead = chatRevision;
+            const mayApplyMessages = chatWrites === 0;
             const state = await partyCall(heartbeat ? 'heartbeat' : 'read', room.id);
             if (!isActive()) return;
             status.textContent = '';
-            showMessages(state.messages);
+            if(mayApplyMessages && chatWrites===0 && messageRevisionAtRead===chatRevision && Array.isArray(state.messages))showMessages(state.messages);
             if (!host) {
                 partyRoom = state;
                 sampleAt = (requestAt + performance.now()) / 2;

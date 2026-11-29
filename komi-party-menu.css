@@ -53,3 +53,23 @@ body:has(#watchPartyModal.active) #sideFriendsBtn{visibility:hidden!important;po
  #watchPartyModal .komi-party-fullscreen-btn{min-width:44px;justify-content:center;padding:0 8px}
  #watchPartyModal .komi-party-fullscreen-btn span{display:none}
 }
+/* Keep the conversation at the top of the side panel, separate from room actions. */
+#watchPartyModal .komi-party-chat-stream{position:relative;min-width:0}
+#watchPartyModal #partyChatBox{height:clamp(155px,28dvh,290px);gap:6px;overflow-anchor:none;scroll-padding-block:8px}
+#watchPartyModal #partyChatBox>.komi-party-chat-message{flex:none;min-width:0;padding:8px 10px;border-radius:11px;background:#1b1b1e;border-color:#303035}
+#watchPartyModal .komi-party-chat-message strong{display:block;color:#e7e7e9;font-size:11px;line-height:1.25}
+#watchPartyModal .komi-party-chat-message p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:500 13px/1.45 Inter,sans-serif}
+#watchPartyModal #partyChatBox>.komi-party-chat-reaction{background:#202022}
+#watchPartyModal #partyChatLatest{position:absolute;right:13px;bottom:8px;z-index:1;max-width:calc(100% - 26px);min-height:44px;padding:6px 11px;color:#fff;background:#2a2a2e;border:1px solid #56565e;box-shadow:0 2px 12px #0009}
+#watchPartyModal #partyChatLatest[hidden]{display:none!important}
+#watchPartyModal #partyChat textarea{flex:1;min-width:0;min-height:51px;max-height:150px;resize:vertical;box-sizing:border-box;padding:9px 10px;background:#151518;color:#fff;border:1px solid #424247;border-radius:12px;font:500 16px/1.35 Inter,sans-serif}
+#watchPartyModal #partyChat textarea::placeholder{color:#a6a6ac}
+#watchPartyModal #partyChat button{flex:none;align-self:flex-end;min-width:92px;padding-inline:9px}
+#watchPartyModal #partyChat button:disabled{opacity:.6;cursor:default}
+#watchPartyModal .komi-party-chat-tools{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:-5px;color:var(--pt-muted);font-size:11px}
+#watchPartyModal #partyChatStatus{margin:0;color:#eee;overflow-wrap:anywhere}
+#watchPartyModal #partyChatLength{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:400px){
+ #watchPartyModal #partyChat button{min-width:78px;font-size:12px}
+ #watchPartyModal #partyChat textarea{padding-inline:8px}
+}
