@@ -243,7 +243,7 @@ async function checkNotifications(page) {
          search.value='Проверенный';
          renderFriendsDrawer();
          const searched=[...list.querySelectorAll('.komi-friends-person')].some(el=>el.textContent.includes('Проверенный друг'));
-         return {...before,pending:pending?.textContent.includes('Ожидание'),searched};
+         return {...before,pending:pending?.textContent.includes('Заявка отправлена'),searched};
        } finally {
          names.forEach((name,i)=>{if(originals[i]===undefined)delete userProfiles[name];else userProfiles[name]=originals[i]});
          komiCommunityState=origCommunityState;

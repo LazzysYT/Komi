@@ -197,7 +197,7 @@ function paintFriend(node,row){
  node.classList.add('kpe-friend-card');node.dataset.kpeBg=bgSet.has(row.background)?row.background:'noir';const fx=byId.get(row.effect_id);node.dataset.kpeEffect=fx?.kind==='effect'?fx.art:'none';
  const bg=row.background==='custom'?pathUrl(row.background_path):'';if(bg){const i=el('img','kpe-friend-bg');i.src=bg;i.alt='';i.loading='lazy';node.prepend(i);}
  const av=pathUrl(row.avatar_path);if(av){
-  const base=node.querySelector('img[data-komi-friend-avatar]'),wrap=node.querySelector('.profile-friend-avatar');
+  const base=node.querySelector('img[data-komi-friend-avatar]'),wrap=node.querySelector('.profile-friend-avatar,.komi-friends-avatar');
   if(base){
    const img=el('img','kpe-friend-custom-avatar');img.alt='';img.hidden=true;
    if(wrap){img.classList.add('kpe-in-avatar');wrap.append(img);}
