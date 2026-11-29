@@ -12,7 +12,7 @@ insert into auth.users(id) values ('00000000-0000-0000-0000-000000000011'),
 insert into public.komi_friendships values ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000012');
 insert into public.komi_anicoin_wallets values ('00000000-0000-0000-0000-000000000011',200),
  ('00000000-0000-0000-0000-000000000012',200),('00000000-0000-0000-0000-000000000013',200);
-\ir ../supabase/migrations/20261129133416_amimagazin_cosmetics.sql
+\ir ../supabase/migrations/20261129183323_amimagazin_cosmetics.sql
 set role anon;
 do $$ begin
  if public.komi_shop_amimagazin_revision()<>'20261129-amimagazin' then raise exception 'Incorrect revision'; end if;

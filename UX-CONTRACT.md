@@ -135,7 +135,7 @@ The Amimagazin revision publishes new prices only after the matching server migr
 
 The frame constructor previews a combination of a rim, ornament and particles. A separate free apply action equips it on the account; equipping a catalogue frame replaces that design. Saved looks keep up to eight combinations per account in the current browser, restore them to free fitting, and use the existing checkout to apply the selected items. Motion preferences are device-local and native selects own popup behavior.
 
-The exchange disclosure shares the store's confirmed friends and inventory. The new standalone frames and comment styles are eligible. The recipient confirms an exchange in a native dialog. Closing the dialog preserves the pending proposal. Accepted exchanges change both owners atomically, clear outgoing equipped copies and cost zero AniCoin. `supabase/migrations/20261129133416_amimagazin_cosmetics.sql` owns eligibility, participant authorization, expiry and custody transfer.
+The exchange disclosure shares the store's confirmed friends and inventory. The new standalone frames and comment styles are eligible. The recipient confirms an exchange in a native dialog. Closing the dialog preserves the pending proposal. Accepted exchanges change both owners atomically, clear outgoing equipped copies and cost zero AniCoin. `supabase/migrations/20261129183323_amimagazin_cosmetics.sql` owns eligibility, participant authorization, expiry and custody transfer.
 
 
 ## Discovery comfort revision (26 November 2026)
