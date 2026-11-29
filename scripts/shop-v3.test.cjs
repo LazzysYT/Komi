@@ -159,7 +159,8 @@ test('shop avatars match verified Premium GIF rather than stale normal photo',()
  const p=read('komi-premium.js');
  assert.match(p,/komi:premium-refreshed/);
  assert.match(core,/window\.addEventListener\('komi:premium-refreshed'/);
- assert.match(html,/komi-premium\.js\?v=20261125-friend-avatars/);
+ assert.match(html,/komi-premium\.js\?v=\d{8}-[\w-]+/);
+ assert.match(p,/activeClient\.auth\.getSession\(\)/);
 });
 
 test('title gallery replaces mixed collections while purchase and gifting controls stay',()=>{
