@@ -6223,6 +6223,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             const watchedLocalOwner = watchedOwner || currentUser?.username || '';
             const watchContext = window.KomiPlayerUX?.mount({
                 animeId:String(anime.id),
+                filmType:anime.type,
                 userId:watchedLocalOwner,
                 authId:watchedOwner,
                 client:watchedOwner ? _supabase : null,

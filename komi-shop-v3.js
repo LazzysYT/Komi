@@ -309,7 +309,7 @@ function preview(store,avatar,name,favorites){
    categories.map(([type])=>[type+'_id',current(type)?.id||null])
  ))||[];
  const wave=sets.find(set=>set.shopWave),design=state.comparison==='trial'&&frameDesign||!frame&&normalizeDesign(root.KomiPremiumStore?.frameDesign?.(state.owner));
- return '<div class="sv7-preview-panel" id="sv7ProfilePreview"'+(state.previewMode==='profile'?'':' hidden')+'><div class="sv3-profile'+(wave?' komi-wave-synergy '+esc(wave.className):'')+'"'+(wave?.id==='anime-cyber'?' data-wave-cursor-zone':'')+'>'+
+ return '<div class="sv7-preview-panel" id="sv7ProfilePreview"'+(state.previewMode==='profile'?'':' hidden')+'><div class="sv3-profile'+(wave?' komi-wave-synergy '+esc(wave.className):'')+'"'+'>'+
  '<div class="sv3-profile-cover '+(banner?'komi-store-'+esc(banner.bannerClass):'')+'">'+
  (overlay?'<span class="komi-shop-overlay-layer '+esc(overlay.cosmeticClass)+'"></span>':'')+
  '<span class="sv3-cover-word">KOMI ANIME</span></div>'+
@@ -391,7 +391,7 @@ function layout(ctx){
  '<div class="sv3-top-actions"><span class="sv3-balance" aria-label="Баланс AniCoin">'+icon('coins',22)+'<span><small>Твой баланс</small><strong class="sv3-tabular">'+balanceText+' <span>AniCoin</span></strong></span></span>'+
  '<details class="sv3-earn"><summary>'+icon('plus',16)+' Как заработать</summary><div class="sv3-earn-pop"><strong>Как получить AniCoin</strong><p>За каждые 20 минут подтверждённого просмотра — 1 AniCoin. Ежедневные задания тоже приносят награды.</p><p>При активации Premium начисляется разовый бонус 500 AniCoin.</p><a href="/premium.html">Возможности Premium</a></div></details><button type="button" class="sv3-promo-entry" data-v3-promo>'+icon('gift',16)+' Активировать код</button></div></header>'+
  (notice?'<p class="sv3-price-notice" role="status">'+esc(notice)+'</p>':'')+
- (showWaveNav?'<div class="sv-wave-nav"><button type="button" data-wave-open-sets>Аниме-наборы</button><div role="group" aria-label="Сезонные коллекции">'+seasons.map(([id,label])=>'<button type="button" data-wave-season="'+id+'" aria-pressed="'+String(season===id)+'">'+esc(label)+'</button>').join('')+'</div><button type="button" data-wave-open-tools>Конструктор и образы</button><a data-wave-open-cursors href="/shop?profile_extras=1">Курсоры</a></div>':'')+
+ (showWaveNav?'<div class="sv-wave-nav"><button type="button" data-wave-open-sets>Аниме-наборы</button><div role="group" aria-label="Сезонные коллекции">'+seasons.map(([id,label])=>'<button type="button" data-wave-season="'+id+'" aria-pressed="'+String(season===id)+'">'+esc(label)+'</button>').join('')+'</div><button type="button" data-wave-open-tools>Конструктор и образы</button><a href="/shop?profile_extras=1">Мини-карточки</a></div>':'')+
  '<div class="sv7-toolbar" role="search" aria-label="Поиск товаров"><div class="sv7-browse-head"><div class="sv7-view-tabs" role="group" aria-label="Раздел магазина"><button type="button" data-v7-view="catalog" aria-pressed="'+String(state.view==='catalog')+'">Каталог <span>'+forSale().length+'</span></button><button type="button" data-v7-view="owned" aria-pressed="'+String(state.view==='owned')+'">Мои предметы <span>'+ownedCount+'</span></button></div>'+
  '<div class="sv7-search"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><label class="sv7-sr-only" for="sv7Search">Найти оформление</label><input type="search" id="sv7Search" data-v7-search placeholder="'+(state.view==='owned'?'Поиск предметов':'Поиск оформления')+'" maxlength="100" autocomplete="off" value="'+esc(state.query)+'">'+(state.query?'<button type="button" data-v7-clear-search aria-label="Очистить поиск">×</button>':'')+'</div></div>'+
  '<div class="sv14-controls"><div class="sv14-categories" role="group" aria-label="Быстрые категории">'+fastCategories.map(([id,label])=>'<button type="button" data-sv14-category="'+id+'" aria-pressed="'+String(state.category===id)+'">'+esc(label)+'</button>').join('')+'</div>'+
@@ -585,15 +585,19 @@ async function checkout(ctx){
  }catch(error){if(state.owner===owner)state.status=error?.message||'Не удалось подтвердить покупку. Проверь баланс и попробуй снова.';}
  finally{if(state.owner===owner){state.busy=false;refresh('[data-v3-checkout]');}}
 }
+let frameObserver;
+function observeFramePreviews(section){
+ frameObserver?.disconnect();
+ if(!root.IntersectionObserver)return;
+ frameObserver=new root.IntersectionObserver(entries=>{
+  for(const entry of entries)entry.target.classList.toggle('is-frame-on-screen',entry.intersectionRatio>=.32);
+ },{threshold:.32});
+ for(const card of section.querySelectorAll('.sv3-item[data-item-type="frame"]'))frameObserver.observe(card);
+}
 function mount(section,ctx){
- root.KomiPremiumStore?.bindWaveCursor?.(section.querySelector('[data-wave-cursor-zone]'));
+ observeFramePreviews(section);
  for(const img of section.querySelectorAll('[data-sv3-user-avatar]'))img.addEventListener('error',()=>{img.hidden=true;if(img.nextElementSibling)img.nextElementSibling.hidden=false;},{once:true});
  section.addEventListener('click',async event=>{
-  const cursorLink=event.target.closest?.('[data-wave-open-cursors]');
-  const cursorPanel=cursorLink&&section.querySelector('[data-kpe-shop]');
-  if(cursorPanel&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
-   event.preventDefault();cursorPanel.open=true;cursorPanel.querySelector('summary')?.focus();cursorPanel.scrollIntoView?.({block:'start'});return;
-  }
   const summary=event.target.closest?.('.sv14-filters > summary');
   if(summary?.parentElement){event.preventDefault();const details=summary.parentElement;details.open=!details.open;state.filtersOpen=details.open;return;}
   const t=event.target.closest('button');if(!t||t.disabled)return;
@@ -680,7 +684,7 @@ function render(container,ctx){
  }
  document.title='Магазин оформления — KomiAnime';
 }
-function routeChanged(){if(!inShop()){dismissPromo(activePromo,false);pendingConfirmation?.cancel();return;}route(true);refresh();}
+function routeChanged(){if(!inShop()){frameObserver?.disconnect();dismissPromo(activePromo,false);pendingConfirmation?.cancel();return;}route(true);refresh();}
 root.addEventListener?.('popstate',routeChanged);root.addEventListener?.('hashchange',routeChanged);
 root.KomiShopV3={render,priceOf,confirmPurchase,tryItem,selected:()=>selected().map(p=>p.id),reset(){state.trial=Object.create(null);frameDesign=null;state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';refresh();}};
 })(window);

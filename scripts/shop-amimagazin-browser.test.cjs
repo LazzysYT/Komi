@@ -61,7 +61,8 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
       }
       await page.locator('[data-animated-set="anime-cyber"]').click();
       assert.deepEqual(await page.evaluate(()=>window.KomiShopV3.selected()),['frame_night_machine','icon_digital_seal','overlay_cybernetic']);
-      assert.equal(await page.locator('.sv3-fitting .komi-wave-synergy[data-wave-cursor-zone]').count(),1);
+      assert.equal(await page.locator('.sv3-fitting .komi-wave-synergy.komi-set-wave-cyber').count(),1);
+      assert.equal(await page.locator('[data-wave-cursor-zone],.komi-wave-cursor').count(),0);
       if(width<980)await page.locator('[data-sv14-close]').click();
       await page.locator('[data-wave-open-tools]').click();
       await page.locator('[data-wave-frame="rim"]').selectOption('porcelain');
@@ -129,8 +130,9 @@ test('recipient can review, cancel and explicitly confirm a cosmetic exchange',a
           {or:()=>({limit:async()=>({data:[{user_a:friend,user_b:owner}]})})}:
           {in:async()=>({data:[{user_id:friend,display_name:'Друг Komi'}]})}};},
         rpc(name,args){
-          if(name==='komi_shop_gifts')return Promise.resolve({data:{sent:[],received:[]}});
+          if(name==='komi_postcard_gifts')return Promise.resolve({data:{sent:[],received:[]}});
           if(name==='komi_shop_booster')return Promise.resolve({data:null});
+          if(name==='komi_trade_suggestions')return {setHeader:async()=>({data:{offered:[],matches:[]}})};
           return {setHeader:async()=>{
             window.tradeActions.push(args.p_action);
             if(args.p_action==='accept')row.status='accepted';

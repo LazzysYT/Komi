@@ -84,7 +84,10 @@
                 });
             if (error) throw error;
         }
-        if(rows.length&&cloudEnabled(context))root.KomiCollectionPerks?.watchMarkerSaved?.(context.authId);
+        if(rows.length&&cloudEnabled(context)){
+            root.KomiCollectionPerks?.watchMarkerSaved?.(context.authId);
+            root.KomiCommunityCinema?.refreshFilm(context);
+        }
     }
     async function loadCloudWatched(context) {
         if (!activeCloudContext(context)) return;
@@ -134,7 +137,9 @@
             const slots = context.episodeSlots?.[context.index] || [context.index];
             const done = slots.some(slot => saved.has(context.season + ':' + slot));
             context.markButton.disabled = done;
-            context.markButton.textContent = done ? 'Серия отмечена' : 'Отметить серию просмотренной';
+            context.markButton.textContent = /^(movie|фильм)$/i.test(context.filmType)
+                ? (done ? 'Фильм отмечен' : 'Отметить фильм просмотренным')
+                : (done ? 'Серия отмечена' : 'Отметить серию просмотренной');
         }
         for (const button of buttons) {
             const idx = Array.prototype.indexOf.call(buttons, button);
@@ -282,6 +287,7 @@
         const context = {
             modal, content, video,
             animeId: String(settings.animeId || ''),
+            filmType: settings.filmType || '',
             userId: settings.userId || '',
             season: Number(settings.season) || 1,
             index: Number(settings.index) || 0,
@@ -437,7 +443,7 @@
             bar.append(notice);
         }
         if (context.userId && (video || wrapper.querySelector('iframe'))) {
-            const markButton = makeButton('Отметить серию просмотренной', 'komi-cinema-mark-watched');
+            const markButton = makeButton(/^(movie|фильм)$/i.test(context.filmType)?'Отметить фильм просмотренным':'Отметить серию просмотренной', 'komi-cinema-mark-watched');
             context.markButton = markButton;
             markButton.addEventListener('click', () => {
                 if (active === context && context.content.isConnected) markCurrentWatched(context);
@@ -450,6 +456,7 @@
         note.setAttribute('aria-live', 'polite');
         context.note = note;
         wrapper.after(bar, note);
+        root.KomiCommunityCinema?.mountFilm(context);
         paintWatched(context);
         if (activeCloudContext(context)) void loadCloudWatched(context).catch(()=>syncError(context));
         return context;

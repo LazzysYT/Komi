@@ -8,6 +8,9 @@ const sources={watch:'Просмотр',premium_welcome:'Активация Prem
  referral_reward:'Приглашение друга',promo_anicoin_code:'Промокод AniCoin',shop_retirement_refund:'Возврат за косметику',
  checkout_bonus:'Бонус за покупку',comment_highlight:'Выделение комментария',quest_xp_booster:'Усилитель опыта',
  viewer:'Значок зрителя',explorer:'Значок исследователя',collector:'Значок коллекционера'};
+const retiredCursors={cursor_katana:'Клинок самурая',cursor_sakura:'Лепесток сакуры',cursor_ghoul:'Алый глаз',
+ cursor_alchemy:'Круг алхимии',cursor_infinity:'Бесконечность',cursor_frost:'Ледяная игла',cursor_flame:'Пламенный клинок',
+ cursor_shadow:'Тень монарха',cursor_kitsune:'Маска кицунэ',cursor_star:'Падающая звезда'};
 const viewer=()=>typeof currentUser==='undefined'?'':currentUser?.authUserId||'';
 const client=()=>typeof _supabase==='undefined'?null:_supabase;
 const catalogue=()=>root.KomiShopCatalog;
@@ -77,7 +80,7 @@ function wish(id){
   return {id,label:set.label,products:set.items.map(key=>catalogue()?.find(key)).filter(Boolean)};
  }
  const product=catalogue()?.find(id);
- return product?.type==='frame'?{id,label:product.label,products:[product]}:null;
+ return product?.type==='frame'||product?.tradeable===true?{id,label:product.label,products:[product]}:null;
 }
 function canGift(product){
  return ready&&product?.shopWave===true&&(product.setPiece===true||product.type==='frame'&&product.tradeable===true);
@@ -88,12 +91,12 @@ function productName(id){
   const series=root.KomiCollection?.seriesList?.[id.slice(5)];
   return series?.title?'Пак «'+series.title+'»':'Коллекционный пак';
  }
- return catalogue()?.find(id)?.label||root.KomiExtrasCatalog?.products?.find(p=>p.id===id)?.label||sources[id]||
+ return catalogue()?.find(id)?.label||root.KomiExtrasCatalog?.products?.find(p=>p.id===id)?.label||retiredCursors[id]||sources[id]||
   (id.startsWith('cursor_')?'Курсор профиля':id.startsWith('friend_fx_')?'Эффект мини-карточки':'Предмет или операция Komi');
 }
 function wishControls(s){
  if(!shop?.isConnected||!ready)return;
- const rows=[...shop.querySelectorAll('.sv3-item[data-item-type="frame"]'),...shop.querySelectorAll('.sv-animated-set')];
+ const rows=shop.querySelectorAll('.sv3-item[data-item-type="frame"],.sv3-item[data-item-type="plate"],.sv-animated-set');
  for(const row of rows){
   const set=row.querySelector('[data-animated-set]')?.dataset.animatedSet;
   const id=set?'set:'+set:row.dataset.itemId;
@@ -122,12 +125,13 @@ async function loadWishes(s){
 }
 async function toggleWish(id,trigger){
  const s=account();
- if(!s.owner){login('Войди, чтобы сохранить желаемые рамки и наборы.');return;}
+ if(!s.owner){login('Войди, чтобы сохранить желаемое оформление.');return;}
  if(previewOnly()||s.wishBusy||!s.wishLoaded||!wish(id))return;
  const wanted=!s.wishes.has(id);
  s.wishBusy=true;s.wishError='';renderShop(s);
  try{
   s.wishes=new Set(await rpc('komi_shop_wishlist',{p_action:'save',p_item:id,p_wanted:wanted},s));
+  root.KomiShopSocial?.refreshTradeSuggestions?.();
   if(typeof komiStatusFeedback==='function')komiStatusFeedback(wanted?'Добавлено в вишлист.':'Удалено из вишлиста.');
  }catch(e){
   s.wishError=e.message==='Wishlist limit'?'В вишлисте уже 40 желаний. Удали одно, чтобы добавить новое.':'Не удалось изменить вишлист.';
@@ -152,7 +156,7 @@ async function friendWishlist(s){
 }
 function drawWishlist(body,s){
  if(!s.owner){body.append(button('Войти',()=>login('Войди, чтобы сохранить вишлист.')));return;}
- body.append(el('p','kp-note','Отмечай рамки и наборы сердцем. Твой вишлист виден друзьям.'));
+ body.append(el('p','kp-note','Отмечай любимые рамки, наборы и стили комментариев сердцем. Твой вишлист виден друзьям.'));
  const friends=root.KomiShopSocial?.friends?.()||[];
  const label=el('label','kp-field','Чей вишлист открыть'),select=el('select');
  for(const option of [{id:'',name:'Мой вишлист'},...friends]){

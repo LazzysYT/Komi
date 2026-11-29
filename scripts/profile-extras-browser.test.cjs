@@ -7,7 +7,7 @@ async function install(page){
   const u=new URL(route.request().url()),f=u.pathname.slice(1);
   if(u.origin!==origin)return route.abort();
   if(u.pathname==='/fixture')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
-  if(!/^(?:komi-profile-extras(?:-catalog)?\.(?:js|css)|assets\/profile-(?:medals|cursors)\/[a-z0-9_-]+\.svg|icon\.svg)$/.test(f))return route.abort();
+  if(!/^(?:komi-profile-extras(?:-catalog)?\.(?:js|css)|assets\/profile-medals\/[a-z0-9_-]+\.svg|icon\.svg)$/.test(f))return route.abort();
   return route.fulfill({contentType:f.endsWith('.svg')?'image/svg+xml':f.endsWith('.css')?'text/css; charset=utf-8':'application/javascript; charset=utf-8',body:fs.readFileSync(path.join(root,f),'utf8')});
  });
  await page.goto(origin+'/fixture');
@@ -59,17 +59,19 @@ test('all medal SVGs decode, award animation and one-time claim, own editor, fri
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.evaluate(()=>{document.querySelector('#mainContainer').innerHTML='<section id="shop"><header class="sv3-topbar">Магазин</header></section>';KomiProfileExtras.mountShop(document.querySelector('#mainContainer'),{owner:'alpha',avatar:originForFixture(),name:'Komi'});function originForFixture(){return location.origin+'/icon.svg';}});
    await page.locator('.kpe-shop summary').click();
-   await page.getByText('Баланс: 100 AniCoin · куплено 0 / 16').waitFor();
-   assert.equal(await page.locator('.kpe-product').count(),10);
-   const tile=page.locator('[data-product-id="cursor_katana"]');
+   await page.getByText('Баланс: 100 AniCoin · куплено 0 / 6').waitFor();
+   assert.equal(await page.locator('.kpe-product').count(),6);
+   assert.equal(await page.locator('[data-kpe-cursor],[data-kpe-tab="cursor"]').count(),0);
+   const tile=page.locator('[data-product-id="friend_fx_sakura"]');
    await tile.getByRole('button',{name:'Купить и надеть'}).click();
    await page.locator('.kpe-confirm').getByRole('button',{name:'Отмена'}).click();
    assert.equal(await page.evaluate(()=>fixture.calls.filter(x=>x.a==='buy').length),0);
    await tile.getByRole('button',{name:'Купить и надеть'}).click();
    await page.locator('.kpe-confirm').getByRole('button',{name:'Купить и надеть'}).click();
-   await page.getByText('Баланс: 90 AniCoin · куплено 1 / 16').waitFor();
-   assert.equal(await page.evaluate(()=>fixture.data.appearance.cursor_id),'cursor_katana');
-   assert.equal(await page.evaluate(()=>fixture.calls.find(x=>x.a==='buy').b.expected_cost),10);
+   await page.getByText('Баланс: 85 AniCoin · куплено 1 / 6').waitFor();
+   assert.equal(await page.evaluate(()=>fixture.data.appearance.effect_id),'friend_fx_sakura');
+   assert.equal(await page.evaluate(()=>fixture.data.appearance.cursor_id),null);
+   assert.equal(await page.evaluate(()=>fixture.calls.find(x=>x.a==='buy').b.expected_cost),15);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    assert.deepEqual(errors,[]);await page.close();
   }

@@ -19,6 +19,10 @@ on:
       - 'scripts/*animated*'
       - 'scripts/shop-amimagazin*'
       - 'scripts/shop-perks*'
+      - 'scripts/shop-community*'
+      - 'supabase/migrations/*_komi_community_cinema.sql'
+      - 'supabase/migrations/*_komi_trade_comment_styles.sql'
+      - 'komi-community-cinema.*'
       - '.github/workflows/animated-shop-qa.yml'
 permissions:
   contents: read
@@ -44,7 +48,9 @@ jobs:
       - name: Verify isolated SQL purchase and RLS flow
         env:
           PGPASSWORD: fixture-only
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/animated-shop-db-fixture.sql -f scripts/shop-amimagazin-db-fixture.sql -f scripts/shop-perks-db-fixture.sql
+        run: |
+          sed -n '/^create or replace function public.komi_shop_gifts(/,/^grant execute on function public.komi_shop_gifts/p' supabase/migrations/20261122060000_anicoin_social_gifts_highlights_reactions_boosters.sql > "$RUNNER_TEMP/komi-gift-rpc.sql"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/animated-shop-db-fixture.sql -f scripts/shop-amimagazin-db-fixture.sql -f scripts/shop-perks-db-fixture.sql -f "$RUNNER_TEMP/komi-gift-rpc.sql" -f scripts/shop-community-db-fixture.sql
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -61,4 +67,4 @@ jobs:
           npm install --no-save playwright@1.58.2
           npx playwright install chromium
       - name: Verify new effects and store on desktop and mobile
-        run: node --test scripts/shop-animated-browser.test.cjs scripts/shop-amimagazin-browser.test.cjs scripts/shop-perks-browser.test.cjs
+        run: node --test scripts/shop-animated-browser.test.cjs scripts/shop-amimagazin-browser.test.cjs scripts/shop-perks-browser.test.cjs scripts/shop-community-browser.test.cjs
