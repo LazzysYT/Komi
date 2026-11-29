@@ -19,12 +19,12 @@
   .komi-hub-catalog-toolbar .komi-mobile-filter-trigger {
     display:inline-flex!important;
     justify-content:center!important;align-items:center!important;
-    gap:8px;grid-column:2;
+    gap:6px;flex:none;
     border-radius:12px!important;
     border:1px solid rgba(255,255,255,.19)!important;
     background:#222226!important;color:#fff!important;
     font:650 13px/1.2 Inter,system-ui,sans-serif!important;
-    min-height:44px!important;padding:10px 15px!important;
+    min-height:44px!important;padding:8px 11px!important;
     cursor:pointer;
   }
   .komi-hub-catalog-toolbar .komi-mobile-filter-trigger:focus-visible {

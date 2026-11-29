@@ -88,6 +88,7 @@ async function checkNotifications(page) {
      },
      rpc() { return { abortSignal:async () => ({data:0}) }; }
    };
+   renderHeaderUser();
    window.komiNotificationTest = {
      updates,
      async switchAccount() {
@@ -101,15 +102,16 @@ async function checkNotifications(page) {
        currentUser = null;
        loadProtectedFriends = originalLoadFriends;
        _supabase = originalSupabase;
+       renderHeaderUser();
        updateNotificationsUI();
        delete window.komiNotificationTest;
      }
    };
  });
  try {
-   if (await page.locator('#komiMobileMoreToggle').isVisible()) {
-     await page.locator('#komiMobileMoreToggle').click();
-     await page.locator('[data-komi-mobile-extra="notifications"]').click();
+   if (await page.evaluate(()=>matchMedia('(max-width:767px)').matches)) {
+     await page.locator('.komi-hub-tools-menu > summary').click();
+     await page.locator('#komiHeaderNotifications').click();
    } else {
      await page.locator('.komi-side-button[title="Уведомления"], #notifBellBtn')
        .filter({visible:true}).first().click();
@@ -326,11 +328,13 @@ async function checkNotifications(page) {
    // Home genre links open the existing catalog with the chosen filter.
    // Precise year, sort, category and advanced controls belong to that catalog.
    await page.evaluate(() => {
+     // All HTTPS endpoints are stubbed here. The fixture is the complete catalog.
+     loadDataFromCloud=async()=>{};
      animeList=[
        {id:'101',title:'Сериал 2026',originalTitle:'Series 2026',poster:'',genres:['Экшен'],year:'2026',type:'Сериал',shikiRating:8.4,episodeCount:2},
        {id:'102',title:'Фильм 2025',poster:'',genres:['Драма'],year:'2025',type:'Фильм',shikiRating:8.8,episodeCount:1}
      ];
-     catalogInitialLoadComplete=true;komiHomeCatalogReady=true;
+     catalogInitialLoadComplete=true;komiCatalogSearchReady=true;komiHomeCatalogReady=true;
      catalogFilterGenre='Все';catalogFilterYear='Все';catalogFilterType='Все';
      catalogSearchQuery='';catalogSort='popular';catalogCollection='all';catalogCategory='all';
      komiShowAdvancedFilters=false;
@@ -414,8 +418,18 @@ async function checkNotifications(page) {
      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sideCatalogBtn .komi-rail-tooltip')).visibility==='hidden');
    }
 
-   await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
-   await page.locator('#catalog [data-komi-quick-year="2026"]').click();
+   const applyPhoneFilter = async (label, value) => {
+     await page.locator('.komi-mobile-filter-trigger').click();
+     const sheet = page.getByRole('dialog',{name:'Фильтры каталога'});
+     await sheet.getByRole('combobox',{name:label,exact:true}).selectOption(value);
+     await sheet.getByRole('button',{name:'Применить',exact:true}).click();
+   };
+   const chooseYear = async value => {
+     if (width <= 767) return applyPhoneFilter('Год',value);
+     await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
+     await page.locator(`#catalog [data-komi-quick-year="${value}"]`).click();
+   };
+   await chooseYear('2026');
    await page.waitForFunction(()=>currentView==='catalog' && catalogFilterYear==='2026');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('year'),'2026');
@@ -426,26 +440,30 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('year'),'2026','Clearing text must preserve the year filter');
 
-   await page.locator('#catalog .komi-tool-menu').first().locator('summary').click();
-   await page.locator('#catalog [data-komi-quick-sort="rating"]').focus();
-   await page.evaluate(()=>render());
-   assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),'');
-   assert.equal(await page.locator('#catalog [data-komi-quick-sort="rating"]').evaluate(el=>el===document.activeElement),true);
-   await page.locator('#catalog [data-komi-quick-sort="rating"]').click();
+   if (width <= 767) await applyPhoneFilter('Сортировка','rating');
+   else {
+     const sortMenu = page.locator('#catalog .komi-tool-menu').first();
+     const ratingOption = sortMenu.locator('[data-komi-quick-sort="rating"]');
+     await sortMenu.locator('summary').click();
+     await ratingOption.focus();
+     await page.evaluate(()=>render());
+     assert.equal(await sortMenu.getAttribute('open'),'');
+     assert.equal(await ratingOption.evaluate(el=>el===document.activeElement),true);
+     await ratingOption.click();
+     assert.equal(await sortMenu.getAttribute('open'),null,'Selecting an option closes its menu');
+   }
    await page.waitForFunction(()=>currentView==='catalog' && catalogSort==='rating');
    assert.equal(await page.evaluate(()=>catalogFilterYear),'2026',
      'Sorting must preserve the previously chosen year');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('sort'),'rating');
-   assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),null,'Selecting an option closes its menu');
 
    await page.locator('#catalog [data-komi-category="movies"]').click();
    await page.waitForFunction(()=>currentView==='catalog' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),0,
      'Catalog category must combine with the chosen year rather than discard it');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-empty').isVisible(),true);
-   await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
-   await page.locator('#catalog [data-komi-quick-year="Все"]').click();
+   await chooseYear('Все');
    await page.waitForFunction(()=>catalogFilterYear==='Все' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.match(await page.locator('#komiCatalogGrid .komi-catalog-card').textContent(),/Фильм 2025/);
@@ -510,7 +528,7 @@ async function checkNotifications(page) {
      localStorage.setItem('komi_source_1','Embed');
      return openWatchModal('1');
    });
-   await page.getByRole('button',{name:'Открыть другой источник',exact:true}).click();
+   await page.getByRole('button',{name:'Открыть источник',exact:true}).click();
    assert.equal(await page.locator('#komiWatchSourceSelect').inputValue(),'Direct');
    assert.equal(await page.locator('#watchModal .komi-watch-quick-actions > .komi-deck-more').count(),1,
      'Compact player must mount exactly one overflow menu');
@@ -551,15 +569,14 @@ async function checkNotifications(page) {
      });
      details.open = false;
      const desktop = document.querySelector('#komiSoundToggle');
-     const mobile = document.querySelector('#komiMobileSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
      desktop.click();
      const muted = desktop.getAttribute('aria-pressed');
-     const synced = mobile.getAttribute('aria-pressed');
+     const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
      const stored = localStorage.getItem('komi.ui.sound.enabled');
      desktop.click();
      const restored = desktop.getAttribute('aria-pressed');
-     return {socials, initial, muted, synced, stored, restored};
+     return {socials, initial, muted, soundButtons, stored, restored};
    });
    assert.deepEqual(uiPolish.socials.map(x=>x.label), ['Telegram', 'TikTok']);
    assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.display === 'flex'),
@@ -569,7 +586,7 @@ async function checkNotifications(page) {
              'Telegram and TikTok must share a row without overlap');
    assert.equal(uiPolish.initial, 'true');
    assert.equal(uiPolish.muted, 'false');
-   assert.equal(uiPolish.synced, 'false');
+   assert.equal(uiPolish.soundButtons, 1);
    assert.equal(uiPolish.stored, 'off');
    assert.equal(uiPolish.restored, 'true');
 
@@ -760,7 +777,10 @@ async function checkNotifications(page) {
    assert.equal(await providerFrame.getAttribute('src'),'https://media.test/player?a=1&b=2');
    assert.doesNotMatch(await providerFrame.getAttribute('sandbox'),/allow-popups|allow-top-navigation/);
    const provider = providerFrame.contentFrame();
-   await provider.getByRole('button',{name:'Запустить видео'}).click();
+   const providerStart = provider.getByRole('button',{name:'Запустить видео'});
+   await providerFrame.scrollIntoViewIfNeeded();
+   assert.equal(await providerStart.evaluate(button=>typeof button.onclick),'function');
+   await providerStart.click();
    await provider.getByRole('button',{name:'Видео запущено'}).waitFor();
    assert.equal(await page.locator('#komiPlayerRecovery').isVisible(),false,
      'A healthy external player must not inherit the failed native source recovery state');

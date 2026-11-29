@@ -343,7 +343,7 @@
 }
 @media (max-width: 768px) {
   .komi-media-hub {
-    --komi-home-hero-height: clamp(430px, 62svh, 470px);
+    --komi-home-hero-height: clamp(350px, 49svh, 408px);
   }
   .komi-media-hub .komi-home-hero #heroSlider {
     height: auto !important;
@@ -363,12 +363,12 @@
     grid-area: 1 / 1;
     min-width: 0;
     min-height: inherit;
-    padding: 100px 22px 116px !important;
+    padding: 80px 22px 92px !important;
   }
   .komi-media-hub .komi-home-hero .komi-home-hero-content {
     display: grid;
-    grid-template-rows: minmax(3.875rem, auto) auto 2.625rem auto;
-    gap: 12px;
+    grid-template-rows: minmax(2.75rem, auto) auto 2.625rem auto;
+    gap: 8px;
   }
   .komi-media-hub .komi-home-hero .komi-hub-title-wrap {
     grid-row: 1;
@@ -392,7 +392,7 @@
   }
   .komi-media-hub .komi-home-hero .hero-buttons {
     grid-row: 4;
-    margin-top: 0;
+    margin-top: 0 !important;
   }
   .komi-media-hub .komi-home-hero .hero-slide::before {
     background:
@@ -554,7 +554,7 @@
     height: var(--komi-home-hero-height) !important;
     min-height: var(--komi-home-hero-height) !important;
   }
-  .komi-media-hub .komi-seo-fallback.komi-seo-spotlight { padding: 100px 22px 116px !important; }
+  .komi-media-hub .komi-seo-fallback.komi-seo-spotlight { padding: 80px 22px 92px !important; }
   .komi-media-hub .komi-seo-fallback.komi-seo-spotlight h2 { font-size: clamp(26px, 7.5vw, 30px) !important; }
   .komi-media-hub .komi-seo-fallback.komi-seo-spotlight p:not(.komi-seo-spotlight-genres) { -webkit-line-clamp: 2; }
   .komi-media-hub .komi-seo-poster-fallback .komi-seo-spotlight-art img {
@@ -662,6 +662,7 @@
 
 /* Keep actions above the two-row controller. All slides share their height. */
 @media(max-width:640px){
+  .komi-media-hub .komi-home-hero .hero-slide { padding-bottom: 104px !important; }
   /* Eight slide targets stay usable at 320px instead of shrinking to 17px. */
   .komi-media-hub .komi-home-hero .komi-hub-carousel-controls {
     display:grid;
@@ -746,4 +747,21 @@ body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button):is(:
 @media (max-width: 640px) {
   body.komi-media-hub .komi-home-hero #heroSlider .hero-slide p.komi-hub-description { font-size: 14px !important; line-height: 1.45 !important; }
   body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button) { font-size: 14px !important; padding-inline: 16px !important; }
+}
+@media (max-width: 480px) {
+  .komi-media-hub .komi-home-storefront .komi-home-popular > .komi-home-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .komi-media-hub .komi-home-storefront .komi-home-popular .komi-home-all {
+    min-height: 44px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .komi-media-hub .komi-home-hero .komi-home-hero-content {
+    grid-template-rows: minmax(2.75rem, auto) auto 1.4rem auto;
+  }
+  .komi-media-hub .komi-home-hero .hero-slide p.komi-hub-description { -webkit-line-clamp: 1; }
 }

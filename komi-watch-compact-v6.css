@@ -1537,7 +1537,6 @@
  }
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > .komi-watch-source label{left:15px}
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > #komiPlayerHelp{border-radius:999px!important}
- #watchModal #watchModalContent .komi-cinema-v7:has(.komi-cinema-source-gate) > .komi-player-support{display:none!important}
  #watchModal #watchModalContent .komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-player-support > .komi-watch-source{display:none!important}
  #watchModal #watchModalContent .komi-cinema-v7 .komi-v4-surface:not(.komi-v4-external) .komi-v4-source-trigger{
   border-radius:999px;border:1px solid #ffffff26;background:#161619f2;font-size:clamp(13px,1vw,17px);

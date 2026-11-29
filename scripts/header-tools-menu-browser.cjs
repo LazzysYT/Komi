@@ -32,13 +32,16 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.ok(geometry.every(r=>r.height>=44&&r.width>=105));
     assert.equal(await panel.locator('#adminPanelBtn,#addAnimeBtn').count(),0);
     assert.equal(await panel.locator('#komiHeaderAniCoin').isVisible(),false);
+    assert.equal(await panel.locator('.komi-tools-mobile-section:visible').count(),width<768?3:0);
     await panel.locator('[data-komi-click="random"]').click();
     assert.equal(await page.evaluate(()=>window.randomCalls),1);
+    await panel.waitFor({state:'hidden'});
+    await trigger.click();
     const sound=panel.locator('#komiSoundToggle');
     await sound.click();
     assert.equal(await sound.getAttribute('aria-pressed'),'false');
     assert.match(await sound.innerText(),/выключен/);
-    assert.equal(await page.locator('#komiMobileSoundToggle').getAttribute('aria-pressed'),'false');
+    assert.equal(await page.locator('[data-komi-sound-toggle]').count(),1);
     await sound.click();
     assert.equal(await sound.getAttribute('aria-pressed'),'true');
     if(process.env.KOMI_SCREENSHOTS&&!reduced&&(width===390||width===1440)){

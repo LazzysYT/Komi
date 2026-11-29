@@ -8411,12 +8411,12 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
   .komi-hub-catalog-toolbar .komi-mobile-filter-trigger {
     display:inline-flex!important;
     justify-content:center!important;align-items:center!important;
-    gap:8px;grid-column:2;
+    gap:6px;flex:none;
     border-radius:12px!important;
     border:1px solid rgba(255,255,255,.19)!important;
     background:#222226!important;color:#fff!important;
     font:650 13px/1.2 Inter,system-ui,sans-serif!important;
-    min-height:44px!important;padding:10px 15px!important;
+    min-height:44px!important;padding:8px 11px!important;
     cursor:pointer;
   }
   .komi-hub-catalog-toolbar .komi-mobile-filter-trigger:focus-visible {
@@ -10648,7 +10648,7 @@ html:not([data-komi-shop-route="true"]) #mainContainer:has(> .komi-static-shop) 
 #shop.komi-static-shop.komi-shop-v4 .sv4-hero{background:linear-gradient(90deg,#0b0b0bcd,#0e0e12b0),url('/komi-shop-hero.svg') right top/auto 100% no-repeat,#121216}
 
 /* --- header-tools-menu.css --- */
-/* Header disclosure only. The mobile dock's separate “Ещё” menu stays intact. */
+/* Shared header disclosure and mobile section shortcuts. */
 body.komi-media-hub .komi-hub-tools-menu > .komi-hub-tools-panel {
   --tools-surface: #141418;
   --tools-row: #1c1c21;
@@ -10812,11 +10812,14 @@ body.komi-media-hub .komi-hub-tools-panel .komi-header-socials > .komi-social-li
     }
   }
 }
+@media (min-width:768px) {
+  body.komi-media-hub .komi-hub-tools-menu > .komi-hub-tools-panel > .komi-tools-mobile-section { display: none !important; }
+}
 @media (max-width:767px) {
   body.komi-media-hub .komi-hub-tools-menu > .komi-hub-tools-panel {
     inset-inline: auto 0;
     transform-origin: calc(100% - 18px) 0;
-    max-height: min(620px, calc(100dvh - 136px));
+    max-height: min(620px, calc(100dvh - 150px - env(safe-area-inset-bottom, 0px)));
   }
 }
 @media (prefers-reduced-motion:reduce) {

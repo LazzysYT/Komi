@@ -11,7 +11,7 @@ const assert=require('node:assert/strict');
   const result=await page.evaluate(()=>{
    const maliciousId="123');window.__komiSearchInjected=1;//";
    const maliciousTitle='Evil <img src=x onerror="window.__komiSearchInjected=1">';
-   const original={animeList,openWatchModal,refresh:komiRefreshCatalogGrid,
+   const original={animeList,openWatchModal,refresh:komiRefreshCatalogGrid,searchReady:komiCatalogSearchReady,
      view:currentView,search:catalogSearchQuery,field:document.getElementById('searchInput')?.value};
    const dd=document.getElementById('searchDropdown');
    window.__komiSearchInjected=0;
@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
    const anime={id:maliciousId,title:maliciousTitle,poster:'javascript:alert(1)',
      genres:['Evil'],year:'2026',shikiRating:'9.0'};
    try{
-    animeList=[anime];
+    animeList=[anime]; komiCatalogSearchReady=true;
     currentView='home';
     komiRefreshCatalogGrid=()=>{};
     openWatchModal=id=>{window.__selectedSearchId=id};
@@ -53,7 +53,7 @@ const assert=require('node:assert/strict');
     return {popularResult,searchedResult,popularSelected,instantSelected,maliciousId,maliciousTitle,
       emptyState,injected:window.__komiSearchInjected,viewAfterTyping,allResultsAction};
    }finally{
-    animeList=original.animeList;openWatchModal=original.openWatchModal;
+    animeList=original.animeList;openWatchModal=original.openWatchModal;komiCatalogSearchReady=original.searchReady;
     komiRefreshCatalogGrid=original.refresh;currentView=original.view;
     catalogSearchQuery=original.search;
     const field=document.getElementById('searchInput');
@@ -77,7 +77,7 @@ const assert=require('node:assert/strict');
    await page.setViewportSize({width,height:800});
    await page.evaluate(()=>{
      animeList=[{id:'16498',title:'Атака титанов',originalTitle:'Shingeki no Kyojin',shikiRating:9},...Array.from({length:32},(_,i)=>({id:String(80000+i),title:'Аниме '+(i+1),shikiRating:7,year:'2026'}))];
-     ++komiCatalogRevision;currentView='home';window.scrollTo(0,0);
+     ++komiCatalogRevision;komiCatalogSearchReady=true;currentView='home';window.scrollTo(0,0);
    });
    const field=page.locator('#searchInput'),dropdown=page.locator('#searchDropdown');
    await field.fill('Atack on Titan');
