@@ -14,7 +14,7 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765/';
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForFunction(()=>typeof randomAnimeWithAnimation==='function'&&typeof renderHeaderUser==='function');
     await page.evaluate(()=>renderHeaderUser());
-    for(const selector of ['#notifBellBtn','#notifDropdown','#komiFriendsMyTab','#komiHeaderAniCoin','[data-komi-mobile-extra="notifications"]']) {
+    for(const selector of ['#notifBellBtn','#notifDropdown','#komiFriendsMyTab','#komiHeaderAniCoin','#komiHeaderNotifications']) {
       assert.equal(await page.locator(selector).isVisible(),false,'Guest control visible: '+selector+' at '+width);
     }
     assert.equal(await page.locator('#addAnimeBtn,#adminPanelBtn,#adminModal,#addModal').count(),0);

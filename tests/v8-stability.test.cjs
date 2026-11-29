@@ -9,10 +9,9 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const boot = fs.readFileSync(path.join(root, 'komi-home-boot.js'), 'utf8');
 new vm.Script(app);
 new vm.Script(boot);
-for (const id of ['notifBellBtn', 'komiFriendsMyTab', 'notifDropdown']) {
+for (const id of ['notifBellBtn', 'komiHeaderNotifications', 'komiFriendsMyTab', 'notifDropdown']) {
   assert.match(html, new RegExp('id="' + id + '"[^>]*hidden'));
 }
-assert.match(html, /data-komi-mobile-extra="notifications" hidden/);
 const revision=html.match(/<meta name="komi-ui-revision" content="([^"]+)"/)?.[1];
 assert.match(revision,/^\d{8}-[\w-]+$/);
 const profileRevision=html.match(/<meta name="komi-profile-revision" content="([^"]+)"/)?.[1];
@@ -22,7 +21,7 @@ assert.match(collectionRevision,/^\d{8}-collection-[\w-]+$/);
 assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1],revision+'-'+profileRevision.replace(/^\d{8}-/,'')+'-'+collectionRevision.replace(/^\d{8}-/,''));
 assert.equal(html.match(/profile-premium\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/profile-studio\.css\?v=([^"]+)/)?.[1],profileRevision);
-assert.equal(html.match(/komi-community\.js\?v=([^"]+)/)?.[1],profileRevision);
+assert.equal(html.match(/komi-community\.js\?v=([^"]+)/)?.[1],profileRevision+'-guest-menu');
 assert.equal(html.match(/dynamic-ui-events\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.match(html, /komi-home-boot\.js\?v=\d{8}[-\w]+/);
 const staticCards=html.match(/class="komi-discovery-card komi-seo-card"/g) || [];

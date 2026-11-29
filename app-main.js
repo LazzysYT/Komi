@@ -183,8 +183,8 @@
         let catalogSearchQuery = '';
         let currentSlideIndex = 0;
         let slideInterval = null;
-        let activePlayerSource = 'Kodik';
         let komiWatchSourceIntent = null;
+        let komiActiveWatchTitle = null;
         let globalAllOnlineUsersList = [];
         const myUniqueKey = 'user_' + Math.random().toString(36).substring(2, 9);
         
@@ -200,6 +200,7 @@ let catalogRefreshSince = new Date().toISOString();
 let catalogRefreshInProgress = false;
 let catalogInitialLoadComplete = false;
 let catalogInitialLoadFailed = false;
+let komiCatalogSearchReady = false;
 // A page of 48 IDs is not a representative home catalog. Never paint its
 // temporary hero: keep SEO first paint or the last complete public preview.
 let komiHomeCatalogReady = false;
@@ -251,6 +252,11 @@ const komiSeoFirstPaintMarkup = /^\/(?:index\.html)?$/.test(location.pathname)
     ? (document.getElementById('mainContainer')?.innerHTML || '') : '';
 let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
+let komiWatchEntryReady = document.readyState === 'complete';
+if (!komiWatchEntryReady) document.addEventListener('DOMContentLoaded', () => {
+    komiWatchEntryReady = true;
+    komiMaybeOpenSeoAnime();
+}, {once:true});
 function komiPositiveRouteNumber(value) {
     return /^[1-9][0-9]{0,5}$/.test(String(value || '')) ? Number(value) : null;
 }
@@ -279,6 +285,8 @@ function komiMaybeOpenSeoAnime() {
         }
         return;
     }
+    // A cached title can arrive before the deferred player and details scripts.
+    if (!komiWatchEntryReady) return;
     komiSeoDeepLinkOpened = true;
     try { sessionStorage.removeItem('komi_watch_deeplink_v1'); } catch {}
     // SEO detail, incoming legacy links and the active player share this URL.
@@ -294,7 +302,12 @@ function komiMaybeOpenSeoAnime() {
 let komiCatalogLoadPending = null;
 function loadDataFromCloud(attempt = 0) {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
+    const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
     komiCatalogLoadPending = komiLoadCatalogPages(attempt).finally(() => { komiCatalogLoadPending = null; });
+    if (retrying) {
+        render();
+        komiRefreshOpenTitleSearch();
+    }
     return komiCatalogLoadPending;
 }
 // Keep catalog normalization cooperative on low-powered devices. The public
@@ -333,12 +346,13 @@ async function komiLoadCatalogPages(attempt = 0) {
             animeList = cached;
             ++komiCatalogRevision;
             catalogInitialLoadComplete = true;
+            komiCatalogSearchReady = true;
             komiHomeCatalogReady = true;
             komiHomePreviewCatalog = null;
             komiStoreReadyResume();
             komiMaybeOpenSeoAnime();
             render();
-            if(typeof komiRefreshOpenHeaderSearch==='function')komiRefreshOpenHeaderSearch();
+            komiRefreshOpenTitleSearch();
         }).catch(() => {});
     }
     try {
@@ -388,6 +402,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 if (!catalogInitialLoadComplete) {
                     catalogInitialLoadComplete = true;
                     if (currentView !== 'home') render();
+                    komiRefreshOpenTitleSearch();
                 }
             }
             // PostgREST may cap rows below our request; continue by last ID until empty.
@@ -401,6 +416,7 @@ async function komiLoadCatalogPages(attempt = 0) {
         });
         ++komiCatalogRevision;
         catalogInitialLoadComplete = true;
+        komiCatalogSearchReady = true;
         komiHomeCatalogReady = true;
         komiHomePreviewCatalog = null;
         // First render must not wait for selection, serialization or storage.
@@ -430,7 +446,7 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
     }
     render();
-    if(typeof komiRefreshOpenHeaderSearch==='function')komiRefreshOpenHeaderSearch();
+    komiRefreshOpenTitleSearch();
     updateNotificationsUI();
 }
 
@@ -1476,6 +1492,10 @@ async function komiLoadCatalogPages(attempt = 0) {
             catalogFilterGenre='Все';catalogFilterYear='Все';catalogFilterType='Все';
             catalogSort='popular';catalogSearchQuery='';komiHideWatched=false;komiCatalogStateChanged();
         }
+        function komiCatalogSearchProgress() {
+            if (komiCatalogSearchReady) return '';
+            return catalogInitialLoadFailed ? 'Не удалось загрузить весь каталог' : 'Ищем по всему каталогу…';
+        }
         function komiCatalogCountText(count) {
             if(catalogInitialLoadFailed)return 'Каталог загружен не полностью';
             if(!komiHomeCatalogReady)return 'Загружаем каталог…';
@@ -1645,7 +1665,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const tooltip = profileButton.querySelector('.komi-rail-tooltip');
                 if (tooltip) tooltip.textContent = label;
             }
-            for (const control of document.querySelectorAll('#notifBellBtn, [data-komi-mobile-extra="notifications"], #komiFriendsMyTab, #notifDropdown')) {
+            for (const control of document.querySelectorAll('#notifBellBtn, #komiHeaderNotifications, #komiFriendsMyTab, #notifDropdown')) {
                 control.hidden = !authenticated;
                 if (authenticated) control.style.removeProperty('display');
                 else control.style.setProperty('display','none','important');
@@ -1855,7 +1875,8 @@ async function komiLoadCatalogPages(attempt = 0) {
                 '<div class="section-header"><h1 class="section-title">Каталог аниме</h1></div>' +
                 '<div class="komi-catalog-card-grid" aria-busy="true" aria-label="Загрузка каталога">' +
                 '<div class="komi-catalog-skeleton-card" aria-hidden="true"></div>'.repeat(6) +
-                '</div><p class="komi-catalog-skeleton-label" role="status">Загружаем каталог аниме…</p></section>';
+                '</div><p class="komi-catalog-skeleton-label" role="status">' +
+                (currentView === 'catalog' && catalogSearchQuery.trim() ? 'Ищем по всему каталогу…' : 'Загружаем каталог аниме…') + '</p></section>';
         }
 
         function render() {
@@ -4091,13 +4112,13 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
         document.querySelector('#searchInput')?.closest('.search-container')?.addEventListener('keydown',handleKomiHeaderSearchKeys);
 
-        // Refresh a still-open search when the full public index replaces its seed.
-        function komiRefreshOpenHeaderSearch() {
-            const dd=document.getElementById('searchDropdown');
-            const input=document.getElementById('searchInput');
-            if(dd?.classList.contains('active')&&input?.value.trim()&&!window.KomiHybridSearch?.isUsers(input.value))
-                handleInstantSearch(input.value);
+        function komiRefreshOpenTitleSearch() {
+            const dropdown = document.getElementById('searchDropdown');
+            const query = document.getElementById('searchInput')?.value.trim();
+            if (query && dropdown?.classList.contains('active') && !window.KomiHybridSearch?.isUsers(query))
+                handleInstantSearch(query);
         }
+
         function handleInstantSearch(q) {
             const dd = document.getElementById('searchDropdown');
             if (!dd) return;
@@ -4120,29 +4141,31 @@ async function komiLoadCatalogPages(attempt = 0) {
                 (Number(b[0].shikiRating)||0)-(Number(a[0].shikiRating)||0));
             const matches = ranked.map(([anime])=>anime);
             const results = matches.slice(0,24);
-            const loading = !komiHomeCatalogReady && !catalogInitialLoadFailed;
-            if (results.length) {
-                dd.replaceChildren(...results.map(a=>komiSearchSuggestion(a)));
-                if (ranked[0][1]>=40 && ranked[0][1]<50) {
-                    const hint=document.createElement('div');
-                    hint.className='komi-search-correction';
-                    hint.textContent='Возможно, вы имели в виду:';
-                    hint.style.cssText='padding:8px 10px;color:var(--text-muted,#a7a7a7);font-size:12px';
-                    dd.prepend(hint);
-                }
-            } else {
-                const empty = document.createElement('div');
-                empty.setAttribute('role','status');
-                empty.textContent = loading ? 'Ищем в полном каталоге…' : 'По запросу ничего не найдено';
-                empty.style.cssText = 'padding:16px;color:#a7a7a7;font-size:12px;text-align:center';
-                dd.replaceChildren(empty);
+            const progress = komiCatalogSearchProgress();
+            dd.replaceChildren(...results.map(a=>komiSearchSuggestion(a)));
+            if (ranked[0]?.[1]>=40 && ranked[0][1]<50) {
+                const hint=document.createElement('div');
+                hint.className='komi-search-correction';
+                hint.textContent='Возможно, вы имели в виду:';
+                hint.style.cssText='padding:8px 10px;color:var(--text-muted,#a7a7a7);font-size:12px';
+                dd.prepend(hint);
             }
-            const viewAll = document.createElement('button');
-            viewAll.type = 'button';
-            viewAll.className = 'komi-search-view-all';
-            viewAll.textContent = loading ? 'Открыть каталог' : 'Все результаты · ' + matches.length;
-            viewAll.addEventListener('click', submitKomiHeaderSearch);
-            dd.append(viewAll);
+            if (progress || !results.length) {
+                const status = document.createElement('div');
+                status.setAttribute('role', 'status');
+                status.textContent = progress || 'По запросу ничего не найдено';
+                status.style.cssText = 'padding:16px;color:#a7a7a7;font-size:12px;text-align:center';
+                dd.prepend(status);
+            }
+            if (komiCatalogSearchReady || results.length || catalogInitialLoadFailed) {
+                const retry = catalogInitialLoadFailed && !komiCatalogSearchReady;
+                const action = document.createElement('button');
+                action.type = 'button';
+                action.className = 'komi-search-view-all';
+                action.textContent = retry ? 'Повторить загрузку' : komiCatalogSearchReady ? 'Все результаты · ' + matches.length : 'Открыть каталог';
+                action.addEventListener('click', retry ? () => void loadDataFromCloud() : submitKomiHeaderSearch);
+                dd.append(action);
+            }
             window.KomiHybridSearch?.decorate(dd);
             dd.classList.add('active');
             dd.scrollTop=0;
@@ -5650,6 +5673,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             if (keepWatchRoute !== true) {
                 komiWatchSourceIntent = null;
                 komiUnverifiedSourceConsent = null;
+                komiActiveWatchTitle = null;
             }
             if (keepWatchRoute !== true && /^\/anime\/[1-9][0-9]{0,11}$/.test(location.pathname) && location.hash === '#player') {
                 history.replaceState(null, '', '/');
@@ -5822,9 +5846,12 @@ async function komiLoadCatalogPages(attempt = 0) {
             siteStats.views++;
             saveData();
             
-            // Avoid fetching these tables on each episode switch.
-            const anime = animeList.find(a => String(a.id) === String(id));
+            // Background catalogue pages can temporarily replace the title that
+            // opened this viewer. Keep its episode order stable until closing.
+            const anime = String(komiActiveWatchTitle?.id) === String(id) ? komiActiveWatchTitle :
+                animeList.find(a => String(a.id) === String(id));
             if (!anime) return;
+            komiActiveWatchTitle = anime;
             // Carry the visible source across episode/season navigation. A remembered
             // preference alone ranks below direct streams, so it cannot preserve an
             // explicit iframe voice choice. This does not persist automatic fallbacks.
@@ -5839,6 +5866,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 previousControl.matches('.komi-watch-navbtn') ? '.komi-episode-navigation .komi-watch-navbtn:not(.primary)' :
                 previousControl.matches('#komiWatchSourceSelect') ? '#komiWatchSourceSelect' :
                 previousControl.matches('.komi-mobile-watch-source') ? '.komi-mobile-watch-source' :
+                previousControl.matches('#komiAllowUnverifiedSource, #komiFallbackExternal, #komiAdFreeOnlyToggle') ? '.komi-player-heading h1' :
                 previousControl.matches('.komi-episode-number') ? (previousControl.closest('#komiMobileSheet')
                     ? '.komi-mobile-watch-episodes' : '.komi-episode-number[aria-current="true"]') : null);
             closeWatchModal(true, true);
@@ -5930,6 +5958,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             // Respect an explicit source choice. For everyone else, prefer a
             // usable partner iframe where a token for this exact episode exists.
             // Strict ad-free mode NEVER treats an unverified iframe as ad-free.
+            const needsPartnerFallback = !Object.keys(sources).length;
             const tryPartner = !adFreeOnly && (
                 !Object.keys(sources).length || sourceRequest === KOMI_ANIVIBE_LABEL ||
                 (sourceRequest === null && (!preferredSource || preferredSource === KOMI_ANIVIBE_LABEL))
@@ -5961,12 +5990,11 @@ async function komiLoadCatalogPages(attempt = 0) {
                 adFreeOnly,
                 partnerPreferred: sources[KOMI_ANIVIBE_LABEL] ? KOMI_ANIVIBE_LABEL : null
             });
-            const sourceNames = sourcePlan.availableNames.length ? sourcePlan.availableNames : ['Недоступно'];
-            const directSources = sourceNames.filter(name => ['video', 'hls'].includes(komiPlayerKind(sources[name])));
-            activePlayerSource = sourcePlan.name || 'Недоступно';
+            const sourceNames = sourcePlan.availableNames;
             const activeUrl = sourcePlan.url;
-            const selectedSource = activePlayerSource;
-            komiWatchSourceIntent = {animeId:String(id), name:activeUrl ? (sourcePlan.availableNames.includes(sourceRequest) ? sourceRequest : selectedSource) : null};
+            const selectedSource = sourcePlan.name;
+            const sourceIntent = sourceRequest || selectedSource;
+            komiWatchSourceIntent = sourceIntent ? {animeId:String(id), name:sourceIntent} : null;
             const sourceOrigin = currentEp.origins[selectedSource] || {index:currentEp.originalIdx, name:selectedSource};
             const alternateSource = KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {adFreeOnly}).name;
             // The consent gate must remember an explicit voice/subtitle choice,
@@ -5979,6 +6007,13 @@ async function komiLoadCatalogPages(attempt = 0) {
                     : KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource).name)
                 : '';
             const isExternalPlayer = komiPlayerKind(activeUrl) === 'embed';
+            const sourceOffer = sourcePlan.strictBlocked ? KomiPlayerCore.selectPlaybackSource(sources, {
+                requestedSource:matchedSourceRequest, preferredSource:effectivePreference
+            }) : null;
+            const mayOfferPartner = sourcePlan.strictBlocked && needsPartnerFallback && await komiAniVibeEnabled();
+            if (requestToken !== komiDetailOpenToken) return;
+            const offeredName = sourceOffer?.name || (mayOfferPartner ? KOMI_ANIVIBE_LABEL : '');
+            const offerIsExternal = mayOfferPartner || komiPlayerKind(sourceOffer?.url) === 'embed';
             window.komiActiveAnimeId=String(anime.id);
             window.komiActiveSeason=Number(activeSeason);
             window.komiActiveEpisode=activeIndex;
@@ -5987,13 +6022,12 @@ async function komiLoadCatalogPages(attempt = 0) {
             const progressIndex = resuming ? previousProgress.index : currentEp.slots[0];
             // Selecting a blocked ad-supported source is not a watch event.
             if (activeUrl) saveKomiEpisode(String(anime.id),activeSeason,progressIndex,resuming ? previousProgress.time : 0,resuming ? previousProgress.duration : 0);
-            const mayOfferExternal = Object.keys(sources).length > 0 || removedUnavailableSource;
-            const playerHtml = sourcePlan.strictBlocked
-                ? '<div class="komi-adfree-empty komi-cinema-source-gate" role="region" aria-labelledby="komiSourceGateTitle"><strong id="komiSourceGateTitle">Нет проверенного потока без рекламы</strong><p>Komi не открывает непроверенные плееры автоматически.</p>' +
-                    (mayOfferExternal ? '<button id="komiAllowUnverifiedSource" type="button" aria-describedby="komiExternalSourceWarning">Открыть другой источник</button><small id="komiExternalSourceWarning">Он может показать рекламу.</small>' : '') +
-                    '</div>'
-                : (activeUrl ? komiPlayerHtml(activeUrl) :
-                    '<div class="komi-player-notice" role="status"><strong>Не удалось подобрать плеер для этой серии.</strong><p>Источник может быть временно недоступен. Повторите загрузку или выберите другую серию.</p><button type="button" id="komiRetryUnavailableSource" class="btn-secondary">Повторить загрузку</button></div>');
+            const playerHtml = activeUrl ? komiPlayerHtml(activeUrl) :
+                '<div class="komi-adfree-empty komi-cinema-source-gate" role="region" aria-labelledby="komiSourceGateTitle">' +
+                (offeredName ? '<strong id="komiSourceGateTitle">' + (offerIsExternal ? 'Есть внешний плеер' : 'Есть другой источник') + '</strong>' +
+                    '<p id="komiExternalSourceWarning">Возможна реклама</p><button id="komiAllowUnverifiedSource" type="button" aria-describedby="komiExternalSourceWarning">' +
+                    (offerIsExternal ? 'Открыть внешний плеер' : 'Открыть источник') + '</button>' :
+                    '<strong id="komiSourceGateTitle">Для этой серии пока нет доступного плеера</strong><p>Можно выбрать другую серию.</p>' + (!adFreeOnly ? '<button type="button" id="komiRetryUnavailableSource" class="btn-secondary">Повторить загрузку</button>' : '')) + '</div>';
             const hasPrevious = activeIndex > 0;
             const hasNext = activeIndex + 1 < currentSeasonEpisodes.length;
             const episodePresentation = komiWatchEpisodePresentation(anime.id, activeSeason, currentSeasonEpisodes);
@@ -6037,7 +6071,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                         <div class="komi-watch-main">
                             <div class="player-wrapper">${playerHtml}</div>
                             <div class="komi-player-heading">
-                                <div><h1>${escapeFriendHtml(anime.title)}</h1>
+                                <div><h1 tabindex="-1">${escapeFriendHtml(anime.title)}</h1>
                                     <p>${'Сезон ' + activeSeason + ' · '}${currentEpisodeLabel}<span class="komi-current-duration"></span></p>
                                 </div>
                                 <div class="komi-episode-navigation" role="group" aria-label="Навигация по сериям">
@@ -6048,21 +6082,21 @@ async function komiLoadCatalogPages(attempt = 0) {
                             <div class="komi-watch-controls">
                                 <div class="komi-mobile-watch-actions komi-player-support" role="group" aria-label="Управление плеером">
                                     <button type="button" class="komi-mobile-watch-episodes" aria-haspopup="dialog" aria-controls="komiMobileSheet">Серии</button>
-                                    <button type="button" class="komi-mobile-watch-source" aria-haspopup="dialog" aria-controls="komiMobileSheet">Озвучка</button>
+                                    ${sourceNames.length ? '<button type="button" class="komi-mobile-watch-source" aria-haspopup="dialog" aria-controls="komiMobileSheet">Озвучка</button>' : ''}
                                     ${activeUrl ? '<button type="button" id="komiPlayerHelp" class="komi-player-help" aria-controls="komiPlayerRecovery" aria-expanded="false"><span aria-hidden="true">?</span> Видео не работает?</button>' : ''}
                                 </div>
-                                <div class="komi-watch-source">
+                                ${sourceNames.length ? `<div class="komi-watch-source">
                                     <label for="komiWatchSourceSelect">Озвучка</label>
                                     <select id="komiWatchSourceSelect" ${sourcePlan.availableNames.length < 2 ? 'disabled' : ''} data-komi-onchange="changePlayerSource('${anime.id}',${activeSeason},${activeIndex},this.value)">
-                                        ${sourceNames.map(name => '<option value="' + escapeFriendHtml(name) + '" ' + (name === activePlayerSource ? 'selected' : '') + '>' + escapeFriendHtml(name) + '</option>').join('')}
+                                        ${sourceNames.map(name => '<option value="' + escapeFriendHtml(name) + '" ' + (name === selectedSource ? 'selected' : '') + '>' + escapeFriendHtml(name) + '</option>').join('')}
                                     </select>
-                                </div>
-                                <div class="komi-adfree-option">
-                                    <button type="button" id="komiAdFreeOnlyToggle" ${adFreeOnly ? 'hidden' : ''} class="komi-adfree-toggle ${adFreeOnly ? 'is-active' : ''}" aria-pressed="${adFreeOnly}" title="В строгом режиме включаются только одобренные прямые источники">
+                                </div>` : ''}
+                                ${activeUrl && !adFreeOnly ? `<div class="komi-adfree-option">
+                                    <button type="button" id="komiAdFreeOnlyToggle" class="komi-adfree-toggle" aria-pressed="false" title="В строгом режиме включаются только одобренные прямые источники">
                                         Только проверенные источники
                                     </button>
-                                    <span class="komi-adfree-caption" role="status">${sourcePlan.approvedCount > 0 ? 'Для этой серии есть одобренный прямой поток' : 'Проверенного источника без рекламы пока нет'}</span>
-                                </div>
+                                    ${KomiPlayerCore.verifiedAdFree(selectedSource, activeUrl) ? '' : '<span class="komi-adfree-caption">' + (isExternalPlayer ? 'Внешний плеер · ' : '') + 'возможна реклама</span>'}
+                                </div>` : ''}
                             </div>
                             ${activeUrl ? `
                                 <div id="komiPlayerRecovery" class="komi-player-notice" hidden>
@@ -6070,7 +6104,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
                                         <button id="komiRetryPlayer" type="button" class="btn-secondary">Повторить</button>
                                         ${alternateSource ? '<button id="komiAlternatePlayer" type="button" class="btn-secondary">Другой источник</button>' : ''}
-                                        ${unverifiedFallback ? '<button id="komiFallbackExternal" type="button" class="btn-secondary">Другой источник (возможна реклама)</button>' : ''}
+                                        ${unverifiedFallback ? '<button id="komiFallbackExternal" type="button" class="btn-secondary">' + (komiPlayerKind(sources[unverifiedFallback]) === 'embed' ? 'Открыть внешний плеер' : 'Открыть другой источник') + ' · возможна реклама</button>' : ''}
                                         ${isExternalPlayer ? '<a class="btn-secondary" target="_blank" rel="noopener" href="' + escapeFriendHtml(activeUrl) + '">Открыть у провайдера ↗</a>' : ''}
                                     </div>
                                 </div>
@@ -6140,7 +6174,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const gateButton = document.getElementById('komiAllowUnverifiedSource');
                 if (gateButton) { gateButton.disabled = true; gateButton.textContent = 'Подбираем источник…'; }
                 void openWatchModal(anime.id, activeSeason, activeIndex,
-                    sourceName || KOMI_ANIVIBE_LABEL, null, {allowExternalEpisode:displayNumber})
+                    sourceName || KOMI_ANIVIBE_LABEL, null, {allowExternalEpisode:displayNumber,playNative:['video','hls'].includes(komiPlayerKind(sources[sourceName]))})
                     .catch(error => {
                         const modal = document.getElementById('watchModal');
                         if (!modal?.classList.contains('active') || (komiDetailOpenToken !== token && komiDetailOpenToken !== token+1)) return;
@@ -6150,7 +6184,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                         body.querySelector('#komiExternalRetry')?.addEventListener('click',()=>acceptExternalSource(sourceName),{once:true});
                     });
             };
-            document.getElementById('komiAllowUnverifiedSource')?.addEventListener('click', () => acceptExternalSource(unverifiedFallback), {once:true});
+            document.getElementById('komiAllowUnverifiedSource')?.addEventListener('click', () => acceptExternalSource(offeredName || unverifiedFallback), {once:true});
             document.getElementById('komiRetryUnavailableSource')?.addEventListener('click', () =>
                 acceptExternalSource(unverifiedFallback || sourceRequest), {once:true});
             document.getElementById('komiRetryPlayer')?.addEventListener('click', () =>
@@ -6217,9 +6251,8 @@ async function komiLoadCatalogPages(attempt = 0) {
                     outroEnd:ep?.outroEnd ?? ep?.edEnd ?? ep?.ending?.end ?? null
                 }))
             });
-            if (sourceRequest && selectedSource !== matchedSourceRequest && watchContext?.note) {
-                watchContext.note.textContent = 'Озвучка «' + sourceRequest + '» для этой серии недоступна.' +
-                    (activeUrl ? ' Выбран источник «' + selectedSource + '».' : ' Других доступных источников нет.');
+            if (sourceRequest && selectedSource && selectedSource !== matchedSourceRequest && watchContext?.note) {
+                watchContext.note.textContent = 'Источник «' + sourceRequest + '» для этой серии недоступен. Выбран «' + selectedSource + '».';
             }
             for (const button of document.querySelectorAll('#watchModalContent [data-komi-folder]'))
                 button.onclick = () => addToCustomFolder(anime.id, button.dataset.komiFolder);

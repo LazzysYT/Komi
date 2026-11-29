@@ -633,11 +633,14 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-search
 .komi-media-hub .komi-tool-menu[open] summary::after { transform: rotate(225deg); margin-top: 3px; }
 .komi-media-hub :is(.komi-mood-card,.komi-tool-filters,.komi-tool-menu summary,.komi-moods-all summary):is(:hover,:active) { transform: none; }
 @media (max-width: 767px) {
-  /* The existing phone sheet is the single advanced-filter entry on phones. */
-  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-tool-filters { display: none; }
-  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-tools { justify-content: flex-start !important; gap: 6px; }
-  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-tool-menu summary { padding: 10px; font-size: 13px; }
-  .komi-media-hub .komi-tool-dropdown { left: 0; right: auto; max-width: calc(100vw - 40px); }
+  /* The existing sheet owns sort, year and genres on phones. */
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 :is(.komi-catalog-tools, .komi-moods),
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 ~ .komi-catalog-status { display: none !important; }
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-head-row {
+    flex-wrap: nowrap !important; gap: 12px !important; margin-bottom: 8px !important;
+  }
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-heading { flex: 1 1 auto; }
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-category-pills { margin-bottom: 0 !important; }
 }
 
 /* Catalogue v5 owns the search field: only the wrapper paints a border and
@@ -688,6 +691,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-search
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search-feedback {
   font: 400 12px/1.4 Inter,sans-serif; color: #a3a3a3; margin: 6px 0 14px;
 }
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search-feedback:empty { margin: 0; }
 @media (max-width: 767px) {
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search { min-height: 48px !important; padding-inline: 12px !important; gap: 10px; }
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search-feedback { margin-bottom: 9px; }

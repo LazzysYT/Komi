@@ -17,7 +17,7 @@ function fixture(secondValue){
  const second=secondValue===undefined?
    new Promise(resolve=>{resolveSecond=resolve;}):
    Promise.resolve(secondValue);
- const renders=[],errors=[],timers=new Map(),calls=[],signals=[];
+ const renders=[],errors=[],timers=new Map(),calls=[],signals=[],searchRefreshes=[];
  let nextTimer=1;
  const context=vm.createContext({
    _supabase:{
@@ -33,8 +33,9 @@ function fixture(secondValue){
       }
    },
    komiCatalogLoadPending:null,animeList:[],catalogInitialLoadComplete:false,catalogInitialLoadFailed:false,komiCatalogRevision:0,
-   komiHomeCatalogReady:false,komiHomePreviewCatalog:null,currentView:'home',
+   komiHomeCatalogReady:false,komiCatalogSearchReady:false,komiHomePreviewCatalog:null,currentView:'home',
    komiStoreReadyResume(){},
+   komiRefreshOpenTitleSearch(){searchRefreshes.push(context.komiCatalogSearchReady);},
    window:{scheduler:{yield:()=>Promise.resolve()},KomiHomeSnapshot:{write(){}}},komiAnimeYear:a=>a.year,komiCatalogType:a=>a.type,
    currentUser:null,animeComments:{},userProfiles:{},userAnimeStatuses:{},
    userFriends:{},userNotifications:{},localStorage:{getItem(){return null;}},
@@ -47,7 +48,7 @@ function fixture(secondValue){
    Date,Error
  });
  vm.runInContext(source,context);
- return {context,renders,calls,timers,signals,errors,resolveSecond,run:()=>vm.runInContext('loadDataFromCloud()',context)};
+ return {context,renders,calls,timers,signals,errors,searchRefreshes,resolveSecond,run:()=>vm.runInContext('loadDataFromCloud()',context)};
 }
 
 test('the first 48 IDs load for catalog/search but never render a temporary home hero',async()=>{
@@ -59,6 +60,7 @@ test('the first 48 IDs load for catalog/search but never render a temporary home
  assert.equal(x.calls[0],48);
  assert.equal(x.calls[1],1000);
  assert.equal(x.context.catalogInitialLoadComplete,true);
+ assert.deepEqual(x.searchRefreshes,[false]);
  const later=[49,50].map(id=>({shikimori_id:id,data:{title:'Anime '+id},updated_at:'2026-11-10'}));
  x.resolveSecond({data:later,error:null});
  await pending;
@@ -67,6 +69,7 @@ test('the first 48 IDs load for catalog/search but never render a temporary home
  assert.equal(x.context.komiCatalogRevision,1, 'Full catalog completion invalidates public-list caches');
  assert.deepEqual(x.renders.at(-1),{loaded:true,count:50,ready:true});
  assert.equal(x.context.catalogInitialLoadFailed,false);
+ assert.deepEqual(x.searchRefreshes,[false,true]);
 });
 
 test('failed later page preserves partial data while SEO first paint stays stable during retry',async()=>{
@@ -75,6 +78,7 @@ test('failed later page preserves partial data while SEO first paint stays stabl
  assert.equal(x.context.catalogInitialLoadComplete,true);
  assert.equal(x.context.animeList.length,48);
  assert.ok(x.renders.every(result=>result.loaded && !result.ready));
+ assert.deepEqual(x.searchRefreshes,[false,false]);
  assert.deepEqual([...x.timers.values()].map(t=>t.ms),[2000]);
 });
 

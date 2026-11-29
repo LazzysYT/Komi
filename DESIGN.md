@@ -53,16 +53,15 @@ visible sooner and one compact scrolling row of genres. All copy is left aligned
 
     Desktop (768px+)               Phone
     K icon    | Global search      Search / More
-    Home icon | Title / tools      Catalogue title / tools
+    Home icon | Title / tools      Catalogue title / Filters
     Catalog   | Title search       Title search / feedback
     Partners  | Categories         Categories
-    Shop      | Genres             Genres / filter sheet
-    Party     | Poster grid        Two-column poster grid
+    Shop      | Genres             Two-column poster grid
+    Party     | Poster grid
     Account   |                    Bottom navigation
     *Existing authenticated visibility remains authoritative.
 
-Desktop navigation is a stable 72px icon rail at 768px and above; labels appear on hover and keyboard focus. Below 768px retains the labeled mobile dock. Catalogue DOM order is heading, search and feedback, categories, compact genres, advanced filters. Phones use the existing
-sheet as their single advanced-filter entry; desktop keeps the inline panel.
+Desktop navigation is a stable 72px icon rail at 768px and above; labels appear on hover and keyboard focus. Below 768px the labelled mobile dock remains. On desktop, catalogue order is heading, search and feedback, categories, compact genres and advanced filters. On phones, the filter sheet sits beside the heading and contains genre, year, type and sort controls.
 Home keeps one cinematic image, quieter controls and inset recommendation shelves.
 
 Review against the brief: actual anime artwork is the signature. No new tagline,
@@ -196,7 +195,7 @@ A portrait-only slide still needs a banner composition on wide screens. Use a ri
 
 ### Header quick menu
 
-The native header disclosure keeps the navigation, sound, sign-in and dynamic account controls. Its matte graphite popover pairs the two social links above the site sections, then separates settings and account actions with a hairline. Rows use a common 44 px target and consistent 17 px outline icons; the sound switch mirrors the existing pressed state and AniCoin uses tabular numerals. Open and close share a short opacity and position transition on supporting browsers; reduced motion opens and closes immediately. The mobile dock's separate «Ещё» menu is unchanged.
+The single native header disclosure keeps navigation, sound, sign-in and dynamic account controls. Its matte graphite popover pairs the two social links above the site sections, then separates settings and account actions with a hairline. Rows use a common 44 px target and consistent 17 px outline icons. Open and close share a short opacity and position transition on supporting browsers. Reduced motion opens and closes immediately. On phones the disclosure also carries the shortcuts omitted from the bottom dock. The shorter phone hero brings the recommendation rail closer to the top, and the catalogue puts the filter sheet trigger beside its title.
 
 ### Search and footer correction (26 November 2026)
 The v5 catalogue search is a single outlined flex surface: search icon, transparent borderless text input, and conditional clear button. Its wrapper owns keyboard focus feedback. The home browse link is a compact end-of-list action; all site and social links live in the native shared footer. The footer reserves clearance for the community launcher and mobile dock without duplicating navigation.

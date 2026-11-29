@@ -1,4 +1,4 @@
-/* Header disclosure only. The mobile dock's separate “Ещё” menu stays intact. */
+/* Shared header disclosure and mobile section shortcuts. */
 body.komi-media-hub .komi-hub-tools-menu > .komi-hub-tools-panel {
   --tools-surface: #141418;
   --tools-row: #1c1c21;
@@ -162,11 +162,14 @@ body.komi-media-hub .komi-hub-tools-panel .komi-header-socials > .komi-social-li
     }
   }
 }
+@media (min-width:768px) {
+  body.komi-media-hub .komi-hub-tools-menu > .komi-hub-tools-panel > .komi-tools-mobile-section { display: none !important; }
+}
 @media (max-width:767px) {
   body.komi-media-hub .komi-hub-tools-menu > .komi-hub-tools-panel {
     inset-inline: auto 0;
     transform-origin: calc(100% - 18px) 0;
-    max-height: min(620px, calc(100dvh - 136px));
+    max-height: min(620px, calc(100dvh - 150px - env(safe-area-inset-bottom, 0px)));
   }
 }
 @media (prefers-reduced-motion:reduce) {

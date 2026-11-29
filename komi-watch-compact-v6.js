@@ -88,10 +88,10 @@
     let mobileDock = controls.querySelector('.komi-mobile-watch-actions');
     if (!mobileDock && root.KomiMobileSheets) {
       mobileDock = create('div','komi-mobile-watch-actions');
-      const dub = create('button','komi-mobile-watch-source','Озвучка');
       const episodes = create('button','komi-mobile-watch-episodes','Серии');
-      for (const btn of [dub,episodes]) { btn.type='button'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-controls','komiMobileSheet'); }
-      mobileDock.append(episodes,dub);
+      mobileDock.append(episodes);
+      if (source) mobileDock.append(create('button','komi-mobile-watch-source','Озвучка'));
+      for (const btn of mobileDock.children) { btn.type='button'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-controls','komiMobileSheet'); }
     }
     if (mobileDock) {
       mobileDock.classList.add('komi-player-support');

@@ -64,6 +64,7 @@ const style=node=>{
      animeList=data.map(({shikimori_id,data})=>({...data,id:String(shikimori_id)}));
      currentView='catalog';
      catalogInitialLoadComplete=true;
+     komiCatalogSearchReady=true;
      catalogInitialLoadFailed=false;
      komiHomeCatalogReady=true;
      render();

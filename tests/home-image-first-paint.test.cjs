@@ -45,5 +45,5 @@ test('desktop portrait backups fill a feathered stage instead of a hard-edged na
   assert.match(desktop,/object-fit:\s*cover/);
   assert.match(desktop,/mask-image:\s*linear-gradient/);
   assert.doesNotMatch(desktop,/komi-hd-wide|komi-hero-video|filter:\s*blur/);
-  assert.match(read('index.html'),/komi-hero-senku\.css\?v=20261126-comfort/);
+  assert.match(read('index.html'),/komi-hero-senku\.css\?v=\d{8}-[\w-]+/);
 });

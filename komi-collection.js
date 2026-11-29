@@ -1592,7 +1592,7 @@ function click(event){if(!active())return;const b=event.target.closest?.('.kc-pa
 function cancelPurchase(){state.confirmBuy=false;paint('confirm-buy');}
 function keydown(event){
  if(event.key!=='Escape'||event.defaultPrevented||!active()||!current(state)||
-    document.getElementById('komiMobileMoreToggle')?.getAttribute('aria-expanded')==='true')return;
+    document.activeElement?.closest('.komi-hub-tools-menu[open]'))return;
  if(event.target.matches?.('#kc-album-search')){
   if(event.isComposing||searchComposing)return;
   if(!event.target.value)return;
