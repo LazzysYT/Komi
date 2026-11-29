@@ -9,7 +9,7 @@ insert into komi_profile_extras_private.appearance values
 update public.anime_catalog set data=data||jsonb_build_object('type','movie','year',2010+shikimori_id%8,
  'genres',jsonb_build_array(case when shikimori_id=10408 then 'Драма' else 'Романтика' end,'Драма'));
 update public.komi_anicoin_wallets set balance=200 where user_id='00000000-0000-0000-0000-000000000011';
-\ir ../supabase/migrations/20261129194858_komi_community_cinema.sql
+\ir ../supabase/migrations/20261129201338_komi_community_cinema.sql
 
 do $$
 declare a uuid:='00000000-0000-0000-0000-000000000011';
