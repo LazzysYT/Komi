@@ -313,6 +313,8 @@ The general catalog has no promotional hero before products. Quick categories sh
 
 The store keeps its monochrome controls and lets the artwork carry the colour. Seasonal filters sit directly after the balance and route through the existing catalogue. New frame art uses three local vector layers so the static rim stays legible and the ornament and particles can move separately. `komi-shop-v6-goods.css` owns these layers, comment styles and the shared fitting/profile treatment. Item motion starts on hover, focus or fitting. The device preference and reduced-motion setting also apply to the public profile. The appearance tools use native, labelled selects. The desktop fitting rail and mobile fitting sheet retain their existing layout ownership.
 
+The wishlist and AniCoin history use compact disclosures below the store shortcuts. A pressed heart appears beside an eligible card, and a matching text action remains available in the wishlist. History rows use tabular signed amounts and preserve the item name on narrow layouts. Collection routes put posters and actual watched marks beside the stamp. The warm festival stamp and violet explorer stamp share one renderer between the route and the profile. Only an earned profile stamp enters with motion, respecting the device and site motion preferences.
+
 ### Shop and pack comfort refinement
 
 In the shop, keep the animated sample as the visual anchor but reduce the height of each product card. Place «Примерить» and the price-bearing purchase action next to one another, retain the full product label and item-specific accessible names, and use shorter fast categories without changing their underlying filters. The established graphite and white tokens are unchanged. Cosmetic art retains its individual colors.

@@ -199,6 +199,7 @@ window.komiShopCheckoutCart=async function(itemIds,expectedOwner){
         if(!data||!Array.isArray(data.owned)||!Number.isSafeInteger(Number(data.balance)))
             throw Error('Некорректный ответ сервера покупок.');
         aniCoinShopOwner=id;aniCoinShopWallet=data;
+        if(Number(data.spent)>0)window.KomiCollectionPerks?.refreshHistory?.();
         if(typeof window.KomiPremiumStore?.refresh==='function')void window.KomiPremiumStore.refresh();
         void aniCoinRequest('read',{},id).catch(()=>{});
         return data;
@@ -257,6 +258,7 @@ function renderAniCoinShop(container) {
         window.KomiProfileExtras?.mountShop(container,{owner:id||'',avatar:id===aniCoinShopOwner?aniCoinShopAvatar:'',name:aniCoinShopDisplayName,login:()=>openAuthModal('login')});
         if(window.KomiShopSocial?.mount)
             window.KomiShopSocial.mount(container,{userId:id,store,wallet,products:items});
+        void window.KomiCollectionPerks?.mountShop(container);
         if(id&&!store&&!aniCoinShopLoading&&aniCoinShopFailedFor!==id)
             void aniCoinLoadStore(id);
         return;

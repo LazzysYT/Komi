@@ -3098,6 +3098,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                     ${profilePageSection==='overview' && isMe && currentUser?.authUserId ? '<section class="kcs-wallpaper" data-kcs-wallpaper-panel hidden aria-label="Фон за полный альбом"></section>' : ''}
                     ${profilePageSection==='overview' && currentUser?.authUserId ? '<section class="kcs-showcase" data-kcs-profile hidden aria-label="Витрина персонажей"></section>' : ''}
                     ${!isPreview && currentUser?.authUserId && ['overview','achievements'].includes(profilePageSection) ? '<section class="kpe-panel" data-kpe-medals'+(isMe?'':' hidden')+' aria-label="Коллекционные медали"></section>' : ''}
+                    ${!isPreview && currentUser?.authUserId && ['overview','achievements'].includes(profilePageSection) ? '<section class="kp-profile-panel" data-kp-profile hidden aria-label="Печати за маршруты"></section>' : ''}
                     ${['overview','history','achievements'].includes(profilePageSection) ? KomiProfileUI.content({username,isMe,preview:isPreview,statsCounts,profileAnimeById,topGenres,myFriends,section:profilePageSection,canSeeProfileActivity,activityOwner:canSeeProfileActivity?currentUser.authUserId:'',resumeReady:!currentUser?.authUserId||komiResumeReadyUid===currentUser.authUserId,resumeFailed:Boolean(isMe&&currentUser?.authUserId&&komiResumeLoadError?.owner===currentUser.authUserId&&komiResumeLoadError.username===username)}) : ''}
                     ${canSeeProfileActivity && profilePageSection === 'activity' ? `
                     <section class="profile-activity-card" data-komi-daily-activity="${safeProfileText(currentUser.authUserId)}" aria-label="Ежедневная активность">
@@ -3264,6 +3265,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 </section>
             `;
             if(currentUser?.authUserId)void window.KomiProfileExtras?.mountProfile(container.querySelector('#profile'),{viewer:currentUser.authUserId,username,isMe,preview:isPreview,full:profilePageSection==='achievements',avatar:komiSafeUrl(p.avatar),name:p.displayName||username});
+            if(currentUser?.authUserId)void window.KomiCollectionPerks?.mountProfile(container.querySelector('[data-kp-profile]'),username);
             if(currentUser?.authUserId && window.KomiCollectorShowcase && typeof _supabase!=='undefined' && _supabase){
                 const cover=container.querySelector('[data-profile-cover]');
                 const opts={client:_supabase,viewer:currentUser.authUserId,getViewer:()=>currentUser?.authUserId,username,isMe};
