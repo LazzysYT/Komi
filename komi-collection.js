@@ -705,7 +705,7 @@ async function readJournal(s){
 function startReplay(id){
  const s=state;
  if(!current(s)||s.status!=='ready'||s.reel||!s.owned.includes(id)||!s.journalRows?.some(x=>x.id===id))return;
- s.replayResult=null;tab='cases';
+ s.replayResult=null;setCollectionTab('cases');
  s.reel={payload:{result:id},isReplay:true,phase:'choose',timer:null};
  paint('pick-card-1');
 }
@@ -789,6 +789,28 @@ function normalizePayload(data){
  return {owned,result,balance,price:data.price===CASE_PRICE?CASE_PRICE:null,purchaseStatus:['ok','insufficient','complete'].includes(data.purchase_status)?data.purchase_status:null};
 }
 let state=null,observedOwner,host=null,tab='collection';
+function collectionRouteTab(){
+ const loc=root.location;if(!loc)return null;
+ if(loc.pathname==='/packs'||loc.hash==='#packs')return 'cases';
+ if(loc.pathname==='/collection'||loc.hash==='#collection')return new URLSearchParams(loc.search).get('tab')==='mine'?'mine':'collection';
+ return null;
+}
+function collectionTabPath(key){return key==='cases'?'/packs':key==='mine'?'/collection?tab=mine':'/collection';}
+function setCollectionTab(key){
+ tab=key;
+ if(!collectionRouteTab()||!root.history)return;
+ const path=collectionTabPath(key);
+ if(root.location.pathname+root.location.search+root.location.hash!==path)root.history.pushState(null,'',path);
+ root.KomiPageMeta?.sync('collection');
+}
+function syncCollectionTab(){
+ const target=collectionRouteTab();
+ if(!target||target===tab)return;
+ if(state?.status==='opening'||state?.reel){root.history?.replaceState(null,'',collectionTabPath(tab));return;}
+ packSheetOpen=false;
+ if(state){state.confirmBuy=false;state.replayResult=null;state.inspected='';}
+ resetFilters();tab=target;
+}
 const PACK_SHEET_MEDIA='(max-width: 700px)';
 const packPhone=()=>!!root.matchMedia?.(PACK_SHEET_MEDIA).matches;
 let packSheetOpen=false,packSheet=null;
@@ -877,7 +899,7 @@ function placeRewardInAlbum(s){
  s.confirmBuy=false;
  s.extrasOpen=true;
  s.inspected='';
- tab='mine';
+ setCollectionTab('mine');
  resetFilters();
  s.arriving=id;
  paint('slot-'+id);
@@ -1438,7 +1460,7 @@ function paint(nextFocus=null){
  if(activeDialog&&(!current(activeDialog.state)||!owned.has(activeDialog.id)))closeViewer(false);
  const inAlbum=albumTab(),tabBusy=s.status==='opening'||!!s.reel;
  const header='<header class="kc-header"><div><h1>'+(inAlbum?'Коллекция карточек':'Паки')+'</h1></div>'+(inAlbum?'<span class="kc-count" role="status">Собрано: '+(known?count+' / '+roster.length:'— / '+roster.length)+'</span>':known&&s.balance!==null?'<span class="kc-count kc-pack-header-wallet"><span aria-hidden="true">A</span>'+s.balance.toLocaleString('ru-RU')+' AniCoin</span>':'')+'</header>';
- const tabs='<nav class="kc-tabs" aria-label="Разделы коллекции">'+[['cases','Открыть пак'],['mine','Моя коллекция'],['collection','Все карты каталога']].map(([key,label])=>button(label,key,{pressed:tab===key,unavailable:tabBusy&&tab!==key})).join('')+'</nav>';
+ const tabs='<nav class="kc-tabs" aria-label="Разделы коллекции">'+[['cases','Паки'],['mine','Моя коллекция'],['collection','Все карты']].map(([key,label])=>button(label,key,{pressed:tab===key,unavailable:tabBusy&&tab!==key})).join('')+'</nav>';
  let body='';
  const complete=known&&count===roster.length;
  const retryPurchase=!!s.owner&&!!pending(s.owner);
@@ -1458,7 +1480,7 @@ function paint(nextFocus=null){
    :'<div class="kc-pack-inline"'+(mobile?' hidden':'')+'>'+detail+'</div>'):'';
   body=reelMarkup(s)+reward+'<div class="kc-pack-browser'+(showDetails?' kc-pack-browser-detail':'')+'">'+seriesPicker()+panel+'</div>';
  }
- const markup='<section class="kc-page kc-theme-'+seriesKey+(inAlbum?' kc-clean-album':' kc-packs-page')+(tab==='mine'?' kc-my-album':'')+'" data-komi-aura="'+esc(s.auraClass||'')+'" aria-label="Коллекции и паки">'+header+tabs+(inAlbum?seriesPicker()+notice(s):'')+body+'</section>';
+ const markup='<section class="kc-page kc-theme-'+seriesKey+(inAlbum?' kc-clean-album':' kc-packs-page')+(tab==='mine'?' kc-my-album':'')+'" data-komi-aura="'+esc(s.auraClass||'')+'" aria-label="Коллекции и паки">'+header+'<button type="button" class="kc-mobile-friends" data-komi-click="friends">Люди и друзья</button>'+tabs+(inAlbum?seriesPicker()+notice(s):'')+body+'</section>';
  const sheetWasOpen=!!packSheet?.open, sheetScroll=packSheet?.scrollTop||0;
  if(sheetWasOpen&&typeof packSheet.close==='function')packSheet.close();
  packSheet=null;
@@ -1537,7 +1559,7 @@ async function request(action){
 function click(event){if(!active())return;const b=event.target.closest?.('.kc-page [data-kc-action]');if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;const a=b.dataset.kcAction;if(a.startsWith('series-')){selectSeries(a.slice(7));return;}if(a.startsWith('view-')){openViewer(a.slice(5),b);return;}if(a==='inspect'){inspect(b);return;}if(a.startsWith('slot-')){jumpToCard(a.slice(5));return;}if(a==='album-details'&&albumTab()){state.extrasOpen=!state.extrasOpen;paint('album-details');return;}if(a==='journal'||a==='journal-retry'){
  state.journalOpen=a==='journal-retry'||!state.journalOpen;paint('journal');if(state.journalOpen)void readJournal(state);return;
  }if(a.startsWith('replay-')){startReplay(a.slice(7));return;}
- if(a==='leave-replay'){state.replayResult=null;state.extrasOpen=true;tab='collection';paint('journal');return;}
+ if(a==='leave-replay'){state.replayResult=null;state.extrasOpen=true;setCollectionTab('collection');paint('journal');return;}
  if(a==='place-reward'){placeRewardInAlbum(state);return;}
  if(a==='postcard'){
   const s=state,prize=roster.find(c=>c.id===s.result),status=b.closest('.kc-result')?.querySelector('.kc-postcard-status');
@@ -1553,7 +1575,7 @@ function click(event){if(!active())return;const b=event.target.closest?.('.kc-pa
  if(a==='collection'||a==='mine'||a==='cases'||a==='album-packs'){
   const next=a==='album-packs'?'cases':a;
   if(tab!==next){packSheetOpen=false;state.confirmBuy=false;state.replayResult=null;state.inspected='';resetFilters();}
-  tab=next;
+  setCollectionTab(next);
   if(a==='album-packs')packSheetOpen=true;
   paint(a==='album-packs'&&packPhone()?'pack-title':next);
  }else if(a.startsWith('filter-')){const id=a.slice(7);if(Object.hasOwn(collectionFilters,id)){filter=id;refreshAlbumResults();}}else if(a==='clear-search'||a==='reset-album-filters'){
@@ -1594,6 +1616,7 @@ function render(container){
   for(const [name,handle] of Object.entries(listeners)){host?.removeEventListener(name,handle);container.addEventListener(name,handle);}
   host=container;
  }
+ syncCollectionTab();
  const id=owner();if(!state||state.owner!==id){if(state?.reel){clearTimeout(state.reel.timer);}resetFilters();state=fresh(id);}
  paint();if(state.status==='idle')void request('read');
  if(id)void loadOwnedAura(id);

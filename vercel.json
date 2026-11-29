@@ -103,6 +103,19 @@
       ]
     },
     {
+      "source": "/packs",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
       "source": "/partners",
       "headers": [
         {
@@ -203,6 +216,10 @@
     },
     {
       "source": "/collection",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/packs",
       "destination": "/index.html"
     },
     {
