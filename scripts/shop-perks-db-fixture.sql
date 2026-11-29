@@ -25,7 +25,7 @@ as $$ select not exists(select 1 from komi_private.user_privacy p where p.user_i
 \ir ../supabase/migrations/20261112135133_private_watched_episode_markers.sql
 insert into public.komi_anicoin_ledger(user_id,delta,reason)
 values('00000000-0000-0000-0000-000000000011',10,'promo_anicoin_code');
-\ir ../supabase/migrations/20261129190424_komi_shop_journal_and_routes.sql
+\ir ../supabase/migrations/20261129192254_komi_shop_journal_and_routes.sql
 
 select set_config('request.jwt.claim.sub','',false);
 set role anon;
