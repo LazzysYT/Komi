@@ -21,6 +21,7 @@ on:
       - 'scripts/shop-perks*'
       - 'scripts/shop-community*'
       - 'supabase/migrations/*_komi_community_cinema.sql'
+      - 'supabase/migrations/*_komi_trade_comment_styles.sql'
       - 'komi-community-cinema.*'
       - '.github/workflows/animated-shop-qa.yml'
 permissions:

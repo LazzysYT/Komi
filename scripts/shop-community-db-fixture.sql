@@ -10,6 +10,7 @@ update public.anime_catalog set data=data||jsonb_build_object('type','movie','ye
  'genres',jsonb_build_array(case when shikimori_id=10408 then 'Драма' else 'Романтика' end,'Драма'));
 update public.komi_anicoin_wallets set balance=200 where user_id='00000000-0000-0000-0000-000000000011';
 \ir ../supabase/migrations/20261129201338_komi_community_cinema.sql
+\ir ../supabase/migrations/20261129201746_komi_trade_comment_styles.sql
 
 do $$
 declare a uuid:='00000000-0000-0000-0000-000000000011';
@@ -36,6 +37,7 @@ begin
    raise exception 'Duplicate film accepted';exception when invalid_parameter_value then null;end;
  perform public.komi_premium_store('buy_equip','frame_origami');
  perform public.komi_trade_suggestions('frame_origami',true);
+ perform public.komi_trade_suggestions('plate_manga_bubble',true);
  perform public.komi_shop_wishlist('save',p_item=>'frame_torii',p_wanted=>true);
  if jsonb_array_length(public.komi_trade_suggestions()->'matches')<>0 then raise exception 'Unilateral match';end if;
  first_balance:=(public.komi_premium_store('read',null)->>'balance')::integer;
@@ -62,9 +64,12 @@ begin
  begin perform public.komi_viewer_program('save',id,'Чужой фильм','Текст',array[10408,14349]::bigint[]);
    raise exception 'Cross-owner edit succeeded';exception when insufficient_privilege then null;end;
  perform public.komi_shop_wishlist('save',p_item=>'frame_origami',p_wanted=>true);
+ perform public.komi_shop_wishlist('save',p_item=>'plate_manga_bubble',p_wanted=>true);
  r:=public.komi_trade_suggestions('frame_torii',true);
  if r->'matches'->0->>'wanted' is distinct from 'frame_origami' or r->'matches'->0->>'offered' is distinct from 'frame_torii'
  then raise exception 'Reciprocal match missing %',r;end if;
+ if not exists(select 1 from jsonb_array_elements(r->'matches') m where m->>'wanted'='plate_manga_bubble')
+ then raise exception 'Tradable comment style could not be matched';end if;
  if not exists(select 1 from jsonb_array_elements(public.komi_postcard_gifts()->'received') g
      where g->>'item'='frame_kintsugi' and g->>'postcard'='stars' and g->>'note'='Привет')
  then raise exception 'Recipient cannot open postcard';end if;
@@ -98,6 +103,7 @@ declare id uuid:=current_setting('fixture.program_id')::uuid;
 begin
  if not (public.komi_viewer_program('remove',id)->>'removed')::boolean or public.komi_viewer_program('share',id) is not null
  then raise exception 'Program link survived removal';end if;
+ perform public.komi_trade_suggestions('plate_manga_bubble',false);
  if jsonb_array_length(public.komi_trade_suggestions('frame_origami',false)->'matches')<>0
  then raise exception 'Opt-out did not invalidate match';end if;
  if public.komi_after_film(10408,'remove')->>'note' is not null then raise exception 'Note survived removal';end if;

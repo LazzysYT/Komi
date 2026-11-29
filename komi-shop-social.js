@@ -185,19 +185,18 @@
  function renderTradeHints(panel,give){
    const hint=create('section','kcc-trade-hints');
    hint.append(create('h3','','Подсказки для обмена'),
-    create('p','','Отметь рамки, которые готов отдать, а нужные добавь в вишлист. Здесь появятся друзья со встречным пожеланием.'));
+    create('p','','Отметь предметы, которые готов отдать, а нужные добавь в вишлист. Здесь появятся друзья со встречным пожеланием.'));
    if(trades.suggestionError)hint.append(create('p','sv-wave-feedback','Не удалось обновить подсказки.'));
-   const ownedFrames=give.filter(p=>p.type==='frame');
-   if(ownedFrames.length){
+   if(give.length){
      const list=create('div','kcc-trade-options');
-     for(const frame of ownedFrames){
-       const label=create('label'),input=create('input');input.type='checkbox';input.name='trade-offer-'+frame.id;
-       input.checked=trades.offered.includes(frame.id);input.disabled=trades.busy||root.KomiShopCatalog?.isPreview?.()===true;
-       input.addEventListener('change',()=>saveTradeOffer(frame.id,input.checked));
-       label.append(input,document.createTextNode(frame.label));list.append(label);
+     for(const product of give){
+       const label=create('label'),input=create('input');input.type='checkbox';input.name='trade-offer-'+product.id;
+       input.checked=trades.offered.includes(product.id);input.disabled=trades.busy||root.KomiShopCatalog?.isPreview?.()===true;
+       input.addEventListener('change',()=>saveTradeOffer(product.id,input.checked));
+       label.append(input,document.createTextNode(product.label));list.append(label);
      }
      hint.append(list);
-   }else hint.append(create('p','','Когда у тебя появится рамка, доступная для обмена, её можно будет отметить здесь.'));
+   }else hint.append(create('p','','Здесь можно отметить свои рамки и стили комментариев, доступные для обмена.'));
    for(const match of trades.matches){
      const friend=state.friends.find(entry=>entry.id===match.friend);
      if(!friend||!give.some(p=>p.id===match.offered))continue;
@@ -393,6 +392,7 @@
    dialog.querySelector('[data-komi-shop-gift-close]')?.focus();
  }
  root.KomiShopSocial={mount,refresh:update,openGift,refreshGiftButtons,
+  refreshTradeSuggestions:()=>{if(trades.open)void fetchTrades();},
   friends:()=>state.owner===safeUser()?state.friends.map(friend=>({...friend})):[]};
  for(const event of ['popstate','hashchange'])root.addEventListener?.(event,()=>{
    if(!currentSection())tradeConfirmation?.();
