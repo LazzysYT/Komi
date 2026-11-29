@@ -49,7 +49,7 @@ function measureGenreLayout({ selector, withTools }) {
       const oneRow=!!searchBox&&!!box&&searchBox.right<=box.left+1&&Math.abs(searchBox.top-box.top)<=3;
       const count=document.getElementById('komiCatalogCount');
       const extra=document.getElementById('komiCatalogHeadingCount');
-      const oneCount=!!count&&!!extra&&getComputedStyle(extra).display==='none';
+      const oneCount=!!count&&count.getBoundingClientRect().height>0&&!!extra&&getComputedStyle(extra).display==='none';
       return {ok:oneEntry&&oneRow&&oneCount&&routeControls&&!horizontalOverflow,oneEntry,oneRow,oneCount,routeControls,horizontalOverflow};
     }
     const searchFirst = !!searchBox && headingBox.bottom <= searchBox.top + 3 && searchBox.bottom <= pillsBox.top + 3;

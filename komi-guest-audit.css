@@ -15,7 +15,7 @@ body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-mobile-filter-trigger{display:flex!important;grid-area:2/2/3/3!important;align-items:center;justify-content:center;align-self:stretch;min-height:44px;margin:0!important;padding:0 9px!important;border-radius:12px;white-space:nowrap;width:auto!important}
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-mobile-filter-trigger:disabled{opacity:.5}
  body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre button{min-height:44px}
- #mainContainer .komi-catalog-status{margin-top:8px!important}
+ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 ~ .komi-catalog-status{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px!important}
  body:has(#watchModal.active) .komi-hub-overlay .search-container{display:none!important}
  #watchModal .komi-watch-sidebar:not(#komiMobileSheet .komi-watch-sidebar) .komi-episode-search{display:none!important}
  #watchModal #komiMobileSheet .komi-episode-search{display:flex!important}
