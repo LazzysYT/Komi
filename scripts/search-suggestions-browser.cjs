@@ -12,14 +12,14 @@ const assert=require('node:assert/strict');
    const maliciousId="123');window.__komiSearchInjected=1;//";
    const maliciousTitle='Evil <img src=x onerror="window.__komiSearchInjected=1">';
    const original={animeList,openWatchModal,refresh:komiRefreshCatalogGrid,
-     view:currentView,search:catalogSearchQuery,field:document.getElementById('searchInput')?.value};
+     view:currentView,search:catalogSearchQuery,ready:komiHomeCatalogReady,field:document.getElementById('searchInput')?.value};
    const dd=document.getElementById('searchDropdown');
    window.__komiSearchInjected=0;
    window.__selectedSearchId=null;
    const anime={id:maliciousId,title:maliciousTitle,poster:'javascript:alert(1)',
      genres:['Evil'],year:'2026',shikiRating:'9.0'};
    try{
-    animeList=[anime];
+    animeList=[anime];komiHomeCatalogReady=true;
     currentView='home';
     komiRefreshCatalogGrid=()=>{};
     openWatchModal=id=>{window.__selectedSearchId=id};
@@ -55,7 +55,7 @@ const assert=require('node:assert/strict');
    }finally{
     animeList=original.animeList;openWatchModal=original.openWatchModal;
     komiRefreshCatalogGrid=original.refresh;currentView=original.view;
-    catalogSearchQuery=original.search;
+    catalogSearchQuery=original.search;komiHomeCatalogReady=original.ready;
     const field=document.getElementById('searchInput');
     if(field)field.value=original.field||'';
     dd.replaceChildren();dd.classList.remove('active');
@@ -77,7 +77,7 @@ const assert=require('node:assert/strict');
    await page.setViewportSize({width,height:800});
    await page.evaluate(()=>{
      animeList=[{id:'16498',title:'Атака титанов',originalTitle:'Shingeki no Kyojin',shikiRating:9},...Array.from({length:32},(_,i)=>({id:String(80000+i),title:'Аниме '+(i+1),shikiRating:7,year:'2026'}))];
-     ++komiCatalogRevision;currentView='home';window.scrollTo(0,0);
+     ++komiCatalogRevision;komiHomeCatalogReady=true;currentView='home';window.scrollTo(0,0);
    });
    const field=page.locator('#searchInput'),dropdown=page.locator('#searchDropdown');
    await field.fill('Atack on Titan');

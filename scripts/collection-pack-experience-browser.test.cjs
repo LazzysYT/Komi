@@ -71,7 +71,7 @@ test('the eight pack improvements work through the same server-confirmed choices
   const preview=async(locator,name)=>{if(out)await locator.screenshot({path:path.join(out,name+'.png'),animations:'disabled'});};
   await page.goto(origin+'/collection');
   await mount(page);
-  await page.getByRole('button',{name:'Открыть пак',exact:true}).click();
+  await page.getByRole('button',{name:'Паки',exact:true}).click();
   await page.locator('.kc-pack-shelves [data-kc-action=series-deathnote]').click();
   const variant=page.getByLabel('Обёртка');
   const quick=page.getByRole('checkbox',{name:'Быстрое открытие'});
