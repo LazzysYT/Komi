@@ -41,7 +41,7 @@ function status(text){
 function applyStyle(){
  if(document.getElementById('komi-collection-perks-style'))return;
  const link=el('link');link.id='komi-collection-perks-style';link.rel='stylesheet';
- link.href='/komi-collection-perks.css?v='+revision;document.head.append(link);
+ link.href='/komi-collection-perks.css?v=20261129-wishlist-control';document.head.append(link);
 }
 function login(message){if(typeof openAuthModal==='function')openAuthModal('login',message);}
 function checkReady(){
