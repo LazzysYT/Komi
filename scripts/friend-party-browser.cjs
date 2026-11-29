@@ -5,6 +5,28 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 (async()=>{
   const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
   try {
+    for (const width of [390,1280]) {
+      const focusPage=await browser.newPage({viewport:{width,height:850}});
+      try {
+        await focusPage.route('https://**/*',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
+        await focusPage.goto(base,{waitUntil:'domcontentloaded'});
+        await focusPage.waitForFunction(()=>typeof openFriendsDrawer==='function');
+        await focusPage.evaluate(()=>openFriendsDrawer());
+        const search=focusPage.getByRole('searchbox',{name:'Поиск по нику'});
+        const close=focusPage.locator('#komiFriendsDrawer .komi-friends-close');
+        await close.focus();
+        await focusPage.keyboard.press('Tab');
+        assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+        assert.equal(await search.evaluate(el=>getComputedStyle(el).outlineStyle),'none',
+          'The search input must not draw a second rectangular focus ring');
+        const outerBorder=()=>search.evaluate(el=>getComputedStyle(el.parentElement).borderColor);
+        const focusedBorder=await outerBorder();
+        await search.fill('коми');
+        assert.equal(await search.inputValue(),'коми');
+        await close.focus();
+        assert.notEqual(await outerBorder(),focusedBorder,'The outer field still indicates keyboard focus');
+      } finally {await focusPage.close();}
+    }
     const page=await browser.newPage({viewport:{width:390,height:820}});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));

@@ -56,6 +56,11 @@
 }
 .komi-media-hub :is(button,select,input,[role="switch"]):focus-visible,
 :where(body:has(#store-filters)) :is(button,select,input,[role="switch"]):focus-visible{outline:2px solid #FFFFFF!important;outline-offset:3px!important}
+/* The friends search already shows focus on its rounded wrapper, not the inner input. */
+#komiFriendsDrawer #komiFriendsSearch:focus-visible{outline:none!important}
+@media (forced-colors:active){
+  #komiFriendsDrawer .komi-friends-search:focus-within{outline:2px solid Highlight;outline-offset:2px}
+}
 .komi-media-hub :is(button,select):disabled{opacity:.52;cursor:not-allowed}
 .komi-media-hub .komi-hub-catalog-toolbar.komi-catalog-v4{background:#090909;color:#FFFFFF}
 .komi-media-hub .komi-catalog-category-pills{padding:5px 0 10px;gap:9px;margin:14px 0 5px}
