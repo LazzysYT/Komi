@@ -483,15 +483,18 @@ async function checkNotifications(page) {
    if(width <= 767) {
      await page.locator('.komi-mobile-filter-trigger').click();
      await page.locator('#komiMobileSheet .komi-mobile-sheet-panel').waitFor({state:'visible'});
-     assert.equal(await page.locator('#komiMobileSheet select').count(),5,
-       'Phone sheet exposes original filter dimensions and availability');
+     const filters=page.getByRole('dialog',{name:'Фильтры каталога'});
+     const names=['Жанр','Год','Тип','Сортировка','Доступность','Язык озвучки'];
+     assert.equal(await filters.getByRole('combobox').count(),names.length);
+     for(const name of names) assert.equal(await filters.getByRole('combobox',{name,exact:true}).count(),1,
+       'Phone sheet exposes '+name);
      await page.locator('.komi-mobile-sheet-apply').click();
    } else {
      await page.locator('#catalog [data-komi-more-filters="catalog"]').click();
      assert.equal(await page.locator('#komiCatalogAdvanced').isVisible(),true,
        'All filters must reveal the real catalog filter panel');
    }
-   assert.equal(await page.locator('#komiCatalogGenre, #komiCatalogYear, #komiCatalogType, #komiCatalogSort, #komiCatalogCategory').count(),5,
+   assert.equal(await page.locator('#komiCatalogGenre, #komiCatalogYear, #komiCatalogType, #komiCatalogSort, #komiCatalogCategory, #komiCatalogAudio').count(),6,
      'Advanced filters retain all original dimensions and availability');
    await page.evaluate(()=>{
      animeList[0].syncStatus='synced';animeList[1].syncStatus='synced';
