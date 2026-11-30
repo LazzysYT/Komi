@@ -31,6 +31,8 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   const first=page.locator('.sv3-item').first();
   assert.equal(await page.locator('.sv3-fitting').isVisible(),width>980);
   assert.equal(await page.locator('.sv12-gallery').count(),0);
+  assert.equal(await page.getByRole('heading',{name:'Витрина',level:1}).count(),1);
+  assert.ok((await page.locator('#sv7ShopToolsTitle').boundingBox()).y>(await first.boundingBox()).y);
   const firstProductY=(await first.boundingBox()).y;
   if(output&&width===320)await page.screenshot({path:path.join(output,'Komi-Магазин-320.png')});
   assert.ok(firstProductY<390,'first products start at '+firstProductY+'px in a '+width+'px viewport');
@@ -79,6 +81,14 @@ test('shop: products first, accessible filters, current/trial comparison and no 
    details.open=false;window.renderAniCoinShop();
   });
   assert.equal(await sort.isVisible(),false,'same-task repaint keeps native closed state');
+  await page.getByRole('group',{name:'Редкость',exact:true}).getByRole('button',{name:'Эпический',exact:true}).click();
+  assert.equal(new URL(page.url()).searchParams.get('shop_rarity'),'epic');
+  assert.equal(await page.locator('.sv3-item:not([data-rarity="epic"])').count(),0);
+  await page.getByRole('button',{name:'Любая редкость',exact:true}).click();
+  await page.getByRole('button',{name:'По балансу',exact:true}).click();
+  assert.equal(new URL(page.url()).searchParams.get('shop_available'),'1');
+  await page.getByRole('button',{name:'Любой статус',exact:true}).click();
+  assert.equal(new URL(page.url()).searchParams.has('shop_available'),false);
   await page.getByRole('button',{name:'Титулы',exact:true}).click();
   assert.equal(await page.locator('.sv12-gallery').isVisible(),true);
   assert.equal(await page.locator('.sv3-item:not([data-item-type=title])').count(),0);
@@ -110,6 +120,8 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   assert.equal(await item.locator('[data-v3-try]').evaluate(node=>document.activeElement===node),true);
   await page.getByRole('button',{name:/Мои предметы/}).click();
   assert.equal(await page.locator('[data-item-id=frame_pixel]').count(),1);
+  await page.getByRole('button',{name:'Кошелёк',exact:true}).click();
+  assert.equal(await page.locator('#sv7ShopToolsTitle').evaluate(node=>node===document.activeElement),true);
   assert.deepEqual(errors,[]);
   await page.close();
  }

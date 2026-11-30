@@ -36,7 +36,10 @@ const owned={owner:'uid-one',store:{balance:500,owned:['frame_moon','title_cinem
 function reset(){
  actor=()=>guest;
  // Keep each test independent: clear persisted filters through the same UI handler.
- if(scripts.click)scripts.click(eventButton('data-v7-view','catalog'));
+ if(scripts.click){
+  scripts.click(eventButton('data-v7-view','catalog'));
+  scripts.click(eventButton('data-v3-reset-filters'));
+ }
  context.window.KomiShopV3.reset();
  if(/aria-controls="sv7FittingBody" aria-expanded="true"/.test(container.innerHTML))
    scripts.click(eventButton('data-v3-sheet'));
@@ -65,7 +68,7 @@ test('guest storefront shows a bounded first page, explicit prices and auth butt
  context.window.KomiShopV3.render(container,guest);
  const count=(container.innerHTML.match(/data-shop-item-action="/g)||[]).length;
  assert.equal(count,24);
- assert.match(container.innerHTML,/id="anicoin-title">Магазин оформления<\/h1>/);
+ assert.match(container.innerHTML,/id="anicoin-title">Витрина<\/h1>/);
  assert.match(container.innerHTML,/Войти, чтобы купить/);
  assert.equal((container.innerHTML.match(/class="sv15-preview-button" data-v3-try=/g)||[]).length,24);
   assert.doesNotMatch(container.innerHTML,/Рамка для твоего аватара в профиле/);
@@ -167,7 +170,7 @@ test('title gallery replaces mixed collections while purchase and gifting contro
  reset();const output=container.innerHTML;
  assert.doesNotMatch(output,/sv12-gallery/);
  assert.doesNotMatch(output,/data-v7-collection=|data-v7-look=|sv7-starter/);
- assert.match(output,/class="sv7-toolbar" role="search"/);
+ assert.match(output,/class="sv7-search" role="search"/);
  assert.match(output,/data-v3-checkout/);
  assert.match(output,/id="komiShopSocialArea"/);
  assert.match(output,/data-v3-promo/);

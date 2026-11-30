@@ -84,9 +84,7 @@ function browseFilters(fastCategories){
  return [
   !fastCategories.some(([id])=>id===state.category)&&categoryName(state.category),
   seasons.find(([id])=>id===season)?.[1],
-  rarityLabels[state.rarity],
   state.sort!=='default'&&sorts.find(([id])=>id===state.sort)?.[1],
-  state.affordableOnly&&'По моему балансу',
   state.hideOwned&&state.view==='catalog'&&'Скрыть купленные'
  ].filter(Boolean);
 }
@@ -390,12 +388,14 @@ function layout(ctx){
  const empty=needsLogin?(state.view==='owned'?'Войди, чтобы увидеть свои предметы.':'Войди, чтобы подобрать товары по балансу.'):loadingOwned?(ctx.failedFor?'Не удалось загрузить твои предметы.':'Загружаем твои предметы…'):state.view==='owned'&&!ownedCount?'Здесь появятся твои покупки.':'Ничего не найдено';
  const countable=(state.view==='owned'?catalog().filter(p=>store?.owned?.includes(p.id)):forSale()).filter(p=>!season||p.collection===season);
  const counts=Object.fromEntries(categories.map(([id])=>[id,countable.filter(p=>id==='all'||p.type===id).length]));
+ const rarityCounts=Object.fromEntries(Object.keys(rarityLabels).map(id=>[id,countable.filter(p=>
+  (p.rarity||'common')===id&&(state.category==='all'||p.type===state.category)).length]));
  const options=availableCategories(ctx).map(([id,label])=>'<option value="'+id+'"'+(state.category===id?' selected':'')+'>'+esc(label)+' · '+counts[id]+'</option>').join('');
  const reaction=find(state.reactionPreview);
  const allowedCategories=availableCategories(ctx);
  const fastCategories=Object.entries(fastCategoryLabels).filter(([id])=>allowedCategories.some(([key])=>key===id));
  const filters=browseFilters(fastCategories);
- const canReset=!!(filters.length||state.query||state.category!=='all');
+ const canReset=!!(filters.length||state.query||state.rarity||state.affordableOnly||state.category!=='all');
  const hasContent=!!(items.length||frameDesign||reaction||(state.sheetOpen&&(state.busy||ctx.busy||state.status||ctx.shopStatus||ctx.retryApplyItem)));
  const canApplyDesign=frameDesign&&ctx.waveReady&&!previewOnly();
  const gallery=setGallery(ctx,avatar,name);
@@ -403,12 +403,11 @@ function layout(ctx){
  const showGallery=state.view==='catalog'&&state.category==='title'&&!state.rarity&&!state.query&&!state.affordableOnly&&!state.hideOwned&&state.sort==='default'&&state.limit===PAGE_SIZE;
  const sheetSummary=reaction?(items.length?items.length+' выбрано · '+fmt(total)+' AC + реакции':'Реакции · отдельно'):frameDesign&&items.length===0?'Своя рамка':items.length+' выбрано · '+fmt(total)+' AC';
  return '<section id="shop" class="anicoin-shop komi-shop-v3 komi-shop-v4 komi-shop-v5 komi-shop-studio" data-fitting-active="'+String(hasContent)+'" aria-labelledby="anicoin-title">'+
- '<header class="sv3-topbar"><div class="sv3-heading"><h1 id="anicoin-title">Магазин оформления</h1><p>Примерь титулы, рамки и другие эффекты на своём профиле.</p></div>'+
- '<div class="sv3-top-actions"><div class="sv3-balance">'+icon('coins',28)+'<span><small>Твой баланс</small><strong class="sv3-tabular">'+balanceText+' <span>AniCoin</span></strong></span></div>'+
- '<div class="sv3-wallet-actions"><details class="sv3-earn"'+(state.earnOpen?' open':'')+'><summary>'+icon('chevron',14)+' Как заработать</summary><div class="sv3-earn-pop"><strong>Как получить AniCoin</strong><p>За каждые 20 минут подтверждённого просмотра — 1 AniCoin. Ежедневные задания тоже приносят награды.</p><p>При активации Premium начисляется разовый бонус 500 AniCoin.</p><a href="/premium.html">Возможности Premium</a></div></details><button type="button" class="sv3-promo-entry" data-v3-promo>'+icon('gift',16)+' Ввести код</button></div></div></header>'+
+ '<header class="sv3-topbar"><div class="sv3-heading">'+icon('layers',25)+'<h1 id="anicoin-title">Витрина</h1></div>'+
+ '<button type="button" class="sv7-shop-tools-link" data-v7-shop-tools aria-controls="sv7ShopTools">'+icon('coins',16)+' Кошелёк</button>'+
+ '<div class="sv7-search" role="search" aria-label="Поиск товаров"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><label class="sv7-sr-only" for="sv7Search">Найти оформление</label><input type="text" inputmode="search" role="searchbox" id="sv7Search" data-v7-search placeholder="'+(state.view==='owned'?'Поиск предметов':'Поиск оформления')+'" maxlength="100" autocomplete="off" value="'+esc(state.query)+'">'+(state.query?'<button type="button" data-v7-clear-search aria-label="Очистить поиск">×</button>':'')+'</div></header>'+
  (notice?'<p class="sv3-price-notice" role="status">'+esc(notice)+'</p>':'')+
- '<div class="sv7-toolbar" role="search" aria-label="Поиск товаров"><div class="sv7-browse-head"><div class="sv7-view-tabs" role="group" aria-label="Раздел магазина"><button type="button" data-v7-view="catalog" aria-pressed="'+String(state.view==='catalog')+'">Каталог <span>'+forSale().length+'</span></button><button type="button" data-v7-view="owned" aria-pressed="'+String(state.view==='owned')+'">Мои предметы'+(store?' <span>'+ownedCount+'</span>':'')+'</button></div>'+
- '<div class="sv7-search"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><label class="sv7-sr-only" for="sv7Search">Найти оформление</label><input type="text" inputmode="search" role="searchbox" id="sv7Search" data-v7-search placeholder="'+(state.view==='owned'?'Поиск предметов':'Поиск оформления')+'" maxlength="100" autocomplete="off" value="'+esc(state.query)+'">'+(state.query?'<button type="button" data-v7-clear-search aria-label="Очистить поиск">×</button>':'')+'</div></div>'+
+ '<div class="sv7-toolbar">'+
  '<div class="sv14-controls"><div class="sv14-categories" role="group" aria-label="Быстрые категории">'+fastCategories.map(([id,label])=>'<button type="button" data-sv14-category="'+id+'" aria-pressed="'+String(state.category===id)+'">'+esc(label)+'<span class="sv7-category-count" aria-hidden="true">'+counts[id]+'</span></button>').join('')+'</div>'+
  '<details class="sv14-filters"'+(state.filtersOpen?' open':'')+'><summary>'+icon('sliders',15)+' Фильтры'+(filters.length?' <span>'+filters.length+'</span>':'')+'</summary>'+
  '<div class="sv7-filter-row" data-title-gallery-view="'+state.view+'">'+
@@ -416,9 +415,13 @@ function layout(ctx){
  '<label class="sv7-filter-field"><span>Сортировка</span><span class="sv7-select sv7-sort-select"><select data-v3-sort>'+sorts.map(([id,label])=>'<option value="'+id+'"'+(state.sort===id?' selected':'')+'>'+label+'</option>').join('')+'</select>'+icon('chevron',14)+'</span></label>'+
  '<label class="sv7-filter-field"><span>Редкость</span><span class="sv7-select"><select data-v7-rarity aria-label="Редкость"><option value="">Любая редкость</option>'+Object.entries(rarityLabels).map(([id,label])=>'<option value="'+id+'"'+(state.rarity===id?' selected':'')+'>'+label+'</option>').join('')+'</select>'+icon('chevron',14)+'</span></label>'+
  (showWaveNav||season?'<label class="sv7-filter-field"><span>Коллекция</span><span class="sv7-select"><select data-wave-season aria-label="Коллекция"><option value="">Все коллекции</option>'+seasons.map(([id,label])=>'<option value="'+id+'"'+(season===id?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+icon('chevron',14)+'</span></label>':'')+
- (owner&&store?'<div class="sv7-toggles"><label class="sv3-hide-toggle"><input type="checkbox" data-v7-affordable'+(state.affordableOnly?' checked':'')+'><span>По моему балансу</span></label>'+(state.view==='catalog'?'<label class="sv3-hide-toggle"><input type="checkbox" data-v3-hide-owned'+(state.hideOwned?' checked':'')+'><span>Скрыть купленные</span></label>':'')+'</div>':'')+'</div></details></div></div>'+
- (showWaveNav?'<nav class="sv-wave-nav" aria-label="Разделы оформления"><button type="button" data-wave-open-sets>Аниме-наборы</button><button type="button" data-wave-open-tools>Конструктор</button><a href="/shop?profile_extras=1">Мини-карточки</a></nav>':'')+
- '<div class="sv3-layout"><div class="sv3-market"><div class="sv3-market-caption"><h2>'+(state.view==='owned'?'Твои предметы':state.query?'Результаты поиска':state.category==='all'?'Витрина':esc(categoryName(state.category)))+'</h2><span role="status" aria-live="polite">'+(state.view==='owned'?(store?products.length+' в коллекции':''):'Товаров: '+products.length)+'</span>'+
+ (owner&&store?'<div class="sv7-toggles"><label class="sv3-hide-toggle"><input type="checkbox" data-v7-affordable'+(state.affordableOnly?' checked':'')+'><span>По моему балансу</span></label>'+(state.view==='catalog'?'<label class="sv3-hide-toggle"><input type="checkbox" data-v3-hide-owned'+(state.hideOwned?' checked':'')+'><span>Скрыть купленные</span></label>':'')+'</div>':'')+'</div></details></div>'+
+ '<div class="sv7-facet-strip"><div class="sv7-facets" role="group" aria-label="Статус"><button type="button" data-v7-view="catalog" aria-pressed="'+String(state.view==='catalog'&&!state.affordableOnly&&!state.hideOwned)+'">Любой статус</button>'+
+ '<button type="button" data-v7-budget aria-pressed="'+String(state.view==='catalog'&&state.affordableOnly)+'"'+(!owner||!store?' disabled':'')+'>По балансу</button>'+
+ '<button type="button" data-v7-view="owned" aria-pressed="'+String(state.view==='owned')+'">Мои предметы'+(store?' <span class="sv7-category-count" aria-hidden="true">'+ownedCount+'</span>':'')+'</button></div>'+
+ '<div class="sv7-facets" role="group" aria-label="Редкость"><button type="button" data-v7-rarity-chip="" aria-pressed="'+String(!state.rarity)+'">Любая редкость</button>'+
+ Object.entries(rarityLabels).filter(([id])=>rarityCounts[id]||id===state.rarity).map(([id,label])=>'<button type="button" data-v7-rarity-chip="'+id+'" aria-pressed="'+String(state.rarity===id)+'">'+label+'<span class="sv7-category-count" aria-hidden="true">'+rarityCounts[id]+'</span></button>').join('')+'</div></div></div>'+
+ '<div class="sv3-layout"><div class="sv3-market"><div class="sv3-market-caption'+(canReset?'':' sv7-sr-only')+'"><h2>'+(state.view==='owned'?'Твои предметы':state.query?'Результаты поиска':state.category==='all'?'Предметы':esc(categoryName(state.category)))+'</h2><span role="status" aria-live="polite">'+(state.view==='owned'?(store?products.length+' в коллекции':''):'Товаров: '+products.length)+'</span>'+
  (canReset?'<button type="button" data-v3-reset-filters>Сбросить фильтры</button>':'')+'</div>'+
  (filters.length?'<ul class="sv7-active-filters" aria-label="Выбранные фильтры">'+filters.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':'')+
  '<div class="komi-coin-grid sv3-product-grid">'+(visible.length?visible.map(p=>card(p,ctx,avatar,name)).join(''):'<div class="sv3-no-results"><h3>'+esc(empty)+'</h3>'+
@@ -433,6 +436,11 @@ function layout(ctx){
  (canApplyDesign?'<button type="button" class="sv3-retry" data-wave-equip-design'+(ctx.busy||state.busy?' disabled':'')+'>Надеть свою рамку</button>':'')+
  (items.length?'<div class="sv3-checkout-info"><span>'+(total===0?'Уже в коллекции':'К оплате')+'</span><strong class="sv3-tabular">'+fmt(total)+' <small>AniCoin</small></strong></div>':frameDesign?'':'<p class="sv3-empty-selection">Нажми «Примерить» на понравившемся товаре.</p>')+
  '<button class="sv3-checkout" type="button" data-v3-checkout'+(!items.length?' hidden':'')+(disabled?' disabled':'')+'>'+icon('bag',18)+' '+esc(action)+'</button>'+(items.length?'<p class="sv3-checkout-note">'+(owner&&store&&total<=Number(store.balance)?'Останется '+fmt(Number(store.balance)-total)+' AniCoin · списание после подтверждения':'Списание только после подтверждения.')+'</p>':'')+'</div></div></aside></div>'+
+ '<section class="sv7-shop-tools" id="sv7ShopTools" aria-labelledby="sv7ShopToolsTitle"><h2 id="sv7ShopToolsTitle" tabindex="-1">Кошелёк и настройки</h2>'+
+ '<div class="sv3-top-actions"><div class="sv3-balance">'+icon('coins',28)+'<span><small>Твой баланс</small><strong class="sv3-tabular">'+balanceText+' <span>AniCoin</span></strong></span></div>'+
+ '<div class="sv3-wallet-actions"><details class="sv3-earn"'+(state.earnOpen?' open':'')+'><summary>'+icon('chevron',14)+' Как заработать</summary><div class="sv3-earn-pop"><strong>Как получить AniCoin</strong><p>За каждые 20 минут подтверждённого просмотра — 1 AniCoin. Ежедневные задания тоже приносят награды.</p><p>При активации Premium начисляется разовый бонус 500 AniCoin.</p><a href="/premium.html">Возможности Premium</a></div></details><button type="button" class="sv3-promo-entry" data-v3-promo>'+icon('gift',16)+' Ввести код</button></div></div>'+
+ (showWaveNav?'<nav class="sv-wave-nav" aria-label="Разделы оформления"><button type="button" data-wave-open-sets>Аниме-наборы</button><button type="button" data-wave-open-tools>Конструктор</button></nav>':'')+
+ '<div class="sv7-shop-tools-content"></div></section>'+
  (showGallery?titleGallery(ctx.busy||state.busy):'')+gallery+(showWaveNav?appearanceTools(ctx):'')+
  (ctx.failedFor?'<button type="button" data-shop-retry class="sv3-retry">Повторить загрузку баланса и покупок</button>':'')+
  (ctx.waveReady?'<div id="komiShopTradeArea"></div>':'')+
@@ -621,6 +629,9 @@ function mount(section,ctx){
  for(const img of section.querySelectorAll('[data-sv3-user-avatar]'))img.addEventListener('error',()=>{img.hidden=true;if(img.nextElementSibling)img.nextElementSibling.hidden=false;},{once:true});
  section.addEventListener('click',async event=>{
   const t=event.target.closest('button');if(!t||t.disabled)return;
+  if(t.hasAttribute('data-v7-shop-tools')){
+   const heading=section.querySelector('#sv7ShopToolsTitle');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});return;
+  }
   if(t.hasAttribute('data-wave-open-sets')){
    if(!section.querySelector('#svWaveSets')){state.view='catalog';resetFilters();route();refresh();}
    const heading=document.querySelector('#svWaveSets');heading?.focus();heading?.scrollIntoView?.({block:'start'});return;
@@ -638,7 +649,14 @@ function mount(section,ctx){
   if((state.busy||ctx.busy)&&['data-v3-try','data-v3-remove','data-v3-reset'].some(attr=>t.hasAttribute(attr)))return;
   if(t.hasAttribute('data-sv14-category')){const id=t.dataset.sv14Category;if(availableCategories(ctx).some(([key])=>key===id)){state.category=id;filterChanged('[data-sv14-category="'+id+'"]');}return;}
   if(t.hasAttribute('data-sv14-compare')){state.comparison=t.dataset.sv14Compare==='current'?'current':'trial';refresh('[data-sv14-compare="'+state.comparison+'"]');return;}
-  if(t.hasAttribute('data-v7-view')){state.view=t.dataset.v7View==='owned'?'owned':'catalog';resetFilters();filterChanged('[data-v7-view="'+state.view+'"]');return;}
+  if(t.hasAttribute('data-v7-view')){
+   const view=t.dataset.v7View==='owned'?'owned':'catalog';
+   if(state.view!==view)resetFilters();
+   else{state.affordableOnly=false;state.hideOwned=false;}
+   state.view=view;filterChanged('[data-v7-view="'+view+'"]');return;
+  }
+  if(t.hasAttribute('data-v7-budget')){state.affordableOnly=state.view!=='catalog'||!state.affordableOnly;state.view='catalog';filterChanged('[data-v7-budget]');return;}
+  if(t.hasAttribute('data-v7-rarity-chip')){const id=t.dataset.v7RarityChip;state.rarity=Object.hasOwn(rarityLabels,id)?id:'';filterChanged('[data-v7-rarity-chip="'+state.rarity+'"]');return;}
   if(t.hasAttribute('data-v3-sort')){if(sorts.some(s=>s[0]===t.dataset.v3Sort))state.sort=t.dataset.v3Sort;filterChanged('[data-v3-sort]');return;}
   if(t.hasAttribute('data-animated-set')){if(state.busy||ctx.busy)return;const set=animeSets().find(s=>s.id===t.dataset.animatedSet);if(!set)return;state.trial=Object.create(null);frameDesign=null;for(const id of set.items){const p=find(id);state.trial[p.type]=id;}state.reactionPreview=null;fittingStart();lastTrySelector='[data-animated-set="'+set.id+'"]';refresh(narrow()?'[data-v3-sheet]':lastTrySelector);if(set.shopWave&&!narrow())revealFitting();return;}
   if(t.hasAttribute('data-v3-try')){tryItem(t.dataset.v3Try,t);return;}
@@ -692,7 +710,8 @@ function render(container,ctx){
  if(!state.routeRead||(root.location?.href&&root.location.href!==state.routeSignature)){route(true);state.routeRead=true;}
  const owner=ctx.owner||'';
  const previousSearch=container.querySelector?.('#shop [data-v7-search]');
- const categoryScroll=container.querySelector?.('#shop .sv14-categories')?.scrollLeft||0;
+ const railSelectors=['.sv14-categories','.sv7-facet-strip','.sv7-facets[aria-label="Статус"]','.sv7-facets[aria-label="Редкость"]'];
+ const railPositions=railSelectors.map(selector=>container.querySelector?.('#shop '+selector)?.scrollLeft||0);
  const searchFocus=state.owner===owner&&previousSearch&&document.activeElement===previousSearch
   ?{start:previousSearch.selectionStart,end:previousSearch.selectionEnd,direction:previousSearch.selectionDirection}:null;
  if(state.owner!==owner){dismissPromo(activePromo,false);if(pendingConfirmation&&pendingConfirmation.owner!==owner)pendingConfirmation.cancel();state.owner=owner;state.comparison='trial';lastTrySelector=null;state.trial=Object.create(null);frameDesign=null;frameDraft={...defaultFrameDesign};savedLook='';lookDraft='';appearanceMessage='';state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.earnOpen=false;state.busy=false;state.status='';resetPreviewScroll=true;}
@@ -703,8 +722,7 @@ function render(container,ctx){
   mount(section,ctx);
   const previewRegion=section.querySelector?.('.sv7-fitting-scroll');
   if(previewRegion)previewRegion.scrollTop=previewScroll;
-  const categoryRail=section.querySelector?.('.sv14-categories');
-  if(categoryRail)categoryRail.scrollLeft=categoryScroll;
+  railSelectors.forEach((selector,index)=>{const rail=section.querySelector?.(selector);if(rail)rail.scrollLeft=railPositions[index];});
  }
  // Session/catalogue hydration can repaint after an input or clear handler has
  // already restored focus. Preserve only the current owner's active search.
