@@ -27,7 +27,7 @@ async function installFixtures(context,origin){
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(url.origin===origin) return route.continue();
-  if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('@supabase/supabase-js@'))return route.continue();
+  if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('@supabase/supabase-js@'))return process.env.KOMI_TEST_SUPABASE_SDK ? route.fulfill({path:process.env.KOMI_TEST_SUPABASE_SDK,contentType:'application/javascript'}) : route.continue();
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'}});
   if(url.hostname.endsWith('.supabase.co')){
    if(url.pathname.endsWith('/komi_catalog_cards')){
@@ -55,7 +55,7 @@ async function installFixtures(context,origin){
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  const failures=[];
  try{
   for(const [name,options] of [['desktop',{viewport:{width:1440,height:900}}],['mobile-390',{...devices['iPhone 13']}],['mobile-320',{viewport:{width:320,height:690},isMobile:true,hasTouch:true,deviceScaleFactor:2}]]){

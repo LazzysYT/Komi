@@ -325,7 +325,11 @@
     };
     const publicShelves = !context.freezePublic ? makePublicShelves() :
       (publicShelfMarkup ??= context.publicReady ? makePublicShelves() : null) ||
-      '<p class="komi-home-subtitle komi-feature-section" role="status">Загружаем подборки…</p>';
+      '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
+      '<div class="komi-home-heading"><div><h2>Рекомендуем</h2>' +
+      '<p class="komi-home-subtitle" role="status">Загружаем подборки…</p></div>' +
+      '<a class="komi-home-all" href="/catalog">Открыть каталог</a></div>' +
+      '<div class="komi-home-rail komi-home-rail-pending" data-komi-public-placeholder aria-hidden="true"></div></section>';
     return '<div class="komi-home-discovery komi-home-storefront">' +
       hero(lineup, context) +
       continueShelf(history, context) +
@@ -487,7 +491,7 @@
         }
       },{rootMargin:'200px 100px'});
     }
-    for (const node of container.querySelectorAll('.komi-home-rail-pending,img[data-komi-lazy-src]')) {
+    for (const node of container.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder]),img[data-komi-lazy-src]')) {
       if (pendingViewport.has(node)) continue;
       if (!viewportObserver) activate(node);
       else {pendingViewport.add(node);viewportObserver.observe(node);}
@@ -495,7 +499,7 @@
   }
   if (typeof root.addEventListener === 'function') root.addEventListener('beforeprint',()=>{
     const home=document.querySelector('.komi-home-discovery');
-    if (home) for (const rail of home.querySelectorAll('.komi-home-rail-pending')) {forgetViewport(rail);activate(rail);}
+    if (home) for (const rail of home.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder])')) {forgetViewport(rail);activate(rail);}
     if (home) for (const img of home.querySelectorAll('img[data-komi-lazy-src]')) {forgetViewport(img);activate(img);}
   });
   function afterRender(container) {
