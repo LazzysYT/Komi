@@ -18,8 +18,10 @@ async function mount(page){
     const url=new URL(route.request().url()),file=url.pathname.slice(1);
     if(url.origin!==origin)return route.abort();
     if(url.pathname==='/shop')return route.fulfill({contentType:'text/html',body:html});
-    if(![...styles,...scripts].includes(file)&&!/^assets\/shop-(?:frame-wave|frames-atelier|station|title-cast|title-foil)\/[a-z0-9-]+\.svg$/.test(file))return route.abort();
-    const contentType=file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'application/javascript';
+    const vector=/^assets\/shop-(?:frame-wave|frames-atelier|station|title-cast|title-foil)\/[a-z0-9-]+\.svg$/.test(file);
+    const illustration=/^assets\/shop-frame-illustrations\/(?:motion\/)?[a-z0-9-]+\.webp$/.test(file);
+    if(![...styles,...scripts].includes(file)&&!vector&&!illustration)return route.abort();
+    const contentType=illustration?'image/webp':vector?'image/svg+xml':file.endsWith('.css')?'text/css':'application/javascript';
     return route.fulfill({contentType,body:fs.readFileSync(path.join(root,file))});
   });
   await page.goto(origin+'/shop');
@@ -58,15 +60,28 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
       await page.mouse.move(0,0);
       await page.locator('[data-item-id="frame_torii"].is-frame-on-screen').waitFor();
       const tileFrame=tile.locator('.komi-store-frame-wave-torii');
+      assert.match(await tileFrame.evaluate(node=>getComputedStyle(node,'::before').backgroundImage),/shop-frame-illustrations\/motion\/torii-base\.webp/);
+      assert.equal(await tileFrame.evaluate(node=>getComputedStyle(node,'::before').animationName),'none');
       assert.equal(await tile.evaluate(node=>node.matches(':hover,:focus-within')),false);
       assert.equal(await tileFrame.evaluate(node=>getComputedStyle(node,'::after').animationPlayState),'running');
       assert.equal(await tileFrame.locator('.komi-wave-fx').evaluate(node=>getComputedStyle(node).animationPlayState),'running');
       await page.locator('[data-item-id="frame_torii"] [data-v3-try]').click();
       const liveFrame=page.locator('.sv3-fitting .komi-store-frame-wave-torii');
-      assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'komi-wave-sway');
+      assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'komi-wave-mist');
       assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').pointerEvents),'none');
+      const lanterns=liveFrame.locator('.komi-wave-fx');
+      const legs=await lanterns.evaluate(node=>['::before','::after'].map(part=>{
+        const style=getComputedStyle(node,part);
+        return [style.animationName,style.animationDelay,style.visibility];
+      }));
+      assert.deepEqual(legs,[['komi-frame-lantern-swing','0s','visible'],['komi-frame-lantern-swing','-1.25s','visible']]);
+      await page.evaluate(()=>{document.documentElement.dataset.komiCosmeticParticles='off';});
+      assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').visibility),'hidden');
+      assert.equal(await lanterns.evaluate(node=>getComputedStyle(node,'::before').visibility),'visible');
+      await page.evaluate(()=>{delete document.documentElement.dataset.komiCosmeticParticles;});
       await page.emulateMedia({reducedMotion:'reduce'});
       assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
+      assert.equal(await lanterns.evaluate(node=>getComputedStyle(node,'::before').animationName),'none');
       await page.emulateMedia({reducedMotion:'no-preference'});
       if(width<980)await page.locator('[data-sv14-close]').click();
       await page.locator('[data-wave-open-sets]').click();
@@ -101,7 +116,34 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
   } finally {await browser.close();}
 });
 
-test('every new frame decodes all three local layers, and every product has the authoritative SQL price',async()=>{
+test('the public profile animates separate koi over a fixed pond and portrait',async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  try{
+    const page=await browser.newPage({reducedMotion:'no-preference'});
+    await mount(page);
+    await page.evaluate(()=>{
+      window.currentView='profile';
+      window.KomiPremium={idForUsername:()=> 'fixture'};
+      document.querySelector('#mainContainer').innerHTML=
+        '<section id="profile" data-profile-user="fixture"><div class="profile-header-card"><div class="profile-avatar-frame"><div class="profile-avatar-box"></div></div></div></section>';
+      window.KomiPremiumStore.setClient({from:()=>({select:()=>({limit:async()=>({
+        data:[{user_id:'fixture',frame_id:'frame_golden_koi'}]
+      })})})});
+    });
+    const frame=page.locator('#profile .profile-avatar-frame.komi-store-frame-wave-golden-koi');
+    const motion=await frame.evaluate(node=>{
+      const layer=node.querySelector('.komi-wave-fx');
+      const body=getComputedStyle(node,'::before');
+      return [body.animationName,getComputedStyle(layer,'::before').animationName,getComputedStyle(layer,'::after').animationName];
+    });
+    assert.deepEqual(motion,['none','komi-wave-spin','komi-wave-spin']);
+    await page.evaluate(()=>{document.documentElement.dataset.komiCosmeticIntensity='off';});
+    assert.equal(await frame.locator('.komi-wave-fx').evaluate(node=>getComputedStyle(node,'::after').animationName),'none');
+    assert.match(await frame.locator('.komi-wave-fx').evaluate(node=>getComputedStyle(node,'::after').backgroundImage),/golden-koi-b\.webp/);
+  } finally {await browser.close();}
+});
+
+test('frame illustrations decode with transparent portrait openings, and every product has the authoritative SQL price',async()=>{
   const migration=fs.readdirSync(path.join(root,'supabase','migrations')).find(f=>f.endsWith('_amimagazin_cosmetics.sql'));
   const sql=fs.readFileSync(path.join(root,'supabase','migrations',migration),'utf8');
   const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
@@ -110,13 +152,19 @@ test('every new frame decodes all three local layers, and every product has the 
     await mount(page);
     const rows=await page.evaluate(async()=>{
       const products=window.KomiShopCatalog.items.filter(p=>p.shopWave);
-      for(const p of products.filter(p=>p.type==='frame')){
-        const name=p.frameClass.replace('frame-wave-','');
-        for(const layer of ['rim','detail','fx']){
-          const image=new Image();image.src='/assets/shop-frame-wave/'+name+'-'+layer+'.svg';
-          await image.decode();
-          if(!image.naturalWidth)throw Error('Empty '+image.src);
-        }
+      const original=products.filter(p=>p.type==='frame').map(p=>p.frameClass.slice('frame-wave-'.length));
+      const earlier=['silver-bloom','crimson-sakura','sakura-drift','neon-rift','lunar-crescent','obsidian-crown','spirit-kitsune','fractured-reality','film35','ivy'];
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=1;
+      const sample=canvas.getContext('2d',{willReadFrequently:true});
+      for(const name of [...original,...earlier]){
+        const image=new Image();
+        image.src='/assets/shop-frame-illustrations/'+name+'.webp';
+        await image.decode();
+        if(image.naturalWidth!==360||image.naturalHeight!==360)throw Error('Unexpected dimensions '+image.src);
+        sample.clearRect(0,0,1,1);
+        sample.drawImage(image,180,180,1,1,0,0,1,1);
+        if(sample.getImageData(0,0,1,1).data[3]!==0)throw Error('Opaque portrait opening '+image.src);
       }
       return products.map(p=>[p.id,p.cost,p.tradeable,p.setPiece===true]);
     });
