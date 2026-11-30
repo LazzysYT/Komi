@@ -16,11 +16,13 @@ test('consent chooses the known fallback, and the episode is revalidated',()=>{
  assert.equal(locked.strictBlocked,true);assert.equal(locked.url,'');
  const fallback=core.fallbackPlaybackSource(sources,'Недоступно');
  assert.equal(core.selectPlaybackSource(sources,{adFreeOnly:false,requestedSource:fallback.name}).url,fallback.url);
- const pick=new Function('adFreeOnly','alternateSource','sourcePlan','sources','selectedSource','matchedSourceRequest','effectivePreference','KomiPlayerCore',
+ const pick=new Function('adFreeOnly','alternateSource','sourcePlan','sources','selectedSource','matchedSourceRequest','effectivePreference','KomiPlayerCore','audioLanguage',
    part(app,'const unverifiedFallback =','const isExternalPlayer =')+'return unverifiedFallback;');
  assert.equal(pick(true,'',locked,sources,'Недоступно','B','A',core),'B','explicit choice survives the consent gate');
  assert.equal(pick(true,'',locked,sources,'Недоступно',null,'B',core),'B','saved preference survives without opening an iframe');
  assert.equal(pick(true,'',{strictBlocked:false},sources,'B','B','B',core),'A','active source is not offered as its own alternative');
+ const voices={A:sources.A,'UKR · Студія':sources.B};
+ assert.equal(pick(true,'',locked,voices,'Недоступно',null,'A',core,'UKR'),'UKR · Студія','consent offers the matching voice without bypassing the gate');
  assert.match(app,/allowExternalEpisode === displayNumber && Number\(selectedSeason\) === activeSeason/);
  assert.match(app,/acceptExternalSource\(unverifiedFallback\)/);
  assert.match(app,/komiRetryUnavailableSource/);

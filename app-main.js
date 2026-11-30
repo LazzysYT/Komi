@@ -114,16 +114,6 @@
         // Remember only the publicly displayed avatar URL, keyed to the verified
         // Supabase user ID. Never show a previous account's cached picture.
         let komiSessionResolved = false;
-        let komiSessionAudioSettled;
-        const komiSessionAudioReady = new Promise(resolve => { komiSessionAudioSettled = resolve; });
-        window.komiSignalPlaybackAccountReady = komiSessionAudioSettled;
-        window.komiWaitForPlaybackAccount = () => {
-            if (!_supabase || komiSessionResolved) return null;
-            return new Promise(resolve => {
-                const timer = setTimeout(resolve, 1000);
-                komiSessionAudioReady.then(() => { clearTimeout(timer); resolve(); });
-            });
-        };
         const komiSidebarAvatarCachePrefix = 'komi.sidebar.avatar.v1:';
         function komiSafeAvatarUrl(raw) {
             try {
@@ -4651,6 +4641,16 @@ async function komiLoadCatalogPages(attempt = 0) {
             }
         }
 
+        let komiSessionAudioSettled;
+        const komiSessionAudioReady = new Promise(resolve => { komiSessionAudioSettled = resolve; });
+        window.komiSignalPlaybackAccountReady = komiSessionAudioSettled;
+        window.komiWaitForPlaybackAccount = () => {
+            if (!_supabase || komiSessionResolved) return null;
+            return new Promise(resolve => {
+                const timer = setTimeout(resolve, 1000);
+                komiSessionAudioReady.then(() => { clearTimeout(timer); resolve(); });
+            });
+        };
         const komiGoogleAudioKey = 'komi_google_signup_audio_v1';
         function komiRegisterAudioLanguage() {
             return window.KomiPlayerCore?.playbackAudioLanguage(document.getElementById('regAudioLanguage')?.value) || '';
