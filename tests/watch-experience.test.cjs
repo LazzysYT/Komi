@@ -73,6 +73,8 @@ function watchFixture(episodes, options = {}) {
     setKomiAdFreeOnly: (_id, _season, _index, enabled) => { options.strict = enabled; },
     KOMI_ANIVIBE_LABEL: 'AniVibe · партнёрский',
     komiAniVibeEnabled: async () => Boolean(options.partnerUrl),
+    komiCanCheckAniVibe: (id, season, ep) => id > 0 && season === 1 && ep > 0,
+    komiOfferBackgroundAniVibe: (id) => options.onPartnerProbe?.(id),
     komiAniVibeEpisodeSource: async () => options.partnerUrl || '',
     getKomiProgress: () => options.progress || null,
     saveKomiEpisode: (...args) => saved.push(args),

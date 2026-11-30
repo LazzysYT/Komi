@@ -1406,7 +1406,8 @@ async function komiLoadCatalogPages(attempt = 0) {
                 return seasons.some(season=>KomiPlayerCore.seasonEpisodes(anime.episodes,season).some(ep=>
                     Object.keys(KomiPlayerCore.watchEpisodeSources(ep.sources,{animeId:anime.id,season,number:KomiPlayerCore.episodeNumber(ep)})).length>0));
             }
-            return anime.syncStatus==='synced' && Number(anime.episodeCount)>0;
+            // A failed refresh does not delete already saved episodes.
+            return Number(anime.episodeCount)>0;
         }
         function komiCatalogAnnounced(anime) {
             return !komiCatalogPlayable(anime) && (Number(komiAnimeYear(anime))>new Date().getFullYear() ||
@@ -5730,19 +5731,48 @@ async function komiLoadCatalogPages(attempt = 0) {
             };
             return komiAniVibeFeatureCache.promise;
         }
+        const komiAniVibeAvailabilityCache = new Map();
+        function komiCanCheckAniVibe(shikimoriId, season, number) {
+            // The partner accepts an episode number but no season. Don't
+            // accidentally offer episode 1 of another season.
+            return Number.isSafeInteger(shikimoriId) && shikimoriId > 0 && season === 1 &&
+                Number.isSafeInteger(number) && number > 0 && number <= 1000;
+        }
+        async function komiAniVibeAvailable(shikimoriId) {
+            if (!await komiAniVibeEnabled()) return false;
+            const now = Date.now();
+            const cached = komiAniVibeAvailabilityCache.get(shikimoriId);
+            if (cached?.until > now) return cached.promise;
+            const entry = {until:now + 15000,promise:null};
+            entry.promise = fetch('/api/anivibe?availability='+shikimoriId,{
+                credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(4500)
+            }).then(async response => {
+                if (!response.ok) return false;
+                const result = await response.json();
+                if (result.available !== null) entry.until = Date.now()+120000;
+                return result.available === true && result.embedEnabled === true;
+            }).catch(() => false);
+            if (komiAniVibeAvailabilityCache.size >= 32)
+                komiAniVibeAvailabilityCache.delete(komiAniVibeAvailabilityCache.keys().next().value);
+            komiAniVibeAvailabilityCache.set(shikimoriId,entry);
+            return entry.promise;
+        }
+        function komiOfferBackgroundAniVibe(shikimoriId, select, requestToken) {
+            if (!select) return;
+            void komiAniVibeAvailable(shikimoriId).then(available => {
+                if (!available || requestToken !== komiDetailOpenToken || !select.isConnected ||
+                    !document.getElementById('watchModal')?.classList.contains('active') ||
+                    [...select.options].some(option => option.value === 'anivibe')) return;
+                const option = document.createElement('option');
+                option.value = 'anivibe';
+                option.textContent = 'AniVibe · возможна реклама';
+                select.append(option);
+                select.disabled = false;
+            });
+        }
         async function komiAniVibeEpisodeSource(shikimoriId, episodeNumber) {
-            if(!Number.isSafeInteger(shikimoriId) || shikimoriId<=0 ||
-               !Number.isSafeInteger(episodeNumber) || episodeNumber<=0 || episodeNumber>1000)
-                return '';
-            if(!await komiAniVibeEnabled()) return '';
+            if (!await komiAniVibeAvailable(shikimoriId)) return '';
             try {
-                const check=await fetch('/api/anivibe?availability='+shikimoriId,{
-                    credentials:'same-origin',cache:'no-store',
-                    signal:AbortSignal.timeout(4500)
-                });
-                if(!check.ok) return '';
-                const metadata=await check.json();
-                if(metadata.available!==true || metadata.embedEnabled!==true) return '';
                 // Only ask for one short-lived token when the viewer opens a
                 // real episode. The backend checks the origin and token limits.
                 const signed=await fetch('/api/anivibe',{
@@ -5971,7 +6001,10 @@ async function komiLoadCatalogPages(attempt = 0) {
             // A known ordinary source can open immediately. Only ask for a
             // signed partner iframe when needed or when it was selected.
             const needsPartnerFallback = !Object.keys(sources).length;
-            const tryPartner = !adFreeOnly && (
+            const partnerTitleId = Number(anime.shikimoriId || anime.id);
+            const partnerEpisodeNumber = KomiPlayerCore.episodeNumber(currentEp);
+            const canCheckPartner = komiCanCheckAniVibe(partnerTitleId, activeSeason, partnerEpisodeNumber);
+            const tryPartner = !adFreeOnly && canCheckPartner && (
                 needsPartnerFallback || sourceRequest === KOMI_ANIVIBE_LABEL || preferredPlayerKey === 'anivibe' ||
                 (sourceRequest === null && preferredSource === KOMI_ANIVIBE_LABEL)
             );
@@ -5979,10 +6012,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const pending=document.getElementById('watchModalContent');
                 showWatchPending(pending, 'Подбираем плеер для серии…');
                 presentWatch();
-                const signedUrl=await komiAniVibeEpisodeSource(
-                    Number(anime.shikimoriId || anime.id),
-                    displayNumber
-                );
+                const signedUrl=await komiAniVibeEpisodeSource(partnerTitleId, partnerEpisodeNumber);
                 if(requestToken!==komiDetailOpenToken ||
                    !document.getElementById('watchModal').classList.contains('active')) return;
                 if(signedUrl) sources[KOMI_ANIVIBE_LABEL]=signedUrl;
@@ -6032,7 +6062,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             const sourceOffer = sourcePlan.strictBlocked ? KomiPlayerCore.selectPlaybackSource(sources, {
                 requestedSource:matchedSourceRequest, preferredSource:effectivePreference
             }) : null;
-            const mayOfferPartner = sourcePlan.strictBlocked && needsPartnerFallback && await komiAniVibeEnabled();
+            const mayOfferPartner = sourcePlan.strictBlocked && needsPartnerFallback && canCheckPartner && await komiAniVibeEnabled();
             if (requestToken !== komiDetailOpenToken) return;
             const offeredName = sourceOffer?.name || (mayOfferPartner ? KOMI_ANIVIBE_LABEL : '');
             const offerIsExternal = mayOfferPartner || komiPlayerKind(sourceOffer?.url) === 'embed';
@@ -6177,6 +6207,9 @@ async function komiLoadCatalogPages(attempt = 0) {
             `;
             presentWatch();
             document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
+                if (event.target.value === 'anivibe' && activePlayer?.key !== 'anivibe')
+                    return openWatchModal(anime.id, activeSeason, activeIndex, KOMI_ANIVIBE_LABEL, null,
+                        {playerKey:'anivibe', voiceIntent:sourceIntent || selectedSource});
                 const group = playbackGroups.find(item => item.key === event.target.value);
                 if (!group || group === activePlayer) return;
                 const voice = sourceIntent || selectedSource;
@@ -6298,7 +6331,9 @@ async function komiLoadCatalogPages(attempt = 0) {
                     outroEnd:ep?.outroEnd ?? ep?.edEnd ?? ep?.ending?.end ?? null
                 }))
             });
-            if (sourceRequest && selectedSource && selectedSource !== matchedSourceRequest && watchContext?.note) {
+            if (sourceRequest === KOMI_ANIVIBE_LABEL && !sources[KOMI_ANIVIBE_LABEL] && selectedSource && watchContext?.note) {
+                watchContext.note.textContent = 'AniVibe не открыл эту серию. Выбран доступный плеер.';
+            } else if (sourceRequest && selectedSource && selectedSource !== matchedSourceRequest && watchContext?.note) {
                 watchContext.note.textContent = 'Источник «' + sourceRequest + '» для этой серии недоступен. Выбран «' + selectedSource + '».';
             } else if (preferredPlayer && intendedVoice && watchContext?.note &&
                 KomiPlayerCore.playbackVoiceIdentity(selectedSource) !== KomiPlayerCore.playbackVoiceIdentity(intendedVoice)) {
@@ -6310,6 +6345,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             renderAnimeExtras(anime, seasonNumbers);
             window.KomiComments?.mount(anime.id, {season:activeSeason, episodeNumber:displayNumber});
             window.KomiMobileSheets?.ensureWatchDock?.();
+            if (activeUrl && !adFreeOnly && canCheckPartner && !sources[KOMI_ANIVIBE_LABEL])
+                komiOfferBackgroundAniVibe(partnerTitleId, document.getElementById('komiWatchPlayerSelect'), requestToken);
             if (returnWatchFocus && document.activeElement === document.body) {
                 const control = document.querySelector('#watchModalContent ' + returnWatchFocus);
                 if (control?.getClientRects().length && !control.disabled && !control.closest('[hidden]'))

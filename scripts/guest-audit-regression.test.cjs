@@ -12,6 +12,8 @@ test('partial catalog has no final count; playable and announcements are separat
  assert.match(ctx.komiCatalogCountText(9096),/Найдено: 9/);
  assert.equal(ctx.komiCatalogPlayable({syncStatus:'no_match',episodeCount:0}),false);
  assert.equal(ctx.komiCatalogPlayable({syncStatus:'synced',episodeCount:9}),true);
+ assert.equal(ctx.komiCatalogPlayable({syncStatus:'failed',episodeCount:9}),true);
+ assert.equal(ctx.komiCatalogPlayable({syncStatus:'failed',episodeCount:0}),false);
  assert.equal(ctx.komiCatalogAnnounced({year:2999,episodeCount:0,syncStatus:'no_match'}),true);
  assert.equal(ctx.komiCatalogAnnounced({year:2999,episodeCount:9,syncStatus:'synced'}),false);
 });

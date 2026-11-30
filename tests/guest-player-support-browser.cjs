@@ -19,6 +19,21 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
     for (const width of [1280,850,390,320]) {
       const page = await browser.newPage({viewport:{width,height:780}});
       await page.route('**/*', route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>External embed fixture</title>'}));
+      let releaseAvailability, probeCount = 0, tokens = 0;
+      const availabilityGate = new Promise(resolve => { releaseAvailability = resolve; });
+      const partnerLink = 'https://anivibe.pro/fixture/episode/2';
+      await page.route('https://komi.fixture/api/anivibe*', async route => {
+        const params = new URL(route.request().url()).searchParams;
+        if (params.has('enabled')) return route.fulfill({json:{embedEnabled:true}});
+        if (params.has('availability')) {
+          probeCount++;
+          await availabilityGate;
+          return route.fulfill({json:{available:true,embedEnabled:true}});
+        }
+        tokens++;
+        assert.deepEqual(route.request().postDataJSON(),{shikimoriId:5114,episode:2});
+        return route.fulfill({json:{url:partnerLink}});
+      });
       await page.goto('https://komi.fixture/');
       await page.setContent(html);
       await page.evaluate(({broken, alternatives}) => {
@@ -31,8 +46,7 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
             ]}],
           siteStats:{views:0}, saveData(){}, komiDetailOpenToken:0, komiWatchSourceIntent:null, komiActiveWatchTitle:null,
           currentUser:null,_supabase:null,userWatchHistory:{},userFavorites:{},userAnimeStatuses:{},userCustomFolders:{},
-          activePlayerSource:'',KOMI_ANIVIBE_LABEL:'AniVibe · партнёрский',komiAniVibeEnabled:async()=>false,
-          komiAniVibeEpisodeSource:async()=>'',getKomiProgress:()=>null,saveKomiEpisode(){},animeArtwork:()=>'/anime-artwork.svg',
+          activePlayerSource:'',getKomiProgress:()=>null,saveKomiEpisode(){},animeArtwork:()=>'/anime-artwork.svg',
           cleanAnimeDescription:()=>'',animeDetailsMarkup:()=>'',renderAnimeExtras(){},bindKomiPlayer(){},
           playSound(){},createWatchPartyFromAnime(){},komiFindEpisode(){},saveProgress(){},disposeKomiMedia(){},
           komiMountFollowButton(){},
@@ -52,7 +66,7 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
       await page.addScriptTag({content:part('function closeWatchModal(', '// Every supported anime')+
         part('function komiPlayerKind(', 'function restoreKomiVideo(')+
         part('function komiWatchEpisodePresentation(', '// Follows are stored per verified account')+
-        part('function changePlayerSource(', '// Cache only active title details')});
+        part('const KOMI_ANIVIBE_LABEL', '// Cache only active title details')});
       // Run the same open and change handlers used by the real page.
       await page.evaluate(() => window.openWatchModal(5114, 1, 0, 'AniDUB', 2));
       assert.equal(await page.locator('#komiAllowUnverifiedSource').count(),0,'ordinary fallback needs no additional click');
@@ -87,8 +101,24 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
         await select.selectOption('Озвучка Б');
       }
       await page.waitForFunction(url=>document.querySelector('.player-wrapper iframe')?.src===url,sourceLink('2B'));
+      const playerPicker = page.locator('#komiWatchPlayerSelect');
+      if (width < 768) await bar.getByRole('button',{name:/^Плеер(?::|$)/}).click();
+      assert.equal(await playerPicker.locator('option[value="anivibe"]').count(),0);
+      const oldFrame = await player.locator('iframe').elementHandle();
+      releaseAvailability();
+      await playerPicker.locator('option[value="anivibe"]').waitFor({state:'attached'});
+      assert.equal(probeCount,1,'same title shares its in-flight availability lookup');
+      assert.equal(tokens,0,'background availability never obtains a playback token');
+      assert.equal(await oldFrame.evaluate(frame=>frame.isConnected),true,'background discovery leaves the old frame mounted');
+      assert.equal(await oldFrame.getAttribute('src'),sourceLink('2B'));
+      if (width < 768) await page.getByRole('dialog',{name:'Плеер'}).getByRole('button',{name:'AniVibe · возможна реклама'}).click();
+      else await playerPicker.selectOption('anivibe');
+      await page.waitForFunction(url=>document.querySelector('.player-wrapper iframe')?.src===url,partnerLink);
+      assert.equal(tokens,1);
+      assert.equal(await playerPicker.inputValue(),'anivibe');
+      assert.match(await page.locator('.komi-adfree-caption').textContent(),/возможна реклама/);
       await page.close();
     }
-    console.log('PASS guest watch escape, source alternatives and help dock at 1280, 850, 390 and 320 px (embed fixtures)');
+    console.log('PASS guest playback, delayed AniVibe discovery, and mobile selectors at 1280, 850, 390 and 320 px (embed fixtures)');
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});
