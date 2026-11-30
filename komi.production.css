@@ -8795,6 +8795,18 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
   transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
 }
 #authModal .komi-auth-field .form-control::placeholder { color: #8d8d8d; opacity: 1; }
+#authModal .komi-auth-audio:not([hidden]) { margin-bottom: 16px; }
+#authModal .komi-auth-audio label {
+  display: block;
+  margin: 0 2px 6px;
+  color: #e5e5e5;
+  font-size: 12px;
+  font-weight: 650;
+}
+#authModal .komi-auth-audio select.form-control {
+  appearance: auto;
+  color-scheme: dark;
+}
 #authModal .komi-auth-field .form-control:hover { background: #272727; }
 #authModal .komi-auth-field .form-control:focus {
   background: #262626;
@@ -8902,6 +8914,15 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
   #authModal .komi-auth-dialog { animation: none !important; }
   #authModal :is(button,input) { transition: none !important; }
 }
+
+/* Account-side version of the optional registration preference. */
+.komi-account-audio { display: grid; gap: 6px; margin: 12px 0 16px; }
+.komi-account-audio > label { color: #e5e5e5; font-size: 12px; font-weight: 650; }
+.komi-account-audio-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.komi-account-audio-controls > select { flex: 1 1 150px; width: auto; min-width: 0; min-height: 44px; margin: 0; color-scheme: dark; appearance: auto; }
+.komi-account-audio-controls > button { min-height: 44px; }
+.komi-account-audio small { font-size: 11px; color: #b0b0b0; }
+.komi-account-audio [role="status"]:empty { display: none; }
 
 /* --- catalog-discovery-v4.css --- */
 /* KOMI CATALOG / MONOCHROME DISCOVERY v4

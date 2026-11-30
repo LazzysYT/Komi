@@ -182,3 +182,24 @@ test('confirmed languages appear next to players and stay separate from subtitle
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('RUS · Team'));
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
 });
+
+test('preferred language chooses eligible confirmed audio, falls back safely and never overrides explicit selection',()=>{
+ const {selectPlaybackSource}=require('../player-core');
+ const choices={
+  'Неизвестная дорожка':'https://test.example/none',
+  'RUS · AniLibria':'https://test.example/ru',
+  'UKR SUB · Субтитри':'https://test.example/sub',
+  'UKR · Українська студія':'https://test.example/uk',
+ };
+ const name=opts=>selectPlaybackSource(choices,opts).name;
+ assert.equal(name({preferredAudioLanguage:'UKR'}),'UKR · Українська студія');
+ assert.equal(name({preferredAudioLanguage:'RUS'}),'RUS · AniLibria');
+ assert.equal(name({preferredAudioLanguage:'RUS',requestedSource:'UKR · Українська студія'}),'UKR · Українська студія');
+ assert.equal(name({preferredAudioLanguage:'ZXX'}),'Неизвестная дорожка');
+ delete choices['UKR · Українська студія'];
+ assert.equal(name({preferredAudioLanguage:'UKR'}),'Неизвестная дорожка');
+ choices['Без рекламы · RUS · Студия']='https://test.example/approved.mp4';
+ choices['UKR · Українська студія']='https://test.example/uk';
+ assert.equal(name({preferredAudioLanguage:'UKR',adFreeOnly:true}),'Без рекламы · RUS · Студия');
+ assert.equal(name({preferredAudioLanguage:'UKR',adFreeOnly:true,requestedSource:'UKR · Українська студія'}),'Без рекламы · RUS · Студия');
+});

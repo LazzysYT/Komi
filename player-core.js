@@ -80,6 +80,14 @@
         return typeof name === 'string' && name.startsWith('Без рекламы · ') &&
             ['video', 'hls'].includes(item.kind);
     }
+    function playbackAudioLanguage(value) {
+        return value === 'RUS' || value === 'UKR' ? value : '';
+    }
+    function matchesPlaybackAudio(name, language) {
+        if (!language) return false;
+        const track = playbackTrack(name);
+        return track.language === language && !track.subtitles;
+    }
     function selectPlaybackSource(sources, options = {}) {
         const entries = Object.entries(sources && typeof sources === 'object' ? sources : {})
             .map(([name, raw]) => ({name, ...source(raw)}))
@@ -90,6 +98,14 @@
         // A conscious source choice wins when the strict filter allows it.
         if (options.requestedSource != null) {
             chosen = eligible.find(item => item.name === options.requestedSource);
+        }
+        const audioLanguage = playbackAudioLanguage(options.preferredAudioLanguage);
+        // Choose a confirmed voice, not subtitles or a provider of unknown language.
+        // Only the existing eligible set is considered; preference cannot disable ad-free mode.
+        if (!chosen && audioLanguage) {
+            const matching = eligible.filter(item => matchesPlaybackAudio(item.name, audioLanguage));
+            chosen = matching.find(item => approved.includes(item)) ||
+                matching.find(item => ['video','hls'].includes(item.kind)) || matching[0];
         }
         // Otherwise always prefer a licensed ad-free option, even over a
         // previously saved external iframe or non-approved direct file.
@@ -133,7 +149,9 @@
             seen.add(parsed.url);
             alternatives[name] = parsed.url;
         }
-        return selectPlaybackSource(alternatives, {adFreeOnly: Boolean(options.adFreeOnly)});
+        return selectPlaybackSource(alternatives, {
+            adFreeOnly: Boolean(options.adFreeOnly), preferredAudioLanguage:options.preferredAudioLanguage
+        });
     }
     // This precise embed displayed «Данного сезона не существует» in Kodik.
     // Keep the catalog, dub names and original episode/Party indices untouched;
@@ -214,10 +232,11 @@
             return {...group,displayLabel:group.label+(badges.length ? ' · '+badges.join(' / ') : '')};
         });
     }
-    function playbackGroupSource(group, voiceName) {
+    function playbackGroupSource(group, voiceName, preferredAudioLanguage) {
         const voices = group?.voices || [];
         return (voices.find(voice => voice.name === voiceName) ||
             (voiceName && voices.find(voice => playbackVoiceIdentity(voice.name) === playbackVoiceIdentity(voiceName))) ||
+            voices.find(voice => matchesPlaybackAudio(voice.name, preferredAudioLanguage)) ||
             voices[0])?.name || '';
     }
 
@@ -242,7 +261,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

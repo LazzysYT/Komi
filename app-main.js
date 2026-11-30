@@ -114,6 +114,16 @@
         // Remember only the publicly displayed avatar URL, keyed to the verified
         // Supabase user ID. Never show a previous account's cached picture.
         let komiSessionResolved = false;
+        let komiSessionAudioSettled;
+        const komiSessionAudioReady = new Promise(resolve => { komiSessionAudioSettled = resolve; });
+        window.komiSignalPlaybackAccountReady = komiSessionAudioSettled;
+        window.komiWaitForPlaybackAccount = () => {
+            if (!_supabase || komiSessionResolved) return null;
+            return new Promise(resolve => {
+                const timer = setTimeout(resolve, 1000);
+                komiSessionAudioReady.then(() => { clearTimeout(timer); resolve(); });
+            });
+        };
         const komiSidebarAvatarCachePrefix = 'komi.sidebar.avatar.v1:';
         function komiSafeAvatarUrl(raw) {
             try {
@@ -3070,7 +3080,20 @@ async function komiLoadCatalogPages(attempt = 0) {
                                     <button type="button" class="btn-secondary" data-privacy-switch="hide_profile" disabled>Загружаем…</button>
                                   </div>
                                   <small data-privacy-status role="status" aria-live="polite"></small>
-                                </section>` : ''}
+                                </section>
+                                <form class="komi-account-audio" data-komi-account-audio aria-busy="false">
+                                    <label for="komiProfileAudioLanguage">Язык озвучки по умолчанию</label>
+                                    <div class="komi-account-audio-controls">
+                                        <select class="form-control" id="komiProfileAudioLanguage" aria-describedby="komiProfileAudioHint">
+                                            <option value="">Без предпочтения</option>
+                                            <option value="RUS"${currentUser.audioLanguage === 'RUS' ? ' selected' : ''}>Русская</option>
+                                            <option value="UKR" lang="uk"${currentUser.audioLanguage === 'UKR' ? ' selected' : ''}>Українська</option>
+                                        </select>
+                                        <button type="submit" class="btn-secondary">Сохранить язык</button>
+                                    </div>
+                                    <small id="komiProfileAudioHint">Если такой озвучки нет, включим доступную.</small>
+                                    <small data-komi-account-audio-status role="status" aria-live="polite"></small>
+                                </form>` : ''}
                                 <label for="newDisplayName" style="font-size:11px; color:var(--text-muted);">Никнейм (отображаемое имя)</label>
                                 <input type="text" id="newDisplayName" maxlength="40" class="form-control" placeholder="Твой никнейм" value="${safeProfileText(p.displayName || '')}">
                                 <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -3271,6 +3294,13 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const opts={client:_supabase,viewer:currentUser.authUserId,getViewer:()=>currentUser?.authUserId,username,isMe};
                 window.KomiCollectorShowcase?.mount(container.querySelector('[data-kcs-profile]'),opts);
                 window.KomiCollectorShowcase?.mountWallpaper(container.querySelector('[data-kcs-wallpaper-panel]')||cover,cover,opts);
+            }
+            if (isMe && currentUser?.authUserId) {
+                const owner = currentUser.authUserId;
+                container.querySelector('[data-komi-account-audio]')?.addEventListener('submit', event => {
+                    event.preventDefault();
+                    void komiSaveAccountAudio(event.currentTarget, owner);
+                });
             }
             if (canSeeProfileActivity) {
                 void komiDailyActivityRead();
@@ -4621,8 +4651,84 @@ async function komiLoadCatalogPages(attempt = 0) {
             }
         }
 
+        const komiGoogleAudioKey = 'komi_google_signup_audio_v1';
+        function komiRegisterAudioLanguage() {
+            return window.KomiPlayerCore?.playbackAudioLanguage(document.getElementById('regAudioLanguage')?.value) || '';
+        }
+        function komiClearGoogleAudio() {
+            try { window.sessionStorage?.removeItem(komiGoogleAudioKey); } catch {}
+        }
+        async function komiReadSessionAudio(authUser) {
+            const saved = KomiPlayerCore.playbackAudioLanguage(authUser.user_metadata?.preferred_audio_language);
+            let pending;
+            try { pending = JSON.parse(window.sessionStorage.getItem(komiGoogleAudioKey) || 'null'); } catch {}
+            if (!pending || authUser.app_metadata?.provider !== 'google') return saved;
+            // One-time, same-tab intent from Google registration. It must never
+            // overwrite an established account or run on an old restored session.
+            komiClearGoogleAudio();
+            const now = Date.now(), created = Date.parse(authUser.created_at);
+            const choice = KomiPlayerCore.playbackAudioLanguage(pending.choice);
+            if (saved || !choice || !(pending.started <= created && created <= now &&
+                now - pending.started <= 10 * 60 * 1000)) return saved;
+            try {
+                const { data, error } = await _supabase.auth.getUser();
+                if (error || data?.user?.id !== authUser.id) return saved;
+                const verified = KomiPlayerCore.playbackAudioLanguage(data.user.user_metadata?.preferred_audio_language);
+                if (verified) return verified;
+                const result = await _supabase.auth.updateUser({data:{preferred_audio_language:choice}});
+                if (result.error || result.data?.user?.id !== authUser.id) throw result.error || Error('Account changed');
+                return KomiPlayerCore.playbackAudioLanguage(result.data.user.user_metadata?.preferred_audio_language);
+            } catch {
+                komiStatusFeedback('Язык озвучки не сохранился. Его можно выбрать в настройках профиля.');
+                return saved;
+            }
+        }
+        const komiAudioSaves = new Set();
+        async function komiSaveAccountAudio(form, owner) {
+            if (!_supabase || !owner || owner !== currentUser?.authUserId || komiAudioSaves.has(owner)) return;
+            const field = form.querySelector('select');
+            const button = form.querySelector('button');
+            const status = form.querySelector('[data-komi-account-audio-status]');
+            const choice = KomiPlayerCore.playbackAudioLanguage(field.value);
+            if ((currentUser.audioLanguage || '') === choice) {
+                status.textContent = 'Язык озвучки уже сохранён.';
+                return;
+            }
+            komiAudioSaves.add(owner);
+            field.disabled = button.disabled = true;
+            form.setAttribute('aria-busy','true');
+            status.textContent = 'Сохраняем…';
+            try {
+                const {data:{session},error:sessionError} = await _supabase.auth.getSession();
+                if (sessionError || session?.user?.id !== owner || currentUser?.authUserId !== owner)
+                    throw sessionError || Error('Account changed');
+                const {data,error} = await _supabase.auth.updateUser({data:{preferred_audio_language:choice || null}});
+                if (error || data?.user?.id !== owner) throw error || Error('Account changed');
+                if (currentUser?.authUserId !== owner) return;
+                currentUser.audioLanguage = KomiPlayerCore.playbackAudioLanguage(data.user.user_metadata?.preferred_audio_language);
+                status.textContent = 'Язык озвучки сохранён.';
+                if (!form.isConnected) komiStatusFeedback(status.textContent);
+            } catch {
+                if (currentUser?.authUserId === owner) {
+                    status.textContent = 'Не удалось сохранить язык. Попробуйте ещё раз.';
+                    if (!form.isConnected) komiStatusFeedback(status.textContent);
+                }
+            } finally {
+                komiAudioSaves.delete(owner);
+                field.disabled = button.disabled = false;
+                form.setAttribute('aria-busy','false');
+            }
+        }
         async function showGoogleAuthInfo() {
             if (!_supabase) { alert('Supabase недоступен. Попробуй позже.'); return; }
+            komiClearGoogleAudio();
+            const host = window.location?.origin;
+            const registering = document.getElementById('tabRegisterBtn')?.classList?.contains('active');
+            const choice = registering ? komiRegisterAudioLanguage() : '';
+            // The approved OAuth callback uses the canonical production origin.
+            if (choice && host === 'https://komianime.online') {
+                try { window.sessionStorage.setItem(komiGoogleAudioKey, JSON.stringify({choice,started:Date.now()})); } catch {}
+            }
             try {
                 const { error } = await _supabase.auth.signInWithOAuth({
                     provider: 'google',
@@ -4630,6 +4736,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 });
                 if (error) throw error;
             } catch (error) {
+                komiClearGoogleAudio();
                 console.error('Google OAuth:', error);
                 alert('Не удалось открыть Google: ' + (error.message || 'проверь настройки Google OAuth в Supabase'));
             }
@@ -4673,8 +4780,9 @@ async function komiLoadCatalogPages(attempt = 0) {
             try {
                 const { data: { session }, error } = await _supabase.auth.getSession();
                 if (error) throw error;
-                komiSessionResolved = true;
                 if (!session?.user) {
+                    komiSessionResolved = true;
+                    window.komiSignalPlaybackAccountReady?.();
                     if (currentUser?.authUserId) {
                         clearKomiAccountData(currentUser);
                         currentUser = null;
@@ -4706,7 +4814,11 @@ async function komiLoadCatalogPages(attempt = 0) {
                     currentUser = null;
                 }
                 // Verified Supabase sessions take precedence; legacy browser data is retained.
-                currentUser = { username, authProvider: session.user.app_metadata?.provider || 'email', authUserId: session.user.id };
+                const audioLanguage = await komiReadSessionAudio(session.user);
+                currentUser = { username, authProvider: session.user.app_metadata?.provider || 'email',
+                    authUserId: session.user.id, audioLanguage };
+                komiSessionResolved = true;
+                window.komiSignalPlaybackAccountReady?.();
                 komiResumeReadyUid = null;
                 komiResumeLoadError = null;
                 komiResumePreview = window.KomiResumeCache?.read(session.user.id) || [];
@@ -4791,6 +4903,7 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
         if (_supabase) {
             _supabase.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_OUT') komiClearGoogleAudio();
                 if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
                     window.KomiCollection?.authChanged(session?.user?.id || '');
                     // Never call Supabase APIs synchronously inside an auth callback.
@@ -4814,6 +4927,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             const regBtn = document.getElementById('tabRegisterBtn');
             const loginForm = document.getElementById('loginFormContainer');
             const regForm = document.getElementById('registerFormContainer');
+            const registerAudio = document.getElementById('komiRegisterAudio');
+            if (registerAudio) registerAudio.hidden = mode === 'login';
 
             if (mode === 'login') {
                 loginBtn.classList.add('active');
@@ -4852,11 +4967,13 @@ async function komiLoadCatalogPages(attempt = 0) {
             const username = document.getElementById('regUsername').value.trim();
             const email = document.getElementById('regEmail').value.trim();
             const passwordInput = document.getElementById('regPassword').value;
+            const audioLanguage = komiRegisterAudioLanguage();
             if (!username || !email || !passwordInput) return;
             if (!_supabase) { alert('Сервис регистрации недоступен'); return; }
             if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) { alert('Никнейм: 3–24 символа, латиница, цифры и _'); return; }
             if (komiReservedAccountName(username)) { alert('Этот никнейм зарезервирован. Выбери другой.'); return; }
             if (passwordInput.length < 12) { alert('Используйте уникальный пароль минимум из 12 символов.'); return; }
+            komiClearGoogleAudio();
             let attempt;
             try {
                 const form=document.getElementById('registerFormContainer');
@@ -4864,7 +4981,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 attempt=await window.KomiAuthCaptcha.run(form, captchaToken =>
                     _supabase.auth.signUp({
                         email, password: passwordInput,
-                        options: { data: { username }, emailRedirectTo: 'https://komianime.online/', ...(captchaToken ? {captchaToken} : {}) }
+                        options: { data: { username, ...(audioLanguage ? {preferred_audio_language:audioLanguage} : {}) }, emailRedirectTo: 'https://komianime.online/', ...(captchaToken ? {captchaToken} : {}) }
                     }));
             } catch(error) { alert(error?.message || 'Не удалось выполнить регистрацию.'); return; }
             if (attempt.skipped) return;
@@ -5762,8 +5879,9 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
         function changePlayerSource(animeId, season, epIdx, sourceName, options = null) {
             // Persist only an explicit selection, never silently learned fallbacks.
-            if (window.KomiSourcePrefs?.recordChoice) window.KomiSourcePrefs.recordChoice(animeId, sourceName);
-            else try { localStorage.setItem('komi_source_' + animeId, sourceName); } catch {}
+            const accountId = currentUser?.authUserId;
+            if (window.KomiSourcePrefs?.recordChoice) window.KomiSourcePrefs.recordChoice(animeId, sourceName, accountId);
+            else if (!accountId) try { localStorage.setItem('komi_source_' + animeId, sourceName); } catch {}
             return openWatchModal(animeId, season, epIdx, sourceName, null, options);
         }
 
@@ -5847,6 +5965,9 @@ async function komiLoadCatalogPages(attempt = 0) {
         }
 
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
+            // Cold episode links can arrive before the signed-in account is restored.
+            const accountReady = window.komiWaitForPlaybackAccount?.();
+            if (accountReady) await accountReady;
             // Keep watch-specific CSS out of the first paint critical path.
             const watchStyle=document.querySelector('link[data-komi-deferred-style="watch"]');
             if (watchStyle) watchStyle.media='all';
@@ -5864,13 +5985,17 @@ async function komiLoadCatalogPages(attempt = 0) {
             // explicit iframe voice choice. This does not persist automatic fallbacks.
             const continuingWatch = String(window.komiActiveAnimeId) === String(id) &&
                 document.getElementById('watchModal')?.classList.contains('active');
+            const audioLanguage = KomiPlayerCore.playbackAudioLanguage(currentUser?.audioLanguage);
+            const accountId = currentUser?.authUserId;
+            const titleVoice = accountId
+                ? window.KomiSourcePrefs?.titleChoice?.(id, accountId) || '' : '';
             const continuingIntent = continuingWatch && komiWatchSourceIntent?.animeId === String(id)
                 ? komiWatchSourceIntent : null;
             const continuingSource = continuingWatch
-                ? continuingIntent?.name || document.getElementById('komiWatchSourceSelect')?.value || null : null;
+                ? continuingIntent?.name || (!audioLanguage && document.getElementById('komiWatchSourceSelect')?.value) || null : null;
             const sourceRequest = requestedSource ?? (continuingSource === 'Недоступно' ? null : continuingSource);
             const preferredPlayerKey = watchOptions?.playerKey || (requestedSource === null ? continuingIntent?.playerKey : '');
-            const intendedVoice = watchOptions?.voiceIntent || sourceRequest;
+            const intendedVoice = watchOptions?.voiceIntent ?? (sourceRequest || titleVoice);
             const previousControl = document.activeElement;
             const returnWatchFocus = previousControl?.closest('#watchModal') &&
                 (previousControl.matches('.komi-watch-navbtn.primary') ? '.komi-episode-navigation .komi-watch-navbtn.primary' :
@@ -5963,8 +6088,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             const adFreeOnly = komiAdFreeOnly(anime.id, activeSeason, activeIndex, hasApproved);
             let preferredSource = sourceRequest;
             if (preferredSource === null) {
-                preferredSource = window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources))?.name || null;
-                if (!preferredSource) {
+                preferredSource = window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources), accountId)?.name || null;
+                if (!preferredSource && !audioLanguage) {
                     try { preferredSource = localStorage.getItem('komi_source_' + anime.id); } catch {}
                 }
             }
@@ -5990,7 +6115,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             // A time-limited partner source may have become available above.
             // Honor an explicitly remembered studio when it exists in this episode.
             const availablePreference = sourceRequest === null
-                ? window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources))?.name || null
+                ? window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources), accountId)?.name || null
                 : null;
             const effectivePreference = availablePreference || preferredSource;
             const eligiblePlayback = KomiPlayerCore.selectPlaybackSource(sources, {adFreeOnly});
@@ -6000,7 +6125,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             // still prevents its URL from reaching the player until consent.
             const preferredExternal = eligiblePlayback.strictBlocked && preferredPlayerKey
                 ? KomiPlayerCore.playbackGroups(sources, Object.keys(sources)).find(group => group.key === preferredPlayerKey) : null;
-            const matchedSourceRequest = KomiPlayerCore.playbackGroupSource(preferredPlayer || preferredExternal, intendedVoice) ||
+            const matchedSourceRequest = KomiPlayerCore.playbackGroupSource(preferredPlayer || preferredExternal, intendedVoice, audioLanguage) ||
                 window.KomiSourcePrefs?.match?.(intendedVoice, eligiblePlayback.availableNames) ||
                 window.KomiSourcePrefs?.match?.(intendedVoice, Object.keys(sources)) || sourceRequest;
             const sourcePlan = KomiPlayerCore.selectPlaybackSource(sources, {
@@ -6008,6 +6133,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 // Keep a usable direct stream ahead of a previously saved iframe.
                 requestedSource: matchedSourceRequest,
                 preferredSource: effectivePreference,
+                preferredAudioLanguage: audioLanguage,
                 adFreeOnly,
                 partnerPreferred: sources[KOMI_ANIVIBE_LABEL] ? KOMI_ANIVIBE_LABEL : null
             });
@@ -6015,22 +6141,22 @@ async function komiLoadCatalogPages(attempt = 0) {
             const activeUrl = sourcePlan.url;
             const selectedSource = sourcePlan.name;
             const activePlayer = playbackGroups.find(group => group.voices.some(voice => voice.name === selectedSource));
-            const sourceIntent = intendedVoice || selectedSource;
-            komiWatchSourceIntent = sourceIntent ? {animeId:String(id), name:sourceIntent, playerKey:preferredPlayerKey} : null;
+            const sourceIntent = intendedVoice || (audioLanguage ? '' : selectedSource);
+            komiWatchSourceIntent = sourceIntent || preferredPlayerKey ? {animeId:String(id), name:sourceIntent, playerKey:preferredPlayerKey} : null;
             const sourceOrigin = currentEp.origins[selectedSource] || {index:currentEp.originalIdx, name:selectedSource};
-            const alternateSource = KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {adFreeOnly}).name;
+            const alternateSource = KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {adFreeOnly, preferredAudioLanguage:audioLanguage}).name;
             // The consent gate must remember an explicit voice/subtitle choice,
             // but it may not open that stream until consent for this episode.
             const unverifiedFallback = adFreeOnly && !alternateSource
                 ? (sourcePlan.strictBlocked
                     ? KomiPlayerCore.selectPlaybackSource(sources, {
-                        requestedSource: matchedSourceRequest, preferredSource: effectivePreference
+                        requestedSource: matchedSourceRequest, preferredSource: effectivePreference, preferredAudioLanguage: audioLanguage
                     }).name
-                    : KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource).name)
+                    : KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {preferredAudioLanguage:audioLanguage}).name)
                 : '';
             const isExternalPlayer = komiPlayerKind(activeUrl) === 'embed';
             const sourceOffer = sourcePlan.strictBlocked ? KomiPlayerCore.selectPlaybackSource(sources, {
-                requestedSource:matchedSourceRequest, preferredSource:effectivePreference
+                requestedSource:matchedSourceRequest, preferredSource:effectivePreference, preferredAudioLanguage:audioLanguage
             }) : null;
             const mayOfferPartner = sourcePlan.strictBlocked && needsPartnerFallback && await komiAniVibeEnabled();
             if (requestToken !== komiDetailOpenToken) return;
@@ -6179,8 +6305,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
                 const group = playbackGroups.find(item => item.key === event.target.value);
                 if (!group || group === activePlayer) return;
-                const voice = sourceIntent || selectedSource;
-                const choice = KomiPlayerCore.playbackGroupSource(group, voice);
+                const voice = sourceIntent || (audioLanguage ? '' : selectedSource);
+                const choice = KomiPlayerCore.playbackGroupSource(group, voice, audioLanguage);
                 if (choice) return openWatchModal(anime.id, activeSeason, activeIndex, choice, null,
                     {playerKey:group.key, voiceIntent:voice});
             });

@@ -8,11 +8,11 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8') + '\n' +
 function slice(a,b){const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i,a);return html.slice(i,j)}
 const helpers=slice('function komiReservedAccountName(', '        function applySavedKomiProfile(');
 const register=slice('async function handleRegisterSubmit(', '        const komiFavoritePending = new Set();');
-const google=slice('async function showGoogleAuthInfo(', '        function komiReservedAccountName(');
+const google=slice("const komiGoogleAudioKey =", '        function komiReservedAccountName(');
 
 function scenario(handle='Admin',{sitekey='',verify=async()=> 'synthetic-token'}={}){
- const messages=[],signups=[],oauth=[],fields={
-  registerFormContainer:{},regUsername:{value:handle},regEmail:{value:'qa-user@example.test'},regPassword:{value:'good-password-123'}
+ const messages=[],signups=[],oauth=[],desired=new Map(),fields={
+  registerFormContainer:{},regAudioLanguage:{value:''},regUsername:{value:handle},regEmail:{value:'qa-user@example.test'},regPassword:{value:'good-password-123'}
  };
  let closed=0,restored=0;
  const context=vm.createContext({
@@ -21,14 +21,17 @@ function scenario(handle='Admin',{sitekey='',verify=async()=> 'synthetic-token'}
    async signUp(payload){signups.push(payload);return {data:{session:null},error:null}},
    async signInWithOAuth(payload){oauth.push(payload);return {error:null}}
   }},
-  window:{location:{origin:'https://komianime.online',pathname:'/'},KomiAuthCaptcha:makeRunner({keyFor:()=>sitekey,verify,isVisible:form=>form===fields.registerFormContainer,setBusy(){}})},
+  KomiPlayerCore:require('../player-core'),
+  window:{KomiPlayerCore:require('../player-core'),sessionStorage:{
+   getItem:key=>desired.get(key),setItem:(key,value)=>desired.set(key,value),removeItem:key=>desired.delete(key)
+  },location:{origin:'https://komianime.online',pathname:'/'},KomiAuthCaptcha:makeRunner({keyFor:()=>sitekey,verify,isVisible:form=>form===fields.registerFormContainer,setBusy(){}})},
   alert:message=>messages.push(message),console:{error(){}},
   closeAuthModal(){closed++},async queueKomiSessionRestore(){restored++},
   currentUser:null,Error
  });
  vm.runInContext(helpers+register+google,context);
  const event={preventDefault(){}};
- return {context,messages,signups,oauth,fields,runSignup:()=>{context.__event=event;return vm.runInContext('handleRegisterSubmit(__event)',context)},
+ return {context,messages,signups,oauth,desired,fields,runSignup:()=>{context.__event=event;return vm.runInContext('handleRegisterSubmit(__event)',context)},
   runOAuth:()=>vm.runInContext('showGoogleAuthInfo()',context),state:()=>({closed,restored})};
 }
 test('reserved email handle is rejected before signup network request',async()=>{
@@ -107,4 +110,38 @@ test('failed CAPTCHA stops the real signup handler before network request',async
  assert.equal(x.signups.length,0);
  assert.equal(x.state().closed,0);
  assert.equal(x.messages.at(-1),'Challenge failed');
+});
+
+test('signup sends a validated preference independently of email confirmation; omission remains valid', async()=>{
+ for (const [input,expected] of [['UKR','UKR'],['RUS','RUS'],['unknown',undefined],['',undefined]]) {
+  const x=scenario('KomiReader');
+  x.fields.regAudioLanguage.value=input;
+  await x.runSignup();
+  assert.equal(x.signups[0].options.data.preferred_audio_language,expected);
+  assert.equal(x.state().closed,1);
+ }
+});
+
+test('Google preference is one-use and never updates an old, different, or already configured account',async()=>{
+ for (const mode of ['new','old','mismatch','configured']) {
+  const x=scenario('KomiReader');
+  x.fields.regAudioLanguage.value='UKR';
+  x.fields.tabRegisterBtn={classList:{contains:()=>true}};
+  await x.runOAuth();
+  const stored=JSON.parse([...x.desired.values()][0]);
+  const user={id:'verified',app_metadata:{provider:'google'},
+    created_at:new Date(stored.started+(mode==='old'?-24*60*60*1000:0)).toISOString(),
+    user_metadata:mode==='configured'?{preferred_audio_language:'RUS'}:{}};
+  const saves=[];
+  x.context.__account=user;
+  x.context._supabase.auth.getUser=async()=>({data:{user:mode==='mismatch'?{...user,id:'other'}:user},error:null});
+  x.context._supabase.auth.updateUser=async payload=>{
+   saves.push(payload.data.preferred_audio_language);
+   return {data:{user:{...user,user_metadata:payload.data}},error:null};
+  };
+  const result=await vm.runInContext('komiReadSessionAudio(__account)',x.context);
+  assert.equal(result,mode==='new'?'UKR':mode==='configured'?'RUS':'');
+  assert.deepEqual(saves,mode==='new'?['UKR']:[]);
+  assert.equal(x.desired.size,0);
+ }
 });
