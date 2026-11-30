@@ -3,11 +3,12 @@
 
   const seasonEnds = Date.parse('2027-01-15T00:00:00+02:00');
   const soundSetting = document.getElementById('komiSoundToggle');
-  if (!soundSetting || Date.now() >= seasonEnds) return;
+  const titleHeader = document.querySelector('[data-komi-winter-header]');
+  if ((!soundSetting && !titleHeader) || Date.now() >= seasonEnds) return;
 
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/komi-winter.css?v=20261130';
+  stylesheet.href = '/komi-winter.css?v=20261130-2';
   stylesheet.addEventListener('load', mountWinter, { once: true });
   document.head.append(stylesheet);
 
@@ -25,7 +26,7 @@
 
     const toggle = document.createElement('button');
     toggle.type = 'button';
-    toggle.className = 'komi-tools-row komi-winter-toggle';
+    toggle.className = soundSetting ? 'komi-tools-row komi-winter-toggle' : 'komi-winter-toggle komi-winter-title-toggle';
     const icon = document.createElement('span');
     icon.className = 'komi-winter-toggle-icon';
     icon.textContent = '❄︎';
@@ -36,7 +37,8 @@
     indicator.className = 'komi-tools-switch';
     indicator.setAttribute('aria-hidden', 'true');
     toggle.append(icon, label, indicator);
-    soundSetting.after(toggle);
+    if (soundSetting) soundSetting.after(toggle);
+    else titleHeader.append(toggle);
 
     const preferenceKey = 'komi-winter-snow';
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
