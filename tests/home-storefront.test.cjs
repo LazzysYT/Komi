@@ -241,3 +241,28 @@ test('genre cover retries the origin once and then restores its local illustrati
  onError({target:image});
  assert.equal(attrs.src,fallback);
 });
+
+test('cold home does not mount temporary shelves; warm shelves keep their original cards during refresh',()=>{
+ const f=fixture();
+ f.context.freezePublic=true;
+ f.context.publicReady=false;
+ f.context.scheduleReady=false;
+ const cold=f.render();
+ assert.match(cold,/Загружаем подборки/);
+ assert.doesNotMatch(cold,/komi-home-popular|komi-home-updated|komi-home-upcoming/);
+ f.context.publicReady=f.context.scheduleReady=true;
+ const shelf=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular">[\s\S]*?<\/section>/)?.[0];
+ const first=shelf(f.render());
+ assert.match(first,/href="\/anime\/1"/);
+ f.context.animeList=[{...f.animeList[0],id:'100',title:'New top title',shikiRating:10},...f.animeList];
+ f.context.catalogRevision++;
+ assert.equal(shelf(f.render()),first);
+ assert.doesNotMatch(first,/\/anime\/100"/);
+});
+
+
+test('home genre thumbnails use a bounded editorial seed, not a full catalogue scan',()=>{
+ const homeGenres=app.slice(app.indexOf('genres:() => window.KomiGenreMoods.render('),app.indexOf('schedule:komiExternalCalendar,'));
+ assert.match(homeGenres,/animeList:Array\.isArray\(window\.KomiHomeSeed\) \? window\.KomiHomeSeed/);
+ assert.doesNotMatch(homeGenres,/komiHomeCatalogReady\s*\?\s*animeList/);
+});

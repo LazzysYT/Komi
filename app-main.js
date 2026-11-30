@@ -207,6 +207,7 @@ let komiHomeCatalogReady = false;
 // Versioned public catalog; cache only derived lists, never private account state.
 let komiCatalogRevision = 0;
 let komiHomePreviewCatalog = null;
+let komiHomeHasSavedPreview = false;
 let komiLastHomeMarkup = null;
 let komiStartupHomeCommitted = false;
 const komiHeroReadyImages = new Set();
@@ -1937,6 +1938,9 @@ async function komiLoadCatalogPages(attempt = 0) {
                     const homeMarkup = window.KomiHomeDiscovery.render({
                         animeList: komiHomeCatalogReady ? animeList : komiHomePreviewCatalog,
                         catalogRevision: komiCatalogRevision,
+                        freezePublic:true,
+                        publicReady:komiHomeHasSavedPreview || komiHomeCatalogReady || catalogInitialLoadFailed,
+                        scheduleReady:komiHomeCatalogReady,
                         currentUser, progress:komiEpisodeProgress,
                         statuses: currentUser?.authUserId ? (userAnimeStatuses[currentUser.username] || {}) : {},
                         resumeReady: Boolean(currentUser?.authUserId &&
@@ -1947,7 +1951,10 @@ async function komiLoadCatalogPages(attempt = 0) {
                         posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
                         describe:cleanAnimeDescriptionText,
                         genres:() => window.KomiGenreMoods.render({
-                            animeList:komiHomeCatalogReady ? animeList : komiHomePreviewCatalog,
+                            // Fixed genre artwork is editorial. Do not search
+                            // the full live catalogue for a thumbnail on cold load.
+                            animeList:Array.isArray(window.KomiHomeSeed) ? window.KomiHomeSeed :
+                                (komiHomePreviewCatalog || []).slice(0,150),
                             availableGenres:availableGenresList, artwork:animeArtwork,
                             deferImages:true, navigation:true
                         }),
@@ -1983,7 +1990,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                     const patchMarkup = retainHero
                         ? homeMarkup.replace(heroMarkup, () => previousRender.markup) : homeMarkup;
                     if (window.KomiHomeDiscovery.patch)
-                        window.KomiHomeDiscovery.patch(container, patchMarkup, heroOwner);
+                        window.KomiHomeDiscovery.patch(container, patchMarkup, heroOwner, {retainPublic:true});
                     else container.innerHTML = homeMarkup;
                     const nextHero = container.querySelector('.komi-home-hero');
                     if (nextHero) {
@@ -6730,7 +6737,8 @@ async function komiLoadCatalogPages(attempt = 0) {
         // Never read user progress/avatars from this cache; Supabase auth restores those.
         if (currentView === 'home' && !new URLSearchParams(location.search).has('anime')) {
             const cached = window.KomiHomeSnapshot?.read();
-            const preview = cached?.length ? cached : window.KomiHomeSeed;
+            komiHomeHasSavedPreview = Array.isArray(cached) && cached.length >= 5;
+            const preview = komiHomeHasSavedPreview ? cached : window.KomiHomeSeed;
             if (Array.isArray(preview) && preview.length >= 5) {
                 komiHomePreviewCatalog = preview;
                 animeList = preview;

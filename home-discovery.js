@@ -284,6 +284,11 @@
 
   // Public recommendations reuse the loaded catalog. No view counts are implied.
   let cachedPublicHome = null;
+  // The cold bundle is useful for the daily hero, not for ranking the full
+  // catalogue. A warm, complete public snapshot can paint its shelves early.
+  // Once visible, keep these three shelves for this visit; refresh the saved
+  // snapshot in the background for the next visit.
+  let publicShelfMarkup = null;
   function render(context) {
     const source = Array.isArray(context.animeList) ? context.animeList : [];
     const animeList = source.filter(Boolean);
@@ -293,7 +298,7 @@
     const revision = Number(context.catalogRevision) || 0;
     if (!cachedPublicHome || cachedPublicHome.source !== source ||
         cachedPublicHome.revision !== revision || cachedPublicHome.length !== source.length) {
-      const popular = popularTitles(animeList, Date.now());
+      const popular = context.freezePublic ? null : popularTitles(animeList, Date.now());
       cachedPublicHome = {source, revision, length:source.length, slider:null, popular};
     }
     // The daily lineup already selects the hero. Sort the full catalog only
@@ -310,15 +315,26 @@
     const {slider, popular} = cachedPublicHome;
     const lineup = usesDaily ? daily : slider;
     const history = recentProgress(context, animeList);
-    const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
+    const makePublicShelves = () => {
+      const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
+      return shelf('Рекомендуем', 'Оценки Shikimori и недавние обновления',
+        popular || popularTitles(animeList, Date.now()), 'all',
+        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular') +
+        '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>' +
+        (root.KomiHomeReleases?.renderRecent(context) || '');
+    };
+    const publicShelves = !context.freezePublic ? makePublicShelves() :
+      (publicShelfMarkup ??= context.publicReady ? makePublicShelves() : null) ||
+      '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
+      '<div class="komi-home-heading"><div><h2>Рекомендуем</h2>' +
+      '<p class="komi-home-subtitle" role="status">Загружаем подборки…</p></div>' +
+      '<a class="komi-home-all" href="/catalog">Открыть каталог</a></div>' +
+      '<div class="komi-home-rail komi-home-rail-pending" data-komi-public-placeholder aria-hidden="true"></div></section>';
     return '<div class="komi-home-discovery komi-home-storefront">' +
       hero(lineup, context) +
       continueShelf(history, context) +
-      shelf('Рекомендуем', 'Оценки Shikimori и недавние обновления', popular, 'all',
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular') +
-      '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>' +
-      (root.KomiHomeReleases?.renderRecent(context) || '') +
-      (root.KomiHomeReleases?.renderUpcoming(context) || '') +
+      publicShelves +
+      (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +
       '</div>';
   }
@@ -328,7 +344,10 @@
   function adoptBootHero(container, renderedHero, markup, owner) {
     const current = container.querySelector(':scope > .komi-home-discovery');
     const existing = current?.querySelector('.komi-home-hero');
-    if (!existing || !renderedHero || existing !== root.KomiHeroDaily?.preview) return false;
+    const daily = root.KomiHeroDaily;
+    const boot = current?.hasAttribute('data-komi-boot-preview');
+    if (!existing || !renderedHero || !daily ||
+        (!boot && !existing.querySelector('.hero-slide.active[data-komi-daily-art]'))) return false;
     const before = [...existing.querySelectorAll('.hero-slide')];
     const after = [...renderedHero.querySelectorAll('.hero-slide')];
     const identity = slide => slide.dataset.komiAnimeId || slide.dataset.komiPromo;
@@ -337,7 +356,7 @@
     if (activeIndex < 0 || !after[activeIndex].classList.contains('active')) return false;
     const activeImage = before[activeIndex].querySelector('.komi-hub-hero-art');
     const expected = after[activeIndex].querySelector('.komi-hub-hero-art')?.getAttribute('src');
-    if (!activeImage || activeImage.getAttribute('src') !== expected || !root.KomiHeroDaily.imageIsReal(activeImage)) return false;
+    if (!activeImage || activeImage.getAttribute('src') !== expected || (boot && !daily.imageIsReal(activeImage))) return false;
     // patch() keys parsed sections by browser serialization (for example,
     // inert becomes inert=""). Register the same representation before moving
     // the canonical content, rather than the renderer's raw HTML string.
@@ -357,15 +376,18 @@
     before.forEach((slide, index) => {
       const next = after[index];
       const image = slide.querySelector('.komi-hub-hero-art');
-      const ready = image && root.KomiHeroDaily.imageIsReal(image);
-      attributes(slide, next);
+      const ready = image && daily.imageIsReal(image);
+      attributes(slide, next, boot ? [] : ['class']);
       if (ready) slide.classList.add('komi-art-ready');
       const content = slide.querySelector('.komi-home-hero-content');
       const nextContent = next.querySelector('.komi-home-hero-content');
       if (content && nextContent) content.replaceWith(nextContent);
       const nextImage = next.querySelector('.komi-hub-hero-art');
-      if (image && nextImage) attributes(image, nextImage,
-        ready ? ['src','loading','fetchpriority','data-komi-hero-deferred-src'] : []);
+      if (image && nextImage) {
+        const imageSource = node => node.dataset.komiHeroDeferredSrc || node.getAttribute('src');
+        attributes(image, nextImage, (ready || imageSource(image) === imageSource(nextImage))
+          ? ['src','loading','fetchpriority','data-komi-hero-deferred-src'] : []);
+      }
     });
     const controls = existing.querySelector('.komi-hub-carousel-controls');
     const nextControls = renderedHero.querySelector('.komi-hub-carousel-controls');
@@ -382,7 +404,7 @@
       .find(button => button.getAttribute('data-komi-onclick') === focusedAction)?.focus({preventScroll:true});
     return true;
   }
-  function patch(container, markup, owner) {
+  function patch(container, markup, owner, {retainPublic = false} = {}) {
     const template = document.createElement('template');
     template.innerHTML = markup;
     const next = template.content.firstElementChild;
@@ -392,14 +414,19 @@
       return;
     }
     const prepared = Array.from(next.children, node => ({node,html:node.outerHTML}));
-    if (!current || current.dataset.komiHomeOwner !== owner) {
+    const ownerChanged = current?.dataset.komiHomeOwner !== owner;
+    if (!current || (ownerChanged && !retainPublic)) {
       next.dataset.komiHomeOwner = owner;
       for (const item of prepared) sectionMarkup.set(item.node,item.html);
       container.replaceChildren(next);
       return;
     }
+    current.dataset.komiHomeOwner = owner;
     const available = new Map();
     for (const node of current.children) {
+      // Only these explicitly public sections may survive an auth transition.
+      // Everything private, including future sections, is excluded by default.
+      if (ownerChanged && !node.matches('.komi-home-popular, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
       const html = sectionMarkup.get(node);
       if (!html) continue;
       if (!available.has(html)) available.set(html,[]);
@@ -464,7 +491,7 @@
         }
       },{rootMargin:'200px 100px'});
     }
-    for (const node of container.querySelectorAll('.komi-home-rail-pending,img[data-komi-lazy-src]')) {
+    for (const node of container.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder]),img[data-komi-lazy-src]')) {
       if (pendingViewport.has(node)) continue;
       if (!viewportObserver) activate(node);
       else {pendingViewport.add(node);viewportObserver.observe(node);}
@@ -472,7 +499,7 @@
   }
   if (typeof root.addEventListener === 'function') root.addEventListener('beforeprint',()=>{
     const home=document.querySelector('.komi-home-discovery');
-    if (home) for (const rail of home.querySelectorAll('.komi-home-rail-pending')) {forgetViewport(rail);activate(rail);}
+    if (home) for (const rail of home.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder])')) {forgetViewport(rail);activate(rail);}
     if (home) for (const img of home.querySelectorAll('img[data-komi-lazy-src]')) {forgetViewport(img);activate(img);}
   });
   function afterRender(container) {

@@ -41,6 +41,8 @@ class Node {
       this.childNodes.map(node => node.outerHTML).join('') + '</' + this.tag + '>';
   }
   getAttribute(name) {return this.attributes[name] ?? null;}
+  hasAttribute(name) {return Object.hasOwn(this.attributes,name);}
+  matches(selector) {return selector.split(',').some(part=>this.classList.contains(part.trim().slice(1)));}
   setAttribute(name, value) {this.attributes[name] = String(value);}
   querySelectorAll(selector) {
     const direct = selector.startsWith(':scope > ');
@@ -97,6 +99,7 @@ function fixture(initialIndex = 0, cachedPreview = false) {
     container, document:{createElement:() => ({content:new Node('#fragment'),
       set innerHTML(markup) {this.content = parse(markup);}})},
     currentUser:null, currentSlideIndex:initialIndex, komiHomeCatalogReady:false,
+    komiHomeHasSavedPreview:cachedPreview, catalogInitialLoadFailed:false,
     komiCatalogRevision:1, komiEpisodeProgress:{}, userAnimeStatuses:{},
     komiExternalCalendar:new Map(), komiCalendarLoading:false, komiCalendarError:'',
     availableGenresList:[], KomiGenreMoods:{render:() => ''},

@@ -22,15 +22,28 @@ const make=(id,year,score)=>({
     genres:['Экшен'],episodeCount:12,episodes:[]}
 });
 (async()=>{
-  const browser=await chromium.launch({headless:true});
-  const context=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:'reduce'});
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  const width=Number(process.env.KOMI_HOME_TEST_WIDTH)||1280;
+  const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'reduce'});
   const page=await context.newPage();
+  const coverRequests=[];
+  // Block unrelated external work (calendar, ads, fonts) in this fixture.
+  // Use the production SDK file locally when the runner cannot reach jsDelivr.
+  await page.route('https://**/*',route=>route.abort());
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0',route=>
+    process.env.KOMI_TEST_SUPABASE_SDK
+      ? route.fulfill({path:process.env.KOMI_TEST_SUPABASE_SDK,contentType:'application/javascript'})
+      : route.continue());
+  await page.route('https://cdn.example.org/**',route=>{
+    coverRequests.push(route.request().url());
+    return route.fulfill({status:200,contentType:'image/svg+xml',body:imageFixture});
+  });
   // The daily lead is fixed for this regression, including the cached reload.
   await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   const first=Array.from({length:48},(_,i)=>make(i+1,2007,7));
-  const second=[...Array.from({length:9},(_,i)=>make(i+49,2026,8+i/10)),
+  let second=[...Array.from({length:9},(_,i)=>make(i+49,2026,8+i/10)),
     {...make(58,2027,0),data:{...make(58,2027,0).data,episodeCount:0}},
     ...curatedIds.map((id,i)=>make(Number(id),2026,9.1+i/100))]
     .sort((a,b)=>a.shikimori_id-b.shikimori_id);
@@ -194,11 +207,21 @@ const make=(id,year,score)=>({
     assertDailyPair(seedFrame,preview.seedTitle);
     assert.doesNotMatch(seedFrame.title,/^First paint /);
     await assertAdoptedImage(coldBoot.image,'Cold partial catalog');
+    assert.equal(await page.locator('.komi-home-popular').count(),0,
+      'Do not mount a temporary recommendations list from the bundled cold seed');
+    await page.getByText('Загружаем подборки…',{exact:true}).waitFor();
     releaseSecond();
     await page.waitForFunction(lead=>komiHomeCatalogReady&&
       document.querySelector('#mainContainer .komi-home-hero .hero-slide.active h1')?.textContent.trim()==='First paint '+lead,
     dailyLead,{timeout:20000});
     const finalFrame=await readActiveHero();
+    const rail=page.locator('.komi-home-popular .komi-home-rail');
+    const readFeatured=()=>rail.evaluate(el=>[...(el.querySelector('template')?.content || el)
+      .querySelectorAll('.komi-discovery-card')].map(a=>a.getAttribute('href')));
+    await rail.waitFor();
+    const finalRecommendations=await readFeatured();
+    assert.ok(finalRecommendations.length>=7);
+    assert.ok(finalRecommendations.every(href=>!href.endsWith('/70001')));
     assertDailyPair(finalFrame,'First paint '+dailyLead);
     await assertAdoptedImage(coldBoot.image,'Cold complete catalog');
     await coldBoot.image.dispose();
@@ -211,6 +234,9 @@ const make=(id,year,score)=>({
     // during the next refresh, even while the first 48 IDs are fetched again.
     secondFetched=new Promise(resolve=>releaseSecond=resolve);
     secondRequested=new Promise(resolve=>secondSeen=resolve);
+    second=[...second,{...make(70001,2026,10),data:{
+      ...make(70001,2026,10).data,lastEpisodeAddedAt:'2026-11-24T21:00:00Z'
+    }}];
     appMain=deferred();
     await openWithAppHeld(true);
     const cachedBoot=await captureBootPreview('Cached reload');
@@ -225,12 +251,33 @@ const make=(id,year,score)=>({
     assertDailyPair(cachedFrame,'First paint '+dailyLead);
     assert.deepEqual(cachedFrame,finalFrame,'A returning visitor must retain the fully hydrated daily frame');
     await assertAdoptedImage(cachedBoot.image,'Cached partial refresh');
+    await rail.scrollIntoViewIfNeeded();
+    const featuredCover=rail.locator('.komi-discovery-card img').first();
+    await featuredCover.waitFor();
+    await featuredCover.evaluate(async img=>{await img.decode();});
+    const firstCoverUrl=await featuredCover.getAttribute('src');
+    const requestsBefore=coverRequests.filter(url=>url===firstCoverUrl).length;
+    assert.equal(firstCoverUrl.startsWith('https://cdn.example.org/'),true);
+    assert.ok(requestsBefore>=1);
+    const cachedRecommendations=await readFeatured();
+    assert.ok(cachedRecommendations.length>=7 && !cachedRecommendations.includes('/anime/70001'));
+    const cachedCover=await featuredCover.elementHandle();
+    assert.ok(cachedCover);
     // A complete usable cache is already ready. Awaiting secondRequested while
     // secondFetched remains unresolved proves the background refresh is pending.
     releaseSecond();
     await page.waitForFunction(()=>komiHomeCatalogReady&&!komiCatalogLoadPending,null,{timeout:20000});
     assert.deepEqual(await readActiveHero(),finalFrame);
     await assertAdoptedImage(cachedBoot.image,'Cached complete refresh');
+    assert.equal(await page.evaluate(()=>animeList.some(item=>item.id==='70001')),true,
+      'The new top-scoring title did reach the live catalogue');
+    assert.deepEqual(await readFeatured(),cachedRecommendations,
+      'Refreshing the catalogue must not change an already shown recommendation shelf');
+    assert.equal(await featuredCover.evaluate((img,old)=>img===old && old.isConnected,cachedCover),true,
+      'The visible recommendation picture must remain the same node');
+    assert.equal(coverRequests.filter(url=>url===firstCoverUrl).length,requestsBefore,
+      'The already visible cover must not re-request its URL during refresh');
+    await cachedCover.dispose();
     await cachedBoot.image.dispose();
 
     // Exercise the pre-app anchor itself after the retention assertions. A
@@ -240,6 +287,7 @@ const make=(id,year,score)=>({
     await page.route(url=>url.pathname===watchPath,route=>route.fulfill({
       status:200,contentType:'text/html',body:'<!doctype html><title>Native watch fixture</title><h1>Native watch navigation</h1>'
     }));
+    await page.evaluate(()=>window.scrollTo(0,0));
     appMain=deferred();
     await openWithAppHeld(true);
     const nativeBoot=await captureBootPreview('Native watch');
@@ -250,6 +298,6 @@ const make=(id,year,score)=>({
     ]);
     assert.equal(await page.locator('h1').textContent(),'Native watch navigation');
     assert.equal(errors.length,0,'No page exceptions: '+errors.join('; '));
-    console.log('PASS early, cold and cached reload: daily title/art/watch route paired, decoded image node retained, native watch link works before app-main, public footer stays below desktop/mobile first viewport');
+    console.log('PASS '+width+'px early, cold and cached reload: daily title/art/watch route paired, decoded image node retained, native watch link works before app-main, public footer stays below desktop/mobile first viewport');
   }finally{closing=true;appMain.resolve();releaseSecond();await context.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

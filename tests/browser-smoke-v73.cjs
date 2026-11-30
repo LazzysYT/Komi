@@ -27,7 +27,7 @@ async function installFixtures(context,origin){
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
   if(url.origin===origin) return route.continue();
-  if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('@supabase/supabase-js@'))return route.continue();
+  if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('@supabase/supabase-js@'))return process.env.KOMI_TEST_SUPABASE_SDK ? route.fulfill({path:process.env.KOMI_TEST_SUPABASE_SDK,contentType:'application/javascript'}) : route.continue();
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'}});
   if(url.hostname.endsWith('.supabase.co')){
    if(url.pathname.endsWith('/komi_catalog_cards')){
@@ -55,7 +55,7 @@ async function installFixtures(context,origin){
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  const failures=[];
  try{
   for(const [name,options] of [['desktop',{viewport:{width:1440,height:900}}],['mobile-390',{...devices['iPhone 13']}],['mobile-320',{viewport:{width:320,height:690},isMobile:true,hasTouch:true,deviceScaleFactor:2}]]){
@@ -80,9 +80,24 @@ async function run(){
       const same=host.firstElementChild===home&&home.children[0]===hero&&home.children[2]===catalog&&catalog.dataset.qa==='retained';
       const updated=home.children[1]!==history&&home.children[1].textContent==='Updated A';
       api.patch(host,markup([['hero','Public'],['history','Owner B'],['catalog','<button>Open</button>']]),'B');
-      return {same,updated,isolated:host.firstElementChild!==home&&host.querySelector('#history').textContent==='Owner B'&&!host.querySelector('[data-qa]')};
+      const isolated=host.firstElementChild!==home&&host.querySelector('#history').textContent==='Owner B'&&!host.querySelector('[data-qa]');
+      const privatePublic=(privateText)=>'<div class="komi-home-discovery komi-home-storefront">'+
+        '<section class="komi-home-continue">'+privateText+'</section>'+
+        '<section class="komi-home-popular"><img src="/anime-artwork.svg"></section>'+
+        '<section class="new-private-widget">Same markup, private state</section></div>';
+      const test=document.createElement('div');
+      api.patch(test,privatePublic('A'), 'A', {retainPublic:true});
+      const a=test.querySelector('.komi-home-continue');
+      const publicImg=test.querySelector('.komi-home-popular img');
+      const privateWidget=test.querySelector('.new-private-widget');
+      api.patch(test,privatePublic('B'), 'B', {retainPublic:true});
+      const publicOnly=test.querySelector('.komi-home-popular img')===publicImg &&
+        test.querySelector('.komi-home-continue').textContent==='B' &&
+        test.querySelector('.komi-home-continue')!==a &&
+        test.querySelector('.new-private-widget')!==privateWidget;
+      return {same,updated,isolated,publicOnly};
     });
-    assert.deepEqual(reconcile,{same:true,updated:true,isolated:true},'reuse unchanged DOM without crossing account boundary');
+    assert.deepEqual(reconcile,{same:true,updated:true,isolated:true,publicOnly:true},'reuse unchanged DOM without crossing account boundary');
 
     await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
     await page.locator('#watchModal.active').waitFor({state:'visible',timeout:20000});
