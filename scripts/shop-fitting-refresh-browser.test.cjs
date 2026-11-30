@@ -89,7 +89,9 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   assert.equal(new URL(page.url()).searchParams.get('shop_available'),'1');
   await page.getByRole('button',{name:'Любой статус',exact:true}).click();
   assert.equal(new URL(page.url()).searchParams.has('shop_available'),false);
-  await page.getByRole('button',{name:'Титулы',exact:true}).click();
+  if(width<=767)await page.getByLabel('Категория товаров').selectOption('title');
+  else await page.getByRole('button',{name:'Титулы',exact:true}).click();
+  assert.equal(new URL(page.url()).searchParams.get('shop_category'),'title');
   assert.equal(await page.locator('.sv12-gallery').isVisible(),true);
   assert.equal(await page.locator('.sv3-item:not([data-item-type=title])').count(),0);
   const item=page.locator('[data-item-id=title_gojo_infinity]');
