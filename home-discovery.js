@@ -196,7 +196,7 @@
       '<div class="komi-home-hero-content">' +
       '<div class="komi-hub-title-wrap"><h1 class="komi-hub-title-text">' + (winter ? winterTitle : 'Что посмотреть?') + '</h1></div>' +
       (winter ? '' : '<div class="hero-meta"><span>KomiAnime</span> · <span>Без звука</span></div>') +
-      '<p class="komi-hub-description">' + (winter ? 'Снежные истории, зимняя романтика и уютная повседневность.' : 'Найди сериал или фильм в каталоге.') + '</p>' +
+      '<p class="komi-hub-description">' + (winter ? 'Снег, романтика и уютные истории.' : 'Найди сериал или фильм в каталоге.') + '</p>' +
       '<div class="hero-buttons"><a class="komi-hub-play" href="' + (winter ? '#' + winterShelfId : '/catalog') +
       '"><span>' + (winter ? 'Открыть подборку' : 'Открыть каталог') + '</span>' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="' +

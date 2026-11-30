@@ -63,7 +63,7 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         assert.equal(state.pointerEvents, 'none');
       }
       const snow = page.locator('.komi-winter-snow');
-      if (width === 390 || width === 1440) {
+      if (width === 320 || width === 390 || width === 1440) {
         const hero = page.locator('.komi-home-hero');
         const winterSlide = hero.locator('[data-komi-promo="winter-picks"]');
         await winterSlide.waitFor({ state: 'attached' });
@@ -82,6 +82,8 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         const picksLink = winterSlide.getByRole('link', { name: 'Открыть подборку' });
         await picksLink.waitFor();
         assert.equal(await winterSlide.locator('img').evaluate(img => img.complete && img.naturalWidth === 1280), true);
+        assert.ok(await winterSlide.locator('p').evaluate(text => text.scrollHeight <= text.clientHeight + 1),
+          'The seasonal copy fits in its reserved space');
         await picksLink.focus();
         await picksLink.press('Enter');
         await page.waitForURL('**/#winter-picks');
@@ -95,6 +97,7 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         await shelf.waitFor();
         await page.waitForFunction(() => document.querySelector('#winter-picks').getBoundingClientRect().top < 100);
         await page.goto(base, { waitUntil: 'domcontentloaded' });
+        await snow.waitFor({ state: 'attached' });
       }
       if (width === 320) assert.equal(await snow.isVisible(), false, 'Reduced motion disables falling snow');
       else {
