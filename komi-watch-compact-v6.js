@@ -90,21 +90,23 @@
       mobileDock = create('div','komi-mobile-watch-actions');
       const episodes = create('button','komi-mobile-watch-episodes','Серии');
       mobileDock.append(episodes);
+      if (source?.querySelector('#komiWatchPlayerSelect')) mobileDock.append(create('button','komi-mobile-watch-player','Плеер'));
       if (source) mobileDock.append(create('button','komi-mobile-watch-source','Озвучка'));
       for (const btn of mobileDock.children) { btn.type='button'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-controls','komiMobileSheet'); }
     }
     if (mobileDock) {
       mobileDock.classList.add('komi-player-support');
       if (source) mobileDock.prepend(source);
-      const sourceButton = mobileDock.querySelector('.komi-mobile-watch-source');
-      const selected = source?.querySelector('select')?.selectedOptions[0]?.textContent.trim();
-      if (sourceButton && selected) {
-        const unavailable = selected==='Недоступно';
-        const gated = !!wrapper.querySelector('.komi-cinema-source-gate');
-        const studio=unavailable?(gated?'Нужно согласие':'Нет источника'):selected.replace(/^(?:Озвучка\s+|Без рекламы\s*·\s*)/u,'');
-        const caption=unavailable?'Источник':'Озвучка';
-        sourceButton.replaceChildren(create('span','komi-cinema-dock-caption',caption),create('strong','komi-cinema-dock-value',studio));
-        sourceButton.setAttribute('aria-label',caption+': '+studio);
+      for (const [key,caption,selector] of [
+        ['player','Плеер','#komiWatchPlayerSelect'],
+        ['source','Озвучка','#komiWatchSourceSelect']
+      ]) {
+        const trigger = mobileDock.querySelector('.komi-mobile-watch-' + key);
+        const selected = source?.querySelector(selector)?.selectedOptions[0]?.textContent.trim();
+        if (!trigger || !selected) continue;
+        trigger.replaceChildren(create('span','komi-cinema-dock-caption',caption),
+          create('strong','komi-cinema-dock-value',selected));
+        trigger.setAttribute('aria-label',caption+': '+selected);
       }
       const help = mobileDock.querySelector('#komiPlayerHelp');
       if (help) {

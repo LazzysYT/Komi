@@ -14,12 +14,14 @@ test('no dynamic HTML template emits raw inline event handlers',()=>{
    total+=(source.match(/\bdata-komi-on(?:click|input|change|keydown|error)=/g)||[]).length;
  }
  const app=fs.readFileSync(path.join(root,'app-main.js'),'utf8');
- // The three watch controls deliberately moved from delegated attributes to
+ // Watch controls deliberately moved from delegated attributes to
  // direct listeners. Count the new bindings without relaxing the inline-handler ban.
- for(const id of ['komiPrevEpisode','komiNextEpisode','komiOpenEpisodeList']){
-   assert.ok(app.includes("getElementById('"+id+"')?.addEventListener('click'"),id+' has a direct click listener');
+ const direct=[['komiPrevEpisode','click'],['komiNextEpisode','click'],['komiOpenEpisodeList','click'],
+   ['komiWatchPlayerSelect','change'],['komiWatchSourceSelect','change']];
+ for(const [id,event] of direct){
+   assert.ok(app.includes("getElementById('"+id+"')?.addEventListener('"+event+"'"),id+' has a direct '+event+' listener');
  }
- assert.ok(total+3>=99,'Legacy and direct event patterns remain covered');
+ assert.ok(total+direct.length>=99,'Legacy and direct event patterns remain covered');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.match(html,/<script defer src="\.\/dynamic-ui-events\.js(?:\?v=[\w-]+)?"><\/script>/);
 });

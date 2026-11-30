@@ -497,28 +497,6 @@
       context.observer = observer;
     }
 
-    // Source choices are generated from actual catalog sources, never invented studio names.
-    const source = controls.querySelector('#komiWatchSourceSelect');
-    if (source && source.options.length > 0 && source.options.length <= 3 &&
-      ![...source.options].some(o => o.value === 'Недоступно')) {
-      const group = source.closest('.komi-watch-source');
-      const tabs = document.createElement('div');
-      tabs.className = 'komi-source-tabs';
-      tabs.setAttribute('role','group');
-      tabs.setAttribute('aria-label','Озвучка / плеер');
-      for (const option of source.options) {
-        const tab = button(option.textContent,'','Выбрать источник ' + option.textContent);
-        tab.setAttribute('aria-pressed',String(option.value === source.value));
-        tab.addEventListener('click', () => {
-          if (option.value === source.value || !currentContext(context)) return;
-          if (typeof root.changePlayerSource === 'function')
-            root.changePlayerSource(context.animeId,context.season,context.index,option.value);
-        });
-        tabs.append(tab);
-      }
-      group.append(tabs);
-      group.classList.add('komi-has-tabs');
-    }
     const qualityLabel = document.createElement('label');
     qualityLabel.className = 'komi-quality-control';
     const qualityCaption = document.createElement('span');

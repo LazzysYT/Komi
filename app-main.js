@@ -5755,11 +5755,11 @@ async function komiLoadCatalogPages(attempt = 0) {
                     ? source.url : '';
             } catch { return ''; }
         }
-        function changePlayerSource(animeId, season, epIdx, sourceName) {
+        function changePlayerSource(animeId, season, epIdx, sourceName, options = null) {
             // Persist only an explicit selection, never silently learned fallbacks.
             if (window.KomiSourcePrefs?.recordChoice) window.KomiSourcePrefs.recordChoice(animeId, sourceName);
             else try { localStorage.setItem('komi_source_' + animeId, sourceName); } catch {}
-            return openWatchModal(animeId, season, epIdx, sourceName);
+            return openWatchModal(animeId, season, epIdx, sourceName, null, options);
         }
 
         // Cache only active title details; card payloads never include playback URLs.
@@ -5857,16 +5857,22 @@ async function komiLoadCatalogPages(attempt = 0) {
             // Carry the visible source across episode/season navigation. A remembered
             // preference alone ranks below direct streams, so it cannot preserve an
             // explicit iframe voice choice. This does not persist automatic fallbacks.
-            const continuingSource = String(window.komiActiveAnimeId) === String(id) &&
-                document.getElementById('watchModal')?.classList.contains('active')
-                ? (komiWatchSourceIntent?.animeId === String(id) ? komiWatchSourceIntent.name : null) ||
-                    document.getElementById('komiWatchSourceSelect')?.value || null : null;
+            const continuingWatch = String(window.komiActiveAnimeId) === String(id) &&
+                document.getElementById('watchModal')?.classList.contains('active');
+            const continuingIntent = continuingWatch && komiWatchSourceIntent?.animeId === String(id)
+                ? komiWatchSourceIntent : null;
+            const continuingSource = continuingWatch
+                ? continuingIntent?.name || document.getElementById('komiWatchSourceSelect')?.value || null : null;
             const sourceRequest = requestedSource ?? (continuingSource === 'Недоступно' ? null : continuingSource);
+            const preferredPlayerKey = watchOptions?.playerKey || (requestedSource === null ? continuingIntent?.playerKey : '');
+            const intendedVoice = watchOptions?.voiceIntent || sourceRequest;
             const previousControl = document.activeElement;
             const returnWatchFocus = previousControl?.closest('#watchModal') &&
                 (previousControl.matches('.komi-watch-navbtn.primary') ? '.komi-episode-navigation .komi-watch-navbtn.primary' :
                 previousControl.matches('.komi-watch-navbtn') ? '.komi-episode-navigation .komi-watch-navbtn:not(.primary)' :
+                previousControl.matches('#komiWatchPlayerSelect') ? '#komiWatchPlayerSelect' :
                 previousControl.matches('#komiWatchSourceSelect') ? '#komiWatchSourceSelect' :
+                previousControl.matches('.komi-mobile-watch-player') ? '.komi-mobile-watch-player' :
                 previousControl.matches('.komi-mobile-watch-source') ? '.komi-mobile-watch-source' :
                 previousControl.matches('#komiAllowUnverifiedSource, #komiFallbackExternal, #komiAdFreeOnlyToggle') ? '.komi-player-heading h1' :
                 previousControl.matches('.komi-episode-number') ? (previousControl.closest('#komiMobileSheet')
@@ -5962,7 +5968,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             // Strict ad-free mode NEVER treats an unverified iframe as ad-free.
             const needsPartnerFallback = !Object.keys(sources).length;
             const tryPartner = !adFreeOnly && (
-                !Object.keys(sources).length || sourceRequest === KOMI_ANIVIBE_LABEL ||
+                !Object.keys(sources).length || sourceRequest === KOMI_ANIVIBE_LABEL || preferredPlayerKey === 'anivibe' ||
                 (sourceRequest === null && (!preferredSource || preferredSource === KOMI_ANIVIBE_LABEL))
             );
             if (tryPartner) {
@@ -5983,7 +5989,16 @@ async function komiLoadCatalogPages(attempt = 0) {
                 ? window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources))?.name || null
                 : null;
             const effectivePreference = availablePreference || preferredSource;
-            const matchedSourceRequest = window.KomiSourcePrefs?.match?.(sourceRequest, Object.keys(sources)) || sourceRequest;
+            const eligiblePlayback = KomiPlayerCore.selectPlaybackSource(sources, {adFreeOnly});
+            const playbackGroups = KomiPlayerCore.playbackGroups(sources, eligiblePlayback.availableNames);
+            const preferredPlayer = playbackGroups.find(group => group.key === preferredPlayerKey);
+            // A gated offer may remember the selected player, but strict mode
+            // still prevents its URL from reaching the player until consent.
+            const preferredExternal = eligiblePlayback.strictBlocked && preferredPlayerKey
+                ? KomiPlayerCore.playbackGroups(sources, Object.keys(sources)).find(group => group.key === preferredPlayerKey) : null;
+            const matchedSourceRequest = KomiPlayerCore.playbackGroupSource(preferredPlayer || preferredExternal, intendedVoice) ||
+                window.KomiSourcePrefs?.match?.(intendedVoice, eligiblePlayback.availableNames) ||
+                window.KomiSourcePrefs?.match?.(intendedVoice, Object.keys(sources)) || sourceRequest;
             const sourcePlan = KomiPlayerCore.selectPlaybackSource(sources, {
                 // A remembered studio is a preference, not a new explicit click.
                 // Keep a usable direct stream ahead of a previously saved iframe.
@@ -5992,11 +6007,12 @@ async function komiLoadCatalogPages(attempt = 0) {
                 adFreeOnly,
                 partnerPreferred: sources[KOMI_ANIVIBE_LABEL] ? KOMI_ANIVIBE_LABEL : null
             });
-            const sourceNames = sourcePlan.availableNames;
+
             const activeUrl = sourcePlan.url;
             const selectedSource = sourcePlan.name;
-            const sourceIntent = sourceRequest || selectedSource;
-            komiWatchSourceIntent = sourceIntent ? {animeId:String(id), name:sourceIntent} : null;
+            const activePlayer = playbackGroups.find(group => group.voices.some(voice => voice.name === selectedSource));
+            const sourceIntent = intendedVoice || selectedSource;
+            komiWatchSourceIntent = sourceIntent ? {animeId:String(id), name:sourceIntent, playerKey:preferredPlayerKey} : null;
             const sourceOrigin = currentEp.origins[selectedSource] || {index:currentEp.originalIdx, name:selectedSource};
             const alternateSource = KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {adFreeOnly}).name;
             // The consent gate must remember an explicit voice/subtitle choice,
@@ -6084,14 +6100,22 @@ async function komiLoadCatalogPages(attempt = 0) {
                             <div class="komi-watch-controls">
                                 <div class="komi-mobile-watch-actions komi-player-support" role="group" aria-label="Управление плеером">
                                     <button type="button" class="komi-mobile-watch-episodes" aria-haspopup="dialog" aria-controls="komiMobileSheet">Серии</button>
-                                    ${sourceNames.length ? '<button type="button" class="komi-mobile-watch-source" aria-haspopup="dialog" aria-controls="komiMobileSheet">Озвучка</button>' : ''}
+                                    ${activePlayer ? '<button type="button" class="komi-mobile-watch-player" aria-haspopup="dialog" aria-controls="komiMobileSheet">Плеер</button><button type="button" class="komi-mobile-watch-source" aria-haspopup="dialog" aria-controls="komiMobileSheet">Озвучка</button>' : ''}
                                     ${activeUrl ? '<button type="button" id="komiPlayerHelp" class="komi-player-help" aria-controls="komiPlayerRecovery" aria-expanded="false"><span aria-hidden="true">?</span> Видео не работает?</button>' : ''}
                                 </div>
-                                ${sourceNames.length ? `<div class="komi-watch-source">
-                                    <label for="komiWatchSourceSelect">Озвучка</label>
-                                    <select id="komiWatchSourceSelect" ${sourcePlan.availableNames.length < 2 ? 'disabled' : ''} data-komi-onchange="changePlayerSource('${anime.id}',${activeSeason},${activeIndex},this.value)">
-                                        ${sourceNames.map(name => '<option value="' + escapeFriendHtml(name) + '" ' + (name === selectedSource ? 'selected' : '') + '>' + escapeFriendHtml(name) + '</option>').join('')}
-                                    </select>
+                                ${activePlayer ? `<div class="komi-watch-source" data-watch-split-sources role="group" aria-label="Плеер и озвучка">
+                                    <div class="komi-watch-source-field">
+                                        <label for="komiWatchPlayerSelect">Плеер</label>
+                                        <select id="komiWatchPlayerSelect" ${playbackGroups.length < 2 ? 'disabled' : ''}>
+                                            ${playbackGroups.map(group => '<option value="' + escapeFriendHtml(group.key) + '" ' + (group === activePlayer ? 'selected' : '') + '>' + escapeFriendHtml(group.label) + '</option>').join('')}
+                                        </select>
+                                    </div>
+                                    <div class="komi-watch-source-field">
+                                        <label for="komiWatchSourceSelect">Озвучка</label>
+                                        <select id="komiWatchSourceSelect" ${activePlayer.voices.length < 2 ? 'disabled' : ''}>
+                                            ${activePlayer.voices.map(voice => '<option value="' + escapeFriendHtml(voice.name) + '" ' + (voice.name === selectedSource ? 'selected' : '') + '>' + escapeFriendHtml(voice.label) + '</option>').join('')}
+                                        </select>
+                                    </div>
                                 </div>` : ''}
                                 ${activeUrl && !adFreeOnly ? `<div class="komi-adfree-option">
                                     <button type="button" id="komiAdFreeOnlyToggle" class="komi-adfree-toggle" aria-pressed="false" title="В строгом режиме включаются только одобренные прямые источники">
@@ -6148,6 +6172,19 @@ async function komiLoadCatalogPages(attempt = 0) {
                 </div>
             `;
             presentWatch();
+            document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
+                const group = playbackGroups.find(item => item.key === event.target.value);
+                if (!group || group === activePlayer) return;
+                const voice = sourceIntent || selectedSource;
+                const choice = KomiPlayerCore.playbackGroupSource(group, voice);
+                if (choice) return openWatchModal(anime.id, activeSeason, activeIndex, choice, null,
+                    {playerKey:group.key, voiceIntent:voice});
+            });
+            document.getElementById('komiWatchSourceSelect')?.addEventListener('change', event => {
+                const selected = event.target.value;
+                if (selected !== selectedSource && activePlayer?.voices.some(voice => voice.name === selected))
+                    return changePlayerSource(anime.id, activeSeason, activeIndex, selected, {playerKey:activePlayer.key});
+            });
             document.getElementById('komiClearEpisodeSearch').addEventListener('click', () => {
                 const search = document.getElementById('komiEpisodeSearch');
                 search.value = '';
@@ -6176,7 +6213,10 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const gateButton = document.getElementById('komiAllowUnverifiedSource');
                 if (gateButton) { gateButton.disabled = true; gateButton.textContent = 'Подбираем источник…'; }
                 void openWatchModal(anime.id, activeSeason, activeIndex,
-                    sourceName || KOMI_ANIVIBE_LABEL, null, {allowExternalEpisode:displayNumber,playNative:['video','hls'].includes(komiPlayerKind(sources[sourceName]))})
+                    sourceName || KOMI_ANIVIBE_LABEL, null, {
+                        allowExternalEpisode:displayNumber,playNative:['video','hls'].includes(komiPlayerKind(sources[sourceName])),
+                        playerKey:preferredPlayerKey,voiceIntent:sourceIntent
+                    })
                     .catch(error => {
                         const modal = document.getElementById('watchModal');
                         if (!modal?.classList.contains('active') || (komiDetailOpenToken !== token && komiDetailOpenToken !== token+1)) return;
@@ -6256,6 +6296,10 @@ async function komiLoadCatalogPages(attempt = 0) {
             });
             if (sourceRequest && selectedSource && selectedSource !== matchedSourceRequest && watchContext?.note) {
                 watchContext.note.textContent = 'Источник «' + sourceRequest + '» для этой серии недоступен. Выбран «' + selectedSource + '».';
+            } else if (preferredPlayer && intendedVoice && watchContext?.note &&
+                KomiPlayerCore.playbackVoiceIdentity(selectedSource) !== KomiPlayerCore.playbackVoiceIdentity(intendedVoice)) {
+                watchContext.note.textContent = 'На этом плеере нет дорожки «' + KomiPlayerCore.playbackVoiceLabel(intendedVoice) +
+                    '». Выбрана «' + KomiPlayerCore.playbackVoiceLabel(selectedSource) + '».';
             }
             for (const button of document.querySelectorAll('#watchModalContent [data-komi-folder]'))
                 button.onclick = () => addToCustomFolder(anime.id, button.dataset.komiFolder);

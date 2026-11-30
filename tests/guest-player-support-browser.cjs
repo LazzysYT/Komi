@@ -19,6 +19,7 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
     for (const width of [1280,850,390,320]) {
       const page = await browser.newPage({viewport:{width,height:780}});
       await page.route('**/*', route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>External embed fixture</title>'}));
+      await page.goto('https://komi.fixture/');
       await page.setContent(html);
       await page.evaluate(({broken, alternatives}) => {
         window.komiCoreAbort = new AbortController();
@@ -28,9 +29,9 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
               {season:1,number:1,sources:{AniDUB:alternatives[0]}},
               {season:1,title:'Эпизод 2',sources:{AniDUB:broken,'Озвучка A':alternatives[1],'Озвучка Б':alternatives[2]}}
             ]}],
-          siteStats:{views:0}, saveData(){}, komiDetailOpenToken:0, komiWatchSourceIntent:null,
+          siteStats:{views:0}, saveData(){}, komiDetailOpenToken:0, komiWatchSourceIntent:null, komiActiveWatchTitle:null,
           currentUser:null,_supabase:null,userWatchHistory:{},userFavorites:{},userAnimeStatuses:{},userCustomFolders:{},
-          activePlayerSource:'',KOMI_ANIVIBE_LABEL:'AniVibe · партнёрский',komiAdFreeOnly:()=>false,
+          activePlayerSource:'',KOMI_ANIVIBE_LABEL:'AniVibe · партнёрский',komiAniVibeEnabled:async()=>false,
           komiAniVibeEpisodeSource:async()=>'',getKomiProgress:()=>null,saveKomiEpisode(){},animeArtwork:()=>'/anime-artwork.svg',
           cleanAnimeDescription:()=>'',animeDetailsMarkup:()=>'',renderAnimeExtras(){},bindKomiPlayer(){},
           playSound(){},createWatchPartyFromAnime(){},komiFindEpisode(){},saveProgress(){},disposeKomiMedia(){},
@@ -48,21 +49,13 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
       },{broken,alternatives:[sourceLink(1),sourceLink('2A'),sourceLink('2B')]});
       for(const name of ['player-core.js','player-source-preferences.js','mobile-bottom-sheets.js','cinema-watch-monochrome.js','komi-watch-compact-v6.js'])
         await page.addScriptTag({content:read(name)});
-      await page.addScriptTag({content:part('function closeWatchModal(', 'const KOMI_ADFREE_ONLY_KEY')+
+      await page.addScriptTag({content:part('function closeWatchModal(', '// Every supported anime')+
         part('function komiPlayerKind(', 'function restoreKomiVideo(')+
         part('function komiWatchEpisodePresentation(', '// Follows are stored per verified account')+
         part('function changePlayerSource(', '// Cache only active title details')});
-      // Simulate the site's delegated handler while the real source/select logic,
-      // mobile sheets, episode entry point and per-episode filtering run unmodified.
-      await page.evaluate(async () => {
-        document.addEventListener('change', event=>{
-          if (event.target.id !== 'komiWatchSourceSelect') return;
-          const args = /^changePlayerSource\('([0-9]+)',([0-9]+),([0-9]+),this\.value\)$/
-            .exec(event.target.getAttribute('data-komi-onchange') || '');
-          if (args) void window.changePlayerSource(args[1],Number(args[2]),Number(args[3]),event.target.value);
-        });
-        await window.openWatchModal(5114, 1, 0, 'AniDUB', 2);
-      });
+      // Run the same open and change handlers used by the real page.
+      await page.evaluate(() => window.openWatchModal(5114, 1, 0, 'AniDUB', 2));
+      await page.locator('#komiAllowUnverifiedSource').click();
       const player=page.locator('.player-wrapper');
       assert.equal(await player.locator('iframe').getAttribute('src'),sourceLink('2A'));
       const bar=page.getByRole('group',{name:'Управление плеером'});
@@ -79,16 +72,16 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
       await help.click();
       assert.ok(await recovery.isVisible());
       assert.equal(await help.getAttribute('aria-expanded'),'true');
-      assert.ok(await recovery.getByRole('button',{name:'Повторить загрузку'}).evaluate(button=>document.activeElement===button));
-      assert.ok(await recovery.getByRole('button',{name:'Сменить источник'}).isVisible());
+      assert.ok(await recovery.getByRole('button',{name:'Повторить',exact:true}).evaluate(button=>document.activeElement===button));
+      assert.ok(await recovery.getByRole('button',{name:'Другой источник',exact:true}).isVisible());
       await help.click();
       assert.ok(!(await recovery.isVisible()));
       if(width<768) {
         await mobilePicker.click();
-        const dialog=page.getByRole('dialog',{name:'Озвучка и источник'});
-        assert.ok(await dialog.getByRole('button',{name:'Озвучка Б'}).isVisible());
+        const dialog=page.getByRole('dialog',{name:'Озвучка'});
+        assert.ok(await dialog.getByRole('button',{name:'Б',exact:true}).isVisible());
         assert.equal(await dialog.getByRole('button',{name:'AniDUB'}).count(),0);
-        await dialog.getByRole('button',{name:'Озвучка Б'}).click();
+        await dialog.getByRole('button',{name:'Б',exact:true}).click();
       } else {
         assert.equal(await select.getByRole('option',{name:'AniDUB'}).count(),0);
         await select.selectOption('Озвучка Б');

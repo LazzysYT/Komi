@@ -146,3 +146,23 @@ test('recovery never hides an approved alias behind an unverified label', () => 
         'Без рекламы · Verified':'https://example.test/new.mp4'};
     assert.equal(fallbackPlaybackSource(sources,'Current',{adFreeOnly:true}).name,'Без рекламы · Verified');
 });
+
+test('player grouping separates native, CVH, and Kodik, and keeps accurate track matching', () => {
+    const {playbackGroups,playbackGroupSource,playbackVoiceIdentity,selectPlaybackSource} = require('../player-core');
+    const sources = {
+        'Без рекламы · Озвучка JAM':'https://sample.test/jam.mp4',
+        'Озвучка JAM (Плеер CVH)':'https://sample.test/embed/jam',
+        'Субтитры JAM (Плеер CVH)':'https://sample.test/embed/jam-sub',
+        'Дубляж AniDUB':'https://kodikplayer.com/serial/1',
+        'Субтитры AniDUB':'https://kodik.info/serial/2',
+        'Некорректный':'javascript:alert(1)'
+    };
+    const [native,cvh,kodik] = playbackGroups(sources,selectPlaybackSource(sources).availableNames);
+    assert.deepEqual([native.label,cvh.label,kodik.label],['KomiAnime','CVH','Kodik']);
+    assert.deepEqual(cvh.voices.map(x=>x.label),['JAM','Субтитры JAM']);
+    assert.equal(playbackVoiceIdentity('Озвучка JAM (Плеер CVH)'),playbackVoiceIdentity('JAM'));
+    assert.equal(playbackGroupSource(cvh,'Без рекламы · Озвучка JAM'),'Озвучка JAM (Плеер CVH)');
+    assert.equal(playbackGroupSource(kodik,'Субтитры AniDUB (Плеер CVH)'),'Субтитры AniDUB');
+    assert.equal(playbackGroupSource(kodik,'Озвучка JAM'),'Дубляж AniDUB');
+    assert.deepEqual(playbackGroups(sources,selectPlaybackSource(sources,{adFreeOnly:true}).availableNames), [native]);
+});

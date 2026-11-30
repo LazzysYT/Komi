@@ -106,9 +106,9 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await p.locator('#komiWatchSourceSelect').inputValue(),'Без рекламы · Тест');
   const native=p.locator('#animeVideoPlayer');
   await p.waitForFunction(()=>document.querySelector('#animeVideoPlayer')?.readyState>=1);
-  const hud=p.locator('.komi-v4-source-trigger');
-  assert.equal(await hud.isVisible(),width>1050);
-  assert.equal(await p.locator('#komiWatchSourceSelect').isVisible(),false);
+  assert.equal(await p.locator('.komi-v4-picker').isVisible(),false);
+  assert.equal(await p.locator('#komiWatchPlayerSelect').isVisible(),width>=768);
+  assert.equal(await p.locator('#komiWatchSourceSelect').isVisible(),width>=768);
   assert.equal(await native.count(),1);
   if(width>1050){
     const title=await heading.evaluate(layout);
@@ -152,6 +152,42 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await input.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'22px');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
 
+  if ([1920,390].includes(width)) {
+   const voice = p.locator('#komiWatchSourceSelect');
+   const playerChoice = p.locator('#komiWatchPlayerSelect');
+   const cvhVoice = 'Озвучка AniLibria (Плеер CVH)';
+   await p.evaluate(async () => {
+    const demo = animeList.find(x=>x.id==='61967');
+    demo.episodes = [1,2,3].map(number=>({season:1,number,sources:{
+     'Озвучка AniLibria':'https://media.test/player?ep='+number,
+     ...(number === 2 ? {} : {'Озвучка AniLibria (Плеер CVH)':'https://media.test/player?cvh='+number}),
+     'Субтитры (Плеер CVH)':'https://media.test/player?cvhsub='+number,
+    }}));
+    closeWatchModal();
+    localStorage.setItem('komi_source_61967', 'Озвучка AniLibria');
+    await openWatchModal('61967',1,0,'Озвучка AniLibria');
+   });
+   await allow.click();
+   assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria']);
+   if (width<=767) {
+    await dock.getByRole('button',{name:/^Плеер:/}).click();
+    const dialog=p.getByRole('dialog',{name:'Плеер',exact:true});
+    await dialog.getByRole('button',{name:'CVH',exact:true}).click();
+   } else await playerChoice.selectOption('cvh');
+   assert.match(await frame.getAttribute('src'),/cvh=1/);
+   assert.equal(await voice.inputValue(),cvhVoice);
+   assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria','Субтитры']);
+   assert.equal(await p.evaluate(()=>localStorage.getItem('komi_source_61967')),'Озвучка AniLibria');
+   await next.click();
+   assert.equal(await frame.count(),0,'switching players does not grant consent for the next episode');
+   await allow.click();
+   assert.match(await frame.getAttribute('src'),/cvhsub=2/);
+   assert.equal(await playerChoice.inputValue(),'cvh');
+   await next.click();
+   await allow.click();
+   assert.match(await frame.getAttribute('src'),/cvh=3/);
+   assert.equal(await voice.inputValue(),cvhVoice,'restore intended track when it becomes available');
+  }
   assert.deepEqual(errors,[]);
   if(process.env.KOMI_CINEMA_OUTPUT&&[1440,390].includes(width)){
    await p.evaluate(async()=>{

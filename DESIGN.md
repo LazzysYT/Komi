@@ -121,7 +121,7 @@ Hero controls have explicit hover, pressed, disabled and visible keyboard-focus 
 
 The 16:9 watch player, source selector and central play action retain their existing runtime owners. `komi-watch-compact-v6.css` owns the final watch composition and maps `--watch-bg`, `--watch-panel`, `--watch-raised` and `--watch-current` to the shared `--komi-pill-*` tokens. The former red current-episode outline and purple Party action were drift; both now follow the approved monochrome palette. The current row has a white outline and the text «Сейчас смотришь».
 
-Desktop keeps a compact episode rail to the right of the player, with number search and a clear button. The title and episode number sit below the video alongside labelled «Предыдущая» / «Следующая» buttons. On phones the player reaches the content edges; immediately below are two equal pills, «Серии» and «Озвучка», which open the existing bottom sheet. The title, episode navigation, list/Party actions and comments follow in that order. Each panel owns its own scrolling; the watch page remains vertically scrollable.
+Desktop keeps a compact episode rail to the right of the player, with number search and a clear button. The title and episode number sit below the video alongside labelled «Предыдущая» / «Следующая» buttons. Separate «Плеер» and «Озвучка» fields use the established matte controls. On phones the player reaches the content edges; its action strip includes «Серии» and a pair of equal «Плеер» / «Озвучка» buttons which open separate views in the existing bottom sheet. The title, episode navigation, list/Party actions and comments follow in that order. Each panel owns its own scrolling; the watch page remains vertically scrollable.
 
 The homepage rotates its five editorial lead titles once per Kyiv calendar day. The order remains fixed through catalogue refreshes; the Komi promo is always last. Each title uses its own 1280×720 TMDB still, selected by the public media-index episode mapping; the hero title, artwork and watch route switch only after the target still is ready. Warm only the next slide when not constrained, and keep the current slide if the target image fails.
 
@@ -350,3 +350,7 @@ Under-player controls use the picture HUD's round hit targets and graphitic pill
 
 ### Collection: third wave
 The Captain's Log is chart paper with a brass compass and a tide of ink; Bureau Tape is a red-green VHS sleeve with one modest tracking pass and no flashes; Hunter License is a moss-colored expedition folio, a contour map and field stamps. Each contributes a 20-card album with separate lock silhouettes, one look for its pack tear/pick moment, personal scene accents in the viewer, and a wallpaper for completing the album. No new currency, purchase type or positional odds.
+
+### Public title preview: external playback notice
+
+Keep the watch link as the primary action on the server-rendered title preview. Directly below it, show one quiet monochrome notice when the catalog has an eligible external embed but no confirmed ad-free stream for the title. Reuse the actual player's source classification; do not infer ad-free status from a direct link or embed text. The notice is informational only: do not embed or automatically open third-party media, change the watch URL, or skip the player's existing confirmation. No notice is needed for a metadata-only title.
