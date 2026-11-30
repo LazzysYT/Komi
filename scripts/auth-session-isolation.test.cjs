@@ -14,9 +14,10 @@ function fixture({previous={authUserId:'uid-a',username:'google_user_a'},
  const currentUser=previous?{...previous}:null;
  const ctx=vm.createContext({
   currentUser,
+  window:{},
   _supabase:{
    auth:{getSession:async()=>({data:{session:{user:{
-     id:next.id,app_metadata:{provider:'google'},user_metadata:{}
+     id:next.id,app_metadata:{provider:'google'},user_metadata:{preferred_audio_language:next.audioLanguage || ''}
    }}},error:null})},
    from(table){assert.equal(table,'komi_profiles');
     const q={select(){return this;},eq(){return this;},
@@ -25,6 +26,7 @@ function fixture({previous={authUserId:'uid-a',username:'google_user_a'},
     return q;}
   },
   googleProfileName:()=>next.username,
+  komiReadSessionAudio: async user=>user.user_metadata.preferred_audio_language,
   userAnimeStatuses:{google_user_a:{'11':'Просмотрено'}},
   userFavorites:{google_user_a:{'11':'Любимые'}},
   userCustomFolders:{google_user_a:{'Сохранённое':['11']}},
@@ -80,6 +82,12 @@ test('switching verified UUID clears earlier private folders, statuses, favorite
  assert.equal(x.ctx.protectedFriendSent.owner,null);
  assert.equal(x.ctx.protectedFriendRequests.length,0);
  assert.equal(x.ctx.komiAdminVerified,false);
+});
+test('restoring a new account replaces the prior audio preference', async()=>{
+ const x=fixture({previous:{authUserId:'uid-a',username:'google_user_a',audioLanguage:'RUS'},
+   next:{id:'uid-b',username:'google_user_b',audioLanguage:'UKR'}});
+ await x.restore();
+ assert.equal(x.ctx.currentUser.audioLanguage,'UKR');
 });
 test('same displayed username with different verified UID still triggers cleanup',async()=>{
  const x=fixture({previous:{authUserId:'uid-a',username:'shared'},next:{id:'uid-b',username:'shared'}});

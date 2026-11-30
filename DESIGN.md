@@ -361,3 +361,8 @@ Use one compact disclosure above the watch stage, aligned to the existing franch
 AniHub and Hikka are independently loaded catalogue links based on an exact MAL ID, not playback sources. Their links remain usable if the Mikai lookup fails. On AniHub, only the explicit Ukrainian dubbing field permits the label; on Hikka always label the link as a title card.
 
 Show RUS, UKR and the SUB qualifier beside the actual player/track only when the source metadata identifies it. In the Mikai player, select a provider first, then offer only that provider's credited tracks and their exact episode numbers. Keep unknown audio unlabeled.
+
+
+### Default audio language
+
+Registration shows a quiet optional field before the Google or email paths. It uses the existing dark auth input and a native select so keyboard and touch behavior stay platform-owned. The owned profile offers the same choices and inline save feedback; this preference changes playback, not the interface language.

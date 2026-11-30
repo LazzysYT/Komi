@@ -21,18 +21,28 @@
         const normalized = voiceIdentity(name);
         return options.find(option => voiceIdentity(option) === normalized) || '';
     }
-    function readCounts() {
+    function accountSuffix(accountId) {
+        return typeof accountId === 'string' && /^[a-f0-9-]{36}$/i.test(accountId) ? ':' + accountId : '';
+    }
+    function titleChoice(animeId, accountId) {
+        if (!validAnimeId(animeId)) return '';
+        try {
+            const saved = root.localStorage?.getItem('komi_source_' + animeId + accountSuffix(accountId));
+            return validName(saved) ? saved : '';
+        } catch { return ''; }
+    }
+    function readCounts(accountId) {
         let data;
-        try { data = JSON.parse(root.localStorage?.getItem(COUNTS_KEY) || '{}'); }
+        try { data = JSON.parse(root.localStorage?.getItem(COUNTS_KEY + accountSuffix(accountId)) || '{}'); }
         catch { return {}; }
         if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
         return Object.fromEntries(Object.entries(data).slice(0, MAX_CHOICES).filter(([name, count]) =>
             validName(name) && Number.isSafeInteger(count) && count > 0 && count <= 100000));
     }
-    function globalFavorite(available) {
+    function globalFavorite(available, accountId) {
         const choices = Array.isArray(available) ? available.filter(validName) : [];
         const totals = new Map();
-        for (const [stored, count] of Object.entries(readCounts())) {
+        for (const [stored, count] of Object.entries(readCounts(accountId))) {
             const name = bestMatch(stored, choices);
             if (name) totals.set(name, (totals.get(name) || 0) + count);
         }
@@ -40,29 +50,26 @@
             b[1] - a[1] || a[0].localeCompare(b[0],'ru'));
         return entries[0]?.[0] || '';
     }
-    function preferredFor(animeId, available) {
+    function preferredFor(animeId, available, accountId) {
         if (!validAnimeId(animeId)) return {name:'',kind:'none'};
         const options = Array.isArray(available) ? available.filter(validName) : [];
-        let stored = '';
-        try { stored = root.localStorage?.getItem('komi_source_' + animeId) || ''; }
-        catch {}
-        const titleChoice = bestMatch(stored, options);
-        if (titleChoice) return {name:titleChoice,kind:'title'};
-        const global = globalFavorite(options);
+        const title = bestMatch(titleChoice(animeId, accountId), options);
+        if (title) return {name:title,kind:'title'};
+        const global = globalFavorite(options, accountId);
         return global ? {name:global,kind:'global'} : {name:'',kind:'none'};
     }
-    function recordChoice(animeId, name) {
+    function recordChoice(animeId, name, accountId) {
         if (!validAnimeId(animeId) || !validName(name)) return false;
         try {
-            root.localStorage?.setItem('komi_source_' + animeId, name);
-            const counts = readCounts();
+            root.localStorage?.setItem('komi_source_' + animeId + accountSuffix(accountId), name);
+            const counts = readCounts(accountId);
             counts[name] = Math.min(100000, (counts[name] || 0) + 1);
             const entries = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, MAX_CHOICES);
-            root.localStorage?.setItem(COUNTS_KEY, JSON.stringify(Object.fromEntries(entries)));
+            root.localStorage?.setItem(COUNTS_KEY + accountSuffix(accountId), JSON.stringify(Object.fromEntries(entries)));
             return true;
         } catch { return false; }
     }
-    const api = {preferredFor,recordChoice,globalFavorite,readCounts,match:bestMatch};
+    const api = {titleChoice,preferredFor,recordChoice,globalFavorite,readCounts,match:bestMatch};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiSourcePrefs = api;
 })(globalThis);
