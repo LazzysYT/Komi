@@ -697,7 +697,7 @@ async function checkNotifications(page) {
    assert.ok(cinema.height >= 800, 'Cinema modal should use the full viewport height');
    assert.ok(cinema.radius <= 1, 'Cinema modal should have no outside rounded frame');
    assert.equal(cinema.stageDisplay,'grid');
-   assert.equal(cinema.supportHidden,width>1050,'Native wide playback uses the quick-action shelf instead of the support dock');
+   assert.equal(cinema.supportHidden,false,'The independent playback controls stay visible for native and external players');
     assert.ok(cinema.supportWidth>0 && cinema.supportHeight>0,'The active playback action strip must be visible');
     assert.ok(cinema.supportGap>=-2 && cinema.supportGap<=48,JSON.stringify(cinema));
    assert.equal(cinema.nextInDock,true,'Next must be in the playback strip');
@@ -712,15 +712,17 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('.komi-cinema-topbar').count(),1);
    assert.equal(await page.locator('.komi-watch-rail').isVisible(),width>820);
    assert.equal(await page.locator('.komi-watch-rail .komi-rail-bell, .komi-watch-rail [aria-label="Уведомления"]').count(),0,'Guest watch rail must not expose notifications');
-   assert.equal(await page.locator('.komi-v4-source-trigger').isVisible(),width>1050,
-     'The overlay source control is shown only for a wide native player');
-   assert.equal(await page.locator(width<=767 ? '.komi-mobile-watch-source' : width>1050 ? '.komi-v4-source-trigger' : '#komiWatchSourceSelect').isVisible(),true,
-     'Voice selection must remain visible in the desktop support bar or phone sheet control');
+   assert.equal(await page.locator('.komi-v4-picker').isVisible(),false,
+     'Only the compact support strip is visible outside fullscreen');
+   for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','#komiWatchSourceSelect']]) {
+     assert.equal(await page.locator(width<=767?phone:desk).isVisible(),true, 'Player and voice selection are separate, reachable controls');
+   }
    assert.equal(await page.getByRole('button',{name:'Видео не работает?',exact:true}).isVisible(),true,
      'Player help must be reachable without opening overflow actions');
    assert.equal(await page.locator('.komi-native-hud').count(),1);
    assert.equal(await page.locator('.komi-cinema-bigplay').count(),1);
-   assert.equal(await page.locator('.komi-source-tabs button').count(),2,'Only real fixture sources should be offered');
+   assert.equal(await page.locator('#komiWatchPlayerSelect option').count(),2,'Native and iframe options belong to two distinct players');
+   assert.equal(await page.locator('#komiWatchSourceSelect option').count(),1,'Only the active player’s actual tracks are shown');
    assert.equal(await page.locator('.komi-quality-control select').isDisabled(),true,'A single-file native stream must not promise unavailable quality levels');
    assert.equal(await page.locator('.komi-episodes-toggle').getAttribute('aria-expanded'),'true');
    await page.screenshot({path:path.join(output,`cinema-room-${width}.png`)});

@@ -63,3 +63,32 @@ test('anime SSR rejects malformed IDs without querying the database',async()=>{
     assert.equal(post.statusCode,405);
   }finally{global.fetch=prev;}
 });
+
+test('public preview explains external playback only when no licensed ad-free source exists',async()=>{
+  const prev=global.fetch;
+  let data;
+  global.fetch=async()=>({ok:true,json:async()=>[{shikimori_id:52991,data}]});
+  const embed='https://vendor.example/watch/1?private_test_marker=ABC';
+  const direct='https://cdn.example/episode.m3u8';
+  const ep=(number,sources)=>({season:1,number,sources});
+  const cases=[
+    ['external legacy', [{url:'<iframe src="'+embed+'"></iframe>'}], true],
+    ['unapproved iframe with ad-free label', [ep(1,{'Без рекламы · Проверочный':embed})], true],
+    ['licensed option on another episode', [ep(1,{Kodik:embed}),ep(2,{'Без рекламы · Партнёр':direct})], false],
+    ['direct playback without an external option', [ep(1,{Original:direct})], false],
+    ['demo and invalid sources', [ep(1,{Demo:'https://storage.googleapis.com/gtv-videos-bucket/sample/demo.mp4',Invalid:'javascript:alert(1)'})], false],
+    ['metadata-only title', [], false]
+  ];
+  try {
+    for (const [label,episodes,expected] of cases) {
+      data={...anime,episodes};
+      const res=mockRes();
+      await handler({method:'GET',query:{id:'52991'}},res);
+      assert.equal(res.statusCode,200,label);
+      assert.equal(res.body.includes('<aside class="watch-source-note"'),expected,label);
+      if (expected) assert.match(res.body,/Возможна реклама|возможна реклама/);
+      assert.doesNotMatch(res.body,/private_test_marker|cdn\.example|<iframe/i);
+      assert.match(res.body,/href="https:\/\/komianime\.online\/anime\/52991#player"/);
+    }
+  } finally { global.fetch=prev; }
+});

@@ -26,68 +26,153 @@ async function renderAnimeExtras(anime, seasons = []) {
     section.hidden = false;
     section.classList.add('komi-order-v2');
     section.style.cssText = '';
-    section.setAttribute('aria-label','Порядок просмотра');
     section.removeAttribute('aria-live');
     if (!document.getElementById('komi-order-v2-style')) {
         const style = document.createElement('style');
         style.id = 'komi-order-v2-style';
         style.textContent = `
-.komi-order-v2 { box-sizing:border-box; min-width:0; grid-column:1/-1; margin:0 0 16px; padding:14px; background:#131316; border:1px solid rgba(255,255,255,.10); border-radius:18px; color:#f5f5f5; }
-.komi-order-v2[hidden],.komi-order-v2 [hidden] { display:none!important; }
-.komi-order-v2 .kw-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 10px; }
-.komi-order-v2 .kw-heading { font-size:16px; font-weight:750; line-height:1.25; margin:0; color:#fff; }
-.komi-order-v2 .kw-toggle { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:6px 12px; background:#242429; border:1px solid #37373c; border-radius:999px; color:#eee; font:inherit; font-size:12px; cursor:pointer; flex-shrink:0; }
-.komi-order-v2 .kw-list { display:flex; flex-direction:column; gap:7px; max-height:clamp(184px,36vh,326px); overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; scrollbar-color:#55555d transparent; padding:2px 5px 2px 2px; overscroll-behavior:contain; scroll-padding:4px; }
-.komi-order-v2 .kw-card { box-sizing:border-box; position:relative; isolation:isolate; display:flex; align-items:center; width:100%; min-width:0; min-height:84px; flex:0 0 auto; overflow:hidden; padding:11px 42px 11px 14px; background:#1c1c21; border:1px solid #38383e; border-radius:13px; color:#fff; font:inherit; text-decoration:none; text-align:left; transition:border-color .18s,background .18s,transform .18s; }
-.komi-order-v2 :is(a,button).kw-card { cursor:pointer; }
-.komi-order-v2 :is(a,button).kw-card:hover { border-color:#a5a5aa; background:#252529; }
-.komi-order-v2 :is(a,button).kw-card:active { transform:scale(.995); }
-.komi-order-v2 :is(a,button,.kw-list):focus-visible { outline:2px solid white; outline-offset:2px; }
-.komi-order-v2 .kw-art { position:absolute; z-index:-2; inset:0 0 0 auto; width:65%; height:100%; object-fit:cover; object-position:center 38%; opacity:.85; pointer-events:none; }
-.komi-order-v2 .kw-shade { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#18181c 0%,rgba(24,24,28,.98) 24%,rgba(24,24,28,.9) 42%,rgba(20,20,24,.56) 70%,rgba(10,10,12,.44) 100%); pointer-events:none; }
-.komi-order-v2 .kw-copy { display:grid; gap:3px; min-width:0; max-width:100%; }
-.komi-order-v2 .kw-season { font-size:15px; font-weight:800; line-height:1.1; color:#fff; }
-.komi-order-v2 .kw-name { font-size:12px; line-height:1.3; color:#e5e5e8; overflow-wrap:anywhere; }
-.komi-order-v2 .kw-meta { font-size:11px; line-height:1.2; color:#bdbdc4; }
-.komi-order-v2 .kw-arrow { position:absolute; right:12px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:26px; height:26px; border-radius:50%; border:1px solid rgba(255,255,255,.22); background:rgba(9,9,11,.64); color:white; font-size:17px; }
-.komi-order-v2 .kw-card[aria-current] { border-color:#fff; box-shadow:inset 3px 0 #fff; }
-.komi-order-v2 .kw-card[aria-current] .kw-season { color:#fff; }
-.komi-order-v2 .kw-card[aria-current] .kw-arrow { background:#fff; color:#09090b; border-color:#fff; font-size:13px; }
-.komi-order-v2 .kw-status { margin:8px 2px 0; font-size:11px; color:#aaaab1; line-height:1.4; }
-.komi-order-v2 .kw-subheading { margin:12px 2px 6px; color:#bdbdc4; font-size:12px; font-weight:650; }
-.komi-order-v2 details.kw-extra { margin-top:10px; }
-.komi-order-v2 details.kw-extra > summary { padding:8px 2px; font-size:12px; color:#c8c8ce; cursor:pointer; }
-.komi-order-v2 details.kw-extra[open] > summary { margin-bottom:5px; }
-@media(max-width:640px) {
- .komi-order-v2 { padding:10px; border-radius:14px; margin-bottom:12px; }
- .komi-order-v2 .kw-list { max-height:236px; gap:6px; padding-right:3px; }
- .komi-order-v2 .kw-card { min-height:76px; padding:9px 36px 9px 10px; }
- .komi-order-v2 .kw-art { width:73%; }
- .komi-order-v2 .kw-season { font-size:14px; }
- .komi-order-v2 .kw-name { font-size:12px; }
- .komi-order-v2 .kw-arrow { width:23px; height:23px; right:8px; }
+.komi-order-v2 {
+    --kw-line:rgba(255,255,255,.15);
+    box-sizing:border-box;min-width:0;grid-column:1/-1;margin:0 0 14px;
+    background:var(--watch-panel,#16161a);border:1px solid var(--watch-border,var(--kw-line));
+    border-radius:var(--watch-radius,16px);color:#f5f5f5;
 }
-@media(prefers-reduced-motion:reduce) { .komi-order-v2 .kw-card { transition:none; } }
+.komi-order-v2[hidden],.komi-order-v2 [hidden] {display:none!important}
+.komi-order-v2 :is(.kw-summary,.kw-extra > summary) {list-style:none;cursor:pointer}
+.komi-order-v2 :is(.kw-summary,.kw-extra > summary)::-webkit-details-marker {display:none}
+.komi-order-v2 .kw-summary {
+    display:flex;align-items:center;gap:12px;min-height:52px;box-sizing:border-box;
+    padding:8px 13px;border-radius:var(--watch-radius,16px);
+    transition:background .16s ease;
+}
+.komi-order-v2 .kw-summary-icon {
+    display:grid;place-items:center;flex:0 0 32px;min-height:32px;border-radius:10px;
+    background:var(--watch-raised,#242429);color:#e5e5e8;
+}
+.komi-order-v2 .kw-summary-icon svg {width:17px;height:17px}
+.komi-order-v2 .kw-heading {font:750 15px/1.25 Manrope,Inter,sans-serif;color:#fff;flex:1;min-width:0}
+.komi-order-v2 .kw-count {
+    flex:0 0 auto;min-width:2ch;text-align:center;color:#c2c2c9;
+    font:700 11px/1.35 Inter,sans-serif;font-variant-numeric:tabular-nums;
+}
+.komi-order-v2 .kw-chevron {
+    flex:0 0 7px;width:7px;height:7px;box-sizing:border-box;
+    border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);
+    margin:0 4px 4px;color:#c2c2c9;
+}
+.komi-order-v2 details[open] > summary .kw-chevron {transform:rotate(225deg);margin-bottom:0}
+.komi-order-v2 :is(.kw-summary,.kw-extra > summary):hover {background:var(--watch-raised,#242429)}
+.komi-order-v2 :is(.kw-summary,.kw-extra > summary):active {background:#29292e}
+.komi-order-v2 :is(a,button,summary):focus-visible {outline:2px solid var(--watch-current,#fff);outline-offset:-2px}
+.komi-order-v2 .kw-content {padding:12px 13px 14px;border-top:1px solid var(--watch-border,var(--kw-line))}
+.komi-order-v2 .kw-list {list-style:none;display:grid;gap:6px;margin:0;padding:0;min-width:0}
+.komi-order-v2 .kw-item {position:relative;display:grid;min-width:0}
+.komi-order-v2 .kw-timeline .kw-item {grid-template-columns:32px minmax(0,1fr);gap:9px;align-items:center}
+.komi-order-v2 .kw-timeline .kw-item:not(:only-child)::before {
+    content:"";position:absolute;left:15.5px;inset-block:-6px 0;border-left:1px solid var(--kw-line);
+}
+.komi-order-v2 .kw-timeline .kw-item:first-child::before {inset-block-start:50%}
+.komi-order-v2 .kw-timeline .kw-item:last-child::before {inset-block-end:50%}
+.komi-order-v2 .kw-order-dot {
+    position:relative;display:grid;place-items:center;width:28px;height:28px;justify-self:center;
+    box-sizing:border-box;border:1px solid var(--kw-line);border-radius:50%;background:var(--watch-panel,#16161a);
+    color:#bdbdc4;font:650 11px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;
+}
+.komi-order-v2 .kw-item.is-current .kw-order-dot {background:#f5f5f5;color:#16161a;border-color:#f5f5f5}
+.komi-order-v2 .kw-card {
+    box-sizing:border-box;display:grid;grid-template-columns:82px minmax(0,1fr) auto;
+    align-items:center;gap:11px;width:100%;min-width:0;min-height:62px;padding:7px 10px 7px 7px;
+    border:1px solid var(--watch-border,var(--kw-line));border-radius:12px;
+    background:#1b1b20;color:inherit;font:inherit;text-align:left;text-decoration:none;
+    transition:background .16s ease,border-color .16s ease;
+}
+.komi-order-v2 :is(a,button).kw-card {cursor:pointer}
+.komi-order-v2 :is(a,button).kw-card:hover {background:var(--watch-raised,#242429);border-color:#76767d}
+.komi-order-v2 :is(a,button).kw-card:active {background:#29292e}
+.komi-order-v2 .kw-card[aria-current] {border-color:#9c9ca2;background:var(--watch-raised,#242429)}
+.komi-order-v2 .kw-art-frame {
+    display:block;width:100%;aspect-ratio:16/9;border-radius:7px;overflow:hidden;
+    background:#25252b url('/anime-artwork.svg') center / cover no-repeat;
+}
+.komi-order-v2 .kw-art {display:block;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+.komi-order-v2 .kw-copy {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.komi-order-v2 .kw-eyebrow {color:#c2c2c9;font:650 11px/1.25 Inter,sans-serif}
+.komi-order-v2 .kw-name {color:#f5f5f5;font:750 14px/1.26 Manrope,Inter,sans-serif}
+.komi-order-v2 .kw-meta {color:#c2c2c9;font:500 11px/1.3 Inter,sans-serif}
+.komi-order-v2 .kw-current {
+    justify-self:start;padding:2px 6px;border-radius:999px;background:#f5f5f5;color:#16161a;
+    font:750 10px/1.3 Inter,sans-serif;
+}
+.komi-order-v2 .kw-arrow {color:#e5e5e8;font:650 18px/1 Inter,sans-serif}
+.komi-order-v2 .kw-status {margin:10px 0 0;color:#bdbdc4;font:500 12px/1.45 Inter,sans-serif}
+.komi-order-v2 .kw-status:first-child,.komi-order-v2 .kw-list:empty + .kw-status {margin-top:0}
+.komi-order-v2 .kw-subheading {margin:14px 0 7px;color:#c2c2c9;font:650 12px/1.3 Inter,sans-serif}
+.komi-order-v2 .kw-extra {margin:10px 0 0}
+.komi-order-v2 .kw-extra > summary {
+    display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;
+    padding:5px 9px;border-radius:9px;color:#e5e5e8;font:650 12px/1.3 Inter,sans-serif;
+}
+.komi-order-v2 .kw-extra[open] > summary {margin-bottom:6px}
+@media(max-width:640px) {
+    .komi-order-v2 .kw-summary{gap:8px;padding-inline:9px}
+    .komi-order-v2 .kw-summary-icon{flex-basis:28px;min-height:28px}
+    .komi-order-v2 .kw-content{padding:8px 8px 11px}
+    .komi-order-v2 .kw-timeline .kw-item{grid-template-columns:22px minmax(0,1fr);gap:5px}
+    .komi-order-v2 .kw-timeline .kw-item:not(:only-child)::before{left:10.5px}
+    .komi-order-v2 .kw-order-dot{width:22px;height:22px;font-size:10px}
+    .komi-order-v2 .kw-card{grid-template-columns:54px minmax(0,1fr) auto;gap:7px;padding:7px}
+    .komi-order-v2 .kw-name{font-size:13px}
+    .komi-order-v2 .kw-arrow{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce) {
+    .komi-order-v2 :is(.kw-summary,.kw-card) {transition:none}
+}
 `;
         document.head.append(style);
     }
     const make = (tag,text='',cls='') => { const el=document.createElement(tag); el.textContent=text; if(cls)el.className=cls; return el; };
-    const header = make('header','','kw-head');
-    const heading = make('h3','Порядок просмотра','kw-heading');
-    const toggle = make('button','Свернуть','kw-toggle');
-    toggle.type='button'; toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-controls','komiOrderContent');
-    const content=make('div');content.id='komiOrderContent';
-    toggle.addEventListener('click',()=>{content.hidden=!content.hidden;toggle.textContent=content.hidden?'Развернуть':'Свернуть';toggle.setAttribute('aria-expanded',String(!content.hidden));});
-    header.append(heading,toggle);
-    function createList(label) { const list=make('div','','kw-list');list.tabIndex=0;list.setAttribute('role','group');list.setAttribute('aria-label',label);return list; }
-    const row=createList('Основная последовательность');
+    const panel = make('details','','kw-panel');
+    const summary = make('summary','','kw-summary');
+    const icon = make('span','','kw-summary-icon');
+    icon.setAttribute('aria-hidden','true');
+    icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 5h11m-11 7h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>';
+    const heading = make('span','Порядок просмотра','kw-heading');
+    heading.id='komiOrderHeading';
+    const count = make('span','','kw-count');
+    count.hidden=true;
+    const chevron = make('span','','kw-chevron');
+    chevron.setAttribute('aria-hidden','true');
+    summary.append(icon,heading,count,chevron);
+    const content=make('div','','kw-content');
+    content.id='komiOrderContent';
+    function createList(label,timeline=false) {
+        const list=make(timeline?'ol':'ul','',timeline?'kw-list kw-timeline':'kw-list');
+        list.setAttribute('role','list');
+        list.setAttribute('aria-label',label);
+        return list;
+    }
+    const row=createList('Основная последовательность',true);
     const status=make('p','','kw-status');status.setAttribute('role','status');
-    content.append(row,status);section.replaceChildren(header,content);
+    content.append(row,status);
+    panel.append(summary,content);
+    section.setAttribute('aria-labelledby',heading.id);
+    section.replaceChildren(panel);
+    function setCount(total) {
+        count.hidden=!total;
+        count.textContent=total?'Частей: '+total:'';
+    }
     const id = Number(anime.shikimoriId || anime.id);
     const activeSeason = Number(window.komiActiveSeason);
     function add(parent,{label,name='',subtitle='',image='',action=null,href='',current=false,external=false}) {
+        const item=make('li','','kw-item');
+        if(current)item.classList.add('is-current');
+        if(parent.classList.contains('kw-timeline')){
+            const marker=make('span',String(parent.children.length+1).padStart(2,'0'),'kw-order-dot');
+            marker.setAttribute('aria-hidden','true');
+            item.append(marker);
+        }
         const el=make(current?'div':href?'a':action?'button':'div','','kw-card');
-        if(current)el.setAttribute('aria-current','true');
+        if(current)el.setAttribute('aria-current','step');
         if(!current && href) { el.href=href; if(external){el.target='_blank';el.rel='noopener noreferrer';} }
         if(!current && action) {
             if(!href)el.type='button';
@@ -97,27 +182,33 @@ async function renderAnimeExtras(anime, seasons = []) {
                 action();
             });
         }
+        const frame=make('span','','kw-art-frame');frame.setAttribute('aria-hidden','true');
         const raw=komiSafeUrl(image);
         if(raw){
             const img=make('img','','kw-art');img.alt='';img.loading='lazy';img.decoding='async';
-            const cached=typeof komiCachedPosterUrl==='function'?komiCachedPosterUrl(raw,640):raw;
+            const cached=typeof komiCachedPosterUrl==='function'?komiCachedPosterUrl(raw,360):raw;
             img.addEventListener('error',()=>{if(img.getAttribute('src')!==raw){img.src=raw;}else{img.remove();}});
-            img.src=cached||raw;el.append(img);
+            img.src=cached||raw;frame.append(img);
         }
-        el.append(make('span','','kw-shade'));
         const copy=make('span','','kw-copy');
-        copy.append(make('strong',label,'kw-season'));
-        if(name)copy.append(make('span',name,'kw-name'));
+        copy.append(make('span',label,'kw-eyebrow'));
+        if(name)copy.append(make('strong',name,'kw-name'));
         if(subtitle)copy.append(make('span',subtitle,'kw-meta'));
-        el.append(copy);
-        if(current||href||action) { const arrow=make('span',current?'✓':external?'↗':'›','kw-arrow');arrow.setAttribute('aria-hidden','true');el.append(arrow); }
-        parent.append(el);
+        if(current)copy.append(make('span','Сейчас смотришь','kw-current'));
+        el.append(frame,copy);
+        if(!current&&(href||action)) {
+            const arrow=make('span',external?'↗':'›','kw-arrow');
+            arrow.setAttribute('aria-hidden','true');el.append(arrow);
+        }
+        item.append(el);
+        parent.append(item);
     }
     const localSeasons=seasons.length?seasons:[];
     function localCards(parent) {
-        for(const season of localSeasons)add(parent,{label:season+' сезон',name:anime.title,subtitle:season===activeSeason?'Сейчас смотришь':'Перейти к сезону',image:anime.banner||anime.poster,action:()=>openWatchModal(anime.id,season,0),current:season===activeSeason});
+        for(const season of localSeasons)add(parent,{label:season+' сезон',name:anime.title,subtitle:season===activeSeason?'':'Перейти к сезону',image:anime.banner||anime.poster,action:()=>openWatchModal(anime.id,season,0),current:season===activeSeason});
     }
     localCards(row);
+    setCount(localSeasons.length);
     if (!Number.isSafeInteger(id) || id < 1) { section.hidden=!localSeasons.length; return; }
     const fields = 'id idMal type format seasonYear title { native romaji } bannerImage coverImage { large extraLarge }';
     async function load(key, byMal=false) {
@@ -176,12 +267,13 @@ async function renderAnimeExtras(anime, seasons = []) {
             const local=animeList.find(x=>Number(x.shikimoriId||x.id)===malId&&malId>0);
             const name=local?.title||n.title?.romaji||n.title?.native||'Связанное аниме';
             const title=label||format[n.format]||'Дополнительная часть';
-            const subtitle=[n.seasonYear,relation,current?'Сейчас смотришь':local?'Смотреть': 'Нет в каталоге · информация'].filter(Boolean).join(' · ');
+            const subtitle=[n.seasonYear,relation,current?'':local?'Смотреть': 'Нет в каталоге · AniList'].filter(Boolean).join(' · ');
             const image=[local?.banner,n.bannerImage,local?.poster,n.coverImage?.extraLarge,n.coverImage?.large].find(x=>komiSafeUrl(x))||'';
             const href=local&&Number.isSafeInteger(malId)&&malId>0?'/anime/'+malId+'#player':!local&&Number.isSafeInteger(n.id)&&n.id>0?'https://anilist.co/anime/'+n.id:'';
             add(parent,{label:title,name,subtitle,image,href,external:!local&&!!href,current,action:local?()=>openWatchModal(local.id):null});
         }
         row.replaceChildren();
+        setCount(ordered.length);
         for(const k of ordered){
             const n=nodes.get(k);
             const label=seriesFormats.has(n.format)&&numbered?(++seasonIndex)+' сезон':format[n.format]||'Часть';
@@ -195,7 +287,11 @@ async function renderAnimeExtras(anime, seasons = []) {
         if(optional.length){
             const labels={SIDE_STORY:'Доп. история',PARENT:'Основная история',SUMMARY:'Пересказ',ALTERNATIVE:'Альтернативная версия',SPIN_OFF:'Спин-офф'};
             const disclosure=make('details','','kw-extra');
-            disclosure.append(make('summary','Дополнительные и альтернативные части · '+optional.length));
+            const extraSummary=make('summary');
+            const extraChevron=make('span','','kw-chevron');
+            extraChevron.setAttribute('aria-hidden','true');
+            extraSummary.append(make('span','Дополнительные части · '+optional.length),extraChevron);
+            disclosure.append(extraSummary);
             const extraRow=createList('Дополнительные части');
             disclosure.append(extraRow);content.insertBefore(disclosure,status);
             for(const x of optional.sort((a,b)=>(a.node.seasonYear||9999)-(b.node.seasonYear||9999)))part(extraRow,x.node,false,labels[x.relation]);

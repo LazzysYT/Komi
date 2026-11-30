@@ -854,7 +854,7 @@
   #watchModal #komiPlayerRecovery:not([hidden]) {grid-row:5!important;margin:0 12px!important;}
   #watchModal .komi-watch-stage:has(> #komiPlayerRecovery:not([hidden])) > #komiAnimeComments {grid-row:6!important;}
   #watchModal .komi-clean-extras {margin-inline:12px!important;}
-  html.komi-mobile-sheets-ready #watchModal .komi-v4-source-trigger {display:none!important;}
+  html.komi-mobile-sheets-ready #watchModal .player-wrapper:not(:fullscreen) .komi-v4-source-trigger {display:none!important;}
   #watchModal #komiMobileSheet .komi-watch-sidebar .komi-watch-side-heading {flex-wrap:wrap!important;}
   #watchModal #komiMobileSheet .komi-watch-side-heading .komi-episode-search {flex:1 1 110px!important;}
   #watchModal #komiMobileSheet .komi-episode-summary {font-size:12px;}
@@ -1708,4 +1708,37 @@
  #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])) > .komi-watch-sidebar{grid-row:1 / span 5!important}
  #watchModal.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:5!important}
  #watchModal.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])) > .komi-watch-sidebar{grid-row:6!important}
+}
+
+/* Two native, keyboard-operable fields share the watch controls' matte treatment.
+   On phones the same choices are mirrored in their own existing bottom sheets. */
+#watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > [data-watch-split-sources] {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  flex:0 1 480px;width:min(100%,480px);max-width:none;margin:0;
+  gap:7px;min-width:0;
+}
+#watchModal [data-watch-split-sources] .komi-watch-source-field {position:relative;display:flex;align-items:stretch;min-width:0}
+#watchModal [data-watch-split-sources] .komi-watch-source-field select {color-scheme:dark;min-width:0;text-overflow:ellipsis;}
+#watchModal [data-watch-split-sources] .komi-watch-source-field select:disabled {opacity:1;}
+#watchModal .komi-mobile-watch-player {display:none;}
+@media (min-width:768px) {
+  #watchModal #watchModalContent .komi-cinema-v7:has(> .komi-player-support [data-watch-split-sources]) > .komi-player-support {display:flex!important;}
+  #watchModal #watchModalContent .komi-cinema-v7:has(> .komi-player-support [data-watch-split-sources]) > .komi-player-support > [data-watch-split-sources] {display:grid!important;}
+}
+#watchModal #watchModalContent .komi-cinema-v7:has(> .komi-player-support [data-watch-split-sources]) .player-wrapper:not(:fullscreen) .komi-v4-picker {display:none!important;}
+#watchModal .player-wrapper:fullscreen .komi-v4-picker {display:flex!important;align-items:flex-start;gap:6px;max-width:min(70%,425px);}
+#watchModal .komi-v4-picker-field {position:relative;min-width:0;flex:1 1 0;z-index:0;}
+#watchModal .komi-v4-picker-field > span {position:absolute;top:5px;left:12px;font:700 10px/1.1 Manrope,Inter,sans-serif;pointer-events:none;color:#d0d0d4;}
+#watchModal .komi-v4-picker-field select {min-height:44px;width:100%;padding:17px 23px 4px 11px;border:1px solid #ffffff26;color-scheme:dark;}
+#watchModal .komi-v4-picker-field select:disabled {opacity:1;cursor:default;}
+@media (max-width:767px) {
+  #watchModal #watchModalContent .komi-cinema-v7 > .komi-player-support:has([data-watch-split-sources]) {flex-wrap:wrap!important;}
+  #watchModal #watchModalContent .komi-cinema-v7 > .komi-player-support:has([data-watch-split-sources])::after {content:"";order:1;flex:0 0 100%;height:0;margin-top:-4px;}
+  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > :is(.komi-mobile-watch-source,.komi-mobile-watch-player) {
+    order:2;display:flex!important;flex:1 1 calc(50% - 4px)!important;
+    flex-direction:column;align-items:flex-start;gap:3px;min-width:0;
+    min-height:44px;padding:4px 8px!important;border:1px solid #303035!important;
+    border-radius:8px!important;background:#19191d!important;color:#ececef;
+    font:750 12px/1.05 Manrope,Inter,sans-serif;box-shadow:none!important;transform:none!important;
+  }
 }

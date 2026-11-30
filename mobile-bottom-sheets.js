@@ -125,13 +125,13 @@
         if (!document.fullscreenElement || typeof document.exitFullscreen !== 'function') return;
         try { await document.exitFullscreen(); } catch {}
     }
-    async function openSource(origin) {
+    async function openSource(origin, player = false) {
         if (!watchReady()) return;
-        const select = document.getElementById('komiWatchSourceSelect');
+        const select = document.getElementById(player ? 'komiWatchPlayerSelect' : 'komiWatchSourceSelect');
         if (!select) return;
         await leaveFullscreen();
         if (!watchReady() || !select.isConnected) return;
-        const view = open('source', 'Озвучка и источник', origin, 'watch');
+        const view = open('source', player ? 'Плеер' : 'Озвучка', origin, 'watch');
         if (!view) return;
         const list = document.createElement('div');
         list.className = 'komi-mobile-sheet-options';
@@ -151,11 +151,11 @@
         }
         if (!list.children.length) {
             const empty = document.createElement('p');
-            empty.textContent = 'Доступных источников пока нет.';
+            empty.textContent = player ? 'Плееры для этой серии пока недоступны.' : 'Озвучки для этого плеера пока недоступны.';
             view.body.append(empty);
         } else view.body.append(list);
         const originalAdFree = document.getElementById('komiAdFreeOnlyToggle');
-        if (originalAdFree && !originalAdFree.hidden) {
+        if (player && originalAdFree && !originalAdFree.hidden) {
             const strict = button(originalAdFree.textContent.trim(), 'komi-mobile-sheet-strict');
             strict.setAttribute('aria-pressed', String(originalAdFree.getAttribute('aria-pressed') === 'true'));
             strict.addEventListener('click', () => {
@@ -280,7 +280,7 @@
             tryPendingFilters();
             return;
         }
-        const sourceTrigger = event.target.closest?.('#watchModal :is(.komi-v4-source-trigger,#komiWatchSourceSelect)');
+        const sourceTrigger = event.target.closest?.('#watchModal #komiWatchSourceSelect');
         if (sourceTrigger && watchReady()) {
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -320,11 +320,12 @@
     // The dock is part of the base player HTML, independent of enhancement
     // mount order. Delegated handlers survive episode changes.
     document.addEventListener('click', event => {
-        const trigger=event.target.closest?.('#watchModal :is(.komi-mobile-watch-source,.komi-mobile-watch-episodes)');
+        const trigger=event.target.closest?.('#watchModal :is(.komi-mobile-watch-player,.komi-mobile-watch-source,.komi-mobile-watch-episodes)');
         if (!trigger || !watchReady()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (trigger.classList.contains('komi-mobile-watch-source')) void openSource(trigger);
+        if (trigger.classList.contains('komi-mobile-watch-player')) void openSource(trigger, true);
+        else if (trigger.classList.contains('komi-mobile-watch-source')) void openSource(trigger);
         else void openEpisodes(trigger);
     },true);
     const main = document.getElementById('mainContainer');
@@ -340,6 +341,8 @@
             dock=document.createElement('div');
             dock.className='komi-mobile-watch-actions';
             dock.append(button('Серии','komi-mobile-watch-episodes'));
+            if (content.querySelector('#komiWatchPlayerSelect'))
+                dock.append(button('Плеер','komi-mobile-watch-player'));
             if (content.querySelector('#komiWatchSourceSelect'))
                 dock.append(button('Озвучка','komi-mobile-watch-source'));
             for(const item of dock.children) {

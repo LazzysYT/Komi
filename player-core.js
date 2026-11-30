@@ -153,6 +153,51 @@
         }
         return selected;
     }
+    // These names are presentation only. The checked catalogue key still
+    // identifies the precise URL, original episode slot and resume record.
+    function playbackVoiceLabel(name) {
+        return String(name || '').replace(/^Без рекламы\s*·\s*/iu, '')
+            .replace(/\s*\((?:Плеер\s+[^()]+|Альтернативная)\)(?=\s*(?:\(\d+\))?$)/iu, '').trim()
+            .replace(/^Озвучка\s+/iu, '')
+            .replace(/^Default$/i, 'Основная дорожка')
+            .replace(/^AniVibe\s*·\s*партнёрский$/iu, 'В настройках плеера');
+    }
+    function playbackVoiceIdentity(name) {
+        return playbackVoiceLabel(name).replace(/\s+\([2-9][0-9]*\)$/u,'').trim().toLocaleLowerCase('ru-RU');
+    }
+    function playbackGroups(sources, eligibleNames) {
+        const groups = new Map();
+        for (const name of eligibleNames || []) {
+            const {url,kind} = source(sources?.[name]);
+            if (!url) continue;
+            const host = new URL(url).hostname.replace(/^www\./i,'');
+            const explicit = String(name).match(/\s*\(Плеер\s+(CVH|Kodik|AniVibe)\)/iu)?.[1]?.toLowerCase();
+            const known = {cvh:'CVH',kodik:'Kodik',anivibe:'AniVibe'};
+            const key = kind !== 'embed' ? 'komi' : explicit ||
+                (/^(?:[^.]+\.)*anivibe\.pro$/i.test(host) ? 'anivibe' :
+                 /^(?:[^.]+\.)*kodik(?:player|db|cdn)?\.(?:com|info|cc|biz|net)$/i.test(host) ? 'kodik' :
+                 /^(?:[^.]+\.)*cvh[^.]*\./i.test(host) ? 'cvh' : 'ext:' + host);
+            let group = groups.get(key);
+            if (!group) {
+                group = {key, label:key === 'komi' ? 'KomiAnime' : known[key] || host, voices:[]};
+                groups.set(key,group);
+            }
+            const voiceLabel = playbackVoiceLabel(name);
+            // Do not give distinct URLs indistinguishable labels within one player.
+            const labels = new Set(group.voices.map(voice => voice.label));
+            let label = voiceLabel;
+            for (let i = 2; labels.has(label); i++) label = voiceLabel + ' (' + i + ')';
+            group.voices.push({name,label});
+        }
+        return [...groups.values()];
+    }
+    function playbackGroupSource(group, voiceName) {
+        const voices = group?.voices || [];
+        return (voices.find(voice => voice.name === voiceName) ||
+            (voiceName && voices.find(voice => playbackVoiceIdentity(voice.name) === playbackVoiceIdentity(voiceName))) ||
+            voices[0])?.name || '';
+    }
+
     function createWriter(write, onError = () => {}) {
         const entries = new Map();
         return {
@@ -174,7 +219,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

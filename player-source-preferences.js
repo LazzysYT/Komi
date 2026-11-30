@@ -12,10 +12,8 @@
     function validAnimeId(id) {
         return /^[1-9][0-9]{0,14}$/.test(String(id)) && Number.isSafeInteger(Number(id));
     }
-    function voiceIdentity(value) {
-        return String(value || '').replace(/^Без рекламы\s*·\s*/i, '')
-            .replace(/\s+\([2-9][0-9]*\)$/,'').trim().toLocaleLowerCase('ru-RU');
-    }
+    const voiceIdentity = (typeof module === 'object' && module.exports
+        ? require('./player-core') : root.KomiPlayerCore).playbackVoiceIdentity;
     function bestMatch(name, choices) {
         if (!validName(name)) return '';
         const options = Array.isArray(choices) ? choices.filter(validName) : [];

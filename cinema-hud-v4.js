@@ -59,44 +59,26 @@
     top.className = 'komi-v4-top';
     const picker = document.createElement('div');
     picker.className = 'komi-v4-picker';
-    const pickerButton = button(sourceSelect.selectedOptions[0]?.textContent || 'Источник',
-      'komi-v4-pill komi-v4-source-trigger', 'Выбрать озвучку или источник видео');
-    pickerButton.setAttribute('aria-expanded', 'false');
-    pickerButton.setAttribute('aria-controls', 'komi-v4-source-options');
-    const pickerMenu = document.createElement('div');
-    pickerMenu.id = 'komi-v4-source-options';
-    pickerMenu.className = 'komi-v4-source-menu';
-    pickerMenu.setAttribute('role', 'group');
-    pickerMenu.setAttribute('aria-label', 'Доступные источники');
-    pickerMenu.hidden = true;
-
-    function closePicker(restoreFocus) {
-      pickerMenu.hidden = true;
-      pickerButton.setAttribute('aria-expanded', 'false');
-      if (restoreFocus) pickerButton.focus();
+    const playerSelect = ctx.content.querySelector('#komiWatchPlayerSelect');
+    for (const [original, label] of [[playerSelect,'Плеер'],[sourceSelect,'Озвучка']]) {
+      if (!original) continue;
+      const control = document.createElement('label');
+      control.className = 'komi-v4-picker-field';
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      const select = document.createElement('select');
+      select.className = 'komi-v4-pill komi-v4-source-trigger';
+      select.append(...Array.from(original.options, option => option.cloneNode(true)));
+      select.value = original.value;
+      select.disabled = original.disabled;
+      select.addEventListener('change', () => {
+        if (!stillCurrent(ctx) || select.value === original.value) return;
+        original.value = select.value;
+        original.dispatchEvent(new Event('change', {bubbles:true}));
+      }, {signal});
+      control.append(caption, select);
+      picker.append(control);
     }
-    const choices = Array.from(sourceSelect.options).filter(option => option.value !== 'Недоступно');
-    for (const option of choices) {
-      const item = button(option.textContent, 'komi-v4-source-choice',
-        'Выбрать источник ' + option.textContent);
-      item.setAttribute('aria-pressed', String(option.value === sourceSelect.value));
-      item.addEventListener('click', () => {
-        closePicker(false);
-        if (option.value === sourceSelect.value || !stillCurrent(ctx)) return;
-        if (typeof root.changePlayerSource === 'function')
-          root.changePlayerSource(ctx.animeId, ctx.season, ctx.index, option.value);
-      }, { signal });
-      pickerMenu.append(item);
-    }
-    pickerButton.disabled = choices.length < 2;
-    pickerButton.title = pickerButton.disabled ? 'Доступен один источник' : 'Сменить источник';
-    pickerButton.addEventListener('click', () => {
-      const opening = pickerMenu.hidden;
-      pickerMenu.hidden = !opening;
-      pickerButton.setAttribute('aria-expanded', String(opening));
-      if (opening) pickerMenu.querySelector('button')?.focus();
-    }, { signal });
-    picker.append(pickerButton, pickerMenu);
 
     const topActions = document.createElement('div');
     topActions.className = 'komi-v4-top-actions';
@@ -157,17 +139,6 @@
     wrapper.append(shade, hud);
     wrapper.querySelector('.komi-playback-row')?.append(fullscreen);
 
-    document.addEventListener('pointerdown', event => {
-      if (!picker.contains(event.target)) closePicker(false);
-    }, { signal });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !pickerMenu.hidden) {
-        event.preventDefault();
-        event.stopPropagation();
-        closePicker(true);
-      }
-    }, { signal });
-
     // A cross-origin iframe cannot forward mouse movement to the host.
     // Never auto-hide its controls, otherwise users could not recover them.
     function wakeHud() {
@@ -176,7 +147,7 @@
       if (video && !video.paused && !video.komiMediaFailed) {
         idleTimer = setTimeout(() => {
           if (stillCurrent(ctx) && !video.paused && !video.komiMediaFailed &&
-              !wrapper.querySelector(':focus-visible, select:focus, details[open]') && pickerMenu.hidden)
+              !wrapper.querySelector(':focus-visible, select:focus, details[open]'))
             wrapper.classList.add('komi-v4-idle');
         }, 3200);
       }
