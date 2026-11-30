@@ -49,13 +49,6 @@ async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?
         const balance = Number(data?.balance);
         const earned = previousBalance === null || !Number.isSafeInteger(balance)
             ? 0 : Math.max(0, balance - previousBalance);
-        const status = document.getElementById('komi-embed-coin-status');
-        if (status && aniCoinEmbedSession?.owner === owner) {
-            const seconds = Math.max(0, Math.min(1199, Number(data?.seconds) || 0));
-            status.textContent = 'Учёт активного времени · ' +
-                Math.floor(seconds / 60) + ' мин ' + seconds % 60 +
-                ' сек / 20 мин · Баланс: ' + balance.toLocaleString('ru-RU') + ' AniCoin';
-        }
         if (earned > 0 && typeof komiStatusFeedback === 'function')
             komiStatusFeedback('+' + earned + ' AniCoin за просмотр!');
     }
@@ -686,135 +679,40 @@ document.addEventListener('visibilitychange', () => {
 });
 
 
-/* Embedded providers cannot expose reliable playback events across origins.
-   Count only explicitly started, foreground watch sessions, not verified video time. */
-let aniCoinEmbedSession = null;
-let aniCoinEmbedTimer = null;
-function aniCoinStopEmbed() {
-    aniCoinEmbedSession = null;
-    if (aniCoinEmbedTimer) clearInterval(aniCoinEmbedTimer);
-    aniCoinEmbedTimer = null;
-    const controls = document.querySelector('[data-komi-embed-coins]');
-    if (controls) {
-        const start = controls.querySelector('[data-komi-coin-embed-start]');
-        const stop = controls.querySelector('[data-komi-coin-embed-stop]');
-        if (start) start.hidden = false;
-        if (stop) stop.hidden = true;
-    }
-}
-function aniCoinStartEmbed() {
-    const iframe = document.querySelector('#watchModal.active #watchModalContent .player-box iframe');
-    if (!iframe || !currentUser?.authUserId) {
-        aniCoinStatus = 'Войдите в аккаунт и откройте серию для учёта.';
-        return false;
-    }
-    aniCoinStopEmbed();
-    const sample = {
-        iframe, owner: currentUser.authUserId, session: crypto.randomUUID(),
-        last: performance.now(), seconds: 0, pulse: performance.now(),
-        ready: false, sending: false
-    };
-    aniCoinEmbedSession = sample;
-    const status = document.getElementById('komi-embed-coin-status');
-    if (status) status.textContent = 'Подключаем учёт времени…';
-    aniCoinWatchQueue = aniCoinWatchQueue.catch(() => {}).then(async () => {
-        await aniCoinRequest('watch', {p_session: sample.session, p_seconds: 0}, sample.owner);
-        sample.ready = true;
-        if (status?.isConnected) status.textContent = 'Учёт активного времени включён';
-    }).catch(() => {
-        if (status?.isConnected) status.textContent = 'Ошибка подключения. Повторите попытку.';
-        aniCoinStopEmbed();
-    });
-    aniCoinEmbedTimer = setInterval(() => {
-        if (aniCoinEmbedSession !== sample) return;
-        const now = performance.now();
-        const active = !document.hidden &&
-            document.querySelector('#watchModal.active #watchModalContent .player-box iframe') === sample.iframe &&
-            currentUser?.authUserId === sample.owner;
-        const elapsed = (now - sample.last) / 1000;
-        sample.last = now;
-        if (!active) return;
-        if (elapsed > 0 && elapsed <= 2) sample.seconds += elapsed;
-        if (!sample.ready || sample.sending || now - sample.pulse < 12000) return;
-        const seconds = Math.min(20, Math.floor(sample.seconds));
-        if (!seconds) return;
-        sample.sending = true;
-        sample.pulse = now;
-        aniCoinWatchQueue = aniCoinWatchQueue.catch(() => {}).then(async () => {
-            await aniCoinRequest('watch', {p_session: sample.session, p_seconds: seconds}, sample.owner);
-            sample.seconds = Math.max(0, sample.seconds - seconds);
-        }).catch(() => {
-            if (status?.isConnected) status.textContent = 'Нет соединения — прогресс ожидает отправки';
-        }).finally(() => {sample.sending = false;});
-    }, 1000);
-    return true;
-}
-
 // Initial shop deep-link: subsequent hash changes use the central vanilla-JS router.
 if (typeof komiRouteView === 'function' && komiRouteView() === 'shop') openAniCoinShop(true);
 
 
-/* External embeds cannot report their exact playback state across origins.
- * Explicit user opt-in counts only foreground time while the video iframe is visible.
- * Native HTML5 players continue to earn automatically from real playing/timeupdate events.
- */
-function aniCoinMountEmbedControls() {
-    const modal = document.getElementById('watchModal');
-    if (!modal || !modal.classList.contains('active')) {
-        if (aniCoinEmbedSession) aniCoinStopEmbed();
+// Playback in a third-party frame can continue, pause, buffer or stop without
+// telling Komi. Never start reward sessions or estimate elapsed video time for it.
+function aniCoinSyncExternalNotice(modal) {
+    const notice = modal.querySelector('[data-komi-embed-coins]');
+    const box = modal.classList.contains('active')
+        ? modal.querySelector('#watchModalContent .player-box') : null;
+    if (!box?.querySelector('iframe')) {
+        notice?.remove();
         return;
     }
-    const box = modal.querySelector('#watchModalContent .player-box');
-    const iframe = box?.querySelector('iframe');
-    if (aniCoinEmbedSession && (aniCoinEmbedSession.iframe !== iframe ||
-        aniCoinEmbedSession.owner !== currentUser?.authUserId)) aniCoinStopEmbed();
-    if (!iframe || !currentUser?.authUserId) return;
-    if (box.parentElement?.querySelector('[data-komi-embed-coins]')) return;
-    const controls = document.createElement('div');
-    controls.className = 'komi-embed-coin-controls';
-    controls.setAttribute('data-komi-embed-coins', '');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = '◈ Начать учёт AniCoin';
-    button.setAttribute('data-komi-coin-embed-start', '');
-    const stop = document.createElement('button');
-    stop.type = 'button';
-    stop.textContent = 'Остановить';
-    stop.hidden = true;
-    stop.setAttribute('data-komi-coin-embed-stop', '');
+    if (notice && notice === box.nextElementSibling) return;
+    notice?.remove();
+    const help = document.createElement('div');
+    help.className = 'komi-embed-coin-controls';
+    help.setAttribute('data-komi-embed-coins', '');
     const description = document.createElement('p');
-    description.id = 'komi-embed-coin-status';
-    description.textContent = '1 AniCoin за каждые 20 минут. Во внешнем плеере нажмите «Начать учёт»: учитывается только время в открытой активной вкладке, а не события воспроизведения. При паузе нажмите «Остановить».';
-    controls.append(button, stop, description);
-    box.insertAdjacentElement('afterend', controls);
+    description.textContent = 'Внешний плеер не передаёт время просмотра в Komi. Минуты и AniCoin здесь не начисляются. Во встроенном плеере Komi учёт работает автоматически.';
+    help.append(description);
+    box.insertAdjacentElement('afterend', help);
 }
-function aniCoinInitEmbedControls() {
+function aniCoinInitExternalNotice() {
     const modal = document.getElementById('watchModal');
     if (!modal) return;
-    const refresh = () => aniCoinMountEmbedControls();
+    const refresh = () => aniCoinSyncExternalNotice(modal);
     const observer = new MutationObserver(refresh);
     observer.observe(modal, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
-    aniCoinMountEmbedControls();
-    document.addEventListener('click', event => {
-        const begin = event.target.closest?.('[data-komi-coin-embed-start]');
-        const end = event.target.closest?.('[data-komi-coin-embed-stop]');
-        if (begin && aniCoinStartEmbed()) {
-            begin.hidden = true;
-            const stop = begin.parentElement.querySelector('[data-komi-coin-embed-stop]');
-            if (stop) stop.hidden = false;
-        }
-        if (end) {
-            aniCoinStopEmbed();
-            end.hidden = true;
-            const start = end.parentElement.querySelector('[data-komi-coin-embed-start]');
-            if (start) start.hidden = false;
-            const info = end.parentElement.querySelector('#komi-embed-coin-status');
-            if (info) info.textContent = 'Учёт активного времени остановлен.';
-        }
-    });
+    refresh();
 }
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', aniCoinInitEmbedControls, {once:true});
+    document.addEventListener('DOMContentLoaded', aniCoinInitExternalNotice, {once:true});
 } else {
-    aniCoinInitEmbedControls();
+    aniCoinInitExternalNotice();
 }

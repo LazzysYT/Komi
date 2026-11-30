@@ -448,3 +448,25 @@ test('explicit links resolve older catalogue entries whose number comes from “
   assert.equal(f.context.lastUrl,'/anime/5114?season=1&episode=2#player');
   assert.equal(core.episodeNumber({title:'Тайна 2'}),null,'unrelated numbers in a title are not guessed');
 });
+
+
+test('the current source label reports only the chosen player and track, never other provider languages', async () => {
+  const ukrainian='UKR · Команда';
+  const subtitles='Субтитры (Плеер Kodik)';
+  const russian='RUS · Студия (Плеер Kodik)';
+  const f=watchFixture([ep(1, {
+    [subtitles]:'https://kodikplayer.com/episode/sub',
+    [russian]:'https://kodikplayer.com/episode/ru',
+    [ukrainian]:'https://moonanime.art/episode/ua'
+  })]);
+  const label=()=>f.markup.match(/id="komiCurrentWatchSource"[^>]*>([^<]+)/)?.[1];
+  await f.open(1,0,subtitles);
+  assert.equal(label(),'Kodik · Субтитры: язык не указан');
+  await f.open(1,0,ukrainian);
+  assert.equal(label(),'MoonAnime · Озвучка: UA');
+  await f.open(1,0,russian);
+  assert.equal(label(),'Kodik · Озвучка: RU');
+  const empty=watchFixture([ep(1,{})]);
+  await empty.open(1,0);
+  assert.doesNotMatch(empty.markup,/komiCurrentWatchSource/);
+});

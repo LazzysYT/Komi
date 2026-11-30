@@ -3761,7 +3761,7 @@ body > header > .header-inner{
 .komi-media-hub .komi-home-storefront > .komi-feature-section { margin: 0 !important; min-width: 0; }
 /* These shelves can be visible immediately below the hero. The legacy watch
    stylesheet must not hide/unskip them later using an estimated height. */
-.komi-media-hub .komi-home-storefront :is(.komi-home-popular,.komi-home-continue) {
+.komi-media-hub .komi-home-storefront :is(.komi-home-popular,.komi-home-continue,.komi-home-updated) {
   content-visibility: visible !important;
   contain-intrinsic-size: none !important;
 }

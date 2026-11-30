@@ -305,9 +305,9 @@
   let cachedPublicHome = null;
   // The cold bundle is useful for the daily hero, not for ranking the full
   // catalogue. A warm, complete public snapshot can paint its shelves early.
-  // Once visible, keep these three shelves for this visit; refresh the saved
-  // snapshot in the background for the next visit.
-  let publicShelfMarkup = null;
+  // Once visible, keep public shelves for this visit. The fresh section can
+  // fill from the complete catalog if a warm preview had no recent episodes.
+  let publicShelfMarkup = null, retainedRecentMarkup = '';
   function render(context) {
     const source = Array.isArray(context.animeList) ? context.animeList : [];
     const animeList = source.filter(Boolean);
@@ -318,7 +318,7 @@
     if (!cachedPublicHome || cachedPublicHome.source !== source ||
         cachedPublicHome.revision !== revision || cachedPublicHome.length !== source.length) {
       const popular = context.freezePublic ? null : popularTitles(animeList, Date.now());
-      cachedPublicHome = {source, revision, length:source.length, slider:null, popular};
+      cachedPublicHome = {source, revision, length:source.length, slider:null, recentMarkup:null, popular};
     }
     // The daily lineup already selects the hero. Sort the full catalog only
     // when that lineup is unavailable, including after an earlier daily render.
@@ -340,9 +340,13 @@
       return shelf('Рекомендуем', 'Оценки Shikimori и недавние обновления',
         popular || popularTitles(animeList, Date.now()), 'all',
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular') +
-        '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>' +
-        (root.KomiHomeReleases?.renderRecent(context) || '');
+        '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
     };
+    const makeRecentShelf = () => root.KomiHomeReleases?.renderRecent(context) || '';
+    if (context.freezePublic && context.publicReady && !retainedRecentMarkup) {
+      retainedRecentMarkup = (cachedPublicHome.recentMarkup ??= makeRecentShelf());
+    }
+    const recentShelf = context.freezePublic ? retainedRecentMarkup : makeRecentShelf();
     const publicShelves = !context.freezePublic ? makePublicShelves() :
       (publicShelfMarkup ??= context.publicReady ? makePublicShelves() : null) ||
       '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
@@ -353,6 +357,7 @@
     return '<div class="komi-home-discovery komi-home-storefront">' +
       hero(lineup, context, winter) +
       continueShelf(history, context) +
+      recentShelf +
       (winter ? shelf('Зимняя подборка', 'Восемь аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId) : '') +
       publicShelves +
@@ -435,7 +440,40 @@
       .find(button => button.getAttribute('data-komi-onclick') === focusedAction)?.focus({preventScroll:true});
     return true;
   }
-  function patch(container, markup, owner, {retainPublic = false} = {}) {
+  function visibleShelfAnchor(current, candidates) {
+    const view = current.ownerDocument.defaultView;
+    // Leave people at the hero in place so the new shelf is easy to discover.
+    if (!view?.scrollY) return;
+    const anchorLine = Math.min(160, view.innerHeight / 4);
+    for (const node of candidates) {
+      if (node.parentElement !== current) continue;
+      const {top, bottom} = node.getBoundingClientRect();
+      if (top <= anchorLine && bottom > 0) return {node, top, view};
+    }
+  }
+  function beforeFreshShelf(container, markup) {
+    if (!markup.includes('id="komiHomeRecentTitle"')) return;
+    const current = container.querySelector(':scope > .komi-home-discovery');
+    if (!current || current.querySelector(':scope > .komi-home-updated')) return;
+    // The app can also update the hero during this render. Capture the public
+    // shelf the reader is looking at before either mutation changes its offset.
+    return visibleShelfAnchor(current, [...current.children].filter(node =>
+      node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-upcoming, .komi-home-browse-footer')));
+  }
+  function keepViewportOnFreshShelf(current, desired, before) {
+    const recentIndex = desired.findIndex(node => node.matches('.komi-home-updated'));
+    if (recentIndex < 0 || current.querySelector(':scope > .komi-home-updated')) return;
+    const following = desired.slice(recentIndex + 1);
+    const anchor = before && following.includes(before.node) ? before : visibleShelfAnchor(current, following);
+    if (!anchor) return;
+    return () => {
+      if (!anchor.node.isConnected) return;
+      // If the browser anchored the viewport natively the delta is zero.
+      const shift = anchor.node.getBoundingClientRect().top - anchor.top;
+      if (Math.abs(shift) >= 1) anchor.view.scrollBy({top:shift,behavior:'instant'});
+    };
+  }
+  function patch(container, markup, owner, {retainPublic = false, beforeFresh} = {}) {
     const template = document.createElement('template');
     template.innerHTML = markup;
     const next = template.content.firstElementChild;
@@ -469,6 +507,7 @@
       sectionMarkup.set(node,item.html);
       return node;
     });
+    const keepViewport = keepViewportOnFreshShelf(current, desired, beforeFresh);
     const keep = new Set(desired);
     for (let index=0;index<desired.length;index++) {
       const node=desired[index];
@@ -479,6 +518,7 @@
       if (keep.has(node)) continue;
       node.remove();
     }
+    keepViewport?.();
   }
   function retainSection(next, existing) {
     if (!next || !existing || next === existing) return;
@@ -541,5 +581,5 @@
       if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
     }
   }
-  root.KomiHomeDiscovery = {render,patch,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,unfinished};
+  root.KomiHomeDiscovery = {render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,unfinished};
 })(globalThis);

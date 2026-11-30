@@ -1228,6 +1228,7 @@
   text-wrap:initial;letter-spacing:-.035em;
 }
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-player-heading p {margin:5px 0 0;font-size:12px!important;line-height:1.3}
+#watchModal .komi-current-watch-source{overflow-wrap:anywhere;color:#b6b6bf}
 #watchModal .komi-cinema-kicker,#watchModal .komi-cinema-pending > span{
   display:flex;align-items:center;gap:7px;margin-bottom:5px;color:#b1b1b9;
   font:750 10px/1.1 Manrope,Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase

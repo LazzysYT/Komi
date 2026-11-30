@@ -64,9 +64,14 @@ test('registration language reaches the account and direct episode playback, inc
   const frame=p.locator('#watchModal iframe');
   const next=p.getByRole('button',{name:'Следующая серия',exact:true});
   const assertFrame=token=>p.waitForFunction(t=>document.querySelector('#watchModal iframe')?.src.endsWith(t),token);
-  await assertFrame('ua=1');
-  await next.click();await assertFrame('ru=2');
-  await next.click();await assertFrame('ua=3');
+  const activeSource=p.locator('#komiCurrentWatchSource');
+  const assertActiveLanguage=async language=>{
+   assert.match(await activeSource.innerText(),new RegExp('Озвучка: '+language+'$'));
+   assert.ok(await activeSource.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
+  };
+  await assertFrame('ua=1');await assertActiveLanguage('UA');
+  await next.click();await assertFrame('ru=2');await assertActiveLanguage('RU');
+  await next.click();await assertFrame('ua=3');await assertActiveLanguage('UA');
   const voice=p.locator('#komiWatchSourceSelect');
   if(width<768){
    await p.getByRole('button',{name:/^Озвучка:/}).click();

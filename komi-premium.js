@@ -142,7 +142,7 @@ function renderPage(container){
   (on?'Твой Premium активен':'Открой возможности Premium')+'</h2><p>'+
   (on?'Начисленный Premium-бонус: '+bonus.toLocaleString('ru-RU')+' XP. GIF можно загрузить в настройках профиля.':
   'Выбери подписку и проверь условия ежемесячного продления до оплаты.')+
-  '</p><p class="komi-premium-fine">Все пользователи могут получать 1 AniCoin за 20 минут подтверждённого просмотра во встроенном плеере. Для внешних плееров есть отдельный учёт активного времени.</p></div>'+
+  '</p><p class="komi-premium-fine">Все пользователи могут получать 1 AniCoin за 20 минут подтверждённого просмотра во встроенном плеере. Во внешних плеерах время просмотра и AniCoin не начисляются.</p></div>'+
   '<div class="komi-premium-actions">'+
   (on?'<button type="button" class="komi-premium-action" data-komi-click="profile">Мой профиль</button>':
   '<a class="komi-premium-action" href="'+checkout+'" target="_blank" rel="noopener noreferrer">Оформить Premium ↗</a>')+

@@ -60,9 +60,9 @@ test('watch-time rewards remain one coin per 1200 real playback seconds',()=>{
   assert.match(s,/max="1200"/);
   assert.match(s,/timeupdate/);
   assert.match(s,/video\.playbackRate <= 1\.05/);
-  assert.match(s,/data-komi-coin-embed-start/);
-  assert.match(s,/aniCoinStartEmbed\(\)/);
-  assert.match(s,/aniCoinStopEmbed\(\)/);
+  assert.doesNotMatch(s,/aniCoin(?:Start|Stop)Embed|data-komi-coin-embed-start/);
+  assert.match(s,/Минуты и AniCoin здесь не начисляются/);
+  assert.doesNotMatch(read('komi-premium.js'),/отдельный учёт активного времени/);
 });
 
 test('premium CSS bundle contains its generated last layer and checkout terms are clear',()=>{

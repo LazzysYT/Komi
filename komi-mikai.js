@@ -32,9 +32,9 @@
         const host=document.getElementById('komiMikaiSlot');
         if(!host || !integer(id) || host.firstChild)return;
         const stage=document.querySelector('#watchModalContent .komi-watch-stage');
-        if(stage)stage.before(host);
+        if(stage)stage.after(host);
         const details=node('details'); details.className='komi-mikai';
-        const summary=node('summary','Украинская озвучка и субтитры · Mikai');
+        const summary=node('summary','Другие варианты просмотра · Mikai, AniHub, Hikka');
         const body=node('div'); body.className='komi-mikai-body';
         const status=node('p'); status.setAttribute('role','status');
         const backups=node('div'); backups.className='komi-mikai-backups'; backups.hidden=true;
@@ -127,7 +127,9 @@
                 frame.allowFullscreen=true;
                 frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
                 frame.src=u.href;active.append(frame);
-                hint.textContent='Внешний плеер. Возможна реклама. Прогресс этой серии здесь не сохраняется.';
+                const selected=playable.find(r=>r.id===track.value);
+                const mode=selected?.kind==='sub'?'Субтитры: UA':'Озвучка: UA';
+                hint.textContent=source.provider+' · '+mode+'. Внешний плеер. Возможна реклама. Прогресс здесь не сохраняется.';
             }
             provider.addEventListener('change',setTracks);
             track.addEventListener('change',()=>setEpisodes(Number(episode.value)||preferredEpisode));

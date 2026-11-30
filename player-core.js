@@ -45,6 +45,8 @@
                 merged.push(item);
                 if (key !== null) byNumber.set(key, item);
             }
+            // A duplicate is an alternate source, not an extra when any row marks it as main.
+            if (episode.supplemental !== true) item.supplemental = false;
             item.slots.push(slot);
             for (const field of ['preview', 'thumbnail', 'screenshot', 'duration', 'durationSeconds']) {
                 if (!item[field] && episode[field]) item[field] = episode[field];
@@ -72,6 +74,61 @@
             item.sources = preferred;
         }
         return merged;
+    }
+    // A legacy provider numbers supplemental uploads after the
+    // original series. Keep the pre-existing, source-verified exception in one
+    // shared classifier, not in each display surface. The catalog write-time
+    // projection is checked against this classifier in catalog-episode-counts-db.test.cjs.
+    // Original series count: https://www.tbs.co.jp/tbs-ch/item/a0188/
+    const legacySupplemental = new Map([['5114', {season:1, main:64, first:65, last:68, source:'Озвучка STEPonee', name:'STEPonee'}]]);
+    function episodePresentation(animeId, season, episodes) {
+        const rule = legacySupplemental.get(String(animeId));
+        const legacy = episodes.map(episode => {
+            if (episode?.supplemental === true || !rule || rule.season !== season) return false;
+            const number = episodeNumber(episode);
+            const names = Object.keys(episode?.sources || {});
+            return number >= rule.first && number <= rule.last && names.length === 1 &&
+                names[0] === rule.source && !!source(episode.sources[rule.source]).url;
+        });
+        const explicit = episodes.map(episode => episode?.supplemental === true);
+        const legacyCount = legacy.filter(Boolean).length;
+        const verified = legacyCount > 0 && episodes.length - explicit.filter(Boolean).length - legacyCount === rule.main;
+        const supplemental = explicit.map((value, index) => value || (verified && legacy[index]));
+        const supplementalProviders = legacy.map(value => verified && value ? rule.name : '');
+        const extraCount = supplemental.filter(Boolean).length;
+        const mainCount = episodes.length - extraCount;
+        return {
+            supplemental, supplementalProviders, mainCount, extraCount,
+            summary: extraCount ? (verified && extraCount === legacyCount
+                ? mainCount + ' основные серии · ' + extraCount + ' доп. выпуска ' + rule.name
+                : 'Основных серий: ' + mainCount + ' · Дополнительных выпусков: ' + extraCount) : ''
+        };
+    }
+    function validEpisodeCount(value) {
+        return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 2147483647;
+    }
+    function episodeInventory(data, animeId) {
+        if (validEpisodeCount(data?.mainEpisodeCount) && validEpisodeCount(data?.extraEpisodeCount))
+            return {mainCount:data.mainEpisodeCount, extraCount:data.extraEpisodeCount};
+        const episodes = Array.isArray(data?.episodes) ? data.episodes.filter(item =>
+            item && typeof item === 'object' && !Array.isArray(item)) : [];
+        if (episodes.length) {
+            let mainCount = 0, extraCount = 0;
+            for (const season of new Set(episodes.map(episodeSeason))) {
+                const presentation = episodePresentation(animeId, season, seasonEpisodes(episodes, season));
+                mainCount += presentation.mainCount;
+                extraCount += presentation.extraCount;
+            }
+            return {mainCount, extraCount};
+        }
+        // Existing public card snapshots predate the split. Do not guess which
+        // rows were extras; retain the verified aggregate until refresh.
+        const raw = data?.episodeCount;
+        const count = typeof raw === 'number' || typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw) : 0;
+        return {mainCount:validEpisodeCount(count) ? count : 0, extraCount:0};
+    }
+    function episodeCardLabel({mainCount, extraCount}, isMovie = false) {
+        return [!isMovie && mainCount ? mainCount + ' сер.' : '', extraCount ? (mainCount && !isMovie ? '+ ' : '') + extraCount + ' доп.' : ''].filter(Boolean).join(' ');
     }
     // The licensed partner bot is the only intended producer of this label.
     // Never infer "ad-free" from an arbitrary direct MP4/HLS link.
@@ -262,7 +319,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);
