@@ -166,3 +166,19 @@ test('player grouping separates native, CVH, and Kodik, and keeps accurate track
     assert.equal(playbackGroupSource(kodik,'Озвучка JAM'),'Дубляж AniDUB');
     assert.deepEqual(playbackGroups(sources,selectPlaybackSource(sources,{adFreeOnly:true}).availableNames), [native]);
 });
+
+test('confirmed languages appear next to players and stay separate from subtitle and unknown tracks',()=>{
+    const {playbackGroups,playbackVoiceIdentity}=require('../player-core');
+    const tracks={
+        'UKR · Озвучка Team':'https://moonanime.art/embed/1',
+        'UKR SUB · Team':'https://moonanime.art/embed/2',
+        'Русская озвучка':'https://kodikplayer.com/serial/1',
+        'Озвучка Team (Плеер Alloha)':'https://alloha.yani.tv/embed/1',
+        'Озвучка Unverified':'https://anivibe.pro/player/1'
+    };
+    const [moon,kodik,alloha,vibe]=playbackGroups(tracks,Object.keys(tracks));
+    assert.deepEqual([moon.displayLabel,kodik.displayLabel,alloha.displayLabel,vibe.displayLabel],['MoonAnime · UKR / UKR SUB','Kodik · RUS','Alloha','AniVibe']);
+    assert.deepEqual(moon.voices.map(x=>x.label),['Team · UKR','Team · UKR SUB']);
+    assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('RUS · Team'));
+    assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
+});
