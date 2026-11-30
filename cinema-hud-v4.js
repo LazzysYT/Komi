@@ -71,6 +71,17 @@
       select.append(...Array.from(original.options, option => option.cloneNode(true)));
       select.value = original.value;
       select.disabled = original.disabled;
+      if (original === playerSelect) {
+        const observer = new MutationObserver(() => {
+          const existing = new Set(Array.from(select.options, option => option.value));
+          for (const option of original.options) {
+            if (!existing.has(option.value)) select.append(option.cloneNode(true));
+          }
+          select.disabled = original.disabled;
+        });
+        observer.observe(original,{childList:true,attributes:true,attributeFilter:['disabled']});
+        signal.addEventListener('abort', () => observer.disconnect(), {once:true});
+      }
       select.addEventListener('change', () => {
         if (!stillCurrent(ctx) || select.value === original.value) return;
         original.value = select.value;

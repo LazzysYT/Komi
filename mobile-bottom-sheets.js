@@ -67,6 +67,7 @@
         if (!opened) return;
         const state = opened;
         opened = null;
+        state.sourceObserver?.disconnect();
         if (state.moved?.node && state.moved.placeholder?.parentNode) {
             state.moved.placeholder.replaceWith(state.moved.node);
         } else state.moved?.placeholder?.remove();
@@ -135,8 +136,10 @@
         if (!view) return;
         const list = document.createElement('div');
         list.className = 'komi-mobile-sheet-options';
-        for (const option of select.options) {
-            if (option.disabled) continue;
+        const added = new Set();
+        const appendOption = option => {
+            if (option.disabled || added.has(option.value)) return;
+            added.add(option.value);
             const item = button(option.textContent, 'komi-mobile-sheet-option');
             item.setAttribute('aria-pressed', String(option.value === select.value));
             item.addEventListener('click', () => {
@@ -148,6 +151,14 @@
                 }
             });
             list.append(item);
+        };
+        for (const option of select.options) appendOption(option);
+        if (player) {
+            view.state.sourceObserver = new MutationObserver(() => {
+                if (opened === view.state)
+                    for (const option of select.options) appendOption(option);
+            });
+            view.state.sourceObserver.observe(select,{childList:true});
         }
         if (!list.children.length) {
             const empty = document.createElement('p');
