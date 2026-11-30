@@ -91,7 +91,7 @@ test('guest shop first paint and real preview have no auth dependency',()=>{
  const initial=fs.readFileSync(path.join(root,'shop-first-paint.js'),'utf8');
  const firstPaint=html.match(/<section id="shop" class="komi-static-shop[\s\S]*?<\/section>/)?.[0];
  assert.match(firstPaint,/komi-shop-studio/);
- assert.match(firstPaint,/<h1 id="komi-static-shop-title">Магазин оформления<\/h1>/);
+ assert.match(firstPaint,/<h1 id="komi-static-shop-title">Витрина<\/h1>/);
  assert.match(firstPaint,/class="sv7-static-loading" role="status">Загружаем магазин/);
  assert.doesNotMatch(firstPaint,/sv5-static-card|sv5-weekly|data-shop-item-action/);
  assert.match(html,/src="\/shop-first-paint\.js\?/);

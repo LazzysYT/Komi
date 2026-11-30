@@ -5,7 +5,7 @@ const cat=root.KomiExtrasCatalog;
 if(!cat)return;
 const byId=new Map(cat.products.map(p=>[p.id,p])),medalById=new Map(cat.medals.map(m=>[m.id,m]));
 const bgSet=new Set(cat.backgrounds.map(x=>x[0]));
-let client=null,getViewer=()=>'',onWallet=()=>{},cache=null,readPending=null,mutation=null,shopOwner='',shopOpen=false,stateEpoch=0;
+let client=null,getViewer=()=>'',onWallet=()=>{},cache=null,readPending=null,mutation=null,shopOwner='',shopOpen=false,shopLinkOpened=false,stateEpoch=0;
 const friendsCache=new Map(),friendRequests=new Map();
 function configure(opts){client=opts.client;getViewer=opts.getViewer;onWallet=opts.onWallet||(()=>{});}
 const viewer=()=>String(getViewer()||'');
@@ -273,13 +273,18 @@ function renderShop(details,data,uid,opts){
 }
 function mountShop(container,opts){
  const shop=container?.querySelector('#shop');if(!shop)return;
- style();const uid=opts.owner||'';if(shopOwner!==uid){shopOwner=uid;shopOpen=false;}
+ style();const uid=opts.owner||'';if(shopOwner!==uid){shopOwner=uid;shopOpen=false;shopLinkOpened=false;}
  const previous=shop.querySelector('[data-kpe-shop]');if(previous)previous.remove();
- const panel=el('details','kpe-shop');panel.dataset.kpeShop='';panel.open=shopOpen||new URL(root.location.href).searchParams.get('profile_extras')==='1';
+ const directLink=new URL(root.location.href).searchParams.get('profile_extras')==='1';
+ if(!directLink)shopLinkOpened=false;
+ const panel=el('details','kpe-shop');panel.dataset.kpeShop='';panel.open=shopOpen||directLink&&!shopLinkOpened;
  const summary=el('summary','','Эффекты мини-карточки');summary.append(el('span','kpe-count',cat.products.length+' эффектов'));
- const content=el('div','kpe-shop-content');panel.append(summary,content);const header=shop.querySelector('.sv3-topbar');if(header)header.after(panel);else shop.prepend(panel);
+ const content=el('div','kpe-shop-content');panel.append(summary,content);
+ const tools=shop.querySelector('.sv7-shop-tools-content'),header=shop.querySelector('.sv3-topbar');
+ if(tools)tools.prepend(panel);else if(header)header.after(panel);else shop.prepend(panel);
  let loaded=false;function load(){if(loaded)return;loaded=true;renderShop(panel,null,uid,opts);if(uid)void read(uid).then(data=>{if(active(panel,uid))renderShop(panel,data,uid,opts);}).catch(()=>{if(active(panel,uid)){loaded=false;panel.querySelector('.kpe-shop-content')?.append(button('Повторить загрузку',load));}});}
  panel.addEventListener('toggle',()=>{shopOpen=panel.open;if(panel.open)load();});if(panel.open)load();
+ if(directLink&&!shopLinkOpened){shopOpen=true;shopLinkOpened=true;if(tools)panel.scrollIntoView({block:'start'});}
 }
 root.KomiProfileExtras=Object.freeze({configure,mountProfile,mountShop,decorateFriends});
 })(window);
