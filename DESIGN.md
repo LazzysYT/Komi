@@ -375,3 +375,12 @@ the same year/rating order at first paint and in the interactive grid. Keep
 these first real cards while the catalog loads; do not display a partial count
 as final or temporarily swap in another set of covers. Reuse the exact poster
 node when ID and URLs match. Query/filtered routes still render their own data.
+
+## Stable home on reload · 30 November 2026
+
+The bundled collection paints the editorial hero only. A cold visit does not
+show temporary recommendations from that slice. A valid saved public snapshot
+can populate shelves immediately on a repeat visit; refresh data in the
+background without shuffling public cards that are already visible. Keep the
+decoded daily hero image mounted when matching live metadata replaces its
+text. Personal resume cards must still leave the DOM when the account changes.
