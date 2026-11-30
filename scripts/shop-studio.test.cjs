@@ -27,6 +27,7 @@ function fixture(options={}){
    scrollIntoView(settings){scrollHistory.push({selector:label,...settings});},
    setSelectionRange(start,end,direction='none'){this.selection=[start,end];this.selectionStart=start;this.selectionEnd=end;this.selectionDirection=direction;}});
  function selectFocus(selector){
+   if(selector.includes('.sv3-fitting.has-content')&&!markup.includes('data-fitting-active="true"'))return null;
    const attr=selector.match(/\[([^=\]]+)(?:="([^"]*)")?\]/);
    if(attr&&!new RegExp('\\b'+escapeRegex(attr[1])+(attr[2]!==undefined?'="'+escapeRegex(attr[2])+'"':'(?:[\\s=>])')).test(markup))return null;
    if(selector==='#sv7Search'&&!markup.includes('id="sv7Search"'))return null;
@@ -211,8 +212,8 @@ test('empty search offers recovery without discarding a chosen profile look',asy
  f.window.KomiShopV3.tryItem('title_nocturne');
  f.input('zz-no-such-cosmetic');
  assert.equal(f.ids.length,0);
- assert.match(f.html,/Таких предметов пока нет/);
- await f.click('data-v7-browse');
+ assert.match(f.html,/Ничего не найдено/);
+ await f.click('data-v3-reset-filters');
  assert.equal(f.ids.length,24);
  assert.deepEqual(f.selected,['title_nocturne']);
 });
@@ -232,7 +233,7 @@ test('owned inventory shows exactly server-owned catalogue items and labels equi
  assert.deepEqual(sorted(f.ids),['frame_moon','title_cinema']);
  assert.match(f.html,/data-shop-item-action="frame_moon" data-shop-operation="unequip"/);
  assert.match(f.html,/data-shop-item-action="title_cinema" data-shop-operation="equip"/);
- assert.match(f.html,/data-v3-hide-owned disabled/);
+ assert.doesNotMatch(f.html,/data-v3-hide-owned/);
  assert.doesNotMatch(f.html,/data-item-id="unknown_retired_item"/);
 });
 
@@ -308,10 +309,10 @@ test('removing the last trial and reset never send focus to disabled or hidden c
    assert.match(f.html,/data-v3-checkout hidden/);
    f.window.KomiShopV3.tryItem('title_collector');
    await f.click('data-v3-reset');
-   assert.equal(f.focusHistory.at(-1),narrow?'#shop [data-v7-search]':'#shop [data-v7-preview="profile"]');
+   assert.equal(f.focusHistory.at(-1),narrow?'#shop [data-v7-search]':'#shop .sv3-fitting-head h2');
    assert.match(f.html,/data-fitting-active="false"/);
-   assert.equal(f.document.activeElement.hidden,false);
-   assert.equal(f.document.activeElement.disabled,false);
+   assert.notEqual(f.document.activeElement.hidden,true);
+   assert.notEqual(f.document.activeElement.disabled,true);
  }
 });
 
