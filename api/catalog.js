@@ -9,6 +9,7 @@ const {cachedPosterUrl} = require('../poster-cache-client');
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
 const URL = CANONICAL + '/catalog';
+const EAGER_POSTER_WINDOW = 2;
 let template;
 
 function shell() {
@@ -34,7 +35,13 @@ function metadata(source, indexable) {
   return page;
 }
 
-function card(row) {
+function isExternalPoster(source) {
+  if (!source.startsWith('https://')) return false;
+  const url = new globalThis.URL(source); // safeImage already parsed and normalized it.
+  return url.origin !== CANONICAL && !url.username && !url.password;
+}
+
+function card(row, original, eager, high) {
   const data = row.data;
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
   const year = [data.year, data.aired_on, data.airedOn, data.releaseYear]
@@ -45,30 +52,40 @@ function card(row) {
   const count = Number.isSafeInteger(Number(data.episodeCount)) && Number(data.episodeCount) > 0 ? Number(data.episodeCount) : 0;
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
-  const original = safeImage(data.poster || data.banner);
   const image = cachedPosterUrl(original);
   const metadata = [year, type, count ? count + ' сер.' : ''].filter(Boolean).join(' · ');
-  return '<article class="komi-catalog-card"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '" aria-label="Подробнее: ' + html(name) + '">'
+  return '<article class="komi-catalog-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '" aria-label="Подробнее: ' + html(name) + '">'
     + '<span class="komi-discovery-poster"><img src="' + html(image) + '"'
-    + ' width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"'
+    + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
+    + (high ? ' fetchpriority="high"' : '')
     + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-error="poster-error">'
     + (rating ? '<span class="komi-discovery-rating" aria-label="Оценка Shikimori: ' + rating + '">★ ' + rating + '</span>' : '')
     + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong><small>' + html(metadata) + '</small></span></a></article>';
 }
 
-function catalogMarkup(rows) {
+function catalogMarkup(rows, ordered) {
+  // Keep the hint budget to the first two card slots on every device. Do not
+  // spend it on local placeholders or reach below the initial window for art.
+  let issuedHigh = false;
+  const cards = rows.map((row, index) => {
+    const original = safeImage(row.data.poster || row.data.banner);
+    const eager = index < EAGER_POSTER_WINDOW && isExternalPoster(original);
+    const high = eager && !issuedHigh;
+    if (high) issuedHigh = true;
+    return card(row, original, eager, high);
+  });
   return '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
     + '<div class="komi-catalog-head-row"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
     + '<p>Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>'
     + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p></noscript>'
-    + '</section><div class="komi-catalog-card-grid" aria-label="Аниме в каталоге">' + rows.map(card).join('') + '</div>';
+    + '</section><div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '') + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
 }
 
-function render(rows, indexable) {
+function render(rows, indexable, ordered) {
   let page = metadata(shell(), indexable);
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
-  page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows) + close);
+  page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered) + close);
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
     '@id': URL + '#webpage', url: URL, name: TITLE, description: DESCRIPTION, inLanguage: 'ru',
@@ -92,12 +109,25 @@ module.exports = async function catalogPage(req, res) {
   const indexable = !hasQuery;
   if (!indexable) res.setHeader('X-Robots-Tag', 'noindex, follow');
   try {
-    const rows = (await read('komi_catalog_cards', {
-      select: 'shikimori_id,data', order: 'shikimori_id.asc', limit: 48
+    const requestedOrdered = indexable && process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN === '1';
+    const firstPage = async ordered => (await read(ordered ? 'komi_catalog_first_screen' : 'komi_catalog_cards', {
+      select: 'shikimori_id,data',
+      order: ordered ? 'catalog_year.desc,catalog_rating.desc,shikimori_id.asc' : 'shikimori_id.asc',
+      limit: 48
     })).filter(row => /^[1-9][0-9]{0,11}$/.test(String(row.shikimori_id))
       && row.data && typeof row.data === 'object' && !Array.isArray(row.data)).slice(0, 48);
+    let rows, ordered = false;
+    if (requestedOrdered) {
+      try { rows = await firstPage(true); ordered = rows.length > 0; }
+      catch (error) {
+        // A preview may be deployed before the DB migration or during rollback.
+        // Do not cascade to a second slow request on a timeout or upstream 5xx.
+        if (!/upstream failed \(40[04]\)/.test(error.message)) throw error;
+      }
+    }
+    if (!ordered) rows = await firstPage(false);
     if (!rows.length) throw new Error('Catalog returned no public entries');
-    const page = render(rows, indexable);
+    const page = render(rows, indexable, ordered);
     return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
   } catch (error) {
     console.error('SEO catalog:', error.message);

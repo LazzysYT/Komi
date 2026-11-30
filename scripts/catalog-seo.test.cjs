@@ -62,6 +62,55 @@ test('catalog response contains crawlable links and its own metadata before Java
   });
 });
 
+function catalogPosters(body) {
+  const main = body.split('<main id="mainContainer">')[1].split('</main>')[0];
+  return [...main.matchAll(/<span class="komi-discovery-poster">(<img [^>]+>)/g)].map(match => match[1]);
+}
+function posterRow(id, poster, banner) {
+  return {shikimori_id: id, data: {title: 'Аниме ' + id, poster, banner}};
+}
+function assertLoading(posters, eager, high) {
+  assert.deepEqual(posters.flatMap((img, index) => img.includes('loading="eager"') ? [index] : []), eager);
+  assert.deepEqual(posters.flatMap((img, index) => img.includes('loading="lazy"') ? [index] : []),
+    posters.map((_, index) => index).filter(index => !eager.includes(index)));
+  assert.deepEqual(posters.flatMap((img, index) => img.includes('fetchpriority="high"') ? [index] : []), high);
+  assert.ok(posters.every(img => img.includes('width="240" height="360"') && img.includes('decoding="async"')));
+}
+
+test('catalog HTML prioritizes exactly one poster within the two eager card slots', async () => {
+  const rows = Array.from({length: 48}, (_, i) => posterRow(i + 1,
+    'https://shikimori.io/uploads/poster/animes/' + (i + 1) + '/fixture.jpeg'));
+  await withRows(rows, async () => {
+    for (const userAgent of ['Mozilla/5.0 (Windows NT 10.0)', 'Mozilla/5.0 (Android; Mobile)']) {
+      const res = response();
+      await handler({method: 'GET', url: '/catalog', query: {}, headers: {'user-agent': userAgent}}, res);
+      const posters = catalogPosters(res.body);
+      assert.equal(posters.length, 48);
+      assertLoading(posters, [0, 1], [0]);
+      assert.match(posters[0], /src="https:\/\/wsrv\.nl\/\?url=/);
+      assert.match(posters[0], /data-poster-direct="https:\/\/shikimori\.io\//);
+    }
+  });
+});
+
+test('placeholders and invalid covers do not consume priority or promote lower cards', async () => {
+  const valid = 'https://shikimori.io/system/animes/preview/43.jpg';
+  const checks = [
+    {rows: [posterRow(42, 'javascript:alert(1)'), posterRow(43, '', valid), posterRow(44, valid)], eager:[1], high:[1]},
+    {rows: [posterRow(42, ''), posterRow(43, 'https://komianime.online/anime-artwork.svg'), posterRow(44, valid)], eager:[], high:[]}
+  ];
+  for (const {rows, eager, high} of checks) {
+    await withRows(rows, async () => {
+      const res = response();
+      await handler({method: 'GET', url: '/catalog', query: {}}, res);
+      const posters = catalogPosters(res.body);
+      assert.equal(posters.length, 3);
+      assertLoading(posters, eager, high);
+      assert.match(posters[0], /src="\/anime-artwork\.svg"/);
+    });
+  }
+});
+
 test('people and search crawlers receive the same catalog document', async () => {
   await withRows(sample, async () => {
     const human = response(), crawler = response();
@@ -157,4 +206,37 @@ test('sitemap exposes public entry points and preserves stored modification date
     }
     assert.match(res.body, /<loc>https:\/\/komianime.online\/anime\/42<\/loc><lastmod>2026-11-20<\/lastmod>/);
   });
+});
+
+
+test('ordered first screen keeps query routes independent and tolerates a missing preview view', async () => {
+  const originalFetch = global.fetch;
+  const originalFlag = process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
+  const calls = [];
+  let available = true;
+  process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN = '1';
+  global.fetch = async raw => {
+    const url = new URL(raw);
+    calls.push(url);
+    const ordered = url.pathname.endsWith('/komi_catalog_first_screen');
+    return ordered && !available ? {ok: false, status: 404} : {ok: true, json: async () => sample};
+  };
+  try {
+    const clean = response(), filtered = response(), fallback = response();
+    await handler({method:'GET', url:'/catalog'}, clean);
+    assert.match(clean.body, /data-komi-ordered-catalog/);
+    assert.equal(calls[0].searchParams.get('order'), 'catalog_year.desc,catalog_rating.desc,shikimori_id.asc');
+    await handler({method:'GET', url:'/catalog?q=test'}, filtered);
+    assert.doesNotMatch(filtered.body, /data-komi-ordered-catalog/);
+    assert.match(calls[1].pathname, /komi_catalog_cards$/);
+    available = false;
+    await handler({method:'GET', url:'/catalog'}, fallback);
+    assert.equal(fallback.statusCode, 200);
+    assert.doesNotMatch(fallback.body, /data-komi-ordered-catalog/);
+    assert.match(calls[3].pathname, /komi_catalog_cards$/);
+  } finally {
+    if (originalFlag === undefined) delete process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
+    else process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN = originalFlag;
+    global.fetch = originalFetch;
+  }
 });
