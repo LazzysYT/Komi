@@ -1951,7 +1951,10 @@ async function komiLoadCatalogPages(attempt = 0) {
                         posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
                         describe:cleanAnimeDescriptionText,
                         genres:() => window.KomiGenreMoods.render({
-                            animeList:komiHomeCatalogReady ? animeList : komiHomePreviewCatalog,
+                            // Fixed genre artwork is editorial. Do not search
+                            // the full live catalogue for a thumbnail on cold load.
+                            animeList:Array.isArray(window.KomiHomeSeed) ? window.KomiHomeSeed :
+                                (komiHomePreviewCatalog || []).slice(0,150),
                             availableGenres:availableGenresList, artwork:animeArtwork,
                             deferImages:true, navigation:true
                         }),

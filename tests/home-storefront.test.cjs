@@ -259,3 +259,10 @@ test('cold home does not mount temporary shelves; warm shelves keep their origin
  assert.equal(shelf(f.render()),first);
  assert.doesNotMatch(first,/\/anime\/100"/);
 });
+
+
+test('home genre thumbnails use a bounded editorial seed, not a full catalogue scan',()=>{
+ const homeGenres=app.slice(app.indexOf('genres:() => window.KomiGenreMoods.render('),app.indexOf('schedule:komiExternalCalendar,'));
+ assert.match(homeGenres,/animeList:Array\.isArray\(window\.KomiHomeSeed\) \? window\.KomiHomeSeed/);
+ assert.doesNotMatch(homeGenres,/komiHomeCatalogReady\s*\?\s*animeList/);
+});
