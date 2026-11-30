@@ -65,6 +65,7 @@ jobs:
             scripts/player-ux-browser.cjs \
             scripts/cloud-watched-browser.cjs \
             scripts/mobile-tab-bar-browser.cjs \
+            scripts/winter-rail-browser.cjs \
             scripts/mobile-bottom-sheets-browser.cjs \
             scripts/browser-smoke.cjs \
             scripts/static-anchors-browser.cjs \
