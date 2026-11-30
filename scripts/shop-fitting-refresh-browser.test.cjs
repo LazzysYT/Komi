@@ -31,7 +31,9 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   const first=page.locator('.sv3-item').first();
   assert.equal(await page.locator('.sv3-fitting').isVisible(),width>980);
   assert.equal(await page.locator('.sv12-gallery').count(),0);
-  assert.ok((await first.boundingBox()).y<390,'first products are above the fold at '+width);
+  const firstProductY=(await first.boundingBox()).y;
+  if(output&&width===320)await page.screenshot({path:path.join(output,'Komi-Магазин-320.png')});
+  assert.ok(firstProductY<390,'first products start at '+firstProductY+'px in a '+width+'px viewport');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(output&&width===1440)await page.screenshot({path:path.join(output,'Komi-Магазин-ПК.png')});
   if(output&&width===390)await page.screenshot({path:path.join(output,'Komi-Магазин-телефон.png')});
@@ -57,6 +59,15 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   assert.equal(await filters.locator('summary').evaluate(el=>el===document.activeElement),true);
   await page.getByRole('button',{name:'Сбросить фильтры'}).click();
   assert.equal(new URL(page.url()).searchParams.has('shop_sort'),false);
+  await filters.locator('summary').click();
+  const rarity=filters.getByLabel('Редкость',{exact:true});
+  await rarity.selectOption('epic');
+  assert.equal(new URL(page.url()).searchParams.get('shop_rarity'),'epic');
+  assert.equal(await page.locator('.sv3-item:not([data-rarity="epic"])').count(),0);
+  assert.ok(await page.locator('.sv3-item[data-rarity="epic"]').count());
+  await page.getByRole('button',{name:'Сбросить фильтры'}).click();
+  assert.equal(await rarity.inputValue(),'');
+  await filters.locator('summary').click();
   // Repaint in the same task, before the browser can deliver the toggle event.
   await page.evaluate(()=>{
    const details=document.querySelector('.sv14-filters');
@@ -73,6 +84,7 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   assert.equal(await page.locator('.sv3-item:not([data-item-type=title])').count(),0);
   const item=page.locator('[data-item-id=title_gojo_infinity]');
   const beforeTry=await item.boundingBox();
+  assert.ok((await item.locator('.sv3-unit-price').boundingBox()).y<(await item.locator('h3').boundingBox()).y);
   await item.locator('[data-v3-try]').click();
   assert.equal((await item.boundingBox()).width,beforeTry.width,'trying an item preserves catalog width');
   const room=page.locator('.sv3-fitting');
