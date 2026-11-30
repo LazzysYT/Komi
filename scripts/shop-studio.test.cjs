@@ -568,9 +568,9 @@ test('compact product actions keep explicit guest, payable and owned states with
  assert.match(f.html,/data-shop-item-action="title_veteran" data-shop-operation="equip"[^>]*>Надеть<\/button>/);
  f.render({owner:'',store:null});
  assert.match(f.html,/data-shop-item-action="title_veteran" data-shop-operation="buy_equip"[^>]*>Войти<\/button>/);
- assert.match(f.html,/data-sv14-category="frame"[^>]*>Рамки<\/button>/);
- assert.match(f.html,/data-sv14-category="title"[^>]*>Титулы<\/button>/);
- assert.match(f.html,/data-sv14-category="name"[^>]*>Ники<\/button>/);
+ assert.match(f.html,/data-sv14-category="frame"[^>]*>Рамки<span class="sv7-category-count"/);
+ assert.match(f.html,/data-sv14-category="title"[^>]*>Титулы<span class="sv7-category-count"/);
+ assert.match(f.html,/data-sv14-category="name"[^>]*>Ники<span class="sv7-category-count"/);
 });
 
 test('budget showcases only complete-set quotes payable for missing items, including fully owned sets',async()=>{
