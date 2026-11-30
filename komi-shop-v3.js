@@ -57,7 +57,7 @@ function route(read=false,replace=false){
    const category=q.get('shop_category');
    season=seasons.some(([id])=>id===q.get('shop_collection'))?q.get('shop_collection'):'';
    state.category=(!q.has('shop_collection')||season)&&categories.some(x=>x[0]===category)&&
-     (state.view==='owned'||['all','frame','plate'].includes(category)||forSale().some(p=>p.type===category))?category:'all';
+     (state.view==='owned'||['all','frame','plate','xp','showcase','commentfx'].includes(category)||forSale().some(p=>p.type===category))?category:'all';
    const rarity=q.get('shop_rarity');
    state.rarity=Object.hasOwn(rarityLabels,rarity)?rarity:'';
    state.sort=sorts.some(x=>x[0]===q.get('shop_sort'))?q.get('shop_sort'):'default';
@@ -110,12 +110,39 @@ function selectedList(store,busy=false){
  if(!items.length)return '';
  return '<div class="sv3-selection-list">'+items.map(p=>'<div class="sv3-selection-chip"><span><small>'+esc(categoryName(p.type))+'</small>'+esc(p.label)+'</span><span>'+ (owned.has(p.id)?'Куплено':fmt(p.cost)+' AC')+'</span><button type="button" data-v3-remove="'+esc(p.type)+'" aria-label="Убрать '+esc(p.label)+'"'+(busy?' disabled':'')+'>×</button></div>').join('')+'</div>';
 }
+const demoFavoriteArt=Object.freeze([
+ {title:'Фрирен',poster:'/assets/collection/frieren/frieren.webp'},
+ {title:'Стальной алхимик',poster:'/assets/collection/alchemist/edward.webp'},
+ {title:'Клинок, рассекающий демонов',poster:'/assets/collection/demon/tanjiro.webp'}
+]);
 function safePoster(raw){
- try{const url=new URL(raw,root.location?.origin);if(url.username||url.password)return '';return url.protocol==='https:'||url.origin===root.location?.origin?esc(url.href):'';}catch{return '';}
+ if(typeof raw!=='string'||!raw.trim()||raw.length>2048)return '';
+ try{
+  const url=new URL(raw,root.location?.origin);
+  if(url.username||url.password)return '';
+  return url.protocol==='https:'||url.origin===root.location?.origin?esc(url.href):'';
+ }catch{return '';}
 }
 function cinemaPosters(favorites=[],cosmeticClass='showcase-personal-cinema'){
- const shown=(Array.isArray(favorites)?favorites:[]).filter(x=>x&&String(x.title||'').trim()).slice(0,3);
- return '<span class="komi-shop-showcase-demo komi-store-'+esc(cosmeticClass)+'">'+(shown.length?shown.map(x=>'<span class="komi-cinema-poster" title="'+esc(x.title)+'">'+(safePoster(x.poster)?'<img src="'+safePoster(x.poster)+'" loading="lazy" decoding="async" alt="">':'')+'<b>'+esc(x.title)+'</b></span>').join(''):'<i><b>01</b></i><i><b>02</b></i><i><b>03</b></i>')+'</span>';
+ const favoritesList=(Array.isArray(favorites)?favorites:[]).filter(x=>x&&String(x.title||'').trim()).slice(0,3);
+ const example=!favoritesList.length, shown=example?demoFavoriteArt:favoritesList;
+ return '<span class="komi-display-shelf komi-shop-showcase-demo komi-store-'+esc(cosmeticClass)+'" data-komi-showcase-kind="'+(example?'sample':'favorites')+'">'+
+ '<span class="komi-display-shelf-head"><b>Топ избранного</b><small>'+(example?'Пример':shown.length+' / 3')+'</small></span>'+
+ '<span class="komi-display-reels">'+shown.map(x=>{
+  const poster=safePoster(x.poster),title=String(x.title).slice(0,155);
+  return '<span class="komi-display-film komi-cinema-poster" title="'+esc(title)+'">'+(poster?'<img data-komi-display-poster src="'+poster+'" width="72" height="100" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="">':'')+
+  '<b>'+esc(title)+'</b></span>';
+ }).join('')+'</span></span>';
+}
+function xpPanel(product,actual){
+ const demo=!Number.isSafeInteger(actual?.level)||actual.level<1||!Number.isSafeInteger(actual.progress)||actual.progress<0||actual.progress>=500;
+ const level=demo?8:actual.level, value=demo?330:actual.progress;
+ return '<span class="komi-display-xp komi-store-'+esc(product.cosmeticClass)+'" data-komi-xp-kind="'+(demo?'sample':'verified')+'">'+
+ '<span class="komi-display-xp-seal" aria-hidden="true"><em>УР.</em><b>'+fmt(level)+'</b></span>'+
+ '<span class="komi-display-xp-main"><span class="komi-display-xp-heading"><b>Уровень '+fmt(level)+'</b><small>'+(demo?'Пример':fmt(value)+' / 500 XP')+'</small></span>'+
+ '<span class="komi-display-xp-track"><progress aria-label="'+(demo?'Пример оформления XP':'Опыт до следующего уровня')+'" max="500" value="'+value+'">'+value+' из 500 XP</progress>'+
+ '<span class="komi-display-checkpoints" aria-hidden="true">'+[125,250,375,500].map(point=>'<i'+(value>=point?' data-reached':'')+'></i>').join('')+'</span></span>'+
+ '<small class="komi-display-xp-next">До уровня '+fmt(level+1)+': <b>'+fmt(500-value)+' XP</b></small></span></span>';
 }
 function safeAvatar(url){
  try{const parsed=new URL(url);return parsed.protocol==='https:'?esc(parsed.href):'';}catch{return '';}
@@ -215,22 +242,21 @@ async function equipDesign(ctx,design){
 }
 function visual(product,avatar,name,favorites){
  const cls=esc(product.cosmeticClass||'');
- if(['aura','commentfx'].includes(product.type))return '<span class="sv-fx-sample komi-fx-'+cls+'"><b>'+esc(product.symbol||'✧')+'</b><small>'+esc(categoryName(product.type))+'</small></span>';
+ if(product.type==='commentfx')return commentReaction(product);
+ if(product.type==='aura')return '<span class="sv-fx-sample komi-fx-'+cls+'"><b>'+esc(product.symbol||'✧')+'</b><small>'+esc(categoryName(product.type))+'</small></span>';
  if(product.type==='frame')return '<span class="komi-coin-frame komi-store-'+esc(product.frameClass)+'">'+initialAvatar(avatar,name)+frameParticles(product)+'</span>';
  if(product.type==='shape')return '<span class="sv3-shape komi-store-'+cls+'">'+initialAvatar(avatar,name)+'</span>';
  if(product.type==='title')return '<span class="sv3-title-sample" data-komi-title-id="'+esc(product.id)+'">'+esc(foilTitle(product))+'</span>';
  if(product.type==='banner')return '<span class="sv8-banner-context"><span class="store-banner-swatch '+esc(product.bannerClass)+'">KOMI</span><span class="sv8-banner-profile"><span class="sv7-card-avatar">'+initialAvatar(avatar,name)+'</span><span>Твой профиль</span></span></span>';
  if(product.type==='overlay')return '<span class="sv3-overlay-sample komi-preview-cover'+(product.id==='overlay_station_rain'?' sv10-station-rain-sample':'')+'"><span class="sv7-cover-motif" aria-hidden="true"></span><span class="komi-shop-overlay-layer '+cls+'"></span><span class="sv7-cover-title">KOMI ANIME</span></span>';
  if(product.type==='reaction')return '<span class="komi-shop-reaction-swatch">'+(product.reactions||[]).map(x=>'<span role="img" aria-label="'+esc(x.label||x.id||'Реакция')+'">'+(root.KomiShopReactions?.render(x.emoji)||esc(x.label||'Реакция'))+'</span>').join('')+'</span>';
- if(product.type==='showcase'&&(product.id==='showcase_personal_cinema'||product.profileEdition))return cinemaPosters(favorites,product.cosmeticClass);
- if(product.id==='showcase_treasure_map')return '<span class="komi-store-showcase-treasure-map">'+cinemaPosters(favorites)+'</span>';
- if(product.type==='showcase')return '<span class="komi-shop-showcase-demo komi-store-'+cls+'"><i><b>01</b></i><i><b>02</b></i><i><b>03</b></i></span>';
+ if(product.type==='showcase')return cinemaPosters(favorites,product.cosmeticClass);
  if(product.type==='icon')return '<span class="sv7-icon-example"><span>Твой ник</span><span class="komi-shop-icon-swatch komi-store-'+cls+'">'+esc(product.symbol||'✧')+'</span></span>';
  if(product.type==='card')return '<span class="komi-shop-mini-swatch sv7-card-example komi-store-'+cls+'"><span class="sv7-card-avatar">'+initialAvatar(avatar,name)+'</span><span><strong>Твой профиль</strong><small>Участник Komi</small></span></span>';
  if(product.type==='name')return '<span class="sv3-name-sample komi-store-'+cls+'">Твой никнейм</span>';
  if(product.type==='plate')return '<span class="sv3-plate-sample komi-store-'+cls+'"><strong>Твой ник</strong><span>Ещё одну серию?</span></span>';
  if(product.type==='mascot')return '<span class="sv3-mascot-sample"><i class="komi-profile-mascot komi-store-'+cls+'"></i></span>';
- if(product.type==='xp')return '<span class="sv3-xp-sample komi-store-'+cls+'"><span class="sv7-xp-caption">Полоска опыта <small>65%</small></span><progress aria-label="Пример оформления XP" max="100" value="65">65%</progress></span>';
+ if(product.type==='xp')return xpPanel(product);
  return '<span>KOMI</span>';
 }
 // The same renderer still owns card actions and purchase confirmation.
@@ -265,8 +291,34 @@ function portrait(avatar,name){
 function contextStrip(avatar,name,caption){
  return '<span class="sv9-context-strip">'+portrait(avatar,name)+'<span><b>Твой профиль</b><small>'+esc(caption)+'</small></span></span>';
 }
-function cardArtwork(p,avatar,name){
- const artwork=visual(p,avatar,name),cls='komi-store-'+esc(p.cosmeticClass||'');
+const commentExcerpts=Object.freeze({
+ 'plate-editor-note':'После титров есть ещё одна сцена.',
+ 'plate-train-window':'Минута тишины сказала больше, чем диалог.',
+ 'plate-projection-booth':'Этот кадр хочется поставить на паузу.',
+ 'plate-manga-bubble':'У героя на лице написано: «Опять?»',
+ 'plate-letter':'Тихий эпизод, который хочется пересмотреть.',
+ 'plate-isekai':'Квест принят: досмотреть до утра.',
+ 'plate-edge':'Музыка в финале попала точно в момент.',
+ 'plate-notebook':'Записал себе: вернуться к этой серии.'
+});
+function commentReaction(product,interactive=false){
+ const element=interactive?'button':'span',cls=esc(product.cosmeticClass||'');
+ return '<'+element+' class="komi-comment-fx-chip komi-comment-v17-chip komi-fx-'+cls+'"'+
+ (interactive?' type="button" data-v17-replay aria-label="Повторить анимацию: '+esc(product.label)+'"':'')+
+ '><i class="komi-react-glyph" aria-hidden="true">'+esc(product.symbol||'✧')+'</i><span class="komi-react-count" aria-hidden="true">1</span></'+element+'>';
+}
+function commentScene({plate,reaction,avatar,name,nameStyle,compact=false}){
+ const tone=plate?.cosmeticClass||'';
+ const excerpt=commentExcerpts[tone]||'Вот ради таких финалов и смотришь дальше.';
+ return '<div class="komi-written-comment'+(compact?' sv17-comment-tile':'')+(tone?' komi-store-'+esc(tone):'')+'">'+
+ '<div class="komi-written-head"><span class="komi-written-avatar" aria-hidden="true">'+initialAvatar(avatar,name)+'</span>'+
+ '<strong class="komi-written-name'+(nameStyle?' komi-store-'+esc(nameStyle.cosmeticClass):'')+'">'+esc(name)+'</strong>'+
+ '<span class="komi-written-time">Серия 4</span></div>'+
+ '<p class="komi-written-body">'+esc(excerpt)+'</p>'+
+ (reaction?'<div class="komi-comment-fx-row">'+commentReaction(reaction,!compact)+'</div>':'')+'</div>';
+}
+function cardArtwork(p,avatar,name,favorites){
+ const artwork=visual(p,avatar,name,favorites);
  let content;
  switch(p.type){
   case 'frame':
@@ -283,23 +335,25 @@ function cardArtwork(p,avatar,name){
   case 'icon':
    content='<span class="sv9-name-shot">'+portrait(avatar,name)+artwork+'</span>';break;
   case 'xp':
-   content='<span class="sv9-profile-panel sv9-level-panel"><span class="sv9-level-top"><b>Уровень 8</b><small>Пример</small></span>'+artwork+'</span>';break;
+   content=artwork;break;
   case 'mascot':
    content='<span class="sv9-mascot-shot">'+contextStrip(avatar,name,'Шапка профиля')+artwork+'</span>';break;
   case 'plate':
-   content='<span class="sv9-comment-shot '+cls+'">'+portrait(avatar,name)+'<span><b>Твой ник</b><small>Ещё одну серию?</small></span></span>';break;
+   content=commentScene({plate:p,avatar,name:name||'Зритель Komi',compact:true});break;
+  case 'commentfx':
+   content=commentScene({reaction:p,avatar,name:name||'Зритель Komi',compact:true});break;
   case 'showcase':
-   content='<span class="sv9-showcase-shot"><b>Топ избранного</b>'+artwork+'</span>';break;
+   content=artwork;break;
   case 'card':
    content='<span class="sv9-hover-shot">'+artwork+'</span>';break;
   case 'reaction':
    content='<span class="sv9-party-shot"><span class="sv9-screen-mark">'+icon('movie',13)+' Watch Party</span>'+artwork+'</span>';break;
   default:content=artwork;
  }
- return '<span class="sv9-plate" data-sv9-kind="'+esc(p.type)+'" aria-hidden="true">'+content+'</span>';
+ return '<div class="sv9-plate" data-sv9-kind="'+esc(p.type)+'" aria-hidden="true">'+content+'</div>';
 }
 
-function preview(store,avatar,name,favorites){
+function preview(store,avatar,name,favorites,xpProgress){
  const current=type=>find((state.comparison==='trial'?state.trial[type]:null)||store?.[type+'_id'])||null;
  const aura=current('aura'),commentfx=current('commentfx');
  const frame=current('frame'),shape=current('shape'),title=current('title'),
@@ -322,17 +376,16 @@ function preview(store,avatar,name,favorites){
  '<div class="sv3-profile-name"><strong class="'+(nameStyle?'komi-store-'+esc(nameStyle.cosmeticClass):'')+'">'+esc(name)+'</strong>'+
  (selectedIcon?' <span class="komi-store-'+esc(selectedIcon.cosmeticClass)+'">'+esc(selectedIcon.symbol||'✧')+'</span>':'')+'</div>'+
  '<div class="sv3-profile-title">'+(title?'<span class="sv3-title-sample" data-komi-title-id="'+esc(title.id)+'">'+esc(foilTitle(title))+'</span>':'Участник сообщества Komi')+'</div>'+
- (xp?'<div class="sv3-profile-level komi-store-'+esc(xp.cosmeticClass)+'"><span>Пример полоски опыта</span><progress aria-label="Пример оформления XP" value="65" max="100">65%</progress></div>':'')+
+ (xp?'<div class="komi-display-xp-fitting">'+xpPanel(xp,xpProgress)+'</div>':'')+
  (sets.length?'<p class="sv3-set-active">✦ Сет: '+sets.map(x=>esc(x.label)).join(', ')+'</p>':'')+
- ((showcase||cardStyle)?'<div class="sv3-extra-samples">'+(showcase?'<div><small>Витрина топ-3</small>'+visual(showcase,avatar,name,favorites)+'</div>':'')+
+ ((showcase||cardStyle)?'<div class="sv3-extra-samples">'+(showcase?'<div class="komi-display-showcase-fitting">'+visual(showcase,avatar,name,favorites)+'</div>':'')+
  (cardStyle?'<div><small>Карточка профиля</small>'+visual(cardStyle,avatar,name)+'</div>':'')+'</div>':'')+
  ([aura].some(Boolean)?'<div class="sv-fx-preview-grid">'+[aura].filter(Boolean).map(p=>visual(p,avatar,name)).join('')+'</div>':'')+
  '</div></div></div>'+
- '<div class="sv7-preview-panel" id="sv7CommentPreview"'+(state.previewMode==='comment'?'':' hidden')+'><div class="sv3-comment '+(plate?'komi-store-'+esc(plate.cosmeticClass):'')+'">'+
- '<span class="sv3-comment-label">'+icon('movie',13)+' В обсуждении аниме</span>'+
- '<div class="sv3-comment-row"><span class="sv3-comment-avatar '+(shape?'komi-store-'+esc(shape.cosmeticClass):'')+'">'+initialAvatar(avatar,name)+'</span>'+
- '<span><strong class="'+(nameStyle?'komi-store-'+esc(nameStyle.cosmeticClass):'')+'">'+esc(name)+'</strong>'+
- '<small>Эта серия просто невероятная!</small></span></div>'+(commentfx?visual(commentfx,avatar,name):'')+'</div><p class="sv7-context-note">Так будут выглядеть твои сообщения под аниме.</p></div>';
+ '<div class="sv7-preview-panel" id="sv7CommentPreview"'+(state.previewMode==='comment'?'':' hidden')+'>'+
+ '<p class="sv17-comment-context">'+icon('movie',13)+' Комментарий под серией · пример</p>'+
+ commentScene({plate,reaction:commentfx,avatar,name,nameStyle})+
+ '<p class="sv7-context-note">'+(commentfx?'Нажми на реакцию, чтобы повторить анимацию. Это только примерка.':'Так будут выглядеть твои сообщения под серией.')+'</p></div>';
 }
 
 function card(p,ctx,avatar,name){
@@ -348,7 +401,7 @@ function card(p,ctx,avatar,name){
  const context=(sceneLabels[p.type]||'Профиль')+(!onSale(p)?' · Архив':'');
  return '<article class="komi-coin-card sv3-item '+(equipped?'is-equipped ':'')+(chosen?'is-trying':'')+'" data-rarity="'+esc(p.rarity||'common')+'" data-item-id="'+esc(p.id)+'" data-item-type="'+esc(p.type)+'">'+
  '<div class="sv3-item-badges"><span class="komi-shop-rarity">'+esc(rarityLabels[p.rarity]||rarityLabels.common)+'</span>'+badge+'</div>'+
- '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name)+'</div>'+
+ '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name,ctx.favorites)+'</div>'+
  '<div class="sv3-item-copy"><p class="sv3-unit-price">'+icon('coins',16)+' <strong>'+fmt(p.cost)+'</strong> <span>AniCoin</span></p>'+
  '<h3>'+esc(p.label)+'</h3><p class="sv7-item-kind">'+esc(p.shopWave||p.profileEdition?p.description||context:context)+'</p>'+
  (p.character&&p.anime?'<p class="sv13-title-origin">'+esc(p.character)+' <span>· '+esc(p.anime)+'</span></p>':'')+'</div>'+
@@ -427,7 +480,7 @@ function layout(ctx){
  (!hasContent?'<div class="sv7-fitting-empty"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2>'+icon('palette',20)+'</div><p>Нажми «Примерить» на карточке, чтобы увидеть оформление на своём профиле.</p></div>':'')+
  '<div class="sv3-fitting-body" id="sv7FittingBody"><div class="sv7-fitting-header"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2><div class="sv14-fit-actions"><button type="button" class="sv3-reset sv14-close" data-sv14-close aria-label="Свернуть примерочную">×</button><button type="button" class="sv3-reset" data-v3-reset aria-label="Сбросить примерку"'+(!items.length&&!frameDesign&&!reaction||state.busy||ctx.busy?' disabled':'')+'>'+icon('reset',16)+'</button></div></div>'+
  '<div class="sv7-preview-tabs" role="group" aria-label="Где посмотреть оформление"><button type="button" data-v7-preview="profile" aria-controls="sv7ProfilePreview" aria-pressed="'+String(state.previewMode==='profile')+'">Профиль</button><button type="button" data-v7-preview="comment" aria-controls="sv7CommentPreview" aria-pressed="'+String(state.previewMode==='comment')+'">Комментарий</button>'+(reaction?'<button type="button" data-v7-preview="reaction" aria-controls="sv7ReactionPreview" aria-pressed="'+String(state.previewMode==='reaction')+'">Реакции</button>':'')+'</div></div>'+
- '<div class="sv7-fitting-scroll" tabindex="0" role="region" aria-label="Предпросмотр и выбранные предметы">'+(items.length&&state.previewMode!=='reaction'?'<div class="sv14-compare" role="group" aria-label="Сравнить оформление"><button type="button" data-sv14-compare="current" aria-pressed="'+String(state.comparison==='current')+'">Сейчас</button><button type="button" data-sv14-compare="trial" aria-pressed="'+String(state.comparison==='trial')+'">С новым оформлением</button></div>':'')+'<p class="sv7-preview-note">Примерка не меняет твой профиль.</p>'+preview(store,avatar,name,ctx.favorites)+(reaction?'<div class="sv7-preview-panel" id="sv7ReactionPreview"'+(state.previewMode==='reaction'?'':' hidden')+'><div class="sv5-reaction-preview"><strong>Реакции Watch Party</strong><div class="sv8-party-context"><span class="sv8-party-screen">'+icon('movie',25)+'<small>Совместный просмотр</small></span><span class="sv8-party-chat"><strong>'+esc(name)+'</strong><small>Вот это момент!</small></span>'+visual(reaction,avatar,name)+'</div><p class="sv14-item-note">'+esc(reaction.description||descriptionFor(reaction.type))+'</p><small>'+(store?.owned?.includes(reaction.id)?'Набор уже в коллекции.':fmt(reaction.cost)+' AC · Покупаются отдельно на карточке.')+'</small></div></div>':'')+
+ '<div class="sv7-fitting-scroll" tabindex="0" role="region" aria-label="Предпросмотр и выбранные предметы">'+(items.length&&state.previewMode!=='reaction'?'<div class="sv14-compare" role="group" aria-label="Сравнить оформление"><button type="button" data-sv14-compare="current" aria-pressed="'+String(state.comparison==='current')+'">Сейчас</button><button type="button" data-sv14-compare="trial" aria-pressed="'+String(state.comparison==='trial')+'">С новым оформлением</button></div>':'')+'<p class="sv7-preview-note">Примерка не меняет твой профиль.</p>'+preview(store,avatar,name,ctx.favorites,ctx.xpProgress)+(reaction?'<div class="sv7-preview-panel" id="sv7ReactionPreview"'+(state.previewMode==='reaction'?'':' hidden')+'><div class="sv5-reaction-preview"><strong>Реакции Watch Party</strong><div class="sv8-party-context"><span class="sv8-party-screen">'+icon('movie',25)+'<small>Совместный просмотр</small></span><span class="sv8-party-chat"><strong>'+esc(name)+'</strong><small>Вот это момент!</small></span>'+visual(reaction,avatar,name)+'</div><p class="sv14-item-note">'+esc(reaction.description||descriptionFor(reaction.type))+'</p><small>'+(store?.owned?.includes(reaction.id)?'Набор уже в коллекции.':fmt(reaction.cost)+' AC · Покупаются отдельно на карточке.')+'</small></div></div>':'')+
  (items.length?'<div class="sv3-selection"><strong>В образе <span>'+items.length+'</span></strong>'+selectedList(store,state.busy||ctx.busy)+'<details class="sv14-selection-details"><summary>О выбранных предметах</summary>'+items.map(p=>'<p><strong>'+esc(p.label)+'</strong><br>'+esc(p.description||descriptionFor(p.type))+'</p>').join('')+'</details></div>':'')+'</div><div class="sv7-checkout-footer">'+'<p class="sv3-status"'+(fittingShowsStatus?' role="status" aria-live="polite"':'')+'>'+esc(shopMessage)+'</p>'+(fittingShowsStatus?retryApply:'')+
  (canApplyDesign?'<button type="button" class="sv3-retry" data-wave-equip-design'+(ctx.busy||state.busy?' disabled':'')+'>Надеть свою рамку</button>':'')+
  (items.length?'<div class="sv3-checkout-info"><span>'+(total===0?'Уже в коллекции':'К оплате')+'</span><strong class="sv3-tabular">'+fmt(total)+' <small>AniCoin</small></strong></div>':frameDesign?'':'<p class="sv3-empty-selection">Нажми «Примерить» на понравившемся товаре.</p>')+
@@ -568,6 +621,7 @@ function tryItem(id,trigger){
  state.status='';resetPreviewScroll=true;
  state.sheetOpen=!!(selected().length||state.reactionPreview);
  refresh(narrow()&&state.sheetOpen?'[data-v3-sheet]':lastTrySelector);
+ if(chosen&&p.type==='commentfx')root.KomiComments?.playReaction?.(document.querySelector?.('#sv7CommentPreview [data-v17-replay]'));
 }
 function confirmPurchase(quote){
  if(pendingConfirmation||!quote?.items?.length||!Number.isSafeInteger(quote.total)||quote.total<0||!Number.isSafeInteger(quote.balance)||quote.balance<quote.total||quote.owner!==latestCtx?.owner)return Promise.resolve(false);
@@ -611,6 +665,12 @@ async function checkout(ctx){
  finally{if(state.owner===owner){state.busy=false;refresh('[data-v3-checkout]');}}
 }
 function mount(section,ctx){
+ for(const img of section.querySelectorAll('[data-komi-display-poster]')){
+  // Keep the local display mat and title visible when poster delivery fails.
+  if(img.complete&&!img.naturalWidth)img.hidden=true;
+  else img.addEventListener('error',()=>{img.hidden=true;},{once:true});
+ }
+
  for(const img of section.querySelectorAll('[data-sv3-user-avatar]'))img.addEventListener('error',()=>{img.hidden=true;if(img.nextElementSibling)img.nextElementSibling.hidden=false;},{once:true});
  section.addEventListener('click',async event=>{
   const t=event.target.closest('button');if(!t||t.disabled)return;
@@ -647,6 +707,7 @@ function mount(section,ctx){
   if(t.hasAttribute('data-v3-sort')){if(sorts.some(s=>s[0]===t.dataset.v3Sort))state.sort=t.dataset.v3Sort;filterChanged('[data-v3-sort]');return;}
   if(t.hasAttribute('data-animated-set')){if(state.busy||ctx.busy)return;const set=animeSets().find(s=>s.id===t.dataset.animatedSet);if(!set)return;state.trial=Object.create(null);frameDesign=null;for(const id of set.items){const p=find(id);state.trial[p.type]=id;}state.reactionPreview=null;fittingStart();lastTrySelector='[data-animated-set="'+set.id+'"]';refresh(narrow()?'[data-v3-sheet]':lastTrySelector);if(set.shopWave&&!narrow())revealFitting();return;}
   if(t.hasAttribute('data-v3-try')){tryItem(t.dataset.v3Try,t);return;}
+  if(t.hasAttribute('data-v17-replay')){root.KomiComments?.playReaction?.(t);return;}
   if(t.hasAttribute('data-v7-preview')){const mode=t.dataset.v7Preview;state.previewMode=mode==='reaction'&&state.reactionPreview?'reaction':mode==='comment'?'comment':'profile';resetPreviewScroll=true;refresh('[data-v7-preview="'+state.previewMode+'"]');return;}
   if(t.hasAttribute('data-v3-remove')){delete state.trial[t.dataset.v3Remove];if(!selected().length&&!state.reactionPreview){state.sheetOpen=false;state.status='';}refresh(narrow()&&!selected().length&&!state.reactionPreview?'[data-v7-search]':'[data-v3-reset]');return;}
   if(t.hasAttribute('data-v3-reset')){state.trial=Object.create(null);frameDesign=null;state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';resetPreviewScroll=true;refresh(lastTrySelector||(narrow()?'[data-v7-search]':'.sv3-fitting-head h2'));return;}

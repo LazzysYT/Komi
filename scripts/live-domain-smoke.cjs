@@ -111,6 +111,12 @@ fs.mkdirSync(output,{recursive:true});
         await page.waitForFunction(()=>typeof catalogInitialLoadComplete!=='undefined' && catalogInitialLoadComplete,null,{timeout:75000});
         const homeSelector=homeContract==='storefront'?'#mainContainer .komi-home-popular .komi-discovery-card':
           homeContract==='legacy'?'#mainContainer .anime-card':'#mainContainer .hero-slide.active .komi-hub-title-text';
+        if(homeContract==='storefront'){
+          // The winter selection can push recommendations below the lazy rail's
+          // observer margin. Bring the shell onscreen just like a visitor would.
+          const recommendations=page.locator('#mainContainer .komi-home-popular .komi-home-rail');
+          await recommendations.scrollIntoViewIfNeeded({timeout:30000});
+        }
         await page.waitForSelector(homeSelector,{timeout:30000});
         const initial=await page.evaluate(({homeContract,deployedRevision})=>{
           const canonical=document.querySelector('link[rel=canonical]')?.href||'';

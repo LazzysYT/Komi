@@ -227,6 +227,12 @@ function aniCoinShopFavoritePreview(id) {
     for(const anime of animeList){const key=String(anime.id);if(wanted.has(key))found.set(key,anime);if(found.size===wanted.size)break;}
     return keys.map(key=>found.get(key)).filter(Boolean).slice(0,3).map(({title,poster})=>({title,poster}));
 }
+function aniCoinShopXpPreview(id) {
+    if(!id||currentUser?.authUserId!==id||typeof komiServerXpState==='undefined'||komiServerXpState.owner!==id)return null;
+    const xp=komiServerXpState.data;
+    return Number.isSafeInteger(xp?.xp)&&xp.xp>=0&&Number.isSafeInteger(xp.level)&&xp.level>=1
+        ? {level:xp.level,progress:xp.xp%500} : null;
+}
 let aniCoinAnimatedPricingRequest=null,aniCoinAnimatedPricingChecked=false;
 let wavePricingRequest=null,wavePricingAttemptedAt=0;
 let editionPricingRequest=null,editionPricingAttemptedAt=0;
@@ -257,6 +263,7 @@ function renderAniCoinShop(container) {
             avatar:id===aniCoinShopOwner?aniCoinShopAvatar:'',
             displayName:id===aniCoinShopOwner?aniCoinShopDisplayName:'Пользователь Komi',
             favorites:aniCoinShopFavoritePreview(id),
+            xpProgress:aniCoinShopXpPreview(id),
             shopStatus:aniCoinShopStatus||aniCoinStatus||'',
             retryApplyItem:aniCoinShopRetryApply?.owner===id&&store?.owned?.includes(aniCoinShopRetryApply.item)&&
                 store?.[aniCoinShopRetryApply.type+'_id']!==aniCoinShopRetryApply.item?aniCoinShopRetryApply.item:'',

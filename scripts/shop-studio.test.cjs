@@ -281,7 +281,7 @@ test('previously owned comment plates can still be tried in their real context',
  f.window.KomiShopV3.tryItem('plate_manga');
  assert.deepEqual(f.selected,['plate_manga']);
  assert.match(f.html,/id="sv7CommentPreview">/);
- assert.match(f.html,/sv3-comment komi-store-plate-manga/);
+ assert.match(f.html,/komi-written-comment komi-store-plate-manga/);
  assert.deepEqual(f.mutations,[]);
 });
 

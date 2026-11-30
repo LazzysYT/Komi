@@ -139,25 +139,73 @@
         if (status) status.textContent = message;
     }
 
+    const effectTimers=new WeakMap();
+    function playReaction(chip){
+        if(!chip?.classList?.contains('komi-comment-v17-chip')||!chip.isConnected)return false;
+        const intensity=document.documentElement.dataset.komiCosmeticIntensity;
+        if(intensity==='off'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return false;
+        clearTimeout(effectTimers.get(chip));
+        delete chip.dataset.komiFxPlaying;
+        void chip.offsetWidth;
+        chip.dataset.komiFxPlaying='';
+        effectTimers.set(chip,setTimeout(()=>{
+            delete chip.dataset.komiFxPlaying;
+            effectTimers.delete(chip);
+        },740));
+        return true;
+    }
     function renderAnimatedReactions(card,item,scope,cacheEntry,viewerId){
         const id=Number(item.id),r=cacheEntry?.animatedReactions;
         if(!Number.isSafeInteger(id)||id<=0||!item.user_id||!r)return;
         const catalog=window.KomiShopCatalog,own=r.viewer===viewerId?r.mine.get(id):null,active=r.viewer===viewerId?r.equipped:null;
         const row=element('div','komi-comment-fx-row');
+        row.setAttribute('role','group');row.setAttribute('aria-label','Реакции на комментарий');
         for(const p of (catalog?.items||[]).filter(p=>p.type==='commentfx')){
             const n=r.counts.get(id)?.get(p.id)||0,selected=own===p.id,canUse=!!viewerId&&(active===p.id||selected);
             if(!n&&!canUse)continue;
-            const chip=element(canUse?'button':'span','komi-comment-fx-chip komi-fx-'+p.cosmeticClass,p.symbol+' '+n);
+            const chip=element(canUse?'button':'span','komi-comment-fx-chip komi-comment-v17-chip komi-fx-'+p.cosmeticClass);
+            chip.dataset.komiReactionId=p.id;
             chip.setAttribute('aria-label',p.label+': '+n);
+            const glyph=element('i','komi-react-glyph',p.symbol||'✦'),count=element('span','komi-react-count',n);
+            glyph.setAttribute('aria-hidden','true');count.setAttribute('aria-hidden','true');
+            chip.append(glyph,count);
+            if(!canUse)chip.setAttribute('role','img');
             if(canUse){chip.type='button';chip.setAttribute('aria-pressed',String(selected));chip.addEventListener('click',async()=>{
-                if(chip.disabled||currentUser?.authUserId!==viewerId)return;chip.disabled=true;
-                try{const {data:{user},error:authError}=await _supabase.auth.getUser();if(authError||user?.id!==viewerId||currentUser?.authUserId!==viewerId)throw Error('Повторно войди в аккаунт.');
+                if(chip.disabled||currentUser?.authUserId!==viewerId)return;
+                const section=currentSection(scope),focused=document.activeElement===chip;
+                chip.disabled=true;
+                try{
+                    const {data:{user},error:authError}=await _supabase.auth.getUser();
+                    if(authError||user?.id!==viewerId||currentUser?.authUserId!==viewerId)throw Error('Повторно войди в аккаунт.');
                     const response=selected?await _supabase.from('komi_comment_animated_reactions').delete().eq('comment_id',id).eq('user_id',viewerId):own?await _supabase.from('komi_comment_animated_reactions').update({effect_id:p.id}).eq('comment_id',id).eq('user_id',viewerId):await _supabase.from('komi_comment_animated_reactions').insert({comment_id:id,user_id:viewerId,effect_id:p.id});
-                    if(response.error)throw response.error;if(currentUser?.authUserId===viewerId)await refreshScope(scope,true);
-                }catch(error){statusMessage(currentSection(scope),error?.message||'Реакция недоступна.');chip.disabled=false;}
+                    if(response.error)throw response.error;
+                    if(currentUser?.authUserId!==viewerId)return;
+                    await refreshScope(scope,true);
+                    if(!section||currentSection(scope)!==section||currentUser?.authUserId!==viewerId)return;
+                    const card=[...section.querySelectorAll('[data-komi-comment-id]')].find(x=>x.dataset.komiCommentId===String(id));
+                    const next=[...card?.querySelectorAll('[data-komi-reaction-id]')||[]].find(x=>x.dataset.komiReactionId===p.id);
+                    if(!selected&&next?.getAttribute('aria-pressed')==='true')playReaction(next);
+                    if(focused&&[document.body,chip].includes(document.activeElement)&&next instanceof HTMLButtonElement)next.focus({preventScroll:true});
+                }catch(error){
+                    if(currentSection(scope)===section&&currentUser?.authUserId===viewerId)statusMessage(section,error?.message||'Реакция недоступна.');
+                }finally{if(chip.isConnected)chip.disabled=false;}
             });}
             row.append(chip);
-        }if(row.childNodes.length)card.append(row);
+        }
+        if(row.childNodes.length)card.append(row);
+    }
+    function authorAvatar(item,name){
+        const initial=Array.from(name.trim().replace(/^@/,''))[0]?.toLocaleUpperCase('ru-RU')||'К';
+        const stamp=element('span','komi-written-avatar',initial);stamp.setAttribute('aria-hidden','true');
+        // Reuse only a verified public avatar keyed by immutable user identity.
+        // No new query is needed to render the thread or its fallback initials.
+        const raw=item.user_id&&typeof komiReadCachedAvatar==='function'?komiReadCachedAvatar(item.user_id):'';
+        const url=raw&&typeof komiSafeAvatarUrl==='function'?komiSafeAvatarUrl(raw):'';
+        if(url){
+            const img=element('img');img.alt='';img.loading='lazy';img.decoding='async';
+            img.addEventListener('error',()=>img.remove(),{once:true});img.src=url;stamp.append(img);
+        }
+        return stamp;
     }
     function redraw(scope) {
         const section = currentSection(scope);
@@ -186,7 +234,8 @@
         }
         const viewerId = (typeof currentUser !== 'undefined' && currentUser?.authUserId) || '';
         for (const item of all) {
-            const card = element('article', 'komi-comment');
+            const card = element('article', 'komi-comment komi-written-comment');
+            if(Number.isSafeInteger(Number(item.id))&&Number(item.id)>0)card.dataset.komiCommentId=String(Number(item.id));
             const authorStyle=decorations.get(String(item.user_id))||{};
             const plate=cosmetics.find(p=>p.type==='plate'&&p.id===authorStyle.plate_id);
             if(plate?.cosmeticClass)card.classList.add('komi-store-'+plate.cosmeticClass);
@@ -196,28 +245,32 @@
                 card.classList.add('komi-comment-promoted');
                 card.append(element('span','komi-comment-promo-label','✧ Выделено за AniCoin · до '+formatDate(expiry)));
             }
-            const head = element('div', 'komi-comment-header');
-            const name = element('strong', 'komi-comment-name', String(item.author_name || 'Участник Komi').slice(0, 60));
+            const head = element('div', 'komi-comment-header komi-written-head');
+            const author = String(item.author_name || 'Участник Komi').slice(0, 60);
+            const name = element('strong', 'komi-comment-name komi-written-name', author);
             if (item.user_id) name.dataset.komiPremiumId = String(item.user_id);
             const nickStyle=cosmetics.find(p=>p.type==='name'&&p.id===authorStyle.name_id);
             if(nickStyle?.cosmeticClass)name.classList.add('komi-store-'+nickStyle.cosmeticClass);
-            const date = element('time', 'komi-comment-date', formatDate(item.created_at));
+            const date = element('time', 'komi-comment-date komi-written-time', formatDate(item.created_at));
             if (item.created_at) date.dateTime = item.created_at;
-            head.append(name, date);
+            head.append(authorAvatar(item,author),name);
+            if(date.textContent) head.append(date);
             if (viewerId && String(item.user_id) === String(viewerId)) {
+                const actions=element('div','komi-written-owner-actions');
                 const button = element('button', 'komi-comment-delete', 'Удалить');
                 button.type = 'button';
                 button.addEventListener('click', () => removeComment(scope, item.id, button));
-                head.append(button);
+                actions.append(button);
                 if(!promoted && Number.isSafeInteger(Number(item.id)) && Number(item.id)>0){
                     const promote=element('button','komi-comment-highlight-buy','Выделить · 12 ◈');
                     promote.type='button';
                     promote.title='Выделение своего комментария на 24 часа за 12 AniCoin';
                     promote.addEventListener('click',()=>buyHighlight(scope,Number(item.id),promote));
-                    head.append(promote);
+                    actions.append(promote);
                 }
+                head.append(actions);
             }
-            const body = element('p', 'komi-comment-body');
+            const body = element('p', 'komi-comment-body komi-written-body');
             appendSpoilerAware(body, item.body);
             card.append(head, body);
             renderAnimatedReactions(card,item,scope,cacheEntry,viewerId);
@@ -514,5 +567,5 @@
         return section;
     }
 
-    window.KomiComments = { mount, refresh };
+    window.KomiComments = { mount, refresh, playReaction };
 })();
