@@ -354,3 +354,24 @@ The Captain's Log is chart paper with a brass compass and a tide of ink; Bureau 
 ### Public title preview: external playback notice
 
 Keep the watch link as the primary action on the server-rendered title preview. Directly below it, show one quiet monochrome notice when the catalog has an eligible external embed but no confirmed ad-free stream for the title. Reuse the actual player's source classification; do not infer ad-free status from a direct link or embed text. The notice is informational only: do not embed or automatically open third-party media, change the watch URL, or change any explicitly selected playback restriction. No notice is needed for a metadata-only title.
+
+### Украинские релизы Mikai
+Use one compact disclosure above the watch stage, aligned to the existing franchise panel. Keep Ukrainian voices distinct from subtitles and credit the team and Mikai. Metadata must load on demand and never block the standard player. No URL from a provider is embedded until explicitly allowed for KomiAnime; even then label it as external and open only on request. Licensed records link to legitimate availability on Mikai rather than substituting streams.
+
+AniHub and Hikka are independently loaded catalogue links based on an exact MAL ID, not playback sources. Their links remain usable if the Mikai lookup fails. On AniHub, only the explicit Ukrainian dubbing field permits the label; on Hikka always label the link as a title card.
+
+Show RUS, UKR and the SUB qualifier beside the actual player/track only when the source metadata identifies it. In the Mikai player, select a provider first, then offer only that provider's credited tracks and their exact episode numbers. Keep unknown audio unlabeled.
+
+
+### Default audio language
+
+Registration shows a quiet optional field before the Google or email paths. It uses the existing dark auth input and a native select so keyboard and touch behavior stay platform-owned. The owned profile offers the same choices and inline save feedback; this preference changes playback, not the interface language.
+
+## Catalog first screen · 30 November 2026
+
+Prioritize at most the first applicable external poster in the first two slots.
+The remaining cards use the browser's lazy loading. In default browsing, prefer
+the same year/rating order at first paint and in the interactive grid. Keep
+these first real cards while the catalog loads; do not display a partial count
+as final or temporarily swap in another set of covers. Reuse the exact poster
+node when ID and URLs match. Query/filtered routes still render their own data.

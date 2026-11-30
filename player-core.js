@@ -80,6 +80,14 @@
         return typeof name === 'string' && name.startsWith('Без рекламы · ') &&
             ['video', 'hls'].includes(item.kind);
     }
+    function playbackAudioLanguage(value) {
+        return value === 'RUS' || value === 'UKR' ? value : '';
+    }
+    function matchesPlaybackAudio(name, language) {
+        if (!language) return false;
+        const track = playbackTrack(name);
+        return track.language === language && !track.subtitles;
+    }
     function selectPlaybackSource(sources, options = {}) {
         const entries = Object.entries(sources && typeof sources === 'object' ? sources : {})
             .map(([name, raw]) => ({name, ...source(raw)}))
@@ -90,6 +98,14 @@
         // A conscious source choice wins when the strict filter allows it.
         if (options.requestedSource != null) {
             chosen = eligible.find(item => item.name === options.requestedSource);
+        }
+        const audioLanguage = playbackAudioLanguage(options.preferredAudioLanguage);
+        // Choose a confirmed voice, not subtitles or a provider of unknown language.
+        // Only the existing eligible set is considered; preference cannot disable ad-free mode.
+        if (!chosen && audioLanguage) {
+            const matching = eligible.filter(item => matchesPlaybackAudio(item.name, audioLanguage));
+            chosen = matching.find(item => approved.includes(item)) ||
+                matching.find(item => ['video','hls'].includes(item.kind)) || matching[0];
         }
         // Otherwise always prefer a licensed ad-free option, even over a
         // previously saved external iframe or non-approved direct file.
@@ -133,7 +149,9 @@
             seen.add(parsed.url);
             alternatives[name] = parsed.url;
         }
-        return selectPlaybackSource(alternatives, {adFreeOnly: Boolean(options.adFreeOnly)});
+        return selectPlaybackSource(alternatives, {
+            adFreeOnly: Boolean(options.adFreeOnly), preferredAudioLanguage:options.preferredAudioLanguage
+        });
     }
     // This precise embed displayed «Данного сезона не существует» in Kodik.
     // Keep the catalog, dub names and original episode/Party indices untouched;
@@ -158,43 +176,68 @@
     function playbackVoiceLabel(name) {
         return String(name || '').replace(/^Без рекламы\s*·\s*/iu, '')
             .replace(/\s*\((?:Плеер\s+[^()]+|Альтернативная)\)(?=\s*(?:\(\d+\))?$)/iu, '').trim()
+            .replace(/^(?:RUS|UKR)(?:\s+SUB)?\s*·\s*/iu,'')
             .replace(/^Озвучка\s+/iu, '')
             .replace(/^Default$/i, 'Основная дорожка')
             .replace(/^AniVibe\s*·\s*партнёрский$/iu, 'В настройках плеера');
     }
-    function playbackVoiceIdentity(name) {
-        return playbackVoiceLabel(name).replace(/\s+\([2-9][0-9]*\)$/u,'').trim().toLocaleLowerCase('ru-RU');
+    function playbackTrack(name) {
+        const raw = String(name || '').replace(/^Без рекламы\s*·\s*/iu,'').trim();
+        const explicit = raw.match(/^(RUS|UKR)(?:\s+(SUB))?\s*·\s*/iu);
+        const human = raw.match(/^(?:Озвучка\s+|Дубляж\s+|Субтитры\s+)?(русск(?:ий|ая|ие)|украинск(?:ий|ая|ие)|українськ(?:ий|а|і))(?=\s|$)/iu);
+        const language = explicit ? explicit[1].toUpperCase() : human ? (/^рус/iu.test(human[1]) ? 'RUS' : 'UKR') : '';
+        const trackLabel = raw.slice(explicit?.[0]?.length || 0);
+        const subtitles = Boolean(explicit?.[2] ||
+            /^(?:субтитры|субтитри|subs?|subtitles)(?=\s|$)/iu.test(trackLabel) ||
+            /^(?:русские|украинские|українські)\s+(?:субтитры|субтитри)(?=\s|$)/iu.test(trackLabel));
+        return {language,subtitles,prefix:explicit?.[0] || ''};
     }
+    function playbackVoiceIdentity(name) {
+        const track=playbackTrack(name);
+        return playbackVoiceLabel(name).replace(/\s+\([2-9][0-9]*\)$/u,'').trim().toLocaleLowerCase('ru-RU') +
+            (track.language ? '|'+track.language+(track.subtitles?':sub':':voice') : '');
+    }
+    function playbackLanguageBadge(track) {
+        return track.language ? track.language+(track.subtitles?' SUB':'') : '';
+    }
+    const ukrainianPlayerHosts=new Map([['moonanime.art','moonanime'],['fenixplay.xyz','fenix'],['ashdi.vip','ashdi'],['tortuga.tw','tortuga']]);
     function playbackGroups(sources, eligibleNames) {
         const groups = new Map();
         for (const name of eligibleNames || []) {
             const {url,kind} = source(sources?.[name]);
             if (!url) continue;
             const host = new URL(url).hostname.replace(/^www\./i,'');
-            const explicit = String(name).match(/\s*\(Плеер\s+(CVH|Kodik|AniVibe)\)/iu)?.[1]?.toLowerCase();
-            const known = {cvh:'CVH',kodik:'Kodik',anivibe:'AniVibe'};
+            const explicit = String(name).match(/\s*\(Плеер\s+(CVH|Kodik|AniVibe|Alloha|Aksor|MoonAnime|Fenix|Ashdi|Tortuga)\)/iu)?.[1]?.toLowerCase();
+            const known = {cvh:'CVH',kodik:'Kodik',anivibe:'AniVibe',alloha:'Alloha',aksor:'Aksor',moonanime:'MoonAnime',fenix:'Fenix',ashdi:'Ashdi',tortuga:'Tortuga'};
             const key = kind !== 'embed' ? 'komi' : explicit ||
                 (/^(?:[^.]+\.)*anivibe\.pro$/i.test(host) ? 'anivibe' :
                  /^(?:[^.]+\.)*kodik(?:player|db|cdn)?\.(?:com|info|cc|biz|net)$/i.test(host) ? 'kodik' :
-                 /^(?:[^.]+\.)*cvh[^.]*\./i.test(host) ? 'cvh' : 'ext:' + host);
+                 /^(?:[^.]+\.)*cvh[^.]*\./i.test(host) ? 'cvh' :
+                 host === 'alloha.yani.tv' ? 'alloha' :
+                 ukrainianPlayerHosts.get(host) || 'ext:' + host);
             let group = groups.get(key);
             if (!group) {
                 group = {key, label:key === 'komi' ? 'KomiAnime' : known[key] || host, voices:[]};
                 groups.set(key,group);
             }
-            const voiceLabel = playbackVoiceLabel(name);
+            const track=playbackTrack(name), badge=playbackLanguageBadge(track);
+            const voiceLabel = playbackVoiceLabel(name) + (badge ? ' · '+badge : '');
             // Do not give distinct URLs indistinguishable labels within one player.
             const labels = new Set(group.voices.map(voice => voice.label));
             let label = voiceLabel;
             for (let i = 2; labels.has(label); i++) label = voiceLabel + ' (' + i + ')';
-            group.voices.push({name,label});
+            group.voices.push({name,label,language:track.language,subtitles:track.subtitles});
         }
-        return [...groups.values()];
+        return [...groups.values()].map(group=>{
+            const badges=[...new Set(group.voices.map(playbackLanguageBadge).filter(Boolean))];
+            return {...group,displayLabel:group.label+(badges.length ? ' · '+badges.join(' / ') : '')};
+        });
     }
-    function playbackGroupSource(group, voiceName) {
+    function playbackGroupSource(group, voiceName, preferredAudioLanguage) {
         const voices = group?.voices || [];
         return (voices.find(voice => voice.name === voiceName) ||
             (voiceName && voices.find(voice => playbackVoiceIdentity(voice.name) === playbackVoiceIdentity(voiceName))) ||
+            voices.find(voice => matchesPlaybackAudio(voice.name, preferredAudioLanguage)) ||
             voices[0])?.name || '';
     }
 
@@ -219,7 +262,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

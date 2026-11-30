@@ -166,3 +166,47 @@ test('player grouping separates native, CVH, and Kodik, and keeps accurate track
     assert.equal(playbackGroupSource(kodik,'Озвучка JAM'),'Дубляж AniDUB');
     assert.deepEqual(playbackGroups(sources,selectPlaybackSource(sources,{adFreeOnly:true}).availableNames), [native]);
 });
+
+test('confirmed languages appear next to players and stay separate from subtitle and unknown tracks',()=>{
+    const {playbackGroups,playbackVoiceIdentity}=require('../player-core');
+    const tracks={
+        'UKR · Озвучка Team':'https://moonanime.art/embed/1',
+        'UKR SUB · Team':'https://moonanime.art/embed/2',
+        'Русская озвучка':'https://kodikplayer.com/serial/1',
+        'Озвучка Team (Плеер Alloha)':'https://alloha.yani.tv/embed/1',
+        'Озвучка Unverified':'https://anivibe.pro/player/1'
+    };
+    const [moon,kodik,alloha,vibe]=playbackGroups(tracks,Object.keys(tracks));
+    assert.deepEqual([moon.displayLabel,kodik.displayLabel,alloha.displayLabel,vibe.displayLabel],['MoonAnime · UKR / UKR SUB','Kodik · RUS','Alloha','AniVibe']);
+    assert.deepEqual(moon.voices.map(x=>x.label),['Team · UKR','Team · UKR SUB']);
+    assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('RUS · Team'));
+    assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
+});
+
+test('a prefixed subtitle label does not pass the preferred-audio filter',()=>{
+    const {playbackTrack,selectPlaybackSource}=require('../player-core.js');
+    assert.deepEqual(playbackTrack('UKR · Субтитри'),{language:'UKR',subtitles:true,prefix:'UKR · '});
+    assert.equal(playbackTrack('RUS · Субтитры').subtitles,true);
+    const sources={'RUS · Дубляж':'https://test.example/rus','UKR · Субтитри':'https://test.example/sub'};
+    assert.equal(selectPlaybackSource(sources,{preferredAudioLanguage:'UKR'}).name,'RUS · Дубляж');
+});
+test('preferred language chooses eligible confirmed audio, falls back safely and never overrides explicit selection',()=>{
+ const {selectPlaybackSource}=require('../player-core');
+ const choices={
+  'Неизвестная дорожка':'https://test.example/none',
+  'RUS · AniLibria':'https://test.example/ru',
+  'UKR SUB · Субтитри':'https://test.example/sub',
+  'UKR · Українська студія':'https://test.example/uk',
+ };
+ const name=opts=>selectPlaybackSource(choices,opts).name;
+ assert.equal(name({preferredAudioLanguage:'UKR'}),'UKR · Українська студія');
+ assert.equal(name({preferredAudioLanguage:'RUS'}),'RUS · AniLibria');
+ assert.equal(name({preferredAudioLanguage:'RUS',requestedSource:'UKR · Українська студія'}),'UKR · Українська студія');
+ assert.equal(name({preferredAudioLanguage:'ZXX'}),'Неизвестная дорожка');
+ delete choices['UKR · Українська студія'];
+ assert.equal(name({preferredAudioLanguage:'UKR'}),'Неизвестная дорожка');
+ choices['Без рекламы · RUS · Студия']='https://test.example/approved.mp4';
+ choices['UKR · Українська студія']='https://test.example/uk';
+ assert.equal(name({preferredAudioLanguage:'UKR',adFreeOnly:true}),'Без рекламы · RUS · Студия');
+ assert.equal(name({preferredAudioLanguage:'UKR',adFreeOnly:true,requestedSource:'UKR · Українська студія'}),'Без рекламы · RUS · Студия');
+});

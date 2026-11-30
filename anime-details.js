@@ -13,6 +13,7 @@ function animeDetailsMarkup(anime) {
             <img src="${animeArtwork(anime)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 30%"
                  data-komi-onerror="this.onerror=null;this.src='./anime-artwork.svg'">
         </div>
+        <div id="komiMikaiSlot"></div>
         <section id="komiAnimeRelations" style="margin:12px 0" aria-live="polite"></section>
     `;
 }
