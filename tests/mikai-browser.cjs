@@ -27,8 +27,8 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
     if(mode==='514')return route.fulfill({status:503,json:{error:'mikai_unavailable'}});
     return route.fulfill({json:mode==='512'?{found:true,licensed:true,licensor:'Netflix',url:'https://mikai.me/anime/100-example',releases:[]}:{
      found:true,url:'https://mikai.me/anime/100-example',releases:[
-      {id:'one:voice',kind:'voice',team:'Команда UA',count:2,numbers:mode==='513'?[3,7]:[]},
-      {id:'one:sub',kind:'sub',team:'Команда Sub',count:1,numbers:[]}
+      {id:'one:voice',kind:'voice',team:'Команда UA',count:2,numbers:mode==='513'?[3,7]:[],players:mode==='513'?[{provider:'MoonAnime',numbers:[3,7]}]:[]},
+      {id:'one:sub',kind:'sub',team:'Команда Sub',count:1,numbers:[7],players:mode==='513'?[{provider:'Fenix',numbers:[7]}]:[]}
      ]
     }});
    });
@@ -40,7 +40,7 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
    assert.equal(metadataCalls,0);
    const panel=p.locator('#komiMikaiSlot details');
    await panel.locator('summary').click();
-   await panel.getByRole('heading',{name:'Украинская озвучка',exact:true}).waitFor();
+   await panel.getByRole('heading',{name:'Украинская озвучка · UKR',exact:true}).waitFor();
    assert.match(await panel.textContent(),/Команда UA[\s\S]*Украинские субтитры[\s\S]*Команда Sub/);
    assert.equal(await panel.getByRole('link').getAttribute('href'),'https://mikai.me/anime/100-example');
    assert.equal(await panel.locator('iframe').count(),0);

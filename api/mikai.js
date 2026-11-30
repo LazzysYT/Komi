@@ -106,7 +106,15 @@ async function handler(req,res) {
             return reply(res,200,{sources:found?.episodes[Number(episode)] || []});
         }
         if (!data) return reply(res,200,{found:false},'public, max-age=60, s-maxage=300');
-        const releases = data.releases.map(({episodes,...r})=>({...r,numbers:Object.keys(episodes).map(Number).sort((a,b)=>a-b)}));
+        const releases = data.releases.map(({episodes,...r})=>{
+            const numbers=Object.keys(episodes).map(Number).sort((a,b)=>a-b);
+            const providers=new Map();
+            for(const number of numbers)for(const source of episodes[number]){
+                if(!providers.has(source.provider))providers.set(source.provider,[]);
+                providers.get(source.provider).push(number);
+            }
+            return {...r,numbers,players:[...providers].map(([provider,numbers])=>({provider,numbers}))};
+        });
         return reply(res,200,{found:true,url:data.url,licensed:data.licensed,licensor:data.licensor,releases},'public, max-age=60, s-maxage=300');
     } catch { return reply(res,503,{error:'mikai_unavailable'}); }
 }

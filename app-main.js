@@ -6111,7 +6111,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                                     <div class="komi-watch-source-field">
                                         <label for="komiWatchPlayerSelect">Плеер</label>
                                         <select id="komiWatchPlayerSelect" ${playbackGroups.length < 2 ? 'disabled' : ''}>
-                                            ${playbackGroups.map(group => '<option value="' + escapeFriendHtml(group.key) + '" ' + (group === activePlayer ? 'selected' : '') + '>' + escapeFriendHtml(group.label) + '</option>').join('')}
+                                            ${playbackGroups.map(group => '<option value="' + escapeFriendHtml(group.key) + '" ' + (group === activePlayer ? 'selected' : '') + '>' + escapeFriendHtml(group.displayLabel) + '</option>').join('')}
                                         </select>
                                     </div>
                                     <div class="komi-watch-source-field">

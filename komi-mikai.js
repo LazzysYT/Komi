@@ -72,7 +72,7 @@
             if(data.licensor)body.append(node('p','Официальный сервис: '+data.licensor));
             if(data.licensed){if(!data.licensor)body.append(node('p','Mikai указывает официальный сервис для этого тайтла.'));return;}
             const releases=Array.isArray(data.releases) ? data.releases : [];
-            for(const [kind, heading] of [['voice','Украинская озвучка'],['sub','Украинские субтитры']]) {
+            for(const [kind, heading] of [['voice','Украинская озвучка · UKR'],['sub','Украинские субтитры · UKR SUB']]) {
                 const list=releases.filter(r=>r.kind===kind);
                 if(!list.length)continue;
                 const group=node('section'); group.append(node('h3',heading));
@@ -81,27 +81,38 @@
                 group.append(teams);body.append(group);
             }
             if(!releases.length) {body.append(node('p','Украинские релизы пока не найдены.'));return;}
-            const playable=releases.filter(r=>Array.isArray(r.numbers)&&r.numbers.some(episodeNumber));
+            const playable=releases.filter(r=>Array.isArray(r.players)&&r.players.some(p=>Array.isArray(p.numbers)&&p.numbers.some(episodeNumber)));
             if(!playable.length) {body.append(node('p','Видео открывается на Mikai.'));return;}
             const controls=node('div'); controls.className='komi-mikai-controls';
-            const episode=node('select'), track=node('select');
-            const releaseLabel=node('label','Команда и дорожка'), episodeLabel=node('label','Серия на Mikai');
-            releaseLabel.append(track);episodeLabel.append(episode);
-            for(const row of playable) {
-                const option=node('option',row.team+(row.kind==='sub' ? ' · субтитры' : ' · озвучка'));
-                option.value=row.id;track.append(option);
+            const episode=node('select'), track=node('select'), provider=node('select');
+            const providerLabel=node('label','Плеер'), releaseLabel=node('label','Команда и дорожка'), episodeLabel=node('label','Серия на Mikai');
+            providerLabel.append(provider);releaseLabel.append(track);episodeLabel.append(episode);
+            const playerNames=[...new Set(playable.flatMap(r=>r.players.map(p=>p.provider)))];
+            function option(value,label){const op=node('option',label);op.value=String(value);return op;}
+            for(const name of playerNames){
+                const related=playable.filter(r=>r.players.some(p=>p.provider===name));
+                const badges=[...new Set(related.map(r=>r.kind==='sub'?'UKR SUB':'UKR'))];
+                provider.append(option(name,name+' · '+badges.join(' / ')));
             }
             const play=node('button','Открыть плеер');play.className='btn-secondary';play.type='button';
             const active=node('div');active.className='komi-mikai-frame-area';
             const hint=node('p');hint.setAttribute('role','status');
-            controls.append(releaseLabel,episodeLabel,play);
+            controls.append(providerLabel,releaseLabel,episodeLabel,play);
             body.append(controls,hint,active);
             function stop(){version++;active.replaceChildren();hint.textContent='';play.disabled=false;}
-            function setEpisodes() {
+            function setEpisodes(requested=preferredEpisode) {
                 stop();
                 const row=playable.find(r=>r.id===track.value);
-                episode.replaceChildren(...row.numbers.filter(episodeNumber).map(n=>{const op=node('option',String(n));op.value=String(n);return op;}));
-                if(row.numbers.includes(preferredEpisode))episode.value=String(preferredEpisode);
+                const numbers=row?.players.find(p=>p.provider===provider.value)?.numbers || [];
+                episode.replaceChildren(...numbers.filter(episodeNumber).map(n=>option(n,n)));
+                if(numbers.includes(requested))episode.value=String(requested);
+            }
+            function setTracks(){
+                const oldTrack=track.value, oldEpisode=episode.value ? Number(episode.value) : preferredEpisode;
+                const rows=playable.filter(r=>r.players.some(p=>p.provider===provider.value));
+                track.replaceChildren(...rows.map(r=>option(r.id,r.team+(r.kind==='sub'?' · UKR SUB':' · UKR'))));
+                if(rows.some(r=>r.id===oldTrack))track.value=oldTrack;
+                setEpisodes(oldEpisode);
             }
             function showFrame(source) {
                 if(!details.open || !host.isConnected)return;
@@ -118,7 +129,8 @@
                 frame.src=u.href;active.append(frame);
                 hint.textContent='Внешний плеер. Возможна реклама. Прогресс этой серии здесь не сохраняется.';
             }
-            track.addEventListener('change',setEpisodes);
+            provider.addEventListener('change',setTracks);
+            track.addEventListener('change',()=>setEpisodes(Number(episode.value)||preferredEpisode));
             episode.addEventListener('change',stop);
             details.addEventListener('toggle',()=>{if(!details.open)stop();});
             play.addEventListener('click',async()=>{
@@ -128,20 +140,14 @@
                     const qs=new URLSearchParams({release:track.value,episode:episode.value});
                     const out=await request(address(id)+'&'+qs);
                     if(serial!==version || !host.isConnected || !details.open)return;
-                    const choices=Array.isArray(out.sources)?out.sources:[];
+                    const chosen=Array.isArray(out.sources)?out.sources.find(s=>s.provider===provider.value):null;
                     active.replaceChildren();
-                    if(!choices.length){hint.textContent='Плеер недоступен. Открой серию на Mikai.';return;}
-                    if(choices.length>1) {
-                        const picker=node('select');picker.setAttribute('aria-label','Плеер украинского релиза');
-                        for(const [i,s] of choices.entries()){const op=node('option',s.provider);op.value=String(i);picker.append(op);}
-                        active.append(picker);
-                        picker.addEventListener('change',()=>showFrame(choices[Number(picker.value)]));
-                    }
-                    showFrame(choices[0]);
+                    if(!chosen){hint.textContent='Этот плеер недоступен. Выбери другой или открой серию на Mikai.';return;}
+                    showFrame(chosen);
                 } catch {if(serial===version && host.isConnected)hint.textContent='Не удалось открыть плеер. Попробуй снова или перейди на Mikai.';}
                 finally {if(serial===version && host.isConnected)play.disabled=false;}
             });
-            setEpisodes();
+            setTracks();
         }
         async function load() {
             if(!details.open || pending || loaded)return;
