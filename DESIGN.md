@@ -366,3 +366,12 @@ Show RUS, UKR and the SUB qualifier beside the actual player/track only when the
 ### Default audio language
 
 Registration shows a quiet optional field before the Google or email paths. It uses the existing dark auth input and a native select so keyboard and touch behavior stay platform-owned. The owned profile offers the same choices and inline save feedback; this preference changes playback, not the interface language.
+
+## Catalog first screen · 30 November 2026
+
+Prioritize at most the first applicable external poster in the first two slots.
+The remaining cards use the browser's lazy loading. In default browsing, prefer
+the same year/rating order at first paint and in the interactive grid. Keep
+these first real cards while the catalog loads; do not display a partial count
+as final or temporarily swap in another set of covers. Reuse the exact poster
+node when ID and URLs match. Query/filtered routes still render their own data.

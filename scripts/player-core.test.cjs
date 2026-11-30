@@ -183,6 +183,13 @@ test('confirmed languages appear next to players and stay separate from subtitle
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
 });
 
+test('a prefixed subtitle label does not pass the preferred-audio filter',()=>{
+    const {playbackTrack,selectPlaybackSource}=require('../player-core.js');
+    assert.deepEqual(playbackTrack('UKR · Субтитри'),{language:'UKR',subtitles:true,prefix:'UKR · '});
+    assert.equal(playbackTrack('RUS · Субтитры').subtitles,true);
+    const sources={'RUS · Дубляж':'https://test.example/rus','UKR · Субтитри':'https://test.example/sub'};
+    assert.equal(selectPlaybackSource(sources,{preferredAudioLanguage:'UKR'}).name,'RUS · Дубляж');
+});
 test('preferred language chooses eligible confirmed audio, falls back safely and never overrides explicit selection',()=>{
  const {selectPlaybackSource}=require('../player-core');
  const choices={

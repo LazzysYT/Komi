@@ -186,9 +186,10 @@
         const explicit = raw.match(/^(RUS|UKR)(?:\s+(SUB))?\s*·\s*/iu);
         const human = raw.match(/^(?:Озвучка\s+|Дубляж\s+|Субтитры\s+)?(русск(?:ий|ая|ие)|украинск(?:ий|ая|ие)|українськ(?:ий|а|і))(?=\s|$)/iu);
         const language = explicit ? explicit[1].toUpperCase() : human ? (/^рус/iu.test(human[1]) ? 'RUS' : 'UKR') : '';
-        const subtitles = Boolean(explicit?.[2] || /^(?:субтитры|субтитри|subs?)\b/iu.test(raw) ||
-            /^(?:русские|украинские|українські)\s+(?:субтитры|субтитри)/iu.test(raw) ||
-            /^(?:субтитры|субтитри)(?=\s|$)/iu.test(raw));
+        const trackLabel = raw.slice(explicit?.[0]?.length || 0);
+        const subtitles = Boolean(explicit?.[2] ||
+            /^(?:субтитры|субтитри|subs?|subtitles)(?=\s|$)/iu.test(trackLabel) ||
+            /^(?:русские|украинские|українські)\s+(?:субтитры|субтитри)(?=\s|$)/iu.test(trackLabel));
         return {language,subtitles,prefix:explicit?.[0] || ''};
     }
     function playbackVoiceIdentity(name) {

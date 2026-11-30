@@ -1412,11 +1412,14 @@ async function komiLoadCatalogPages(attempt = 0) {
             return !komiCatalogPlayable(anime) && (Number(komiAnimeYear(anime))>new Date().getFullYear() ||
                 /announced|not yet aired|not_yet_aired|анонс/i.test(String(anime.status||anime.releaseStatus||anime.animeStatus||'')));
         }
-        function komiCatalogFiltered() {
-            if (catalogCollection === 'all' && catalogCategory === 'all' &&
+        function komiCatalogIsDefaultBrowse() {
+            return catalogCollection === 'all' && catalogCategory === 'all' &&
                 catalogFilterGenre === 'Все' && catalogFilterYear === 'Все' &&
                 catalogFilterType === 'Все' && catalogSort === 'popular' &&
-                !catalogSearchQuery.trim() && !komiHideWatched) {
+                !catalogSearchQuery.trim() && !komiHideWatched;
+        }
+        function komiCatalogFiltered() {
+            if (komiCatalogIsDefaultBrowse()) {
                 if (komiDefaultCatalogCache?.source === animeList &&
                     komiDefaultCatalogCache?.revision === komiCatalogRevision &&
                     komiDefaultCatalogCache?.length === animeList.length)
@@ -2139,7 +2142,11 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const previousSearchCaret = searchPreviouslyFocused
                     ? document.activeElement.selectionStart : null;
 
-                container.innerHTML = `
+                const orderedSeed = container.querySelector('[data-komi-ordered-catalog]');
+                const keepOrderedSeed = orderedSeed && !komiHomeCatalogReady &&
+                    !catalogInitialLoadFailed && komiCatalogIsDefaultBrowse();
+                const oldGrid = container.querySelector('.komi-catalog-card-grid');
+                const catalogMarkup = `
                     <section class="komi-hub-catalog-toolbar komi-catalog-v5" id="catalog" aria-labelledby="komiFullCatalogTitle">
                         <div class="komi-catalog-head-row">
                             <div class="komi-catalog-heading"><h1 id="komiFullCatalogTitle">Каталог аниме</h1>
@@ -2184,12 +2191,45 @@ async function komiLoadCatalogPages(attempt = 0) {
                     <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status" aria-live="polite">${komiCatalogCountText(filtered.length)}</span>
                       ${(catalogFilterGenre!=='Все'||selectedConditions.length)?'<div class="komi-catalog-active-conditions">'+(catalogFilterGenre!=='Все'?'<div class="komi-catalog-selected-genre"><button type="button" data-komi-mood-genre="Все" aria-label="Сбросить жанр '+escapeFriendHtml(catalogFilterGenre)+'">'+escapeFriendHtml(catalogFilterGenre)+' ×</button></div>':'')+selectedConditions.map(x=>'<span>'+escapeFriendHtml(x)+'</span>').join('')+'</div>':''}</div>
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid">
-                      ${filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
+                      ${keepOrderedSeed ? '' : filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
                     </div>
                     <div id="komiCatalogMore" style="display:${catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
                       ${filtered.length > catalogVisibleCount ? `<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · ${Math.min(catalogVisibleCount, filtered.length)} из ${filtered.length}</button>` : ''}
                     </div>
                 `;
+                if (keepOrderedSeed) {
+                    // Only update the chrome while the scan is still partial.
+                    // The SSR rows are already in final sort order.
+                    const next = document.createElement('template');
+                    next.innerHTML = catalogMarkup;
+                    orderedSeed.id = 'komiCatalogGrid';
+                    next.content.querySelector('#komiCatalogGrid').replaceWith(orderedSeed);
+                    container.replaceChildren(next.content);
+                } else if (oldGrid?.querySelector('[data-komi-anime-id] img')) {
+                    const next = document.createElement('template');
+                    next.innerHTML = catalogMarkup;
+                    const oldPosters = new Map([...oldGrid.querySelectorAll(':scope > [data-komi-anime-id]')]
+                        .map(card => [card.dataset.komiAnimeId, card.querySelector('.komi-discovery-poster img')]));
+                    for (const card of next.content.querySelectorAll('#komiCatalogGrid > [data-komi-anime-id]')) {
+                        const current = oldPosters.get(card.dataset.komiAnimeId);
+                        const incoming = card.querySelector('.komi-discovery-poster img');
+                        if (!current || !incoming || current.getAttribute('src') !== incoming.getAttribute('src')) continue;
+                        // Keep the actual image node (and its in-flight download), but
+                        // hydrate the surrounding card and the current fallback attributes.
+                        for (const attribute of [...current.attributes]) {
+                            if (attribute.name !== 'src' && !incoming.hasAttribute(attribute.name) &&
+                                !['loading','fetchpriority'].includes(attribute.name)) current.removeAttribute(attribute.name);
+                        }
+                        for (const attribute of [...incoming.attributes])
+                            if (attribute.name !== 'src' && current.getAttribute(attribute.name) !== attribute.value &&
+                                !(attribute.name === 'loading' && current.getAttribute('loading') === 'eager'))
+                                current.setAttribute(attribute.name, attribute.value);
+                        incoming.replaceWith(current);
+                    }
+                    container.replaceChildren(next.content);
+                } else {
+                    container.innerHTML = catalogMarkup;
+                }
                 // Live catalog hydration may render while a visitor is
                 // choosing an option. Restore the exact menu and its focus.
                 for (const menu of container.querySelectorAll(menuSelector)) {
