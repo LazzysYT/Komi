@@ -495,14 +495,15 @@ test('direct-item results remain visible after a free preview',async()=>{
  assert.equal(f.status,'Не удалось выполнить покупку. Проверь соединение.');
 });
 
-test('direct mobile action exposes operation errors and retry without requiring a separate preview',async()=>{
+test('direct mobile action exposes operation errors and retry without opening the fitting room',async()=>{
  const f=fixture({narrow:true,ctx:{owner:'uid-a',store:{balance:100,owned:[]}}});
  await f.enablePricing();
  assert.match(f.html,/aria-controls="sv7FittingBody" aria-expanded="false"/);
  const id=f.ids[0];
  await f.click('data-shop-item-action',id);
  f.render({shopStatus:'Не удалось применить предмет. Повторная оплата не нужна.',retryApplyItem:id});
- assert.match(f.html,/aria-controls="sv7FittingBody" aria-expanded="true"/);
+ assert.match(f.html,/aria-controls="sv7FittingBody" aria-expanded="false"/);
+ assert.match(f.html,/class="sv16-operation"><p role="status"/);
  assert.equal(f.status,'Не удалось применить предмет. Повторная оплата не нужна.');
  assert.match(f.html,new RegExp('data-shop-item-action="'+id+'" data-shop-operation="equip">Применить купленный предмет'));
 });

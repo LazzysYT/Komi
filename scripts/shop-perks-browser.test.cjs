@@ -66,27 +66,15 @@ async function mount(page){
   await window.shopFixture();
  });
 }
-test('wishes, private named history and profile route stamps render and stay usable on desktop and phone',async()=>{
+test('private named history and profile route stamps render and stay usable on desktop and phone',async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
   for(const width of [1440,320]){
    const page=await browser.newPage({viewport:{width,height:920},reducedMotion:'reduce'});
    const errors=[];page.on('pageerror',error=>errors.push(error.message));
    await mount(page);
-   const wish=page.getByRole('button',{name:'Добавить в вишлист Врата тории'});
-   await wish.waitFor();
    await page.waitForFunction(()=>document.getElementById('komi-collection-perks-style')?.sheet);
-   assert.deepEqual(await wish.evaluate(node=>[node.offsetWidth,getComputedStyle(node).pointerEvents]),[36,'auto']);
-   await wish.click();
-   await page.waitForFunction(()=>document.querySelector('[data-kp-wish="frame_torii"]').getAttribute('aria-pressed')==='true');
-   await page.locator('[data-kp-wish="set:anime-cyber"]').click();
-   await page.waitForFunction(()=>document.querySelector('[data-kp-wish="set:anime-cyber"]').getAttribute('aria-pressed')==='true');
-   await page.locator('[data-kp-wishlist] summary').click();
-   assert.equal(await page.locator('.kp-wish-row').count(),2);
-   await page.getByLabel('Чей вишлист открыть').selectOption('ben');
-   await page.getByRole('button',{name:'Подарить · 25 AC',exact:true}).click();
-   assert.deepEqual(await page.evaluate(()=>window.gifts),[['frame_torii','ben']]);
-   assert.ok(await page.getByRole('button',{name:'Механическая рамка · 25 AC',exact:true}).isVisible());
+   assert.equal(await page.locator('[data-kp-wishlist],[data-kp-wish]').count(),0);
    await page.locator('[data-kp-history] summary').click();
    await page.getByRole('button',{name:'Показать ещё',exact:true}).click();
    const trade=page.getByText('Отдано: Врата тории · Получено: Письмо',{exact:true});

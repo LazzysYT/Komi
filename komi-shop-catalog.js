@@ -49,6 +49,31 @@ const waveItems=[
  ...wavePlates.map(row=>waveProduct('plate',...row)),
  ...waveSetsData.flatMap(([id,label,description,rows])=>rows.map(([type,key,name,price,symbol])=>({...waveProduct(type,key,name,price,price>=20?'rare':'uncommon',description,id,symbol),setPiece:true})))
 ];
+const profileEditionRevision='20261130-profile-editions';
+const editionItems=[
+ ['name','sunset_credits','Закатные титры',15,'uncommon','Персиковый свет медленно проходит по буквам, как в финальных титрах.'],
+ ['name','aurora_ink','Полярные чернила',20,'rare','Мятные и сиреневые чернила плавно перетекают друг в друга.'],
+ ['name','blueprint','Чертёж',10,'uncommon','Ледяной голубой ник и тонкая пунктирная линия разметки.'],
+ ['name','sakura_letter','Письмо сакуры',15,'uncommon','Розовая подпись с мягкой подсветкой и рукописным наклоном.'],
+ ['plate','editor_note','Заметка редактора',10,'uncommon','Янтарная полоса на полях и фактура печатной страницы.'],
+ ['plate','train_window','Окно ночного поезда',20,'rare','Полосы дождя на холодном стекле и тёплое отражение света.'],
+ ['plate','projection_booth','Кинопроектор',25,'rare','Бархатная рамка и красная перфорация плёнки.'],
+ ['xp','projection_film','Проекционная плёнка',15,'uncommon','Янтарные кадры заполняются по мере роста опыта.'],
+ ['xp','star_chart','Карта созвездий',25,'rare','Фиолетовые деления с точками звёзд отмечают путь к уровню.'],
+ ['xp','rainfall_meter','Синяя шкала дождя',20,'rare','Ледяные диагональные штрихи на тёмно-синей шкале.'],
+ ['showcase','manga_triptych','Три страницы манги',25,'rare','Три любимых аниме в чёрно-белых панелях с нумерацией.'],
+ ['showcase','neon_marquee','Неоновая афиша',35,'epic','Лиловая вывеска и три афиши с мятной окантовкой.'],
+ ['showcase','library_shelf','Полка коллекционера',30,'rare','Три любимых аниме на тёплой деревянной полке.'],
+ ['card','lantern_window','Окна с фонариками',20,'rare','Клетки бумажного фонаря мягко загораются по очереди.'],
+ ['card','manga_print','Печать манги',25,'rare','Чёрно-белый растр и перелистывающийся угол страницы.'],
+ ['card','city_cassette','Кассета ночного города',30,'rare','Вращающиеся катушки и зелёная шкала сигнала.'],
+ ['commentfx','sparkle','Искры',15,'uncommon','Золотые искры под комментарием.','✦'],
+ ['commentfx','twist','Вот это поворот',20,'rare','Фиолетовый вихрь для неожиданного сюжетного поворота.','🌀']
+].map(([type,key,label,cost,rarity,description,symbol])=>Object.freeze({
+ id:type+'_'+key,type,label,cost,rarity,description,symbol,
+ cosmeticClass:type+'-'+key.replaceAll('_','-'),giftable:false,tradeable:false,
+ profileEdition:true,introducedAt:'2026-11-30'
+}));
 const waveSets=Object.freeze(waveSetsData.map(([id,label,description,rows])=>Object.freeze({
  id:'anime-'+id,label,description,items:Object.freeze(rows.map(([type,key])=>type+'_'+key)),className:'komi-set-wave-'+id,shopWave:true
 })));
@@ -80,6 +105,7 @@ function setMotion(key,value){
  try{root.localStorage?.setItem(motionKey,JSON.stringify(motion));}catch{}
 }
 const items=Object.freeze([
+ ...editionItems,
  ...waveItems,
 {
   "id": "frame_silver_bloom",
@@ -2186,6 +2212,17 @@ function checkWavePricing(client){
  },()=>false).finally(()=>{waveChecking=null;});
  return waveChecking;
 }
+let profileEditionConfirmed=false,profileEditionChecking=null;
+function checkProfileEditionPricing(client){
+ if(preview()||!client?.rpc)return Promise.resolve(false);
+ if(profileEditionConfirmed)return Promise.resolve(true);
+ if(profileEditionChecking)return profileEditionChecking;
+ profileEditionChecking=Promise.resolve().then(()=>client.rpc('komi_shop_profile_editions_revision')).then(r=>{
+  profileEditionConfirmed=!r?.error&&r?.data===profileEditionRevision;
+  return profileEditionConfirmed;
+ },()=>false).finally(()=>{profileEditionChecking=null;});
+ return profileEditionChecking;
+}
 const animatedSets=Object.freeze([{"id":"anime-ghoul","label":"Токийский гуль — Пробуждение","items":["frame_kakugan","name_crimson_reflection","title_one_eyed_king"],"className":"komi-set-anime-ghoul"},{"id":"anime-jujutsu","label":"Магическая битва — Бесконечность","items":["frame_cursed_energy","name_infinity_light","title_gojo_infinity"],"className":"komi-set-anime-jujutsu"},{"id":"anime-shadow","label":"Поднятие уровня в одиночку — Монарх теней","items":["frame_shadow_monarch","name_shadow_glow","title_shadow_sovereign"],"className":"komi-set-anime-shadow"},{"id":"anime-demon","label":"Клинок, рассекающий демонов — Дыхание стихии","items":["frame_water_breath","name_wave_glimmer","title_tanjiro_current"],"className":"komi-set-anime-demon"}].map(set=>Object.freeze({...set,items:Object.freeze(set.items)})));
 let animatedPricingConfirmed=false,animatedChecking=null;
 const animatedPreview=()=>preview()&&/(?:^|[?&])animated_shop=1(?:&|$)/.test(root.location?.search||'');
@@ -2227,10 +2264,11 @@ const byId=new Map(items.map(item=>[item.id,item]));
 const isOnSale=id=>{
  const p=byId.get(id);
  if(!p||retiredFromSale.has(id)||isArchived(id)||p.type==='banner')return false;
+ if(p.profileEdition)return preview()||profileEditionConfirmed;
  if(p.shopWave)return preview()||wavePricingConfirmed;
  return p.frameAtelier?(animatedPreview()||frameAtelierConfirmed):p.animatedShop?(animatedPreview()||animatedPricingConfirmed):(p.type==='title'||livingProfileIds.has(id));
 };
 const isGiftable=id=>isOnSale(id)&&(byId.get(id)?.giftable!==false||root.KomiCollectionPerks?.canGift?.(byId.get(id))===true);
 const canCheckout=()=>!preview()&&pricingConfirmed;
-root.KomiShopCatalog=Object.freeze({items,sets,animatedSets,waveSets,seasons,rarityPrices,collections,revision,animatedRevision,frameAtelierRevision,checkAnimatedPricing,checkFrameAtelierPricing,checkWavePricing,waveReady:()=>wavePricingConfirmed,titleText,isArchived,isOnSale,isGiftable,isPreview:preview,checkPricing,canCheckout,setMotion,motion:()=>({...motion}),find(id){return byId.get(id)||null;},rarityFor(id){return byId.get(id)?.rarity||'common';},activeSets(equip){return [...sets,...animatedSets,...waveSets].filter(set=>set.items.every(id=>equip?.[id.split('_',1)[0]+'_id']===id));}});
+root.KomiShopCatalog=Object.freeze({items,sets,animatedSets,waveSets,seasons,rarityPrices,collections,revision,animatedRevision,frameAtelierRevision,checkAnimatedPricing,checkFrameAtelierPricing,checkWavePricing,profileEditionRevision,checkProfileEditionPricing,profileEditionReady:()=>profileEditionConfirmed,waveReady:()=>wavePricingConfirmed,titleText,isArchived,isOnSale,isGiftable,isPreview:preview,checkPricing,canCheckout,setMotion,motion:()=>({...motion}),find(id){return byId.get(id)||null;},rarityFor(id){return byId.get(id)?.rarity||'common';},activeSets(equip){return [...sets,...animatedSets,...waveSets].filter(set=>set.items.every(id=>equip?.[id.split('_',1)[0]+'_id']===id));}});
 })(window);

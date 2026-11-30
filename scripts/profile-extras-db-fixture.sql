@@ -99,3 +99,31 @@ do $$begin
 end$$;
 reset role;
 select 'PASS: server medals, fixed-price purchases, no repeated charges, atomic card settings, owner-only media, friend and profile privacy' as result;
+
+-- Existing installs retain ownership, appearance, and old RPC shapes after both migrations.
+\ir ../docs/profile-mini-effects-v2.sql
+\ir ../docs/profile-mini-effects-v2.sql
+do $$begin
+ if (select count(*) from komi_profile_extras_private.products where kind='effect')<>9 then raise exception 'new effect count';end if;
+end$$;
+set role anon;
+do $$begin
+ begin perform public.komi_profile_extras('read');raise exception 'anon v2 read allowed';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+do $$declare r jsonb;begin
+ r:=public.komi_profile_extras('read');
+ if r->>'revision'<>'20261127-profile-extras-v1' or r->>'friend_effects_revision'<>'20261130-mini-card-effects' then raise exception 'v2 catalog not ready %',r;end if;
+ if r->'appearance'->>'effect_id'<>'friend_fx_sakura' or r->>'balance'<>'75' then raise exception 'old effect changed %',r;end if;
+ begin perform public.komi_profile_extras('buy','{"item_id":"friend_fx_koi","expected_cost":19}');raise exception 'new price injection';exception when invalid_parameter_value then null;end;
+ r:=public.komi_profile_extras('buy','{"item_id":"friend_fx_koi","expected_cost":20}');
+ if r->'appearance'->>'effect_id'<>'friend_fx_koi' or r->>'balance'<>'55' then raise exception 'new effect checkout %',r;end if;
+ r:=public.komi_profile_extras('buy','{"item_id":"friend_fx_koi","expected_cost":20}');
+ if r->>'balance'<>'55' then raise exception 'new effect double charged %',r;end if;
+ r:=public.komi_profile_extras('cards','{"handles":["gamma"]}');
+ if jsonb_typeof(r) is distinct from 'array' or jsonb_array_length(r)<>0 then raise exception 'cards shape changed %',r;end if;
+end$$;
+reset role;
+select 'PASS: v2 effect catalog, old ownership/RPC, server quote, no repeat charge and private card unchanged' as result;

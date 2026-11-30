@@ -140,8 +140,10 @@
       if (link) link.media='all';
     }
     if (/^\/(?:shop|profile)$/.test(location.pathname)||/^#(?:shop|profile)$/.test(location.hash.toLowerCase())) {
-      const link=document.querySelector('link[data-komi-deferred-style="cosmetics"]');
-      if (link) link.media='all';
+      for(const name of ['cosmetics','editions']){
+        const link=document.querySelector('link[data-komi-deferred-style="'+name+'"]');
+        if(link)link.media='all';
+      }
       const living=document.querySelector('link[data-komi-deferred-style="living"]');
       if(living) living.media='all';
     }
@@ -169,7 +171,9 @@
     }, 12000);
     return;
   }
-  const sectionRoute = /^\/(catalog|shop|partners|profile|collection|packs)$/.test(location.pathname) || /^#(catalog|shop|partners|profile|collection|packs)$/.test(location.hash.toLowerCase());
+  // The shop has its own first-paint shell; never start the homepage skeleton there.
+  if (location.pathname==='/shop'||location.hash.toLowerCase()==='#shop') return;
+  const sectionRoute = /^\/(catalog|partners|profile|collection|packs)$/.test(location.pathname) || /^#(catalog|partners|profile|collection|packs)$/.test(location.hash.toLowerCase());
   if (!sectionRoute && (!/^\/(?:index\.html)?$/.test(location.pathname) ||
       (location.hash && location.hash !== '#home') ||
       new URLSearchParams(location.search).has('anime'))) return;

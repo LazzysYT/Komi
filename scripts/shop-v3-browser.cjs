@@ -30,17 +30,31 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    assert.ok(await shop.locator('.sv3-item:not([data-item-type="title"])').count()>=4);
    if(available.includes('frame_torii'))assert.equal(await shop.locator('[data-item-id="frame_torii"]').count(),1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   await shop.locator('[data-sv14-category="title"]').click();
+   const chooseCategory=async value=>{
+    if(width<=767)await shop.getByLabel('Категория товаров').selectOption(value);
+    else await shop.locator('[data-sv14-category="'+value+'"]').click();
+   };
+   await chooseCategory('title');
    assert.equal(await shop.locator('.sv12-gallery').count(),1,'gallery is shown in Titles');
    assert.equal(await shop.locator('.sv3-item:not([data-item-type="title"])').count(),0);
-   await shop.locator('[data-sv14-category="all"]').click();
+   await chooseCategory('all');
    assert.equal(await cards.count(),24);
    assert.equal(await shop.locator('.sv12-gallery').count(),0);
    await shop.locator('[data-v7-more]').click();
    assert.equal(await cards.count(),Math.min(48,available.length));
-   for(const id of expectedIds)assert.equal(await shop.locator('[data-item-id="'+id+'"]').count(),1,id);
+   const visible=await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.itemId));
+   assert.equal(new Set(visible).size,visible.length,'load more does not duplicate cards');
    assert.equal(await shop.locator('.sv12-gallery').count(),0);
    const search=shop.locator('[data-v7-search]');
+   // New cosmetics can move existing items below the first two pages, but the
+   // customer must still be able to find and preview every prior product.
+   for(const id of expectedIds){
+    const label=await page.evaluate(x=>window.KomiShopCatalog.find(x).label,id);
+    await search.fill(label);
+    const previous=shop.locator('[data-item-id="'+id+'"]');
+    assert.equal(await previous.count(),1,id);
+    assert.equal(await previous.locator('[data-v3-try]').isVisible(),true,id);
+   }
    await search.fill('ронИн');
    assert.equal(await cards.count(),1);
    assert.equal(await cards.first().getAttribute('data-item-id'),'title_moon_ronin');

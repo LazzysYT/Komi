@@ -5,6 +5,7 @@ on:
     paths:
       - 'komi-profile-extras*'
       - 'docs/profile-extras-v1.sql'
+      - 'docs/profile-mini-effects-v2.sql'
       - 'assets/profile-medals/**'
       - 'assets/profile-cursors/**'
       - 'scripts/profile-extras*'

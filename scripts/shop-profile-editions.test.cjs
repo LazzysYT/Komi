@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),test=require('node:test');
+const root=path.join(__dirname,'..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const script=read('komi-shop-catalog.js');
+const fixture=(hostname='komianime.online')=>{
+ const window={location:{hostname,search:''}};
+ vm.runInNewContext(script,{window});return window.KomiShopCatalog;
+};
+test('profile editions match authoritative prices across six existing slots',()=>{
+ const c=fixture(),sql=read('supabase/migrations/20261130211000_komi_shop_profile_editions.sql');
+ const prices=new Map([...sql.matchAll(/\('([a-z_]+)',(\d+)\)/g)].map(([_,id,price])=>[id,Number(price)]));
+ const products=c.items.filter(product=>product.profileEdition);
+ assert.equal(prices.size,18);
+ assert.deepEqual(Object.fromEntries(prices),Object.fromEntries(products.map(x=>[x.id,x.cost])));
+ assert.equal(new Set(c.items.map(x=>x.id)).size,c.items.length);
+ const counts=Object.fromEntries([...new Set(products.map(x=>x.type))].map(type=>[type,products.filter(x=>x.type===type).length]));
+ assert.deepEqual(counts,{name:4,plate:3,xp:3,showcase:3,card:3,commentfx:2});
+ assert.ok(products.every(x=>x.giftable===false&&x.tradeable===false&&x.description&&x.label));
+ assert.match(sql,/grant execute on function public\.komi_shop_profile_editions_revision\(\) to anon,authenticated/);
+ assert.doesNotMatch(sql,/create policy|create or replace function public\.komi_(shop_cart_buy_equip|premium_store)/);
+});
+test('only the matching server revision makes new stock sellable; guest preview cannot buy',async()=>{
+ const c=fixture(),frame='frame_torii',edition='name_sunset_credits';
+ assert.equal(c.isOnSale(edition),false);
+ await c.checkWavePricing({rpc:async()=>({data:'20261129-amimagazin'})});
+ assert.equal(c.isOnSale(frame),true);assert.equal(c.isOnSale(edition),false);
+ assert.equal(await c.checkProfileEditionPricing({rpc:async()=>({data:'unexpected'})}),false);
+ assert.equal(c.isOnSale(edition),false);
+ const calls=[];
+ const client={rpc:async(name)=>{calls.push(name);return {data:c.profileEditionRevision};}};
+ assert.deepEqual(await Promise.all([c.checkProfileEditionPricing(client),c.checkProfileEditionPricing(client)]),[true,true]);
+ assert.deepEqual(calls,['komi_shop_profile_editions_revision']);
+ assert.equal(c.isOnSale(edition),true);assert.equal(c.isGiftable(edition),false);
+ assert.equal(c.isOnSale(frame),true);
+ const preview=fixture('preview.example');
+ assert.equal(preview.isOnSale(edition),true);
+ assert.equal(await preview.checkProfileEditionPricing(client),false);
+ assert.equal(preview.canCheckout(),false);
+ assert.deepEqual(calls,['komi_shop_profile_editions_revision']);
+});

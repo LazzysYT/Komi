@@ -76,7 +76,7 @@ function apply(){
   favoriteShowcase.hidden=!favoriteStyle || !favoriteShowcase.querySelector('[data-komi-shop-favorite]');
   if(favoriteStyle?.cosmeticClass)favoriteShowcase.classList.add('komi-store-'+favoriteStyle.cosmeticClass);
   const heading=favoriteShowcase.querySelector('h3');
-  const label=favoriteStyle?.id==='showcase_personal_cinema'?'Личный кинотеатр':favoriteStyle?.id==='showcase_treasure_map'?'Карта сокровищ':'Топ избранного';
+  const label=favoriteStyle?.profileEdition?favoriteStyle.label:favoriteStyle?.id==='showcase_personal_cinema'?'Личный кинотеатр':favoriteStyle?.id==='showcase_treasure_map'?'Карта сокровищ':'Топ избранного';
   if(heading&&heading.textContent!==label)heading.textContent=label;
   favoriteShowcase.setAttribute('aria-label',label);
  }

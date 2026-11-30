@@ -13,10 +13,10 @@ const active=(node,uid)=>!!node?.isConnected&&viewer()===uid;
 const prod=()=>root.location?.hostname==='komianime.online';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
 function button(text,action,cls='kpe-button'){const b=el('button',cls,text);b.type='button';if(action)b.addEventListener('click',action);return b;}
-function style(){if(document.getElementById('kpe-style'))return;const link=el('link');link.id='kpe-style';link.rel='stylesheet';link.href='/komi-profile-extras.css?v=20261129-frame-cinema';document.head.append(link);}
+function style(){if(document.getElementById('kpe-style'))return;const link=el('link');link.id='kpe-style';link.rel='stylesheet';link.href='/komi-profile-extras.css?v=20261130-mini-card-effects';document.head.append(link);}
 function normal(raw){
  if(raw?.revision!==cat.revision||!Array.isArray(raw.owned)||!Array.isArray(raw.medals)||!raw.stats||!raw.appearance||!Number.isSafeInteger(Number(raw.balance)))throw Error('Каталог пока не подтверждён сервером.');
- return {revision:cat.revision,balance:Math.max(0,Number(raw.balance)),stats:raw.stats,appearance:raw.appearance,owned:new Set(raw.owned.filter(id=>byId.has(id))),medals:new Set(raw.medals.map(x=>x?.id).filter(id=>medalById.has(id))),newMedal:medalById.has(raw.new_medal)?raw.new_medal:null};
+ return {revision:cat.revision,newEffectsReady:raw.friend_effects_revision===cat.friendEffectsRevision,balance:Math.max(0,Number(raw.balance)),stats:raw.stats,appearance:raw.appearance,owned:new Set(raw.owned.filter(id=>byId.has(id))),medals:new Set(raw.medals.map(x=>x?.id).filter(id=>medalById.has(id))),newMedal:medalById.has(raw.new_medal)?raw.new_medal:null};
 }
 async function rpc(action,args={},uid=viewer()){
  if(!client||!uid||viewer()!==uid)throw Error('Войди в аккаунт.');
@@ -65,6 +65,7 @@ function cardFace(card,appearance,baseAvatar,name){
 }
 function miniCard(appearance,baseAvatar,name){
  const card=el('div','kpe-mini-card');const avatar=el('img','kpe-card-avatar');avatar.alt='';
+ avatar.addEventListener('error',()=>{if(avatar.getAttribute('src')!=='/icon.svg')avatar.src='/icon.svg';});
  const copy=el('span','kpe-card-copy');copy.append(el('strong','kpe-card-name',name||'Твой профиль'),el('small','','Карточка друга'));
  const medal=el('span','kpe-card-medal');card.append(avatar,copy,medal);cardFace(card,appearance,baseAvatar,name);return card;
 }
@@ -244,16 +245,30 @@ function renderShop(details,data,uid,opts){
  const content=details.querySelector('.kpe-shop-content');if(!content)return;content.replaceChildren();
  const verified=!!data,notice=el('p','kpe-notice',verified?'Баланс: '+data.balance+' AniCoin · куплено '+cat.products.filter(p=>data.owned.has(p.id)).length+' / '+cat.products.length:uid?'Серверный каталог ещё не подтверждён. Доступна примерка.':'Войди, чтобы купить предметы.');content.append(notice);
  const status=el('p','kpe-status');status.setAttribute('role','status');let filter='effect';
- const buttons=el('div','kpe-controls'),grid=el('div','kpe-product-grid');const tabs=[['effect','Эффекты карточек'],['owned','Мои предметы']].map(([kind,label])=>{const b=button(label,()=>{filter=kind;draw();});b.dataset.kpeTab=kind;return b;});buttons.append(...tabs);content.append(buttons,grid,status);
+ let playing=null,previewTimer=0;
+ const previewStatus=el('span','kpe-fx-sr');previewStatus.setAttribute('role','status');previewStatus.setAttribute('aria-atomic','true');
+ function stopPreview(){clearTimeout(previewTimer);playing?.removeAttribute('data-kpe-playing');playing=null;}
+ function playPreview(sample,p){
+  stopPreview();previewStatus.textContent='';
+  if(!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+   // Restart the same effect without tying motion to pointer position.
+   void sample.offsetWidth;sample.dataset.kpePlaying='';playing=sample;
+   previewTimer=setTimeout(stopPreview,1500);
+   previewStatus.textContent='Примерка: '+p.label+'.';
+  }else previewStatus.textContent='Статичная примерка: '+p.label+'.';
+ }
+ const buttons=el('div','kpe-controls'),grid=el('div','kpe-product-grid');const tabs=[['effect','Эффекты карточек'],['owned','Мои предметы']].map(([kind,label])=>{const b=button(label,()=>{filter=kind;draw();});b.dataset.kpeTab=kind;return b;});buttons.append(...tabs);content.append(buttons,grid,status,previewStatus);
  function draw(){
-  grid.replaceChildren();for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.kpeTab===filter));
+  stopPreview();grid.replaceChildren();for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.kpeTab===filter));
   const selected=cat.products.filter(p=>filter==='owned'?data?.owned.has(p.id):p.kind===filter);
   for(const p of selected){
    const tile=el('article','kpe-product'),owned=data?.owned.has(p.id),equipped=owned&&data.appearance.effect_id===p.id;tile.dataset.productId=p.id;
-   tile.append(miniCard({background:'night',effect_id:p.id},opts.avatar,opts.name));
-   tile.append(el('strong','',p.label),el('small','',owned?'Уже куплено':p.cost+' AniCoin'));
-   const b=button(equipped?'Снять':owned?'Надеть':!uid?'Войти, чтобы купить':!verified||!prod()?'Только примерка':'Купить и надеть',async()=>{
-    if(!uid){opts.login?.();return;}if(!verified||!prod()||!active(details,uid))return;
+   const sample=miniCard({background:'noir',effect_id:p.id},opts.avatar,uid?opts.name:'Komi');sample.dataset.kpeExplicit='';
+   const preview=button('Примерить эффект',()=>playPreview(sample,p),'kpe-button kpe-effect-preview');preview.setAttribute('aria-label','Примерить эффект: '+p.label);
+   const available=verified&&(!p.extension||data.newEffectsReady||owned);
+   tile.append(sample,el('strong','',p.label),el('small','',owned?'Уже куплено':p.cost+' AniCoin'),preview);
+   const b=button(equipped?'Снять':owned?'Надеть':!uid?'Войти, чтобы купить':!available||!prod()?'Только примерка':'Купить и надеть',async()=>{
+    if(!uid){opts.login?.();return;}if(!available||!prod()||!active(details,uid))return;
     const oldControls=[...content.querySelectorAll('button')].map(btn=>[btn,btn.disabled]);for(const [btn] of oldControls)btn.disabled=true;
     try{
      if(!owned&&!await confirmBuy(p,data,uid))return;
@@ -265,7 +280,7 @@ function renderShop(details,data,uid,opts){
     }catch(e){if(active(details,uid))status.textContent=e.message;}
     finally{if(active(details,uid))for(const [btn,wasDisabled] of oldControls)if(btn.isConnected)btn.disabled=wasDisabled;}
    },'kpe-button kpe-primary');
-   b.disabled=!!uid&&(!verified||!prod()||!owned&&data.balance<p.cost);tile.append(b);grid.append(tile);
+   b.disabled=!!uid&&(!available||!prod()||!owned&&data.balance<p.cost);tile.append(b);grid.append(tile);
   }
   if(!selected.length)grid.append(el('p','kpe-notice','У тебя пока нет купленных эффектов.'));
  }
