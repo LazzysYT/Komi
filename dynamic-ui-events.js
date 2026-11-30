@@ -32,6 +32,7 @@
     "loadDataFromCloud(); render()":()=>{loadDataFromCloud();render()},
     "loadDataFromCloud();render()":()=>{loadDataFromCloud();render()},
     "komiResetCatalogFilters()":()=>komiResetCatalogFilters(),
+    "komiChooseCatalogDub('')":()=>komiChooseCatalogDub(''),
     "komiOpenFullCatalogFilters()":()=>komiOpenFullCatalogFilters(),
     "komiChooseCatalogGenre(this.dataset.komiGenre)":(_,el)=>komiChooseCatalogGenre(el.dataset.komiGenre),
     "komiChooseCatalogSort(this.dataset.komiSort)":(_,el)=>komiChooseCatalogSort(el.dataset.komiSort),

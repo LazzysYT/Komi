@@ -12,6 +12,7 @@ const rows=Array.from({length:55},(_,i)=>({shikimori_id:4001+i,data:{
   year:2026,type:i===0?'movie':'tv',genres:[i===0?'Драма':'Комедия'],shikiRating:i===0?9.1:8,
   episodeCount:i===0?1:12,poster:''
 }}));
+Object.assign(rows[1].data,{episodeCount:68,mainEpisodeCount:64,extraEpisodeCount:4});
 const server=createServer(async (req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/catalog') {
@@ -52,8 +53,9 @@ const style=node=>{
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
    assert.deepEqual(await stat.evaluate(style),homeStyle);
-   assert.equal(await stat.locator('small').textContent(),'2026 · Фильм · 1 сер.');
+   assert.equal(await stat.locator('small').textContent(),'2026 · Фильм');
    assert.equal(await stat.locator('a').getAttribute('href'),'/anime/4001');
+   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
    await plain.close();
    const page=await browser.newPage({viewport:{width,height:850},hasTouch:touch,isMobile:touch});
    const errors=[];
@@ -74,7 +76,8 @@ const style=node=>{
    const first=list.first();
    assert.equal(await list.count(),touch?24:48);
    assert.deepEqual(await first.evaluate(style),homeStyle);
-   assert.equal(await first.locator('small').textContent(),'2026 · Фильм · 1 сер.');
+   assert.equal(await first.locator('small').textContent(),'2026 · Фильм');
+   assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.getByRole('button',{name:/Смотреть:/});
@@ -117,8 +120,9 @@ const style=node=>{
    assert.equal(rects,true);
    await page.keyboard.press('Escape');
    assert.equal(await quick.getAttribute('aria-expanded'),'false');
-   await quick.click();
-   await menu.getByRole('button',{name:'В планах'}).click();
+   await quick.press('Enter');
+   assert.equal(await quick.getAttribute('aria-expanded'),'true');
+   await menu.getByRole('button',{name:'В планах'}).press('Enter');
    assert.equal(await page.locator('#authModal').evaluate(n=>n.classList.contains('active')),true);
    assert.equal(await page.evaluate(()=>window.__watchedCard),undefined);
    await page.evaluate(()=>closeAuthModal());
@@ -136,7 +140,12 @@ const style=node=>{
    await page.waitForSelector('#komiCatalogGrid > .komi-catalog-empty');
    await page.getByRole('button',{name:'Сбросить фильтры',exact:true}).click();
    assert.equal(await list.count(),touch?24:48);
-   await page.getByRole('button',{name:'Фильмы',exact:true}).click();
+   if(touch){
+     await page.locator('.komi-mobile-filter-trigger').click();
+     const filters=page.getByRole('dialog',{name:'Фильтры каталога'});
+     await filters.getByRole('combobox',{name:'Доступность',exact:true}).selectOption('movies');
+     await filters.getByRole('button',{name:'Применить',exact:true}).click();
+   }else await page.getByRole('button',{name:'Фильмы',exact:true}).click();
    assert.equal(await list.count(),1);
    assert.equal(await list.first().locator('a').getAttribute('href'),'/anime/4001');
    assert.deepEqual(errors,[]);

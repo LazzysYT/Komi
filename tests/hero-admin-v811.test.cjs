@@ -19,7 +19,7 @@ function fixture({banner='https://example.test/banner.jpg', video='https://examp
   const query={select:()=>query,eq:()=>query,maybeSingle:async()=>{reads++;if(fail)throw Error('network');return{data:{data:previous}};},
     update:value=>{writes++;saved=value;return query;},single:async()=>({data:{shikimori_id:61316}})};
   const context=vm.createContext({
-    URL,document:{getElementById:id=>id==='animeForm'?form:fields[id],querySelectorAll:()=>[]},
+    URL,KomiPlayerCore:require('../player-core'),document:{getElementById:id=>id==='animeForm'?form:fields[id],querySelectorAll:()=>[]},
     requireServerAdmin:async()=>true,currentUser:{authUserId:'admin'},_supabase:{from:()=>query},
     komiResetAnimeFormErrors:()=>{},komiAnimeFormError:message=>errors.push(message),komiStatusFeedback:message=>notices.push(message),
     closeAddModal:()=>{},render:()=>{},animeList:[{id:'61316'}],komiCatalogRevision:0,window:{KomiHeroArt:{invalidateMetadata:id=>invalidated=id}}

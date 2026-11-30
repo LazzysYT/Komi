@@ -98,5 +98,5 @@ test('server-confirmed watch threshold rewards update wallet and visibly acknowl
   const migration=fs.readFileSync(path.join(root,'supabase/migrations/202611090003_anicoin_shop.sql'),'utf8');
   assert.match(migration,/balance\s*=\s*balance\s*\+\s*earned_seconds\s*\/\s*1200/);
   assert.match(coin,/document\.hidden/);
-  assert.match(coin,/aniCoinStartEmbed\(\)/);
+  assert.doesNotMatch(coin,/aniCoinStartEmbed|Учёт активного времени/);
 });

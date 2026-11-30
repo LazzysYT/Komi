@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
 const {cachedPosterUrl} = require('../poster-cache-client');
+const {episodeInventory, episodeCardLabel} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
@@ -49,11 +50,11 @@ function card(row, original, eager, high) {
   const kind = String(data.type || data.kind || '').toLowerCase();
   const type = ['movie','film','фильм'].includes(kind) ? 'Фильм'
     : kind === 'ova' ? 'OVA' : kind === 'ona' ? 'ONA' : kind === 'special' ? 'Special' : 'Сериал';
-  const count = Number.isSafeInteger(Number(data.episodeCount)) && Number(data.episodeCount) > 0 ? Number(data.episodeCount) : 0;
+  const episodeText = episodeCardLabel(episodeInventory(data, row.shikimori_id), type === 'Фильм');
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
   const image = cachedPosterUrl(original);
-  const metadata = [year, type, count ? count + ' сер.' : ''].filter(Boolean).join(' · ');
+  const metadata = [year, type, episodeText].filter(Boolean).join(' · ');
   return '<article class="komi-catalog-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '" aria-label="Подробнее: ' + html(name) + '">'
     + '<span class="komi-discovery-poster"><img src="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
@@ -63,7 +64,7 @@ function card(row, original, eager, high) {
     + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong><small>' + html(metadata) + '</small></span></a></article>';
 }
 
-function catalogMarkup(rows, ordered) {
+function catalogMarkup(rows, ordered, checkingDub) {
   // Keep the hint budget to the first two card slots on every device. Do not
   // spend it on local placeholders or reach below the initial window for art.
   let issuedHigh = false;
@@ -77,15 +78,16 @@ function catalogMarkup(rows, ordered) {
   return '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
     + '<div class="komi-catalog-head-row"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
     + '<p>Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>'
-    + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p></noscript>'
+    + (checkingDub?'<p role="status">Проверяем озвучку…</p><noscript><p>Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript>'
+      :'<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p></noscript>')
     + '</section><div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '') + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
 }
 
-function render(rows, indexable, ordered) {
+function render(rows, indexable, ordered, checkingDub = false) {
   let page = metadata(shell(), indexable);
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
-  page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered) + close);
+  page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
     '@id': URL + '#webpage', url: URL, name: TITLE, description: DESCRIPTION, inLanguage: 'ru',
@@ -109,6 +111,12 @@ module.exports = async function catalogPage(req, res) {
   const indexable = !hasQuery;
   if (!indexable) res.setHeader('X-Robots-Tag', 'noindex, follow');
   try {
+    const dub=req.query?.audio??new globalThis.URL(req.url||'/catalog',CANONICAL).searchParams.get('audio');
+    if(dub==='ru'||dub==='uk'){
+      // Do not start irrelevant thumbnails before the browser loads the verified index.
+      const page=render([],false,false,true);
+      return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
+    }
     const requestedOrdered = indexable && process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN === '1';
     const firstPage = async ordered => (await read(ordered ? 'komi_catalog_first_screen' : 'komi_catalog_cards', {
       select: 'shikimori_id,data',

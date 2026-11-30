@@ -65,6 +65,7 @@ test('guest catalog filter executes the real result pipeline on card-shaped data
     komiInCollection: () => true,
     catalogCollection:'all',
     catalogCategory:'all',
+    catalogDubLanguage:'',
     catalogFilterGenre:'Исэкай',
     catalogFilterYear:'Все',
     catalogFilterType:'Все',

@@ -242,14 +242,15 @@ test('genre cover retries the origin once and then restores its local illustrati
  assert.equal(attrs.src,fallback);
 });
 
-test('cold home does not mount temporary shelves; warm shelves keep their original cards during refresh',()=>{
+test('cold home reserves the releases rail without provisional cards; warm shelves keep their original cards',()=>{
  const f=fixture();
  f.context.freezePublic=true;
  f.context.publicReady=false;
  f.context.scheduleReady=false;
  const cold=f.render();
  assert.match(cold,/Загружаем подборки/);
- assert.doesNotMatch(cold,/komi-home-popular|komi-home-updated|komi-home-upcoming/);
+ assert.match(cold,/komi-home-updated[^>]*data-komi-fresh-placeholder/);
+ assert.doesNotMatch(cold,/komi-home-popular|komi-home-release-card|komi-home-upcoming/);
  f.context.publicReady=f.context.scheduleReady=true;
  const shelf=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular">[\s\S]*?<\/section>/)?.[0];
  const first=shelf(f.render());

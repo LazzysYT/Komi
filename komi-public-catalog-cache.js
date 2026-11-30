@@ -5,6 +5,7 @@
   'use strict';
   const NAME='komi-public-catalog-v1';
   const RECORD='latest';
+  const VERSION=2; // v1 contains unsplit raw totals; rehydrate once from the public view.
   const TTL=12*60*60*1000;
   const MAX_RECORDS=15000;
   const STRING_FIELDS=[
@@ -14,6 +15,7 @@
     'komiCardUpdatedAt','syncStatus','scheduleSource'
   ];
   const NUMBER_FIELDS=['shikimoriId','shikiRating','episodeCount'];
+  const COUNT_FIELDS=['mainEpisodeCount','extraEpisodeCount'];
   const RELEASE_NUMBER_FIELDS=['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber'];
   const ARRAY_FIELDS=['genres','synonyms'];
   let opening=null;
@@ -32,6 +34,8 @@
         if(card[key]!==undefined&&card[key]!==null&&Number.isFinite(number))
           item[key]=number;
       }
+      if(COUNT_FIELDS.every(key=>Number.isSafeInteger(card[key])&&card[key]>=0&&card[key]<=2147483647))
+        for(const key of COUNT_FIELDS) item[key]=card[key];
       // The bot writes numbers; older public snapshots may contain strings.
       // Keep only a bounded positive episode identity, never playback state.
       for(const key of RELEASE_NUMBER_FIELDS) {
@@ -87,7 +91,7 @@
         request.onerror=()=>resolve(null);
         transaction.onabort=()=>resolve(null);
       });
-      if(!record || record.version!==1 || !Number.isFinite(record.savedAt) ||
+      if(!record || record.version!==VERSION || !Number.isFinite(record.savedAt) ||
           record.savedAt>Date.now()+60000 || Date.now()-record.savedAt>TTL ||
           !Array.isArray(record.items) || record.items.length<48 ||
           record.items.length>MAX_RECORDS) return null;
@@ -110,7 +114,7 @@
       if(!db)return false;
       return await new Promise(resolve=>{
         const transaction=db.transaction('catalog','readwrite');
-        transaction.objectStore('catalog').put({version:1,savedAt:Date.now(),items},RECORD);
+        transaction.objectStore('catalog').put({version:VERSION,savedAt:Date.now(),items},RECORD);
         transaction.oncomplete=()=>resolve(true);
         transaction.onerror=()=>resolve(false);
         transaction.onabort=()=>resolve(false);

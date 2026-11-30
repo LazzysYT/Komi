@@ -120,11 +120,16 @@
   }
   function renderRecent(context = {}) {
     const entries = selectRecent(context.animeList, context);
-    if (!entries.length) return '';
-    return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle">' +
+    if (!entries.length && !context.reserveRecent) return '';
+    const status = context.recentFailed ? 'Не удалось обновить список серий.' :
+      context.recentReady ? 'Недавно добавленных серий пока нет.' : 'Проверяем новые серии…';
+    const rail = entries.length ? cards(entries, context, false) :
+      '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
+    return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
+      (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
       '<p class="komi-home-subtitle">Серии, которые уже можно посмотреть</p></div></div>' +
-      cards(entries, context, false) + '</section>';
+      rail + '</section>';
   }
   function renderUpcoming(context = {}) {
     const entries = selectUpcoming(context.animeList, context);

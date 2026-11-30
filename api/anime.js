@@ -49,11 +49,17 @@ module.exports = async function animePage(req,res) {
     const directPosterAttr = poster !== originalPoster ? ' data-poster-direct="'+html(originalPoster)+'"' : '';
     const animeUrl = CANONICAL + '/anime/' + rawId;
     const watchUrl = animeUrl + '#player';
-    const kind = String(data.type || '').toLowerCase();
-    const movie = /movie|фильм/.test(kind);
+    const kind = String(data.type || data.kind || '').trim().toLowerCase();
+    const movie = ['movie', 'film', 'фильм'].includes(kind);
     const year = /^[0-9]{4}$/.test(String(data.year||'')) ? String(data.year) : '';
     const genres = Array.isArray(data.genres) ? data.genres.slice(0,12).map(plainText).filter(Boolean) : [];
-    const count = Array.isArray(data.episodes) ? data.episodes.length : Math.max(0,Number(data.episodeCount)||0);
+    const inventory = player.episodeInventory(Array.isArray(data.episodes)
+      ? {episodes:data.episodes} : data, rawId);
+    const {mainCount, extraCount} = inventory;
+    const count = mainCount + extraCount;
+    const episodeCopy = [mainCount ? (movie ? 'Фильм доступен.' : 'Доступно серий: ' + mainCount + '.') : '',
+      extraCount ? 'Дополнительных выпусков: ' + extraCount + '.' : ''].filter(Boolean).join(' ')
+      || (movie ? 'Фильм пока недоступен.' : 'Серии пока не добавлены.');
     const scheduledNumber=Number(data.nextEpisodeNumber);
     const scheduledAt=Date.parse(data.nextEpisodeAt||data.next_episode_at||data.nextEpisodeDate);
     const lastAvailable=Array.isArray(data.episodes)?data.episodes.reduce((max,ep)=>Math.max(max,Number(ep?.number)||0),0):count;
@@ -100,7 +106,7 @@ module.exports = async function animePage(req,res) {
 <article><h1>${html(title)}</h1><small>${html([year,movie?'Фильм':'Сериал'].filter(Boolean).join(' · '))}</small>
 <nav class="actions" aria-label="Действия"><a class="action primary" href="${watchUrl}">${watchLabel}</a><a class="action" href="/catalog">Весь каталог</a><a class="action" href="/about">О проекте</a><a class="action" href="/contacts">Контакты</a></nav>
 ${externalNotice}
-${count?'<p>Доступно серий: '+Math.floor(count)+'</p>':'<p>Серии пока не добавлены.</p>'}
+<p>${html(episodeCopy)}</p>
 ${scheduleNote?'<p role="status">'+html(scheduleNote)+'</p>':''}
 <p>${desc}</p>
 ${genres.length?'<p>Жанры: '+genres.map(html).join(', ')+'</p>':''}

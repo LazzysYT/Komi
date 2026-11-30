@@ -47,6 +47,10 @@ const make=(id,year,score)=>({
     {...make(58,2027,0),data:{...make(58,2027,0).data,episodeCount:0}},
     ...curatedIds.map((id,i)=>make(Number(id),2026,9.1+i/100))]
     .sort((a,b)=>a.shikimori_id-b.shikimori_id);
+  Object.assign(second.find(row=>row.shikimori_id===49).data,{
+    syncStatus:'synced',lastEpisodeAddedAt:'2026-11-24T22:00:00Z',
+    lastEpisodeNumber:7,lastEpisodeSeason:2
+  });
   let firstSeen;
   const firstFetched=new Promise(resolve=>firstSeen=resolve);
   let releaseSecond;
@@ -210,10 +214,52 @@ const make=(id,year,score)=>({
     assert.equal(await page.locator('.komi-home-popular').count(),0,
       'Do not mount a temporary recommendations list from the bundled cold seed');
     await page.getByText('Загружаем подборки…',{exact:true}).waitFor();
+    const pendingRelease=page.locator('.komi-home-updated[data-komi-fresh-placeholder]');
+    await pendingRelease.waitFor();
+    assert.equal(await pendingRelease.getByRole('link').count(),0,'A partial cold catalog never claims fresh releases');
+    const reservedRailHeight=await pendingRelease.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
+    const winter=page.locator('#winter-picks');
+    await winter.waitFor();
+    const winterPosition=await winter.evaluate(async shelf=>{
+      // Simulate an engine without native scroll anchoring and ensure that the
+      // early, abbreviated page still has enough space for this scroll point.
+      document.documentElement.style.overflowAnchor='none';
+      const spacer=document.createElement('div');
+      spacer.id='home-scroll-fixture';spacer.style.height='800px';
+      document.body.append(spacer);
+      const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      window.scrollTo(0,scrollY+shelf.getBoundingClientRect().top-65);
+      await nextFrame();await nextFrame();
+      window.__originalWinterShelf=shelf;
+      return shelf.getBoundingClientRect().top;
+    });
+    assert.ok(winterPosition>=0&&winterPosition<100);
     releaseSecond();
     await page.waitForFunction(lead=>komiHomeCatalogReady&&
       document.querySelector('#mainContainer .komi-home-hero .hero-slide.active h1')?.textContent.trim()==='First paint '+lead,
     dailyLead,{timeout:20000});
+    const release=page.locator('.komi-home-updated:not([data-komi-fresh-placeholder])');
+    await release.waitFor();
+    const liveRailHeight=await release.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
+    assert.ok(Math.abs(liveRailHeight-reservedRailHeight)<=2,JSON.stringify({reservedRailHeight,liveRailHeight}));
+    assert.equal(await release.getByRole('link').first().getAttribute('href'),'/anime/49?season=2&episode=7#player');
+    assert.equal(await release.evaluate(node=>getComputedStyle(node).contentVisibility),'visible');
+    assert.deepEqual(await page.locator('.komi-home-storefront').evaluate(home=>{
+      const kinds=['komi-home-hero','komi-home-continue','komi-home-updated','komi-home-winter',
+        'komi-home-popular','komi-home-genres-section'];
+      return [...home.children].map(node=>kinds.find(kind=>node.classList.contains(kind))).filter(Boolean);
+    }),['komi-home-hero','komi-home-updated','komi-home-winter','komi-home-popular','komi-home-genres-section']);
+    const winterStable=await winter.evaluate(shelf=>({
+      same:shelf===window.__originalWinterShelf,top:shelf.getBoundingClientRect().top,overflow:document.documentElement.scrollWidth>innerWidth
+    }));
+    assert.equal(winterStable.same,true,'Hydration should retain the winter DOM node');
+    assert.ok(Math.abs(winterStable.top-winterPosition)<=2,'Late releases must not move a visible winter shelf: '+JSON.stringify({winterPosition,winterStable}));
+    assert.equal(winterStable.overflow,false,'The promoted release rail fits without page-level overflow');
+    await page.evaluate(()=>{
+      document.getElementById('home-scroll-fixture').remove();
+      document.documentElement.style.removeProperty('overflow-anchor');
+      window.scrollTo(0,0);
+    });
     const finalFrame=await readActiveHero();
     const rail=page.locator('.komi-home-popular .komi-home-rail');
     const readFeatured=()=>rail.evaluate(el=>[...(el.querySelector('template')?.content || el)

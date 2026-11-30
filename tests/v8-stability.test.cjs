@@ -22,7 +22,7 @@ assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1],revision+'-'+profileRevi
 assert.equal(html.match(/profile-premium\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/profile-studio\.css\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/komi-community\.js\?v=([^"]+)/)?.[1],profileRevision+'-guest-menu');
-assert.equal(html.match(/dynamic-ui-events\.js\?v=([^"]+)/)?.[1],profileRevision);
+assert.equal(html.match(/dynamic-ui-events\.js\?v=([^"]+)/)?.[1],revision);
 assert.match(html, /komi-home-boot\.js\?v=\d{8}[-\w]+/);
 const staticCards=html.match(/class="komi-discovery-card komi-seo-card"/g) || [];
 assert.ok(staticCards.length>0&&staticCards.length<=12);

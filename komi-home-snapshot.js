@@ -16,6 +16,7 @@
   const episodeCount = a => Math.max(0, Number(a?.episodeCount) || 0);
   const year = (a, yearFn) => Number(yearFn(a)) || 0;
   const type = (a, typeFn) => typeFn(a);
+  const countFields = ['mainEpisodeCount','extraEpisodeCount'];
   const releaseNumberFields = ['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber'];
   function safeCard(a) {
     if (!validId(a)) return null;
@@ -36,6 +37,8 @@
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []
     };
+    if (countFields.every(key=>Number.isSafeInteger(a[key])&&a[key]>=0&&a[key]<=2147483647))
+      for (const key of countFields) card[key]=a[key];
     for (const key of releaseNumberFields) {
       const value = a[key];
       if ((typeof value === 'number' || typeof value === 'string') &&

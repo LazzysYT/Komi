@@ -196,9 +196,19 @@
         const select = document.createElement('select');
         select.className = 'komi-mobile-sheet-select';
         select.setAttribute('aria-label',label);
-        for (const option of source.options) select.add(new Option(option.textContent,option.value));
+        for (const option of source.options) {
+            const copy=new Option(option.textContent,option.value);
+            copy.disabled=option.disabled;select.add(copy);
+        }
         select.value = source.value;
+        select.disabled=source.disabled;
         row.append(caption,select);
+        const description=document.getElementById(source.getAttribute('aria-describedby'));
+        if(description?.textContent){
+            const note=document.createElement('small');
+            note.id='komiMobileSheet'+id+'Note';note.textContent=description.textContent;
+            select.setAttribute('aria-describedby',note.id);row.append(note);
+        }
         return {row,select};
     }
     function openFilters(origin) {
@@ -216,12 +226,14 @@
             fields[key] = field;
         }
         const categoryField=filterInput('komiCatalogCategory','Доступность');
+        const audioField=filterInput('komiCatalogAudio','Язык озвучки');
         const view = open('filters', 'Фильтры каталога', origin, 'catalog');
         if (!view) return false;
         const form = document.createElement('form');
         form.className = 'komi-mobile-sheet-filters';
         for (const [key] of fieldSpec) form.append(fields[key].row);
         if(categoryField)form.append(categoryField.row);
+        if(audioField)form.append(audioField.row);
         const switchRow = document.createElement('label');
         switchRow.className = 'komi-mobile-sheet-hide';
         const hide = document.createElement('input');
@@ -239,6 +251,7 @@
             fields.sort.select.value='popular';
             hide.checked=false;
             if(categoryField)categoryField.select.value='all';
+            if(audioField)audioField.select.value='';
         });
         const apply = button('Применить', 'komi-mobile-sheet-apply');
         apply.type='submit';
@@ -247,7 +260,7 @@
             const snapshot = {
                 genre:fields.genre.select.value, year:fields.year.select.value,
                 type:fields.type.select.value, sort:fields.sort.select.value,
-                hide:hide.checked,category:categoryField?.select.value
+                hide:hide.checked,category:categoryField?.select.value,audio:audioField?.select.value
             };
             const applied = typeof root.komiApplyMobileFilters === 'function' &&
                 root.komiApplyMobileFilters(snapshot);
