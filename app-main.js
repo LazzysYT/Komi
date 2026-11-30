@@ -5907,7 +5907,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 }
                 if (requestToken !== komiDetailOpenToken || !modal.classList.contains('active')) return;
             }
-            if (!Array.isArray(anime.episodes) || anime.episodes.length === 0) { presentWatch(); document.getElementById('watchModalContent').innerHTML = '<button class="modal-close" data-komi-onclick="closeWatchModal()">×</button>'+animeDetailsMarkup(anime)+'<div class="komi-player-notice" style="margin:35px">Серии для «'+escapeFriendHtml(anime.title)+'» пока не добавлены. Бот проверит источники при следующей синхронизации.</div>'; document.getElementById('watchModal').classList.add('active'); renderAnimeExtras(anime); window.KomiComments?.mount(anime.id); return; }
+            if (!Array.isArray(anime.episodes) || anime.episodes.length === 0) { presentWatch(); document.getElementById('watchModalContent').innerHTML = '<button class="modal-close" data-komi-onclick="closeWatchModal()">×</button>'+animeDetailsMarkup(anime)+'<div class="komi-player-notice" style="margin:35px">Серии для «'+escapeFriendHtml(anime.title)+'» пока не добавлены. Бот проверит источники при следующей синхронизации.</div>'; document.getElementById('watchModal').classList.add('active'); renderAnimeExtras(anime); window.KomiMikai?.mount(anime.malId || anime.mal_id || anime.shikimoriId || anime.id); window.KomiComments?.mount(anime.id); return; }
 
             const seasonNumbers = [...new Set(anime.episodes.map(KomiPlayerCore.episodeSeason))].sort((a,b) => a - b);
             const progressForResume = selectedSeason === null ? getKomiProgress(anime.id) : null;
@@ -6308,6 +6308,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             for (const button of document.querySelectorAll('#watchModalContent [data-komi-folder]'))
                 button.onclick = () => addToCustomFolder(anime.id, button.dataset.komiFolder);
             renderAnimeExtras(anime, seasonNumbers);
+            window.KomiMikai?.mount(anime.malId || anime.mal_id || anime.shikimoriId || anime.id,
+                seasonNumbers.length === 1 ? displayNumber : null);
             window.KomiComments?.mount(anime.id, {season:activeSeason, episodeNumber:displayNumber});
             window.KomiMobileSheets?.ensureWatchDock?.();
             if (returnWatchFocus && document.activeElement === document.body) {

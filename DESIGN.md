@@ -354,3 +354,6 @@ The Captain's Log is chart paper with a brass compass and a tide of ink; Bureau 
 ### Public title preview: external playback notice
 
 Keep the watch link as the primary action on the server-rendered title preview. Directly below it, show one quiet monochrome notice when the catalog has an eligible external embed but no confirmed ad-free stream for the title. Reuse the actual player's source classification; do not infer ad-free status from a direct link or embed text. The notice is informational only: do not embed or automatically open third-party media, change the watch URL, or change any explicitly selected playback restriction. No notice is needed for a metadata-only title.
+
+### Украинские релизы Mikai
+Use one compact disclosure above the watch stage, aligned to the existing franchise panel. Keep Ukrainian voices distinct from subtitles and credit the team and Mikai. Metadata must load on demand and never block the standard player. No URL from a provider is embedded until explicitly allowed for KomiAnime; even then label it as external and open only on request. Licensed records link to legitimate availability on Mikai rather than substituting streams.
