@@ -44,13 +44,16 @@ test('fresh episodes follow private Continue and precede winter, recommendations
 test('partial preview makes no fresh-release claim and an empty saved preview can fill on full load',()=>{
  const discovery=home({winter:false});
  const partial=discovery.render(input([fresh],{freezePublic:true,publicReady:false}));
- assert.doesNotMatch(partial,/komi-home-updated/);
+ assert.match(partial,/data-komi-fresh-placeholder/);
+ assert.doesNotMatch(partial,/komi-home-release-card/);
  assert.match(partial,/Загружаем подборки/);
  const warm=discovery.render(input([privateTitle],{freezePublic:true,publicReady:true}));
- assert.doesNotMatch(warm,/komi-home-updated/);
+ assert.match(warm,/data-komi-fresh-placeholder/);
+ assert.doesNotMatch(warm,/komi-home-release-card/);
  assert.match(warm,/komi-home-popular/);
  const full=discovery.render(input([fresh,privateTitle],{freezePublic:true,publicReady:true,catalogRevision:1}));
  ordered(full,['komi-home-hero','komi-home-updated','komi-home-popular','komi-home-genres-section']);
  assert.doesNotMatch(full,/id="winter-picks"/);
  assert.match(full,/Свежий тайтл/);
+ assert.doesNotMatch(full,/data-komi-fresh-placeholder/);
 });

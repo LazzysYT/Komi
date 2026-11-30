@@ -2000,6 +2000,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                         freezePublic:true,
                         publicReady:komiHomeHasSavedPreview || komiHomeCatalogReady || catalogInitialLoadFailed,
                         scheduleReady:komiHomeCatalogReady,
+                        catalogFailed:catalogInitialLoadFailed,
                         currentUser, progress:komiEpisodeProgress,
                         statuses: currentUser?.authUserId ? (userAnimeStatuses[currentUser.username] || {}) : {},
                         resumeReady: Boolean(currentUser?.authUserId &&

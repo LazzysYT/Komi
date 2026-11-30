@@ -214,7 +214,10 @@ const make=(id,year,score)=>({
     assert.equal(await page.locator('.komi-home-popular').count(),0,
       'Do not mount a temporary recommendations list from the bundled cold seed');
     await page.getByText('Загружаем подборки…',{exact:true}).waitFor();
-    assert.equal(await page.locator('.komi-home-updated').count(),0,'A partial cold catalog never claims fresh releases');
+    const pendingRelease=page.locator('.komi-home-updated[data-komi-fresh-placeholder]');
+    await pendingRelease.waitFor();
+    assert.equal(await pendingRelease.getByRole('link').count(),0,'A partial cold catalog never claims fresh releases');
+    const reservedRailHeight=await pendingRelease.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
     const winter=page.locator('#winter-picks');
     await winter.waitFor();
     const winterPosition=await winter.evaluate(async shelf=>{
@@ -235,8 +238,10 @@ const make=(id,year,score)=>({
     await page.waitForFunction(lead=>komiHomeCatalogReady&&
       document.querySelector('#mainContainer .komi-home-hero .hero-slide.active h1')?.textContent.trim()==='First paint '+lead,
     dailyLead,{timeout:20000});
-    const release=page.locator('.komi-home-updated');
+    const release=page.locator('.komi-home-updated:not([data-komi-fresh-placeholder])');
     await release.waitFor();
+    const liveRailHeight=await release.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
+    assert.ok(Math.abs(liveRailHeight-reservedRailHeight)<=2,JSON.stringify({reservedRailHeight,liveRailHeight}));
     assert.equal(await release.getByRole('link').first().getAttribute('href'),'/anime/49?season=2&episode=7#player');
     assert.equal(await release.evaluate(node=>getComputedStyle(node).contentVisibility),'visible');
     assert.deepEqual(await page.locator('.komi-home-storefront').evaluate(home=>{

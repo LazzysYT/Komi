@@ -346,7 +346,13 @@
     if (context.freezePublic && context.publicReady && !retainedRecentMarkup) {
       retainedRecentMarkup = (cachedPublicHome.recentMarkup ??= makeRecentShelf());
     }
-    const recentShelf = context.freezePublic ? retainedRecentMarkup : makeRecentShelf();
+    // Give the live rail its real slot before the catalogue finishes. Render
+    // a status without suggesting that the cold seed contains real releases.
+    const recentShelf = context.freezePublic ? retainedRecentMarkup ||
+      (root.KomiHomeReleases?.renderRecent({
+        reserveRecent: true, recentReady: context.scheduleReady === true,
+        recentFailed: context.catalogFailed === true
+      }) || '') : makeRecentShelf();
     const publicShelves = !context.freezePublic ? makePublicShelves() :
       (publicShelfMarkup ??= context.publicReady ? makePublicShelves() : null) ||
       '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
@@ -452,17 +458,17 @@
     }
   }
   function beforeFreshShelf(container, markup) {
-    if (!markup.includes('id="komiHomeRecentTitle"')) return;
+    if (!markup.includes('id="komiHomeRecentTitle"') || markup.includes('data-komi-fresh-placeholder')) return;
     const current = container.querySelector(':scope > .komi-home-discovery');
-    if (!current || current.querySelector(':scope > .komi-home-updated')) return;
+    if (!current || current.querySelector(':scope > .komi-home-updated:not([data-komi-fresh-placeholder])')) return;
     // The app can also update the hero during this render. Capture the public
     // shelf the reader is looking at before either mutation changes its offset.
     return visibleShelfAnchor(current, [...current.children].filter(node =>
       node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-upcoming, .komi-home-browse-footer')));
   }
   function keepViewportOnFreshShelf(current, desired, before) {
-    const recentIndex = desired.findIndex(node => node.matches('.komi-home-updated'));
-    if (recentIndex < 0 || current.querySelector(':scope > .komi-home-updated')) return;
+    const recentIndex = desired.findIndex(node => node.matches('.komi-home-updated:not([data-komi-fresh-placeholder])'));
+    if (recentIndex < 0 || current.querySelector(':scope > .komi-home-updated:not([data-komi-fresh-placeholder])')) return;
     const following = desired.slice(recentIndex + 1);
     const anchor = before && following.includes(before.node) ? before : visibleShelfAnchor(current, following);
     if (!anchor) return;
