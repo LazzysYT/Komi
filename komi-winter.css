@@ -50,34 +50,37 @@ body:has(> :is(#watchModal, #watchPartyModal).active) .komi-winter-atmosphere,
 .komi-winter-snow[hidden],
 .komi-winter-toggle[hidden] { display: none !important; }
 
+/* One painted cap, sized independently for the avatar and each wordmark. */
+.komi-winter {
+  --komi-snow-cap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 18'%3E%3Cpath fill='%2399b9cc' d='M2 12c2-4 7-7 13-8 5-1 9-3 14-3 8 0 12 2 19 2 6 0 12 2 14 7 2 4-1 5-5 5-5 0-7-1-11 0-5 2-7-1-12 0-6 2-10 0-14 1-5 2-7-1-12 0-3 1-8-1-6-4Z'/%3E%3Cpath fill='%23dbeaf3' d='M2 11c2-4 8-6 13-7 5-1 8-3 14-3 8 0 12 2 19 2 6 0 12 2 14 7 1 3-2 4-5 3-5-1-7 0-11 1s-7-1-12 0c-5 1-9-1-14 0-5 1-8-1-12 0-3 1-7 0-6-3Z'/%3E%3Cpath fill='%23f7fbff' d='M4 10c4-4 9-4 14-5 5-1 8-3 13-3 6 0 11 2 17 2 6 0 10 2 12 5 1 2-2 2-5 1-4-1-7 1-10 1-5 0-8-1-12 0-5 1-8-1-13 0-5 1-8-1-12 0-2 1-6 1-4-1Z'/%3E%3Cpath fill='%23fff' opacity='.8' d='M13 7h2v1h-2zm16-2h3v1h-3zm12 1h2v1h-2z'/%3E%3C/svg%3E");
+}
+
 .komi-winter :is(.komi-public-footer-logo, [data-komi-winter-header] > a) { position: relative; }
 
 .komi-winter :is(.komi-side-logo, .komi-public-footer-logo, [data-komi-winter-header] > a)::after {
   content: '';
   position: absolute;
   z-index: 1;
-  inset: -3px 5% auto 5%;
-  height: 25%;
-  border-radius: 66% 56% 36% 30% / 95% 92% 40% 32%;
-  background: #f6fbff;
-  box-shadow: inset 0 -2px #c6dbe8, -4px 3px 0 -2px #e2eef5, 5px 3px 0 -3px #e2eef5;
-  transform: rotate(-7deg);
+  inset: -4px 5% auto;
+  aspect-ratio: 64 / 18;
+  background: var(--komi-snow-cap) center / contain no-repeat;
   pointer-events: none;
 }
 
-.komi-winter body.komi-media-hub .komi-icon-rail .komi-side-account > #sidebarAvatarIcon {
-  position: relative !important;
+/* Keep the rail's static positioning: existing sidebar offsets
+   otherwise move the avatar when it becomes a positioned element. */
+.komi-winter .komi-side-account > #sidebarAvatarIcon > :is(img, svg),
+.komi-winter .komi-side-account > #sidebarAvatarIcon::after {
+  grid-area: 1 / 1;
 }
 
-.komi-winter #sidebarAvatarIcon::after {
+.komi-winter .komi-side-account > #sidebarAvatarIcon::after {
   content: '';
-  position: absolute;
-  inset: -1px 0 auto;
-  height: 22%;
-  border-radius: 0 0 57% 39%;
-  background: #f6fbff;
-  box-shadow: inset 0 -2px #c6dbe8;
-  transform: rotate(-8deg);
+  place-self: start center;
+  z-index: 1;
+  width: 94%;
+  aspect-ratio: 64 / 18;
+  background: var(--komi-snow-cap) center / contain no-repeat;
   pointer-events: none;
 }
 
@@ -97,9 +100,8 @@ body:has(> :is(#watchModal, #watchPartyModal).active) .komi-winter-atmosphere,
 }
 
 .komi-winter [data-komi-winter-header] > a::after {
-  inset: 1px auto auto -2px;
-  width: 17px;
-  height: 5px;
+  inset: 0 auto auto -2px;
+  width: 19px;
 }
 
 .komi-winter-title-toggle {

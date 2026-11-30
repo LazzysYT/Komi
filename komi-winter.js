@@ -8,7 +8,7 @@
 
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/komi-winter.css?v=20261130-2';
+  stylesheet.href = '/komi-winter.css?v=20261130-snowcap';
   stylesheet.addEventListener('load', mountWinter, { once: true });
   document.head.append(stylesheet);
 
