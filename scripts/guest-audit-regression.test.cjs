@@ -23,18 +23,19 @@ test('catalog return waits for complete data and restores the clicked card offse
  ctx.komiHomeCatalogReady=true;ctx.komiRestoreCatalogPosition();assert.deepEqual(scroll,[267]);
  assert.equal(ctx.komiCatalogRestorePending,false);
 });
-test('shop pagination and category create separate history entries; typing replaces',()=>{
+test('shop pagination, rarity and category survive browser history; typing replaces the current entry',()=>{
  const entries=['https://komianime.online/shop'];let index=0;
  const location={href:entries[0]}, history={state:null,pushState:(_,__,p)=>{entries.splice(++index);entries[index]=location.href=new URL(p,location.href).href;},replaceState:(_,__,p)=>{entries[index]=location.href=new URL(p,location.href).href;}};
- const state={view:'catalog',category:'all',sort:'default',query:'',limit:24};
- const ctx=vm.createContext({root:{location,history},state,URL,PAGE_SIZE:24,season:'',seasons:[['winter','Зима']],categories:[['all','Все'],['title','Титулы']],sorts:[['default','По умолчанию']],forSale:()=>[{type:'title'}]});
+ const state={view:'catalog',category:'all',rarity:'',sort:'default',query:'',limit:24};
+ const ctx=vm.createContext({root:{location,history},state,URL,PAGE_SIZE:24,season:'',seasons:[['winter','Зима']],categories:[['all','Все'],['title','Титулы']],rarityLabels:{epic:'Эпический'},sorts:[['default','По умолчанию']],forSale:()=>[{type:'title'}]});
  vm.runInContext(part(read('komi-shop-v3.js'),'function route(read=','function availableCategories'),ctx);
- state.limit=48;ctx.route();state.category='title';state.limit=24;ctx.route();
+ state.limit=48;state.rarity='epic';ctx.route();state.category='title';state.rarity='';state.limit=24;ctx.route();
  assert.equal(entries.length,3);state.query='test';ctx.route(false,true);assert.equal(entries.length,3);
- location.href=entries[--index];ctx.route(true);assert.equal(state.limit,48);assert.equal(state.category,'all');
+ location.href=entries[--index];ctx.route(true);assert.equal(state.limit,48);assert.equal(state.category,'all');assert.equal(state.rarity,'epic');
  ctx.season='winter';ctx.route();
  assert.equal(new URL(location.href).searchParams.get('shop_collection'),'winter');
  ctx.season='';ctx.route(true);assert.equal(ctx.season,'winter');
+ location.href='https://komianime.online/shop?shop_rarity=constructor';ctx.route(true);assert.equal(state.rarity,'');
 });
 test('guest premium does not call the authenticated user endpoint',async()=>{
  let verified=0;
