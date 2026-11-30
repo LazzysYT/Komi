@@ -6,15 +6,14 @@
   const titleHeader = document.querySelector('[data-komi-winter-header]');
   if ((!soundSetting && !titleHeader) || Date.now() >= seasonEnds) return;
 
+  document.documentElement.classList.add('komi-winter');
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/komi-winter.css?v=20261130-snowcap';
+  stylesheet.href = '/komi-winter.css?v=20261130-winter-picks';
   stylesheet.addEventListener('load', mountWinter, { once: true });
   document.head.append(stylesheet);
 
   function mountWinter() {
-    document.documentElement.classList.add('komi-winter');
-
     const atmosphere = document.createElement('div');
     atmosphere.className = 'komi-winter-atmosphere';
     atmosphere.setAttribute('aria-hidden', 'true');

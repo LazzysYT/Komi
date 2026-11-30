@@ -30,20 +30,37 @@
   function collectionAction(kind) {
     return 'data-komi-onclick="openKomiCollection(\'' + kind + '\')"';
   }
-  function shelf(title, subtitle, list, kind, renderCard, classname) {
+  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '') {
     if (!list.length) return '';
     // On small screens each shelf is a preview; keep the full collection via
     // the existing 'Смотреть все' action. This cuts DOM and poster requests.
     const compact = typeof root.matchMedia === 'function' &&
       root.matchMedia('(max-width: 767px)').matches;
-    const visible = compact ? list.slice(0, 7) : list;
-    return '<section class="komi-home-shelf komi-feature-section ' + (classname || '') + '">' +
-      '<div class="komi-home-heading"><div><h2>' + escape(title) + '</h2>' +
+    const visible = compact && kind ? list.slice(0, 7) : list;
+    const target = sectionId ? ' id="' + sectionId + '" tabindex="-1" aria-labelledby="' + sectionId + '-title"' : '';
+    const headingId = sectionId ? ' id="' + sectionId + '-title"' : '';
+    return '<section class="komi-home-shelf komi-feature-section ' + (classname || '') + '"' + target + '>' +
+      '<div class="komi-home-heading"><div><h2' + headingId + '>' + escape(title) + '</h2>' +
       '<p class="komi-home-subtitle">' + escape(subtitle) + '</p></div>' +
-      '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
-      '>Открыть каталог</button></div>' +
+      (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
+        '>Открыть каталог</button>' : '') + '</div>' +
       '<div class="komi-home-rail komi-home-rail-pending" aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
   }
+  const winterShelfId = 'winter-picks';
+  const winterTitle = 'Что посмотреть под пледом';
+  // Public catalogue entries, fixed so the lineup is ready before hydration.
+  const winterPicks = [
+    ['34798', 'Лагерь на свежем воздухе', 2018, 'tv', 'e58d27c35b9f206142bc6154f5109ef2'],
+    ['759', 'Однажды в Токио', 2003, 'movie', '406f8100e8d3bc7a49076752e3b2139d'],
+    ['4224', 'Торадора!', 2008, 'tv', 'ee965886debe76031ab2a1a9cf816c75'],
+    ['12355', 'Волчьи дети Амэ и Юки', 2012, 'movie', '3de181082ca8aeaf103b2ccbe8f88107'],
+    ['7311', 'Исчезновение Харухи Судзумии', 2010, 'movie', '384ecae2de622d795fb9427342d40515'],
+    ['16417', 'Магазинчик Тамако', 2013, 'tv', '3d9590370a0e676ba0596ccaf8fe3786'],
+    ['1689', 'Пять сантиметров в секунду', 2007, 'movie', '2676c34a877b5459af5d99f989dccc70'],
+    ['35838', 'Девушки в последнем путешествии', 2017, 'tv', '7d59119cb12c5f2858eff2b351240552']
+  ].map(([id, title, year, type, poster]) => ({
+    id, title, year, type, poster: 'https://shikimori.io/uploads/poster/animes/' + id + '/' + poster + '.jpeg'
+  }));
   const genreOptions = [
     {name:'Экшен',subtitle:'Бои и приключения',symbol:'↗',choices:['Экшен']},
     {name:'Романтика',subtitle:'Любовь и отношения',symbol:'♡',choices:['Романтика']},
@@ -113,7 +130,7 @@
     // Only the checked seed asset has known landscape dimensions before load.
     return {banner, wide:Boolean(seeded && banner === seeded)};
   }
-  function hero(slides, context) {
+  function hero(slides, context, winter) {
     if (!slides.length) return '';
     // The brand promotion belongs only to this presentation sequence, never to
     // the anime catalog or the public catalog snapshot.
@@ -121,7 +138,7 @@
     const index = ((Number(context.currentSlideIndex) || 0) % slideCount + slideCount) % slideCount;
     const total = String(slideCount).padStart(2, '0');
     const promoActive = index === slides.length;
-    const promoPoster = '/assets/hero/komi-promo-first-frame.webp';
+    const promoPoster = winter ? '/assets/hero/komi-winter-picks.webp' : '/assets/hero/komi-promo-first-frame.webp';
     const playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8a1 1 0 0 1 1.5-.86l11 7.2a1 1 0 0 1 0 1.72l-11 7.2A1 1 0 0 1 7 19.2V4.8Z"/></svg>';
     const bookmarkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/></svg>';
 
@@ -169,19 +186,21 @@
           '</div></div></article>';
       }).join('') +
       '<article class="hero-slide komi-hd-wide' + (promoActive ? ' active' : '') + '"' +
-      ' data-komi-promo="brand-loop" data-komi-hero-banner="' + promoPoster + '"' +
-      ' data-komi-hero-video="/assets/hero/komi-promo-loop.mp4"' +
+      ' data-komi-promo="' + (winter ? winterShelfId : 'brand-loop') + '" data-komi-hero-banner="' + promoPoster + '"' +
+      (winter ? '' : ' data-komi-hero-video="/assets/hero/komi-promo-loop.mp4"') +
       ' aria-hidden="' + (promoActive ? 'false' : 'true') + '"' + (promoActive ? '' : ' inert') +
-      ' aria-label="Каталог KomiAnime">' +
+      ' aria-label="' + (winter ? winterTitle : 'Каталог KomiAnime') + '">' +
       '<img class="komi-hub-hero-art" src="' + (promoActive ? promoPoster : '/anime-artwork.svg') + '"' +
       ' alt="" width="1280" height="720" loading="' + (promoActive ? 'eager' : 'lazy') + '" decoding="async"' +
       (promoActive ? ' fetchpriority="high"' : ' data-komi-hero-deferred-src="' + promoPoster + '"') + '>' +
       '<div class="komi-home-hero-content">' +
-      '<div class="komi-hub-title-wrap"><h1 class="komi-hub-title-text">Что посмотреть?</h1></div>' +
-      '<div class="hero-meta"><span>KomiAnime</span> · <span>Без звука</span></div>' +
-      '<p class="komi-hub-description">Найди сериал или фильм в каталоге.</p>' +
-      '<div class="hero-buttons"><a class="komi-hub-play" href="/catalog"><span>Открыть каталог</span>' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' +
+      '<div class="komi-hub-title-wrap"><h1 class="komi-hub-title-text">' + (winter ? winterTitle : 'Что посмотреть?') + '</h1></div>' +
+      (winter ? '' : '<div class="hero-meta"><span>KomiAnime</span> · <span>Без звука</span></div>') +
+      '<p class="komi-hub-description">' + (winter ? 'Снег, романтика и уютные истории.' : 'Найди сериал или фильм в каталоге.') + '</p>' +
+      '<div class="hero-buttons"><a class="komi-hub-play" href="' + (winter ? '#' + winterShelfId : '/catalog') +
+      '"><span>' + (winter ? 'Открыть подборку' : 'Открыть каталог') + '</span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="' +
+      (winter ? 'M12 5v14M6 13l6 6 6-6' : 'M5 12h14M13 6l6 6-6 6') + '"/></svg>' +
       '</a></div></div></article></div>' +
       '<div class="komi-hub-carousel-controls" aria-label="Управление слайдером">' +
       '<span class="komi-hub-slide-count"><strong data-komi-slide-current>' +
@@ -315,6 +334,7 @@
     const {slider, popular} = cachedPublicHome;
     const lineup = usesDaily ? daily : slider;
     const history = recentProgress(context, animeList);
+    const winter = root.document?.documentElement?.classList?.contains('komi-winter');
     const makePublicShelves = () => {
       const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
       return shelf('Рекомендуем', 'Оценки Shikimori и недавние обновления',
@@ -331,8 +351,10 @@
       '<a class="komi-home-all" href="/catalog">Открыть каталог</a></div>' +
       '<div class="komi-home-rail komi-home-rail-pending" data-komi-public-placeholder aria-hidden="true"></div></section>';
     return '<div class="komi-home-discovery komi-home-storefront">' +
-      hero(lineup, context) +
+      hero(lineup, context, winter) +
       continueShelf(history, context) +
+      (winter ? shelf('Зимняя подборка', 'Восемь аниме для длинных зимних вечеров', winterPicks, null,
+        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId) : '') +
       publicShelves +
       (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +
@@ -351,7 +373,12 @@
     const before = [...existing.querySelectorAll('.hero-slide')];
     const after = [...renderedHero.querySelectorAll('.hero-slide')];
     const identity = slide => slide.dataset.komiAnimeId || slide.dataset.komiPromo;
-    if (before.length !== after.length || before.some((slide, index) => identity(slide) !== identity(after[index]))) return false;
+    // The generated first-paint template has the year-round promo. Replace
+    // its inert final slide during seasonal hydration without moving the lead.
+    const replaceBootPromo = (slide, next) => boot && slide.dataset.komiPromo === 'brand-loop' &&
+      next.dataset.komiPromo === winterShelfId && !slide.classList.contains('active');
+    if (before.length !== after.length || before.some((slide, index) =>
+      identity(slide) !== identity(after[index]) && !replaceBootPromo(slide, after[index]))) return false;
     const activeIndex = before.findIndex(slide=>slide.classList.contains('active'));
     if (activeIndex < 0 || !after[activeIndex].classList.contains('active')) return false;
     const activeImage = before[activeIndex].querySelector('.komi-hub-hero-art');
@@ -375,6 +402,10 @@
     };
     before.forEach((slide, index) => {
       const next = after[index];
+      if (replaceBootPromo(slide, next)) {
+        slide.replaceWith(next);
+        return;
+      }
       const image = slide.querySelector('.komi-hub-hero-art');
       const ready = image && daily.imageIsReal(image);
       attributes(slide, next, boot ? [] : ['class']);
@@ -426,7 +457,7 @@
     for (const node of current.children) {
       // Only these explicitly public sections may survive an auth transition.
       // Everything private, including future sections, is excluded by default.
-      if (ownerChanged && !node.matches('.komi-home-popular, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
+      if (ownerChanged && !node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
       const html = sectionMarkup.get(node);
       if (!html) continue;
       if (!available.has(html)) available.set(html,[]);
@@ -502,8 +533,13 @@
     if (home) for (const rail of home.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder])')) {forgetViewport(rail);activate(rail);}
     if (home) for (const img of home.querySelectorAll('img[data-komi-lazy-src]')) {forgetViewport(img);activate(img);}
   });
+  let initialWinterLink = root.location?.hash === '#' + winterShelfId;
   function afterRender(container) {
     observeViewport(container);
+    if (initialWinterLink) {
+      initialWinterLink = false;
+      if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
+    }
   }
   root.KomiHomeDiscovery = {render,patch,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,unfinished};
 })(globalThis);
