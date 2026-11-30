@@ -72,7 +72,7 @@ test('guest storefront shows a bounded first page, explicit prices and auth butt
  assert.equal((container.innerHTML.match(/data-rarity="(?:common|rare|epic|legendary)"/g)||[]).length,24);
  assert.match(container.innerHTML,/Показано 24 из 44/);
  assert.match(container.innerHTML,/data-v3-sort/);
- assert.match(container.innerHTML,/data-v3-hide-owned/);
+ assert.doesNotMatch(container.innerHTML,/data-v3-hide-owned/);
  assert.match(container.innerHTML,/aria-label="Примерочная"/);
  assert.doesNotMatch(container.innerHTML,/Рулетка|шансы выигрыша|roulette/i);
 });
@@ -99,7 +99,7 @@ test('fitting room exposes labelled controls, free-preview explanation and an ac
  assert.match(container.innerHTML,/data-v3-checkout/);
  assert.match(container.innerHTML,/data-v3-promo/);
  assert.match(container.innerHTML,/Примерка не меняет твой профиль/);
- assert.match(container.innerHTML,/<select data-v3-sort aria-label="Сортировка">/);
+ assert.match(container.innerHTML,/<label class="sv7-filter-field"><span>Сортировка<\/span><span[^>]*><select data-v3-sort>/);
  assert.match(container.innerHTML,/<label class="sv7-sr-only" for="sv7Search">Найти оформление/);
 });
 test('atomic server-side cart is authenticated, row-locked and rejects dupes',()=>{
@@ -215,7 +215,7 @@ test('hide-owned filter does not blank the owned collection',async()=>{
  assert.doesNotMatch(container.innerHTML,/data-item-id="(?:frame_moon|title_cinema)"/);
  await scripts.click(eventButton('data-v7-view','owned'));
  assert.equal(countCards(container.innerHTML),owned.store.owned.length);
- assert.match(container.innerHTML,/data-v3-hide-owned disabled/);
+ assert.doesNotMatch(container.innerHTML,/data-v3-hide-owned/);
  assert.doesNotMatch(container.innerHTML,/пока нет купленных/);
 });
 

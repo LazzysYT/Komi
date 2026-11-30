@@ -42,8 +42,15 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
       const errors=[];page.on('pageerror',error=>errors.push(error.message));
       await mount(page);
       assert.equal(await page.evaluate(()=>window.catalogBeforeRevision),false);
-      await page.locator('[data-wave-season="festival"]').click();
+      await page.locator('.sv14-filters summary').click();
+      await page.getByLabel('Коллекция').selectOption('festival');
+      await page.locator('.sv14-filters summary').click();
       assert.equal(new URL(page.url()).searchParams.get('shop_collection'),'festival');
+      const search=page.getByRole('searchbox');
+      await search.fill('тории');
+      assert.equal(new URL(page.url()).searchParams.get('shop_collection'),'festival');
+      assert.equal(await page.locator('[data-item-id="frame_torii"]').count(),1);
+      await page.getByRole('button',{name:'Очистить поиск'}).click();
       assert.equal(await page.locator('[data-item-id="frame_torii"]').count(),1);
       assert.equal(await page.locator('[data-item-id="frame_phoenix"]').count(),0);
       const tile=page.locator('[data-item-id="frame_torii"]');

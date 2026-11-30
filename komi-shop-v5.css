@@ -33,6 +33,9 @@
 #shop.komi-shop-studio .sv3-earn summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;font-size:14px;font-weight:700;border:1px solid var(--shop-line);border-radius:999px;list-style:none;background:transparent}
 #shop.komi-shop-studio summary::-webkit-details-marker{display:none}
 #shop.komi-shop-studio .sv3-earn summary:hover{background:var(--shop-active)}
+#shop.komi-shop-studio .sv3-earn summary.sv3-balance{background:var(--shop-raised);border-radius:12px;padding:6px 12px;gap:8px}
+#shop.komi-shop-studio .sv3-earn[open] summary.sv3-balance,#shop.komi-shop-studio .sv3-earn summary.sv3-balance:hover{background:var(--shop-active)}
+#shop.komi-shop-studio .sv3-earn[open] summary.sv3-balance>svg:last-child{transform:rotate(180deg)}
 #shop.komi-shop-studio .sv3-earn-pop{position:absolute;z-index:80;top:calc(100% + 10px);right:0;width:min(330px,calc(100vw - 32px));padding:20px;background:var(--shop-raised);border:1px solid #ffffff30;border-radius:20px;box-shadow:0 18px 50px #0009;font-size:14px}
 #shop.komi-shop-studio .sv3-earn-pop p{font-size:14px;color:var(--shop-muted);line-height:1.6;margin:12px 0}
 #shop.komi-shop-studio .sv3-earn-pop a{display:block;color:#fff;text-underline-offset:4px}
@@ -145,7 +148,7 @@
 #shop.komi-shop-studio .sv7-load-more{display:grid;justify-items:center;gap:10px;margin:26px 0 8px;color:var(--shop-muted);font-size:13px}
 #shop.komi-shop-studio .sv7-load-more button,#shop.komi-shop-studio .sv3-no-results button,#shop.komi-shop-studio .sv3-retry{min-height:44px;padding:11px 25px;border:1px solid var(--shop-line);background:var(--shop-raised);color:#fff;border-radius:999px;font-size:14px;font-weight:700}
 #shop.komi-shop-studio .sv7-load-more button:hover{background:var(--shop-active)}
-#shop.komi-shop-studio .sv3-no-results{grid-column:1/-1;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:35px;border:1px dashed #ffffff25;border-radius:22px;background:var(--shop-card)}
+#shop.komi-shop-studio .sv3-no-results{grid-column:1/-1;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px;border:1px dashed #ffffff25;border-radius:16px;background:var(--shop-card)}
 #shop.komi-shop-studio .sv3-no-results h3{margin:0;font-size:20px}
 #shop.komi-shop-studio .sv3-no-results p{margin:0;max-width:400px;color:var(--shop-muted);font-size:15px}
 /* Header, scrollport and checkout occupy separate rows; no content can paint behind checkout. */
@@ -304,14 +307,14 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
  #shop.komi-shop-studio .sv3-balance strong{font-size:17px}
  #shop.komi-shop-studio .sv3-balance strong span{font-size:11px}
  #shop.komi-shop-studio .sv3-earn summary{font-size:12px;padding:10px 12px;min-height:42px}
- #shop.komi-shop-studio .sv3-earn-pop{right:0}
+ #shop.komi-shop-studio .sv3-earn-pop{left:0;right:auto}
  #shop.komi-shop-studio .sv3-price-notice{padding:10px 12px;font-size:12px;margin-bottom:12px}
  #shop.komi-shop-studio .sv7-toolbar{gap:6px;margin-bottom:6px}
  #shop.komi-shop-studio .sv7-browse-head{grid-template-columns:minmax(0,1fr);gap:6px}
  #shop.komi-shop-studio .sv7-view-tabs{width:100%;gap:4px;padding:3px}
  #shop.komi-shop-studio .sv7-view-tabs button{flex:1;padding:8px 12px;font-size:13px;min-height:36px}
  #shop.komi-shop-studio .sv7-search{min-height:44px;padding:0 12px;border-radius:12px}
- #shop.komi-shop-studio .sv7-search input{min-height:42px;font-size:13px}
+ #shop.komi-shop-studio .sv7-search input{min-height:42px;font-size:16px}
  #shop.komi-shop-studio .sv7-filter-row{gap:7px 9px}
  #shop.komi-shop-studio .sv7-select select{font-size:11px;min-height:40px;padding:9px 29px 9px 10px}
  #shop.komi-shop-studio .sv7-select>svg{right:10px;width:12px}
@@ -627,20 +630,23 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 #mainContainer > #shop.komi-shop-studio > header.sv3-topbar{margin-bottom:12px!important}
 #shop.komi-shop-studio .sv3-price-notice{margin:0 0 10px;padding:7px 11px;font-size:12px;border-radius:10px}
 #shop.komi-shop-studio .sv7-toolbar{gap:8px;margin-bottom:12px}
-#shop.komi-shop-studio .sv14-controls{position:relative;display:flex;gap:8px;align-items:stretch;min-width:0}
+#shop.komi-shop-studio .sv14-controls{--shop-filter-trigger:114px;position:relative;display:grid;min-width:0}
 #shop.komi-shop-studio :is(.sv14-categories,.sv14-compare){display:flex;align-items:center;gap:5px;min-width:0}
-#shop.komi-shop-studio .sv14-categories{flex:1;overflow:auto;padding:2px 3px 3px;scrollbar-width:none}
+#shop.komi-shop-studio .sv14-categories{min-height:44px;margin-inline-end:calc(var(--shop-filter-trigger) + 6px);overflow:auto;padding:0 3px;scrollbar-width:none}
 #shop.komi-shop-studio .sv14-categories::-webkit-scrollbar{display:none!important}
 #shop.komi-shop-studio :is(.sv14-categories button,.sv14-filters>summary,.sv14-compare button){min-height:42px;border:1px solid var(--shop-line);border-radius:10px;background:var(--shop-raised);color:var(--shop-fg);padding:6px 12px;font-size:12px;font-weight:750;white-space:nowrap}
 #shop.komi-shop-studio :is(.sv14-categories,.sv14-compare) button[aria-pressed=true]{background:var(--shop-fg);color:var(--shop-bg);border-color:var(--shop-fg)}
 #shop.komi-shop-studio .sv14-categories button:focus-visible{outline-offset:-3px;outline-color:currentColor}
-#shop.komi-shop-studio .sv14-filters{flex:none;align-self:center}
-#shop.komi-shop-studio .sv14-filters>summary{display:flex;align-items:center;gap:6px;list-style:none}
+#shop.komi-shop-studio .sv14-filters>summary{position:absolute;inset:0 0 auto auto;box-sizing:border-box;width:var(--shop-filter-trigger);min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;list-style:none}
 #shop.komi-shop-studio .sv14-filters>summary span{border:1px solid var(--shop-line);border-radius:6px;padding-inline:4px}
 #shop.komi-shop-studio .sv14-filters[open]>summary{background:var(--shop-active)}
-#shop.komi-shop-studio .sv14-filters .sv7-filter-row{position:absolute;z-index:19;inset:calc(100% + 6px) 0 auto auto;width:min(100%,510px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #ffffff30;border-radius:14px;background:var(--shop-card);box-shadow:0 14px 34px #000b}
+#shop.komi-shop-studio .sv14-filters .sv7-filter-row{box-sizing:border-box;margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:start;gap:12px;padding:14px;border:1px solid var(--shop-line);border-radius:14px;background:var(--shop-card)}
 #shop.komi-shop-studio .sv14-filters:not([open]) .sv7-filter-row{display:none}
 #shop.komi-shop-studio .sv14-filters .sv7-toggles{grid-column:1/-1;justify-content:flex-start}
+#shop.komi-shop-studio .sv7-filter-field{display:grid;gap:5px;min-width:0;color:var(--shop-fg);font-size:13px}
+#shop.komi-shop-studio .sv14-filters :is(select,.sv3-hide-toggle){min-height:44px;font-size:14px}
+#shop.komi-shop-studio .sv7-active-filters{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 12px;padding:0}
+#shop.komi-shop-studio .sv7-active-filters li{padding:4px 8px;background:var(--shop-raised);border-radius:8px;color:var(--shop-muted);font-size:13px}
 #shop.komi-shop-studio .sv12-gallery{min-height:0;margin-bottom:12px;gap:8px;padding:10px 14px;background:linear-gradient(115deg,#17151c,#121319 70%)}
 #shop.komi-shop-studio .sv12-gallery-copy h2{font-size:18px;letter-spacing:-.03em}
 #shop.komi-shop-studio .sv12-gallery-copy>span{display:none}
@@ -662,17 +668,22 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 #shop.komi-shop-studio .sv14-selection-details{font-size:12px;color:var(--shop-muted);padding-top:7px}
 #shop.komi-shop-studio .sv14-selection-details summary{width:fit-content;min-height:36px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;color:var(--shop-fg)}
 #shop.komi-shop-studio .sv14-selection-details p{margin:4px 0 8px}
-#shop.komi-shop-studio .sv3-fitting:not(.has-content){display:none!important}
+#shop.komi-shop-studio .sv3-fitting:not(.has-content){height:auto}
+#shop.komi-shop-studio .sv3-fitting:not(.has-content) .sv3-fitting-body{display:none}
+#shop.komi-shop-studio .sv7-fitting-empty{padding:16px}
+#shop.komi-shop-studio .sv7-fitting-empty p{margin:0;color:var(--shop-muted);font-size:14px;line-height:1.55}
 #shop.komi-shop-studio .sv3-item-actions .sv3-primary-buy{background:var(--shop-active)!important;color:var(--shop-fg)!important;border:1px solid var(--shop-line)!important}
 #shop.komi-shop-studio .sv3-item-actions .sv3-primary-buy:hover:not(:disabled){background:#35353e!important}
-@media(min-width:981px){
- #shop.komi-shop-studio[data-fitting-active=false] .sv3-layout{grid-template-columns:minmax(0,1fr)}
-}
 @media(max-width:767px){
  #shop.komi-shop-studio .sv3-heading>p:last-child{display:none}
  #shop.komi-shop-studio .sv7-browse-head{gap:6px}
- #shop.komi-shop-studio .sv14-categories button,#shop.komi-shop-studio .sv14-filters>summary{padding-inline:8px;font-size:11px;min-height:44px}
- #shop.komi-shop-studio .sv14-filters .sv7-filter-row{grid-template-columns:minmax(0,1fr)}
+ #shop.komi-shop-studio .sv14-controls{--shop-filter-trigger:96px}
+ #shop.komi-shop-studio .sv14-categories button,#shop.komi-shop-studio .sv14-filters>summary{padding-inline:7px;font-size:12px;min-height:44px}
+ #shop.komi-shop-studio .sv14-categories{gap:4px;padding-inline:1px}
+ #shop.komi-shop-studio .sv14-categories button{padding-inline:6px}
+ #shop.komi-shop-studio .sv14-filters .sv7-filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shop.komi-shop-studio .sv14-filters .sv7-filter-field:has([data-wave-season]){grid-column:1/-1}
+ #shop.komi-shop-studio .sv14-filters .sv7-select select{font-size:16px}
  #shop.komi-shop-studio .sv12-gallery-marks{justify-content:flex-start}
  #shop.komi-shop-studio .sv9-plate .komi-coin-frame{width:64px!important;height:64px!important}
  #shop.komi-shop-studio .sv14-profile-sign{margin-bottom:3px;font-size:10px}
@@ -723,14 +734,13 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 @media(forced-colors:active){
  #shop.komi-shop-studio .sv3-item-actions .sv15-preview-button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
 }
-.sv-wave-nav,.sv-wave-nav > div,.sv-wave-actions {
+.sv-wave-nav,.sv-wave-actions {
  display:flex;
  flex-wrap:wrap;
  align-items:center;
  gap:8px;
 }
-.sv-wave-nav {margin:0 0 18px}
-.sv-wave-nav > div {padding-inline:10px;border-inline:1px solid #ffffff21}
+.sv-wave-nav {margin:0 0 12px;gap:4px 12px}
 .sv-wave-nav :is(button,a),.sv-wave-tools button,.sv-wave-trade button,.sv-wave-tools select,.sv-wave-tools input,.sv-wave-trade select {
  font:inherit;
  color:var(--shop-fg,#f5f5f5);
@@ -741,9 +751,10 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
  padding:7px 12px;
 }
 .sv-wave-nav a {display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none}
+#shop.komi-shop-studio .sv-wave-nav :is(button,a){min-height:44px;padding:4px 0;border:0;background:none;color:var(--shop-muted);font-size:13px;text-align:start;text-decoration:underline;text-underline-offset:3px}
+#shop.komi-shop-studio .sv-wave-nav :is(button,a):hover{color:var(--shop-fg)}
 .sv-wave-nav button,.sv-wave-tools button,.sv-wave-trade button,.sv-wave-tools summary,.sv-wave-trade summary {cursor:pointer}
 .sv-wave-nav :is(button,a):hover,.sv-wave-tools button:hover,.sv-wave-trade button:hover {border-color:#ffffff8a}
-.sv-wave-nav button[aria-pressed="true"] {background:#f0edf5;color:#141118;border-color:#f0edf5}
 .sv-wave-nav :is(button,a):focus-visible,.sv-wave-tools :is(button,summary,select,input):focus-visible,.sv-wave-trade :is(button,summary,select):focus-visible {outline:2px solid #e9d7ff;outline-offset:2px}
 .sv-wave-tools button:disabled,.sv-wave-trade button:disabled {opacity:.5;cursor:default}
 .sv-wave-tools,.sv-wave-trade {
@@ -772,5 +783,4 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 @media (max-width:680px) {
  .sv-wave-tool-grid,.sv-wave-trade form {grid-template-columns:1fr}
  .sv-wave-rarities ul {grid-template-columns:repeat(2,minmax(0,1fr))}
- .sv-wave-nav > div {order:2;flex-basis:100%;padding:0;border:0}
 }
