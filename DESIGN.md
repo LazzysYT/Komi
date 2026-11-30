@@ -354,3 +354,12 @@ The Captain's Log is chart paper with a brass compass and a tide of ink; Bureau 
 ### Public title preview: external playback notice
 
 Keep the watch link as the primary action on the server-rendered title preview. Directly below it, show one quiet monochrome notice when the catalog has an eligible external embed but no confirmed ad-free stream for the title. Reuse the actual player's source classification; do not infer ad-free status from a direct link or embed text. The notice is informational only: do not embed or automatically open third-party media, change the watch URL, or change any explicitly selected playback restriction. No notice is needed for a metadata-only title.
+
+## Catalog first screen · 30 November 2026
+
+Prioritize at most the first applicable external poster in the first two slots.
+The remaining cards use the browser's lazy loading. In default browsing, prefer
+the same year/rating order at first paint and in the interactive grid. Keep
+these first real cards while the catalog loads; do not display a partial count
+as final or temporarily swap in another set of covers. Reuse the exact poster
+node when ID and URLs match. Query/filtered routes still render their own data.
