@@ -24,9 +24,9 @@
 #shop.komi-shop-studio .sv3-overline{margin:0 0 9px;color:var(--shop-muted);font-size:12px;letter-spacing:.13em;font-weight:700}
 #shop.komi-shop-studio .sv3-heading h1{margin:0;font:850 clamp(27px,2.6vw,42px)/1.1 Manrope,Inter,sans-serif;letter-spacing:-.04em}
 #shop.komi-shop-studio .sv3-heading > p:last-child{margin:6px 0 0;color:var(--shop-muted);font-size:14px;line-height:1.5;max-width:640px}
-#shop.komi-shop-studio .sv3-top-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;margin:0;padding:13px 20px;border:1px solid #747cb053;border-radius:17px;background:radial-gradient(ellipse at 4% -120%,#393952 0%,#22243a 43%,transparent 76%),#12131b}
+#shop.komi-shop-studio .sv3-top-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;margin:0;padding:13px 20px;border:1px solid var(--shop-line);border-radius:16px;background:var(--shop-card)}
 #shop.komi-shop-studio .sv3-top-actions .sv3-balance{display:flex;align-items:center;gap:14px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;white-space:normal}
-#shop.komi-shop-studio .sv3-balance>svg{box-sizing:content-box;flex:none;padding:9px;border-radius:14px;background:#a5aff721;color:var(--shop-accent)}
+#shop.komi-shop-studio .sv3-balance>svg{box-sizing:content-box;flex:none;padding:9px;border-radius:14px;background:#ffffff14;color:var(--shop-fg)}
 #shop.komi-shop-studio .sv3-balance small{display:block;font-size:13px;color:var(--shop-muted);font-weight:650}
 #shop.komi-shop-studio .sv3-top-actions .sv3-balance strong{font:850 clamp(29px,3.4vw,51px)/1 Manrope,Inter,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #shop.komi-shop-studio .sv3-balance strong span{font:650 14px/1.25 Inter,sans-serif;letter-spacing:0;color:var(--shop-muted)}
@@ -429,7 +429,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 }
 
 /* Shop cards r3. Presentation only; cosmetics keep their own colors and styles. */
-#shop.komi-shop-studio{--shop-card:#14151d;--shop-raised:#1b1d29;--shop-active:#282b42;--shop-bg:#0b0c12;--shop-accent:#b8c0ff;--shop-muted:#adb1c4;--shop-line:#b5bbef25}
+#shop.komi-shop-studio{--shop-card:#161616;--shop-raised:#1c1c1c;--shop-active:#282828;--shop-bg:#0b0b0b;--shop-muted:#b0b0b0;--shop-line:#ffffff20}
 #shop.komi-shop-studio .sv3-item{border-radius:16px;padding:10px;background:#16161A;gap:0;min-width:0}
 #shop.komi-shop-studio .sv3-item:hover{background:#16161A;border-color:#ffffff38}
 #shop.komi-shop-studio .sv3-item-badges{justify-content:flex-end;top:17px;left:17px;right:17px;z-index:2}
@@ -631,17 +631,37 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 #shop.komi-shop-studio .sv3-item:has([data-komi-title-id="title_anya_signal"]) .sv9-plate{background:radial-gradient(ellipse at center,#4c2d44,#1d1720 78%)}
 
 /* Fitting refresh: product-first tools; colour belongs to the object on display. */
-#mainContainer > #shop.komi-shop-studio > header.sv3-topbar{margin-bottom:18px!important}
+#mainContainer > #shop.komi-shop-studio > header.sv3-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(170px,260px);gap:9px;margin-bottom:12px!important}
+#shop.komi-shop-studio .sv3-heading{display:flex;align-items:center;gap:10px}
+#shop.komi-shop-studio .sv3-heading>svg{flex:none;color:#ededed}
+#shop.komi-shop-studio .sv3-topbar .sv7-search{min-height:44px;padding-inline:11px;border-radius:12px}
+#shop.komi-shop-studio .sv3-topbar .sv7-search input{min-height:42px}
+#shop.komi-shop-studio .sv7-shop-tools-link{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 10px;background:none;color:var(--shop-muted);border:1px solid transparent;border-radius:10px;font-size:13px;font-weight:700}
+#shop.komi-shop-studio .sv7-shop-tools-link:hover{color:#fff;background:var(--shop-raised)}
+#shop.komi-shop-studio .sv7-shop-tools{margin-top:38px;min-width:0}
+#shop.komi-shop-studio .sv7-shop-tools>h2{margin:0 0 10px;font:800 21px/1.3 Manrope,Inter,sans-serif;scroll-margin-top:90px}
+#shop.komi-shop-studio .sv7-shop-tools .sv-wave-nav{margin-block:5px 7px}
+#shop.komi-shop-studio .sv7-shop-tools-content{display:grid;gap:9px;padding-top:10px}
+#shop.komi-shop-studio .sv7-shop-tools-content>:is(.kp-shop,.kpe-shop){margin:0}
 #shop.komi-shop-studio .sv3-price-notice{margin:0 0 10px;padding:7px 11px;font-size:12px;border-radius:10px}
-#shop.komi-shop-studio .sv7-toolbar{gap:8px;margin-bottom:12px}
-#shop.komi-shop-studio .sv14-controls{--shop-filter-trigger:114px;position:relative;display:grid;min-width:0}
+#shop.komi-shop-studio .sv7-toolbar{gap:9px;margin-bottom:16px}
+#shop.komi-shop-studio .sv14-controls{--shop-filter-trigger:106px;position:relative;display:grid;min-width:0}
 #shop.komi-shop-studio :is(.sv14-categories,.sv14-compare){display:flex;align-items:center;gap:5px;min-width:0}
-#shop.komi-shop-studio .sv14-categories{min-height:44px;margin-inline-end:calc(var(--shop-filter-trigger) + 6px);overflow:auto;padding:0 3px;scrollbar-width:none}
+#shop.komi-shop-studio .sv14-categories{min-height:44px;margin-inline-end:calc(var(--shop-filter-trigger) + 6px);overflow:auto;padding:0 1px;scrollbar-width:none}
 #shop.komi-shop-studio .sv14-categories::-webkit-scrollbar{display:none!important}
 #shop.komi-shop-studio :is(.sv14-categories button,.sv14-filters>summary,.sv14-compare button){min-height:42px;border:1px solid var(--shop-line);border-radius:10px;background:var(--shop-raised);color:var(--shop-fg);padding:6px 12px;font-size:12px;font-weight:750;white-space:nowrap}
 #shop.komi-shop-studio :is(.sv14-categories,.sv14-compare) button[aria-pressed=true]{background:var(--shop-fg);color:var(--shop-bg);border-color:var(--shop-fg)}
 #shop.komi-shop-studio .sv14-categories button:focus-visible{outline-offset:-3px;outline-color:currentColor}
-#shop.komi-shop-studio :is(.sv14-categories,.sv7-view-tabs) button[aria-pressed=true]{background:var(--shop-accent);color:#1a1d36;border-color:var(--shop-accent)}
+#shop.komi-shop-studio .sv14-categories button{min-height:44px;border-radius:13px;border-color:transparent;background:#181818;color:#d9d9d9;font-size:14px}
+#shop.komi-shop-studio .sv7-facet-strip{display:flex;align-items:center;gap:9px;min-width:0;overflow-x:auto;scrollbar-width:none}
+#shop.komi-shop-studio .sv7-facet-strip::-webkit-scrollbar{display:none!important}
+#shop.komi-shop-studio .sv7-facets{display:flex;align-items:center;gap:5px;flex:none}
+#shop.komi-shop-studio .sv7-facets + .sv7-facets{padding-inline-start:9px;border-inline-start:1px solid var(--shop-line)}
+#shop.komi-shop-studio .sv7-facets button{display:flex;align-items:center;min-height:40px;padding:5px 11px;border:1px solid transparent;border-radius:999px;background:#181818;color:#ccc;font-size:13px;font-weight:700;white-space:nowrap}
+#shop.komi-shop-studio .sv7-facets button:disabled{opacity:.52}
+#shop.komi-shop-studio :is(.sv14-categories,.sv7-facets) button:hover:not(:disabled):not([aria-pressed=true]){background:#252525;color:#fff}
+#shop.komi-shop-studio :is(.sv14-categories,.sv7-facets) button[aria-pressed=true]{background:#f4f4f4;color:#111;border-color:#f4f4f4}
+#shop.komi-shop-studio .sv7-facets button:focus-visible{outline-offset:-3px;outline-color:currentColor}
 #shop.komi-shop-studio .sv7-category-count{margin-inline-start:7px;font-size:.9em;font-variant-numeric:tabular-nums;opacity:.75}
 #shop.komi-shop-studio .sv14-filters>summary{position:absolute;inset:0 0 auto auto;box-sizing:border-box;width:var(--shop-filter-trigger);min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;list-style:none}
 #shop.komi-shop-studio .sv14-filters>summary span{border:1px solid var(--shop-line);border-radius:6px;padding-inline:4px}
@@ -681,15 +701,19 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 #shop.komi-shop-studio .sv3-item-actions .sv3-primary-buy{background:var(--shop-active)!important;color:var(--shop-fg)!important;border:1px solid var(--shop-line)!important}
 #shop.komi-shop-studio .sv3-item-actions .sv3-primary-buy:hover:not(:disabled){background:#35353e!important}
 @media(max-width:767px){
- #mainContainer > #shop.komi-shop-studio > header.sv3-topbar{margin-bottom:11px!important}
+ #mainContainer > #shop.komi-shop-studio > header.sv3-topbar{grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-bottom:9px!important}
+ #shop.komi-shop-studio .sv3-topbar .sv7-search{grid-column:1/-1}
  #shop.komi-shop-studio .sv3-heading>p:last-child{display:none}
- #shop.komi-shop-studio .kp-shop:not(:has(.kp-panel[open])){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #shop.komi-shop-studio .kp-shop:not(:has(.kp-panel[open])) .kp-panel>summary{padding-inline:9px;font-size:13px}
  #shop.komi-shop-studio .sv7-browse-head{gap:6px}
  #shop.komi-shop-studio .sv14-controls{--shop-filter-trigger:96px}
  #shop.komi-shop-studio .sv14-categories button,#shop.komi-shop-studio .sv14-filters>summary{padding-inline:7px;font-size:12px;min-height:44px}
  #shop.komi-shop-studio .sv14-categories{gap:4px;padding-inline:1px}
  #shop.komi-shop-studio .sv14-categories button{padding-inline:6px}
+ #shop.komi-shop-studio .sv7-facet-strip{display:grid;overflow:visible;gap:5px}
+ #shop.komi-shop-studio .sv7-facets{min-width:0;overflow-x:auto;scrollbar-width:none}
+ #shop.komi-shop-studio .sv7-facets::-webkit-scrollbar{display:none!important}
+ #shop.komi-shop-studio .sv7-facets + .sv7-facets{padding:0;border:0}
+ #shop.komi-shop-studio .sv7-facets button{min-height:44px;font-size:12px}
  #shop.komi-shop-studio .sv7-category-count{display:none}
  #shop.komi-shop-studio .sv14-filters .sv7-filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}
  #shop.komi-shop-studio .sv14-filters .sv7-select select{font-size:16px}
@@ -707,24 +731,19 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
  #shop.komi-shop-studio .sv3-fitting.has-content:not(.is-open) .sv3-sheet-toggle small{display:block;color:var(--shop-muted)}
 }
 
-/* The preview fills the card, with rarity anchored inside it and price below. */
-#shop.komi-shop-studio .sv3-item{--shop-scene-height:145px;--shop-rarity:#c2c8e0;padding:0}
-#shop.komi-shop-studio .sv3-item[data-rarity="uncommon"]{--shop-rarity:#a1d9c7}
-#shop.komi-shop-studio .sv3-item[data-rarity="rare"]{--shop-rarity:#9fd2ff}
-#shop.komi-shop-studio .sv3-item[data-rarity="epic"]{--shop-rarity:#c8b3ff}
-#shop.komi-shop-studio .sv3-item[data-rarity="legendary"]{--shop-rarity:#f3cd90}
-#shop.komi-shop-studio .sv3-item[data-rarity="mythic"]{--shop-rarity:#ffc0dd}
-#shop.komi-shop-studio .sv3-item[data-rarity]{border-color:color-mix(in srgb,var(--shop-rarity) 26%,transparent);background:var(--shop-card)}
-#shop.komi-shop-studio .sv3-item[data-rarity]:is(:hover,.is-trying){border-color:color-mix(in srgb,var(--shop-rarity) 76%,transparent)}
-#shop.komi-shop-studio .sv3-item[data-item-type] .sv3-item-scene{height:var(--shop-scene-height);min-height:var(--shop-scene-height);padding:8px 9px 26px;border-radius:0;cursor:default;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--shop-rarity) 32%,transparent),transparent 80%),#11131f}
-#shop.komi-shop-studio .sv3-item[data-rarity] .sv9-plate{background:transparent}
+/* A neutral stage leaves the colors of each cosmetic visible. */
+#shop.komi-shop-studio .sv3-item{--shop-scene-height:145px;padding:0}
+#shop.komi-shop-studio .sv3-item[data-rarity]{border-color:var(--shop-line);background:var(--shop-card)}
+#shop.komi-shop-studio .sv3-item[data-rarity]:is(:hover,.is-trying){border-color:#ffffff91}
+#shop.komi-shop-studio .sv3-item[data-item-type] .sv3-item-scene{height:var(--shop-scene-height);min-height:var(--shop-scene-height);padding:8px 9px 26px;border-radius:0;cursor:default;background:radial-gradient(ellipse at 50% 14%,#303030,transparent 76%),#181818}
+#shop.komi-shop-studio .sv3-item[data-rarity] .sv3-item-scene .sv9-plate{background:transparent}
 #shop.komi-shop-studio .sv3-item-badges{inset:7px 8px auto;height:calc(var(--shop-scene-height) - 14px)}
-#shop.komi-shop-studio .sv3-item-badges .komi-shop-rarity{position:absolute;inset:auto auto 0 0;color:var(--shop-rarity);background:#10111b;border-color:color-mix(in srgb,var(--shop-rarity) 35%,transparent);padding:3px 7px;border-radius:6px}
+#shop.komi-shop-studio .sv3-item[data-rarity] .sv3-item-badges .komi-shop-rarity{position:absolute;inset:auto auto 0 0;color:#e0e0e0;background:#171717;border-color:var(--shop-line);padding:3px 7px;border-radius:6px}
 #shop.komi-shop-studio .sv3-item-badges .sv3-owned{position:absolute;inset:0 0 auto auto}
 #shop.komi-shop-studio .sv3-item-scene .sv9-headshot .sv9-mini-id{display:none}
 #shop.komi-shop-studio .sv3-item-copy{padding:0 10px 8px;gap:4px}
 #shop.komi-shop-studio .sv3-item-copy .sv3-unit-price{min-height:38px;margin:0 0 3px;border-bottom:1px solid var(--shop-line)}
-#shop.komi-shop-studio .sv3-unit-price svg{color:var(--shop-accent)}
+#shop.komi-shop-studio .sv3-unit-price svg{color:#e5e5e5}
 #shop.komi-shop-studio .sv3-unit-price strong{font-size:21px}
 #shop.komi-shop-studio .sv3-item-actions{position:relative;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:5px;margin:0 8px 8px}
 #shop.komi-shop-studio .sv3-item-actions:has(.komi-shop-gift-button){grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) 42px}

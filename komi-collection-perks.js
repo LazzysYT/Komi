@@ -277,7 +277,9 @@ async function mountShop(container){
     const opening=open&&!s.historyOpen;s.historyOpen=open;
     if(opening)void loadHistory(s);
    }));
-  (section.querySelector('.sv-wave-nav')||section.querySelector('.sv3-topbar'))?.after(panels);
+  const tools=section.querySelector('.sv7-shop-tools-content');
+  if(tools)tools.append(panels);
+  else (section.querySelector('.sv-wave-nav')||section.querySelector('.sv3-topbar'))?.after(panels);
  }
  renderShop(s);void loadWishes(s);
  root.KomiShopSocial?.refreshGiftButtons?.();
