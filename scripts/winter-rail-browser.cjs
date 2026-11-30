@@ -63,6 +63,39 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         assert.equal(state.pointerEvents, 'none');
       }
       const snow = page.locator('.komi-winter-snow');
+      if (width === 390 || width === 1440) {
+        const hero = page.locator('.komi-home-hero');
+        const winterSlide = hero.locator('[data-komi-promo="winter-picks"]');
+        await winterSlide.waitFor({ state: 'attached' });
+        assert.equal(await hero.locator('.hero-dot').count(), 6);
+        assert.equal(await hero.locator('[data-komi-hero-video]').count(), 0);
+        const garland = await hero.evaluate(element => {
+          const style = getComputedStyle(element, '::before');
+          return { position: style.position, height: style.height, background: style.backgroundImage };
+        });
+        assert.equal(garland.position, 'absolute');
+        assert.equal(garland.height, '23px');
+        assert.match(garland.background, /radial-gradient/);
+        assert.equal(await snow.locator('..').evaluate(element => getComputedStyle(element, '::before').content), 'none');
+
+        await hero.getByRole('button', { name: 'Показать слайд 6' }).click();
+        const picksLink = winterSlide.getByRole('link', { name: 'Открыть подборку' });
+        await picksLink.waitFor();
+        assert.equal(await winterSlide.locator('img').evaluate(img => img.complete && img.naturalWidth === 1280), true);
+        await picksLink.focus();
+        await picksLink.press('Enter');
+        await page.waitForURL('**/#winter-picks');
+        const shelf = page.getByRole('region', { name: 'Зимняя подборка' });
+        await shelf.getByRole('link').last().waitFor();
+        const routes = await shelf.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')));
+        assert.deepEqual(routes, ['34798', '759', '4224', '12355', '7311', '16417', '1689', '35838'].map(id => '/anime/' + id));
+        assert.ok((await hero.boundingBox()).y < -23, 'The garland scrolls away with the banner');
+        assert.ok((await shelf.boundingBox()).y >= 0, 'Keyboard navigation reaches the collection');
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await shelf.waitFor();
+        await page.waitForFunction(() => document.querySelector('#winter-picks').getBoundingClientRect().top < 100);
+        await page.goto(base, { waitUntil: 'domcontentloaded' });
+      }
       if (width === 320) assert.equal(await snow.isVisible(), false, 'Reduced motion disables falling snow');
       else {
         assert.equal(await snow.isVisible(), true);
@@ -76,6 +109,15 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
       console.log(`Winter avatar and snow verified at ${width}px`);
       await page.close();
     }
+    const expired = await browser.newPage();
+    await expired.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin
+      ? route.continue() : route.abort());
+    await expired.addInitScript(() => { Date.now = () => Date.parse('2027-01-15T00:00:00+02:00'); });
+    await expired.goto(base, { waitUntil: 'domcontentloaded' });
+    await expired.waitForSelector('.komi-home-discovery:not([data-komi-boot-preview]) [data-komi-promo="brand-loop"]', { state: 'attached' });
+    assert.equal(await expired.locator('html.komi-winter, #winter-picks, [data-komi-promo="winter-picks"]').count(), 0);
+    await expired.close();
+    console.log('The original carousel promo returns after the winter season');
   } finally {
     await browser.close();
   }

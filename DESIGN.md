@@ -147,6 +147,8 @@ The player entry uses an opaque dark loading surface for native watch links and 
 
 The single video pilot is an explicitly branded KomiAnime slide at the end of the home carousel, made from the owner's existing promotional clip. It reuses `hero-hd-art.js` and `komi-hero-senku.css`, with a six-second monochrome loop, its exact first frame, the existing pause control and a catalogue link. It has no anime identity, rating or list action. The first anime slide and its high-priority artwork are preserved; the brand poster and video are deferred until their slide becomes active. Phone, reduced-motion and data-saving states stay on the still image. `hero-video-preview.html` offers the same media in an isolated, labelled noindex preview.
 
+During the winter theme, the final carousel slot uses a still illustration of a snowy evening and links to «Зимняя подборка». Its eight title cards share the recommendation rail and catalogue link styles. The garland follows the home banner and the standalone title header as each scrolls.
+
 ## Do's and Don'ts
 
 - Keep watch/list actions and detail-card links tied to the current real catalogue record.

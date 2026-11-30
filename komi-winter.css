@@ -6,12 +6,14 @@
   pointer-events: none;
 }
 
-/* The repeat contains one wire curve and four warm bulbs. */
-.komi-winter-atmosphere::before {
+/* The garland scrolls with its banner. Falling snow uses the viewport layer. */
+.komi-winter :is(.komi-home-hero, [data-komi-winter-header])::before {
   content: '';
   position: absolute;
   inset: env(safe-area-inset-top, 0px) 0 auto;
+  z-index: 1;
   height: 23px;
+  pointer-events: none;
   background-image:
     radial-gradient(ellipse 7px 8px at 16px 8px, #ffe4ae 0 25%, #ffca7880 35%, transparent 100%),
     radial-gradient(ellipse 7px 8px at 44px 13px, #fbc4af 0 25%, #ed9b8478 35%, transparent 100%),
@@ -47,8 +49,11 @@
 .komi-winter-paused .komi-winter-flake { animation-play-state: paused; }
 
 body:has(> :is(#watchModal, #watchPartyModal).active) .komi-winter-atmosphere,
+body:has(> :is(#watchModal, #watchPartyModal).active) .komi-home-hero::before,
 .komi-winter-snow[hidden],
 .komi-winter-toggle[hidden] { display: none !important; }
+
+#winter-picks { scroll-margin-top: 16px; }
 
 /* One painted cap, sized independently for the avatar and each wordmark. */
 .komi-winter {
@@ -93,6 +98,7 @@ body:has(> :is(#watchModal, #watchPartyModal).active) .komi-winter-atmosphere,
 }
 
 .komi-winter [data-komi-winter-header] {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
