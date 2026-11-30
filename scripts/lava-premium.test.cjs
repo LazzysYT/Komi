@@ -39,7 +39,7 @@ test('shop preserves Premium details in its earning help and promo dialog with t
  assert.match(shop,/href="\/premium\.html"/);
  assert.match(shop,/Оформить Premium/);
  assert.match(index,/href="\/premium\.html"/);
- assert.match(shopUi,/<details class="sv3-earn">[\s\S]*?href="\/premium\.html">Возможности Premium/);
+ assert.match(shopUi,/<details class="sv3-earn"[\s\S]*?href="\/premium\.html">Возможности Premium<\/a><\/div><\/details>/);
  assert.match(shopUi,/<dialog id="sv3PromoDialog"[\s\S]*?href="\/premium\.html">Перейти к Premium/);
  assert.match(shopUi,/data-v3-promo-close/);
  assert.doesNotMatch(shop,/widget\.lava\.top|komi-lava-checkout/);
