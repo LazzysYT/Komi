@@ -386,3 +386,7 @@ can populate shelves immediately on a repeat visit; refresh data in the
 background without shuffling public cards that are already visible. Keep the
 decoded daily hero image mounted when matching live metadata replaces its
 text. Personal resume cards must still leave the DOM when the account changes.
+
+## Shop display refinements
+
+Treat an equipped item as part of the site, not as a graphic sticker on top. Shop comments use the same authored dialogue layout as playback: author and time on a quiet header, readable text, one material accent, reactions on their own row. Reaction silhouettes are legible at rest; a short animation runs on explicit interaction, never in the catalogue grid. A level skin must communicate the next step as clearly as the default progress indicator. Favorites put the actual anime artwork first: three poster-sized slots with readable titles and an honest, labeled example only in the shop. Existing category labels, prices, ownership and theme controls are unchanged.

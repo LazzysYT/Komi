@@ -140,7 +140,7 @@
       if (link) link.media='all';
     }
     if (/^\/(?:shop|profile)$/.test(location.pathname)||/^#(?:shop|profile)$/.test(location.hash.toLowerCase())) {
-      for(const name of ['cosmetics','editions']){
+      for(const name of ['cosmetics','editions','display','comment-design']){
         const link=document.querySelector('link[data-komi-deferred-style="'+name+'"]');
         if(link)link.media='all';
       }

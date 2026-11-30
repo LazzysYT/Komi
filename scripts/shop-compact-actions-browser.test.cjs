@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),test=require('node:test');
 let chromium;try{({chromium}=require('playwright'));}catch{}
 const root=path.join(__dirname,'..'),origin='https://komianime.online';
-const styles=['komi.production.css','komi-shop-v5.css','komi-living-profile.css','komi-shop-v6-goods.css'];
+const styles=['komi.production.css','komi-shop-v5.css','komi-living-profile.css','komi-shop-v6-goods.css','komi-profile-display-v17.css','komi-comment-design-v17.css'];
 const scripts=['komi-shop-icons.js','komi-shop-reactions.js','komi-shop-catalog.js','komi-shop-v3.js'];
 const html='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+styles.map(f=>'<link rel="stylesheet" href="/'+f+'">').join('')+'<body class="komi-media-hub" style="background:#09090b;color:#fff"><main id="mainContainer"></main>'+scripts.map(f=>'<script src="/'+f+'"></script>').join('')+'</body>';
 

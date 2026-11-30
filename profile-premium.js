@@ -60,7 +60,7 @@
     return '<section class="profile-summary" aria-label="Статистика профиля">'+
       '<div class="komi-level-progress profile-xp-capsule" aria-label="Уровень '+level+', '+xp+' из 500 XP, множитель '+multiplier+'x">'+
       '<span class="profile-xp-level">Уровень <strong>'+format(level)+'</strong></span>'+
-      '<span class="profile-xp-bar"><span>'+format(xp)+' / 500 XP</span><span class="profile-xp-progress-track" style="--komi-xp-percent:'+(xp/5).toFixed(2)+'%"><progress max="500" value="'+xp+'">'+xp+' из 500</progress></span><small class="profile-xp-remaining">До уровня '+format(level+1)+': '+format(500-xp)+' XP</small></span>'+
+      '<span class="profile-xp-bar"><span>'+format(xp)+' / 500 XP</span><span class="profile-xp-progress-track" style="--komi-xp-percent:'+(xp/5).toFixed(2)+'%"><progress max="500" value="'+xp+'">'+xp+' из 500</progress><span class="komi-display-checkpoints" aria-hidden="true">'+[125,250,375,500].map(point=>'<i'+(xp>=point?' data-reached':'')+'></i>').join('')+'</span></span><small class="profile-xp-remaining">До уровня '+format(level+1)+': '+format(500-xp)+' XP</small></span>'+
       '<span class="profile-xp-multiplier'+(multiplier>1?' is-premium':'')+'">×'+format(multiplier)+'</span></div>'+
       '<button type="button" class="profile-summary-item" data-profile-jump="anime"><strong>'+format(ctx.titleCount)+'</strong><span>Тайтлов в списках</span></button>'+
       '<div class="profile-summary-item"><strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Серий посмотрено</span></div>'+

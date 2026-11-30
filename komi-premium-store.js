@@ -74,6 +74,7 @@ function apply(){
   favoriteShowcase.classList.remove(...products.filter(x=>x.type==='showcase').map(x=>'komi-store-'+x.cosmeticClass));
   const favoriteStyle=products.find(x=>x.id===item?.showcase_id);
   favoriteShowcase.hidden=!favoriteStyle || !favoriteShowcase.querySelector('[data-komi-shop-favorite]');
+  favoriteShowcase.classList.toggle('komi-display-shelf',!!favoriteStyle?.cosmeticClass);
   if(favoriteStyle?.cosmeticClass)favoriteShowcase.classList.add('komi-store-'+favoriteStyle.cosmeticClass);
   const heading=favoriteShowcase.querySelector('h3');
   const label=favoriteStyle?.profileEdition?favoriteStyle.label:favoriteStyle?.id==='showcase_personal_cinema'?'Личный кинотеатр':favoriteStyle?.id==='showcase_treasure_map'?'Карта сокровищ':'Топ избранного';
@@ -109,6 +110,7 @@ function apply(){
  if(level){
   level.classList.remove(...products.filter(x=>x.type==='xp').map(x=>'komi-store-'+x.cosmeticClass));
   const xp=products.find(x=>x.id===item?.xp_id);
+  level.classList.toggle('komi-display-xp-equipped',!!xp?.cosmeticClass);
   if(xp?.cosmeticClass)level.classList.add('komi-store-'+xp.cosmeticClass);
   updateStoryRhythm(level,id,xp?.id==='xp_story_rhythm');
  }else xpMotion=null;
