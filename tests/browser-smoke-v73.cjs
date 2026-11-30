@@ -80,9 +80,24 @@ async function run(){
       const same=host.firstElementChild===home&&home.children[0]===hero&&home.children[2]===catalog&&catalog.dataset.qa==='retained';
       const updated=home.children[1]!==history&&home.children[1].textContent==='Updated A';
       api.patch(host,markup([['hero','Public'],['history','Owner B'],['catalog','<button>Open</button>']]),'B');
-      return {same,updated,isolated:host.firstElementChild!==home&&host.querySelector('#history').textContent==='Owner B'&&!host.querySelector('[data-qa]')};
+      const isolated=host.firstElementChild!==home&&host.querySelector('#history').textContent==='Owner B'&&!host.querySelector('[data-qa]');
+      const privatePublic=(privateText)=>'<div class="komi-home-discovery komi-home-storefront">'+
+        '<section class="komi-home-continue">'+privateText+'</section>'+
+        '<section class="komi-home-popular"><img src="/anime-artwork.svg"></section>'+
+        '<section class="new-private-widget">Same markup, private state</section></div>';
+      const test=document.createElement('div');
+      api.patch(test,privatePublic('A'), 'A', {retainPublic:true});
+      const a=test.querySelector('.komi-home-continue');
+      const publicImg=test.querySelector('.komi-home-popular img');
+      const privateWidget=test.querySelector('.new-private-widget');
+      api.patch(test,privatePublic('B'), 'B', {retainPublic:true});
+      const publicOnly=test.querySelector('.komi-home-popular img')===publicImg &&
+        test.querySelector('.komi-home-continue').textContent==='B' &&
+        test.querySelector('.komi-home-continue')!==a &&
+        test.querySelector('.new-private-widget')!==privateWidget;
+      return {same,updated,isolated,publicOnly};
     });
-    assert.deepEqual(reconcile,{same:true,updated:true,isolated:true},'reuse unchanged DOM without crossing account boundary');
+    assert.deepEqual(reconcile,{same:true,updated:true,isolated:true,publicOnly:true},'reuse unchanged DOM without crossing account boundary');
 
     await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
     await page.locator('#watchModal.active').waitFor({state:'visible',timeout:20000});

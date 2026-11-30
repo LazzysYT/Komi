@@ -1987,7 +1987,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                     const patchMarkup = retainHero
                         ? homeMarkup.replace(heroMarkup, () => previousRender.markup) : homeMarkup;
                     if (window.KomiHomeDiscovery.patch)
-                        window.KomiHomeDiscovery.patch(container, patchMarkup, heroOwner);
+                        window.KomiHomeDiscovery.patch(container, patchMarkup, heroOwner, {retainPublic:true});
                     else container.innerHTML = homeMarkup;
                     const nextHero = container.querySelector('.komi-home-hero');
                     if (nextHero) {

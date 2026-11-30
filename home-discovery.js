@@ -400,7 +400,7 @@
       .find(button => button.getAttribute('data-komi-onclick') === focusedAction)?.focus({preventScroll:true});
     return true;
   }
-  function patch(container, markup, owner) {
+  function patch(container, markup, owner, {retainPublic = false} = {}) {
     const template = document.createElement('template');
     template.innerHTML = markup;
     const next = template.content.firstElementChild;
@@ -410,19 +410,19 @@
       return;
     }
     const prepared = Array.from(next.children, node => ({node,html:node.outerHTML}));
-    if (!current) {
+    const ownerChanged = current?.dataset.komiHomeOwner !== owner;
+    if (!current || (ownerChanged && !retainPublic)) {
       next.dataset.komiHomeOwner = owner;
       for (const item of prepared) sectionMarkup.set(item.node,item.html);
       container.replaceChildren(next);
       return;
     }
-    const ownerChanged = current.dataset.komiHomeOwner !== owner;
     current.dataset.komiHomeOwner = owner;
     const available = new Map();
     for (const node of current.children) {
-      // Public cards are safe across sign-in, but never retain a prior owner's
-      // resume rail or hero controls without an explicit in-place update.
-      if (ownerChanged && node.matches('.komi-home-continue, .komi-home-hero')) continue;
+      // Only these explicitly public sections may survive an auth transition.
+      // Everything private, including future sections, is excluded by default.
+      if (ownerChanged && !node.matches('.komi-home-popular, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
       const html = sectionMarkup.get(node);
       if (!html) continue;
       if (!available.has(html)) available.set(html,[]);
