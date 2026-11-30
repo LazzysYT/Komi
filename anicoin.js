@@ -229,6 +229,7 @@ function aniCoinShopFavoritePreview(id) {
 }
 let aniCoinAnimatedPricingRequest=null,aniCoinAnimatedPricingChecked=false;
 let wavePricingRequest=null,wavePricingAttemptedAt=0;
+let editionPricingRequest=null,editionPricingAttemptedAt=0;
 function renderAniCoinShop(container) {
     if (!container) return;
     const id=currentUser?.authUserId;
@@ -243,6 +244,13 @@ function renderAniCoinShop(container) {
             wavePricingRequest=window.KomiShopCatalog.checkWavePricing(_supabase).then(ready=>{
                 if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
             }).catch(()=>{}).finally(()=>{wavePricingRequest=null;});
+        }
+        if(!editionPricingRequest&&!window.KomiShopCatalog.profileEditionReady?.()&&Date.now()-editionPricingAttemptedAt>15000&&
+           typeof _supabase!=='undefined'&&_supabase&&!window.KomiShopCatalog.isPreview?.()&&window.KomiShopCatalog.checkProfileEditionPricing){
+            editionPricingAttemptedAt=Date.now();
+            editionPricingRequest=window.KomiShopCatalog.checkProfileEditionPricing(_supabase).then(ready=>{
+                if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
+            }).catch(()=>{}).finally(()=>{editionPricingRequest=null;});
         }
         window.KomiShopV3.render(container,{
             owner:id||'',wallet,store,

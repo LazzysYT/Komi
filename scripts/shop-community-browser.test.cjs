@@ -118,7 +118,7 @@ test('viewer routes can be assembled, reordered and opened from a guest link',as
  }finally{await browser.close();}
 });
 
-test('trade matches prefill the normal proposal and a received postcard opens with its selected animation',async()=>{
+test('trade panel is absent and a received postcard opens with its selected animation',async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
   const page=await browser.newPage({viewport:{width:390,height:850}});
@@ -134,12 +134,9 @@ test('trade matches prefill the normal proposal and a received postcard opens wi
    window.renderAniCoinShop=()=>KomiShopV3.render(container,{owner,store,waveReady:true});
    renderAniCoinShop();KomiShopSocial.mount(container,{userId:owner,store});
   },owner);
-  await page.getByText('Обмен косметики',{exact:true}).click();
-  await page.getByRole('checkbox',{name:'Оригами'}).check();
-  await page.getByRole('button',{name:'Подставить в предложение'}).click();
-  assert.equal(await page.locator('.sv-wave-trade select[name="offered"]').inputValue(),'frame_origami');
-  assert.equal(await page.locator('.sv-wave-trade select[name="wanted"]').inputValue(),'frame_torii');
-  assert.equal(await page.evaluate(()=>cinemaFixture.records.some(([,a])=>a?.p_action==='send')),false);
+  assert.equal(await page.getByText('Обмен косметики',{exact:true}).count(),0);
+  assert.equal(await page.locator('#komiShopTradeArea').count(),0);
+  assert.equal(await page.evaluate(()=>cinemaFixture.records.some(([name])=>name==='komi_shop_cosmetic_trade'||name==='komi_trade_suggestions')),false);
   await page.locator('.sv7-extras > summary').click();
   await page.getByRole('button',{name:'Открыть открытку'}).click();
   const received=page.getByRole('dialog',{name:'Открытка от Друг Komi'});

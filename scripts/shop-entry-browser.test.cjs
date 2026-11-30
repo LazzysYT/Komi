@@ -1,0 +1,75 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const http=require('node:http');
+let chromium;try{({chromium}=require('playwright'));}catch{}
+const root=path.resolve(__dirname,'..');
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp'};
+const promise=()=>{let resolve;const wait=new Promise(r=>{resolve=r;});return {wait,resolve};};
+
+test('direct shop first paint, timeout and a real retry work without auth or a full anime catalog',{skip:!chromium,timeout:30000},async()=>{
+ const config=JSON.parse(await fs.readFile(path.join(root,'vercel.json'),'utf8'));
+ const shop=config.rewrites.find(rule=>rule.source==='/shop');
+ assert.equal(shop?.destination,'/index.html');
+ const server=http.createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  const relative=url.pathname===shop.source?shop.destination:url.pathname==='/'?'/index.html':url.pathname;
+  const file=path.resolve(root,'.'+relative);
+  if(!file.startsWith(root+path.sep)||req.method!=='GET'){res.writeHead(404).end();return;}
+  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(data);}
+  catch{res.writeHead(404).end();}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const entry=new URL('/shop?shop_q=ронин',origin).href;
+ const homeSkeleton='.komi-boot-shell,.komi-home-entry-skeleton,.komi-home-skeleton,.komi-seo-fallback';
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  for(const [width,height] of [[390,844],[1280,800]]){
+   const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
+   let mode='deferred';
+   const gate=promise(),started=promise();
+   await page.clock.install();
+   await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
+    if(url.pathname==='/anicoin.js'&&mode==='deferred'){started.resolve();await gate.wait;}
+    if(url.pathname==='/komi-shop-catalog.js'&&mode==='fail')return route.abort();
+    return route.continue();
+   });
+   await page.goto(entry,{waitUntil:'commit'});
+   await started.wait;
+   const staticShop=page.locator('#shop.komi-static-shop');
+   await staticShop.getByRole('heading',{name:'Витрина',exact:true}).waitFor({state:'visible'});
+   assert.equal(await staticShop.locator('.komi-shop-entry-card:visible').count(),6);
+   assert.equal(await page.locator(':is('+homeSkeleton+'):visible').count(),0);
+   assert.deepEqual(await page.locator('#mainContainer > :not(.komi-static-shop):visible').evaluateAll(nodes=>nodes.map(node=>({tag:node.tagName,id:node.id,className:node.className,style:getComputedStyle(node).display}))),[]);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   if(width===390){
+    await page.clock.runFor(8100);
+    await staticShop.getByText('Не удалось загрузить товары.').waitFor({state:'visible'});
+    assert.equal(await staticShop.locator('.komi-shop-entry-card:visible').count(),0);
+   }
+   gate.resolve();
+   const ready=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
+   await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   assert.equal(await ready.locator('.sv3-item').count(),1);
+   mode='fail';
+   await page.reload({waitUntil:'domcontentloaded'});
+   await staticShop.getByText('Не удалось загрузить товары.').waitFor({state:'visible'});
+   const retry=staticShop.getByRole('button',{name:'Повторить',exact:true});
+   assert.equal(await retry.isVisible(),true);
+   mode='normal';
+   await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),retry.click()]);
+   assert.equal(page.url(),entry);
+   await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   await page.close();
+  }
+ }finally{
+  if(browser)await browser.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+});

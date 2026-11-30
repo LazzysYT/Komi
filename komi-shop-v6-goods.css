@@ -899,3 +899,92 @@
   animation-play-state:running!important;
  }
 }
+
+/* Shop grid samples are stills. Only the explicitly opened fitting room plays effects. */
+#shop.komi-shop-studio.komi-sv16 .sv3-item[data-item-type] .sv3-item-scene,
+#shop.komi-shop-studio.komi-sv16 .sv3-item[data-item-type] .sv3-item-scene *,
+#shop.komi-shop-studio.komi-sv16 .sv12-gallery-marks button *{
+ animation-play-state:paused!important;
+}
+/* Pseudo-elements need separate selectors; selectors within :is() cannot target them. */
+#shop.komi-shop-studio.komi-sv16 .sv3-item[data-item-type]:is(:hover,:focus-within,:not(.is-frame-on-screen)) .sv3-item-scene *::before,
+#shop.komi-shop-studio.komi-sv16 .sv3-item[data-item-type]:is(:hover,:focus-within,:not(.is-frame-on-screen)) .sv3-item-scene *::after,
+#shop.komi-shop-studio.komi-sv16 .sv12-gallery-marks button *::before,
+#shop.komi-shop-studio.komi-sv16 .sv12-gallery-marks button *::after{
+ animation-play-state:paused!important;
+}
+#shop.komi-shop-studio.komi-sv16 .sv16-mobile-category{display:none}
+#shop.komi-shop-studio.komi-sv16 .sv3-item-actions .sv15-preview-button{
+ color:var(--shop-fg);border-color:#ffffff55;background:#242424;
+}
+#shop.komi-shop-studio.komi-sv16 .sv3-item-actions .sv15-preview-button:is(:hover,:focus-visible,[aria-pressed="true"]){
+ background:var(--shop-fg);color:var(--shop-bg);border-color:var(--shop-fg);
+}
+#shop.komi-shop-studio.komi-sv16 .sv3-unit-price strong{font-size:22px}
+#shop.komi-shop-studio.komi-sv16 .sv3-item-scene{pointer-events:none}
+@media(max-width:767px){
+ #shop.komi-shop-studio.komi-sv16 .sv14-controls{
+  grid-template-columns:minmax(0,1fr) var(--shop-filter-trigger);
+  column-gap:7px;
+ }
+ #shop.komi-shop-studio.komi-sv16 .sv14-categories{display:none}
+ #shop.komi-shop-studio.komi-sv16 .sv16-mobile-category{display:grid;grid-column:1}
+ #shop.komi-shop-studio.komi-sv16 .sv16-mobile-category select{width:100%;min-height:44px}
+ #shop.komi-shop-studio.komi-sv16 .sv14-filters{grid-column:1/-1}
+ #shop.komi-shop-studio.komi-sv16 .sv14-filters .sv7-filter-row>.sv7-filter-field:first-child{display:none}
+ #shop.komi-shop-studio.komi-sv16 .sv3-fitting:not(.has-content){display:none!important}
+}
+#shop.komi-shop-studio.komi-sv16 .sv16-operation{
+ position:fixed;z-index:54;inset:auto clamp(12px,3vw,36px) calc(71px + env(safe-area-inset-bottom,0px)) auto;
+ display:grid;gap:8px;width:max-content;max-width:min(420px,calc(100% - 24px));padding:11px 14px;
+ background:#181818;color:#f5f5f5;border:1px solid #ffffff35;border-radius:12px;box-shadow:0 5px 25px #0009;
+}
+#shop.komi-shop-studio.komi-sv16 .sv16-operation p{margin:0;font-size:13px;line-height:1.45}
+#shop.komi-shop-studio.komi-sv16 .sv16-operation button{
+ min-height:44px;padding:6px 10px;border-radius:9px;background:#ededed;color:#131313;font-weight:750;
+}
+#shop.komi-shop-studio.komi-sv16 .sv16-operation{padding-inline-end:49px}
+#shop.komi-shop-studio.komi-sv16 .sv16-operation .sv16-dismiss-operation{
+ position:absolute;top:3px;right:4px;width:42px;min-height:42px;padding:0;background:transparent;color:inherit;font-size:20px;
+}
+#shop.komi-shop-studio.komi-sv16 .sv16-operation .sv16-dismiss-operation:is(:hover,:focus-visible){background:#ffffff22}
+/* Three profile-hover cards use independent motifs; list thumbnails stay still. */
+:is(.komi-store-card-lantern-window,.komi-store-card-manga-print,.komi-store-card-city-cassette){
+ isolation:isolate;overflow:hidden
+}
+.komi-shop-mini-swatch:is(.komi-store-card-lantern-window,.komi-store-card-manga-print,.komi-store-card-city-cassette){position:relative}
+.komi-store-card-lantern-window{background:radial-gradient(ellipse at 86% 28%,#544427,#231e17 47%,#161518 84%)!important}
+.komi-store-card-manga-print{background:linear-gradient(126deg,#29292e,#131316 64%,#33333a)!important}
+.komi-store-card-city-cassette{background:linear-gradient(135deg,#1c2324,#11191e 52%,#203c38)!important}
+:is(.komi-store-card-lantern-window,.komi-store-card-manga-print,.komi-store-card-city-cassette)::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ right:4%;top:12%;bottom:12%;width:37%;opacity:.72
+}
+.komi-store-card-lantern-window::before{
+ background:
+  linear-gradient(#ffc570,#873817) 9% 30%/20% 37% no-repeat,
+  linear-gradient(#ffe29b,#b05a27) 49% 49%/21% 42% no-repeat,
+  linear-gradient(#f2ac50,#713818) 90% 20%/18% 39% no-repeat,
+  repeating-linear-gradient(90deg,#332617 0 2px,transparent 2px 9px);
+ filter:drop-shadow(0 0 7px #e6893a90)
+}
+.komi-store-card-manga-print::before{
+ background:radial-gradient(circle,#d8d7d969 0 1px,transparent 1.4px) center/4px 4px,
+  repeating-linear-gradient(132deg,#e9e7e9ac 0 2px,#242429 2px 18px,#55555d 18px 21px,#35353e 21px 29px);
+ clip-path:polygon(15% 0,100% 0,89% 100%,0 100%)
+}
+.komi-store-card-city-cassette::before{
+ background:
+  radial-gradient(circle at 26% 46%,#60e8b9 0 4%,#324740 5% 13%,#a2e8cf 14% 17%,#203a32 18% 22%,transparent 23%),
+  radial-gradient(circle at 73% 46%,#60e8b9 0 4%,#324740 5% 13%,#a2e8cf 14% 17%,#203a32 18% 22%,transparent 23%),
+  repeating-linear-gradient(90deg,#60e8b9 0 3px,#1b2b2b 3px 5px) 50% 86%/73% 8% no-repeat;
+ border:1px solid #60e8b979;border-radius:5px
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.profile-avatar-frame:hover,.profile-avatar-frame:focus-within)>.komi-store-card-lantern-window::before,.sv3-fitting .komi-store-card-lantern-window::before{animation:komi-card-lantern-window 1.25s ease-out both}
+ :is(.profile-avatar-frame:hover,.profile-avatar-frame:focus-within)>.komi-store-card-manga-print::before,.sv3-fitting .komi-store-card-manga-print::before{animation:komi-card-manga-print 1.2s ease-out both}
+ :is(.profile-avatar-frame:hover,.profile-avatar-frame:focus-within)>.komi-store-card-city-cassette::before,.sv3-fitting .komi-store-card-city-cassette::before{animation:komi-card-city-cassette 1.3s ease-out both}
+}
+@keyframes komi-card-lantern-window{0%{clip-path:inset(0 96% 0 0);opacity:.25}37%{clip-path:inset(0 58% 0 0)}64%{clip-path:inset(0 25% 0 0)}100%{clip-path:inset(0);opacity:.72}}
+@keyframes komi-card-manga-print{0%{transform:skewY(-22deg) scaleX(.35);transform-origin:right center;opacity:.3}100%{transform:none;opacity:.72}}
+@keyframes komi-card-city-cassette{0%{background-size:auto,auto,40% 4%;opacity:.33}36%{background-size:auto,auto,73% 13%;opacity:.9}57%{background-size:auto,auto,59% 6%}100%{background-size:auto,auto,73% 8%;opacity:.72}}

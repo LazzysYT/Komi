@@ -16,8 +16,7 @@ const client=()=>typeof _supabase==='undefined'?null:_supabase;
 const catalogue=()=>root.KomiShopCatalog;
 const previewOnly=()=>catalogue()?.isPreview?.()===true;
 let ready=false,readyRequest=null,checkedAt=0,shop=null,collection=null;
-const fresh=owner=>({owner,wishes:new Set(),wishLoaded:false,wishBusy:false,wishError:'',wishOpen:false,target:'',
- friendWishes:[],friendBusy:false,friendError:'',friendEpoch:0,history:[],historyOpen:false,historyBusy:false,
+const fresh=owner=>({owner,history:[],historyOpen:false,historyBusy:false,
  historyLoaded:false,historyMore:false,historyError:'',routes:[],routesOpen:false,routesLoaded:false,routesBusy:false,
  routesError:'',profileStamps:new Map()});
 let state=fresh('');
@@ -72,16 +71,6 @@ async function rpc(name,args,s,requiresOwner=true){
  if(!Array.isArray(data))throw Error('Не удалось прочитать данные.');
  return data;
 }
-const sets=()=>[...(catalogue()?.waveSets||[]),...(catalogue()?.animatedSets||[])];
-function wish(id){
- if(id.startsWith('set:')){
-  const set=sets().find(piece=>'set:'+piece.id===id);
-  if(!set)return null;
-  return {id,label:set.label,products:set.items.map(key=>catalogue()?.find(key)).filter(Boolean)};
- }
- const product=catalogue()?.find(id);
- return product?.type==='frame'||product?.tradeable===true?{id,label:product.label,products:[product]}:null;
-}
 function canGift(product){
  return ready&&product?.shopWave===true&&(product.setPiece===true||product.type==='frame'&&product.tradeable===true);
 }
@@ -93,105 +82,6 @@ function productName(id){
  }
  return catalogue()?.find(id)?.label||root.KomiExtrasCatalog?.products?.find(p=>p.id===id)?.label||retiredCursors[id]||sources[id]||
   (id.startsWith('cursor_')?'Курсор профиля':id.startsWith('friend_fx_')?'Эффект мини-карточки':'Предмет или операция Komi');
-}
-function wishControls(s){
- if(!shop?.isConnected||!ready)return;
- const rows=shop.querySelectorAll('.sv3-item[data-item-type="frame"],.sv3-item[data-item-type="plate"],.sv-animated-set');
- for(const row of rows){
-  const set=row.querySelector('[data-animated-set]')?.dataset.animatedSet;
-  const id=set?'set:'+set:row.dataset.itemId;
-  const item=id&&wish(id);
-  if(!item||(!set&&!catalogue()?.isOnSale?.(id)&&!s.wishes.has(id)))continue;
-  let control=row.querySelector('[data-kp-wish]');
-  if(!control){
-   control=button('',()=>toggleWish(id,control),'kp-wish');control.dataset.kpWish=id;
-   (row.querySelector('.sv3-item-badges')||row).append(control);
-  }
-  const selected=s.wishes.has(id);
-  control.textContent=selected?'♥':'♡';
-  control.setAttribute('aria-pressed',String(selected));
-  control.setAttribute('aria-label',(selected?'Убрать из вишлиста ':'Добавить в вишлист ')+item.label);
-  control.title=selected?'Убрать из вишлиста':'Добавить в вишлист';
-  control.disabled=previewOnly()||!!s.owner&&(!s.wishLoaded||s.wishBusy);
- }
-}
-async function loadWishes(s){
- if(s.wishLoaded||s.wishBusy||!s.owner)return;
- s.wishBusy=true;renderShop(s);
- try{
-  s.wishes=new Set(await rpc('komi_shop_wishlist',{p_action:'read'},s));s.wishLoaded=true;s.wishError='';
- }catch{s.wishError='Не удалось загрузить вишлист.';}
- finally{s.wishBusy=false;if(s===account())renderShop(s);}
-}
-async function toggleWish(id,trigger){
- const s=account();
- if(!s.owner){login('Войди, чтобы сохранить желаемое оформление.');return;}
- if(previewOnly()||s.wishBusy||!s.wishLoaded||!wish(id))return;
- const wanted=!s.wishes.has(id);
- s.wishBusy=true;s.wishError='';renderShop(s);
- try{
-  s.wishes=new Set(await rpc('komi_shop_wishlist',{p_action:'save',p_item:id,p_wanted:wanted},s));
-  root.KomiShopSocial?.refreshTradeSuggestions?.();
-  if(typeof komiStatusFeedback==='function')komiStatusFeedback(wanted?'Добавлено в вишлист.':'Удалено из вишлиста.');
- }catch(e){
-  s.wishError=e.message==='Wishlist limit'?'В вишлисте уже 40 желаний. Удали одно, чтобы добавить новое.':'Не удалось изменить вишлист.';
-  if(typeof komiStatusFeedback==='function')komiStatusFeedback(s.wishError);
- }finally{
-  s.wishBusy=false;
-  if(s===account()){
-   renderShop(s);
-   if(!trigger?.isConnected&&shop?.isConnected)shop.querySelector('[data-kp-wishlist] summary')?.focus({preventScroll:true});
-  }
- }
-}
-async function friendWishlist(s){
- const target=s.target,epoch=++s.friendEpoch;
- s.friendWishes=[];s.friendError='';s.friendBusy=!!target;renderShop(s);
- if(!target)return;
- try{
-  const rows=await rpc('komi_shop_wishlist',{p_action:'read',p_target:target},s);
-  if(epoch===s.friendEpoch)s.friendWishes=rows;
- }catch{if(epoch===s.friendEpoch)s.friendError='Вишлист доступен подтверждённым друзьям. Проверь список друзей и попробуй снова.';}
- finally{if(s===account()&&epoch===s.friendEpoch){s.friendBusy=false;renderShop(s);}}
-}
-function drawWishlist(body,s){
- if(!s.owner){body.append(button('Войти',()=>login('Войди, чтобы сохранить вишлист.')));return;}
- body.append(el('p','kp-note','Отмечай любимые рамки, наборы и стили комментариев сердцем. Твой вишлист виден друзьям.'));
- const friends=root.KomiShopSocial?.friends?.()||[];
- const label=el('label','kp-field','Чей вишлист открыть'),select=el('select');
- for(const option of [{id:'',name:'Мой вишлист'},...friends]){
-  const node=el('option','',option.name);node.value=option.id;select.append(node);
- }
- select.value=s.target;
- select.addEventListener('change',()=>{s.target=select.value;void friendWishlist(s);});
- label.append(select);body.append(label);
- const error=s.target?s.friendError:s.wishError;
- const busy=s.target?s.friendBusy:s.wishBusy;
- const ids=s.target?s.friendWishes:[...s.wishes];
- if(error)body.append(status(error),button('Повторить',()=>s.target?friendWishlist(s):loadWishes(s)));
- if(busy)body.append(status('Обновляем вишлист…'));
- if(!ids.length&&!busy&&!error)body.append(el('p','kp-note',s.target?'Друг пока не добавил желания.':'Вишлист пока пуст.'));
- const list=el('ul','kp-wish-list');
- for(const key of ids){
-  const item=wish(key);if(!item)continue;
-  const row=el('li','kp-wish-row');row.append(el('strong','',item.label));
-  if(!s.target){
-   const remove=button('Убрать',()=>toggleWish(key,remove));remove.disabled=s.wishBusy||previewOnly();
-   remove.setAttribute('aria-label','Убрать из вишлиста '+item.label);row.append(remove);
-  }else{
-   const gifts=item.products.filter(p=>catalogue()?.isGiftable(p.id));
-   const actions=el('div','kp-wish-gifts');
-   for(const p of gifts){
-    const gift=button((item.products.length>1?p.label+' · ':'Подарить · ')+p.cost+' AC',
-      ()=>root.KomiShopSocial?.openGift?.(p.id,s.target));
-    gift.disabled=previewOnly();actions.append(gift);
-   }
-   if(!gifts.length)actions.append(el('small','kp-note','Подарок сейчас недоступен.'));
-   row.append(actions);
-  }
-  list.append(row);
- }
- if(list.childElementCount)body.append(list);
 }
 async function loadHistory(s,more=false){
  if(s.historyBusy||!s.owner)return;
@@ -251,15 +141,8 @@ function disclosure(key,title,opened,onOpen){
 }
 function renderShop(s){
  if(!shop?.isConnected||s!==account()||!ready)return;
- const wishPanel=shop.querySelector('[data-kp-wishlist] .kp-panel-body');
  const historyPanel=shop.querySelector('[data-kp-history] .kp-panel-body');
- if(wishPanel){
-  const selectFocused=document.activeElement?.tagName==='SELECT'&&wishPanel.contains(document.activeElement);
-  wishPanel.replaceChildren();drawWishlist(wishPanel,s);
-  if(selectFocused)wishPanel.querySelector('select')?.focus({preventScroll:true});
- }
  if(historyPanel){historyPanel.replaceChildren();drawHistory(historyPanel,s);}
- wishControls(s);
 }
 async function mountShop(container){
  const section=container?.querySelector('#shop.komi-shop-v3');
@@ -269,10 +152,6 @@ async function mountShop(container){
  if(!section.querySelector('.kp-shop')){
   const panels=el('div','kp-shop');
   panels.append(
-   disclosure('kpWishlist','Вишлист',s.wishOpen,open=>{
-    const opening=open&&!s.wishOpen;s.wishOpen=open;
-    if(opening&&s.target)void friendWishlist(s);
-   }),
    disclosure('kpHistory','История AniCoin',s.historyOpen,open=>{
     const opening=open&&!s.historyOpen;s.historyOpen=open;
     if(opening)void loadHistory(s);
@@ -281,7 +160,7 @@ async function mountShop(container){
   if(tools)tools.append(panels);
   else (section.querySelector('.sv-wave-nav')||section.querySelector('.sv3-topbar'))?.after(panels);
  }
- renderShop(s);void loadWishes(s);
+ renderShop(s);
  root.KomiShopSocial?.refreshGiftButtons?.();
 }
 function stamp(palette){
@@ -402,13 +281,6 @@ async function mountProfile(panel,username){
  panel.append(display);panel.hidden=false;
 }
 root.KomiCollectionPerks=Object.freeze({mountShop,mountCollection,mountProfile,canGift,
- refreshFriends(){
-  const s=account();
-  if(s.target&&!root.KomiShopSocial?.friends?.().some(friend=>friend.id===s.target)){
-   s.target='';s.friendWishes=[];s.friendBusy=false;s.friendError='';s.friendEpoch++;
-  }
-  if(s.wishOpen)renderShop(s);
- },
  watchMarkerSaved(owner){
   const s=account();
   if(s.owner!==owner)return;

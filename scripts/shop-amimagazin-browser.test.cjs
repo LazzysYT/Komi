@@ -36,7 +36,7 @@ async function mount(page){
     window.renderAniCoinShop();
   });
 }
-test('new art, set prices, combined fitting, frame design and motion settings work on desktop and phone',async()=>{
+test('new art, set prices, combined fitting, category filters and motion settings work on desktop and phone',async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
   try{
     for(const width of [1440,390,320]){
@@ -58,13 +58,12 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
       const tile=page.locator('[data-item-id="frame_torii"]');
       await tile.scrollIntoViewIfNeeded();
       await page.mouse.move(0,0);
-      await page.locator('[data-item-id="frame_torii"].is-frame-on-screen').waitFor();
       const tileFrame=tile.locator('.komi-store-frame-wave-torii');
       assert.match(await tileFrame.evaluate(node=>getComputedStyle(node,'::before').backgroundImage),/shop-frame-illustrations\/motion\/torii-base\.webp/);
       assert.equal(await tileFrame.evaluate(node=>getComputedStyle(node,'::before').animationName),'none');
       assert.equal(await tile.evaluate(node=>node.matches(':hover,:focus-within')),false);
-      assert.equal(await tileFrame.evaluate(node=>getComputedStyle(node,'::after').animationPlayState),'running');
-      assert.equal(await tileFrame.locator('.komi-wave-fx').evaluate(node=>getComputedStyle(node).animationPlayState),'running');
+      assert.equal(await tileFrame.evaluate(node=>getComputedStyle(node,'::after').animationPlayState),'paused');
+      assert.equal(await tileFrame.locator('.komi-wave-fx').evaluate(node=>getComputedStyle(node).animationPlayState),'paused');
       await page.locator('[data-item-id="frame_torii"] [data-v3-try]').click();
       const liveFrame=page.locator('.sv3-fitting .komi-store-frame-wave-torii');
       assert.equal(await liveFrame.evaluate(node=>getComputedStyle(node,'::after').animationName),'komi-wave-mist');
@@ -94,21 +93,24 @@ test('new art, set prices, combined fitting, frame design and motion settings wo
       assert.equal(await page.locator('.sv3-fitting .komi-wave-synergy.komi-set-wave-cyber').count(),1);
       assert.equal(await page.locator('[data-wave-cursor-zone],.komi-wave-cursor').count(),0);
       if(width<980)await page.locator('[data-sv14-close]').click();
+      assert.equal(await page.locator('[data-wave-build],[data-wave-frame],#komiShopTradeArea').count(),0);
+      if(width<768){
+        const category=page.getByLabel('Категория товаров');
+        assert.equal(await category.isVisible(),true);
+        await category.selectOption('xp');
+        assert.equal(new URL(page.url()).searchParams.get('shop_category'),'xp');
+        assert.equal(await page.locator('.sv3-item:not([data-item-type="xp"])').count(),0);
+        await category.selectOption('showcase');
+        assert.equal(await page.locator('.sv3-item[data-item-type="showcase"]').count()>0,true);
+      }
       await page.locator('[data-wave-open-tools]').click();
-      await page.locator('[data-wave-frame="rim"]').selectOption('porcelain');
-      await page.locator('[data-wave-frame="detail"]').selectOption('wings');
-      await page.locator('[data-wave-frame="particles"]').selectOption('stars');
-      await page.locator('[data-wave-build]').click();
-      assert.equal(await page.locator('.sv3-fitting .komi-wave-design[data-rim="porcelain"][data-detail="wings"]').count(),1);
-      if(width<980)await page.locator('[data-sv14-close]').click();
       await page.locator('[data-wave-motion="particles"]').selectOption('off');
       assert.equal(await page.locator('html').getAttribute('data-komi-cosmetic-particles'),'off');
-      assert.equal(await page.locator('.sv3-fitting .komi-wave-design').evaluate(node=>getComputedStyle(node,'::after').visibility),'hidden');
-      await page.locator('[data-wave-look-name]').fill('Моя рамка');
+      await page.locator('[data-wave-look-name]').fill('Мой образ');
       await page.locator('[data-wave-save]').click();
-      assert.equal(await page.locator('[data-wave-look] option').last().textContent(),'Моя рамка');
+      assert.equal(await page.locator('[data-wave-look] option').last().textContent(),'Мой образ');
       await page.locator('[data-wave-restore]').click();
-      assert.equal(await page.locator('.sv3-fitting .komi-wave-design[data-rim="porcelain"]').count(),1);
+      assert.equal(await page.locator('.sv3-fitting .komi-wave-synergy.komi-set-wave-cyber').count(),1);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       assert.deepEqual(errors,[]);
       await page.close();
@@ -175,7 +177,7 @@ test('frame illustrations decode with transparent portrait openings, and every p
   } finally {await browser.close();}
 });
 
-test('recipient can review, cancel and explicitly confirm a cosmetic exchange',async()=>{
+test('mounting the signed-in shop no longer starts cosmetic exchanges',async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
   try{
     const page=await browser.newPage({viewport:{width:390,height:820}});
@@ -205,16 +207,8 @@ test('recipient can review, cancel and explicitly confirm a cosmetic exchange',a
       };
       window.KomiShopSocial.mount(document.querySelector('#mainContainer'),{userId:owner,store:window.shopFixture.store});
     });
-    await page.getByText('Обмен косметики',{exact:true}).click();
-    await page.getByRole('button',{name:'Принять',exact:true}).click();
-    const dialog=page.getByRole('dialog',{name:'Подтвердить обмен'});
-    assert.match(await dialog.innerText(),/Ты отдашь «Облачко из манги» и получишь «Врата тории»/);
-    await page.keyboard.press('Escape');
-    assert.equal(await dialog.count(),0);
-    assert.deepEqual(await page.evaluate(()=>window.tradeActions),['read']);
-    await page.getByRole('button',{name:'Принять',exact:true}).click();
-    await dialog.getByRole('button',{name:'Обменять предметы'}).click();
-    await page.waitForFunction(()=>document.querySelector('.sv-wave-trade article small')?.textContent==='Обмен завершён');
-    assert.deepEqual(await page.evaluate(()=>window.tradeActions),['read','accept','read']);
+    assert.equal(await page.getByText('Обмен косметики',{exact:true}).count(),0);
+    assert.equal(await page.getByRole('button',{name:'Принять',exact:true}).count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.tradeActions),[]);
   } finally {await browser.close();}
 });

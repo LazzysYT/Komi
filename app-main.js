@@ -2339,8 +2339,8 @@ async function komiLoadCatalogPages(attempt = 0) {
                         </div>
                     </section>`;
             } else if (currentView === 'shop') {
-                if (typeof renderAniCoinShop === 'function') renderAniCoinShop(container);
-                else if (!container.querySelector('.komi-static-shop')) container.innerHTML = '<section id="shop" class="komi-catalog-empty" role="status"><h1>Магазин AniCoin</h1><p>Загружаем магазин…</p></section>';
+                if (window.KomiShopEntry) window.KomiShopEntry.render(container);
+                else if (typeof renderAniCoinShop === 'function') renderAniCoinShop(container);
             } else if (currentView === 'collection') {
                 if (window.KomiCollection?.render) window.KomiCollection.render(container);
                 else container.innerHTML = '<section class="kc-page"><h1>Коллекции и паки</h1><p>Не удалось загрузить раздел.</p></section>';

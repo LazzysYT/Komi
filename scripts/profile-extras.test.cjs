@@ -2,14 +2,14 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8'),window={};
 vm.runInNewContext(read('komi-profile-extras-catalog.js'),{window});
 const cat=window.KomiExtrasCatalog;
-test('60 independently illustrated medals and six card effects match the server catalog',()=>{
- const sql=read('docs/profile-extras-v1.sql');
+test('60 independently illustrated medals and nine card effects match the server catalog',()=>{
+ const sql=read('docs/profile-extras-v1.sql')+'\n'+read('docs/profile-mini-effects-v2.sql');
  assert.equal(cat.medals.length,60);assert.equal(new Set(cat.medals.map(m=>m.id)).size,60);
  for(const rarity of Object.keys(cat.rarities))assert.equal(cat.medals.filter(m=>m.rarity===rarity).length,10);
  const art=new Set();
  for(const m of cat.medals){const svg=read('assets/profile-medals/'+m.id+'.svg');assert.match(svg,/<svg[^>]*viewBox="0 0 120 120"/);assert.doesNotMatch(svg,/<(?:script|image|foreignObject)\b/);art.add(svg);assert.ok(sql.includes("'"+m.id+"','"+m.metric+"',"),m.id);}
  assert.equal(art.size,60);
- assert.equal(cat.products.length,6);
+ assert.equal(cat.products.length,9);assert.equal(cat.products.filter(x=>x.extension).length,3);
  for(const p of cat.products){assert.equal(p.kind,'effect');assert.ok(sql.includes("('"+p.id+"','"+p.kind+"',"+p.cost+")"),p.id);}
  assert.match(sql,/security invoker set search_path=''/);assert.match(sql,/expected_cost/);assert.match(sql,/for update;/);
 });

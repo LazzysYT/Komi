@@ -12,7 +12,7 @@ async function install(page){
  });
  await page.goto(origin+'/fixture');
  await page.evaluate(()=>{
-  window.fixture={viewer:'alpha',calls:[],data:{revision:KomiExtrasCatalog.revision,balance:100,owned:[],medals:[],stats:{watched:1,listed:3},appearance:{background:'noir',card_enabled:false,cursor_id:null,effect_id:null,medal_id:null}}};
+  window.fixture={viewer:'alpha',calls:[],data:{revision:KomiExtrasCatalog.revision,balance:100,friend_effects_revision:KomiExtrasCatalog.friendEffectsRevision,owned:[],medals:[],stats:{watched:1,listed:3},appearance:{background:'noir',card_enabled:false,cursor_id:null,effect_id:null,medal_id:null}}};
   window.fixture.client={rpc:async(name,{p_action:a,p_args:b})=>{
    const f=window.fixture,d=f.data;f.calls.push({a,b});let reply;
    if(a==='cards')reply=b.handles.includes('beta')?[{username:'beta',background:'moon',effect_id:'friend_fx_moon'}]:[];
@@ -59,8 +59,8 @@ test('all medal SVGs decode, award animation and one-time claim, own editor, fri
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.evaluate(()=>{document.querySelector('#mainContainer').innerHTML='<section id="shop"><header class="sv3-topbar">Магазин</header></section>';KomiProfileExtras.mountShop(document.querySelector('#mainContainer'),{owner:'alpha',avatar:originForFixture(),name:'Komi'});function originForFixture(){return location.origin+'/icon.svg';}});
    await page.locator('.kpe-shop summary').click();
-   await page.getByText('Баланс: 100 AniCoin · куплено 0 / 6').waitFor();
-   assert.equal(await page.locator('.kpe-product').count(),6);
+   await page.getByText('Баланс: 100 AniCoin · куплено 0 / 9').waitFor();
+   assert.equal(await page.locator('.kpe-product').count(),9);
    assert.equal(await page.locator('[data-kpe-cursor],[data-kpe-tab="cursor"]').count(),0);
    const tile=page.locator('[data-product-id="friend_fx_sakura"]');
    await tile.getByRole('button',{name:'Купить и надеть'}).click();
@@ -68,12 +68,48 @@ test('all medal SVGs decode, award animation and one-time claim, own editor, fri
    assert.equal(await page.evaluate(()=>fixture.calls.filter(x=>x.a==='buy').length),0);
    await tile.getByRole('button',{name:'Купить и надеть'}).click();
    await page.locator('.kpe-confirm').getByRole('button',{name:'Купить и надеть'}).click();
-   await page.getByText('Баланс: 85 AniCoin · куплено 1 / 6').waitFor();
+   await page.getByText('Баланс: 85 AniCoin · куплено 1 / 9').waitFor();
    assert.equal(await page.evaluate(()=>fixture.data.appearance.effect_id),'friend_fx_sakura');
    assert.equal(await page.evaluate(()=>fixture.data.appearance.cursor_id),null);
    assert.equal(await page.evaluate(()=>fixture.calls.find(x=>x.a==='buy').b.expected_cost),15);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    assert.deepEqual(errors,[]);await page.close();
+  }
+ }finally{await browser.close();}
+});
+
+
+test('mini-card effects use distinct artwork and play only by explicit preview in the shop',async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+ try{
+  for(const reducedMotion of ['no-preference','reduce']){
+   const page=await browser.newPage({viewport:{width:320,height:820},reducedMotion});
+   await install(page);
+   const friend=page.locator('[data-kpe-friend][data-kpe-effect="moon"]');
+   await friend.waitFor();
+   await friend.focus();
+   assert.equal(await friend.evaluate(el=>getComputedStyle(el,'::before').animationName),reducedMotion==='reduce'?'none':'kpe-fx-moon');
+   await page.evaluate(()=>{document.querySelector('#mainContainer').innerHTML='<section id="shop"><header class="sv3-topbar">Магазин</header></section>';KomiProfileExtras.mountShop(document.querySelector('#mainContainer'),{owner:'alpha',avatar:location.origin+'/icon.svg',name:'Komi'});});
+   await page.locator('.kpe-shop summary').click();
+   const samples=page.locator('.kpe-product .kpe-mini-card[data-kpe-explicit]');
+   await samples.first().waitFor();
+   assert.equal(await samples.count(),9);
+   const surfaces=await samples.evaluateAll(els=>els.map(el=>getComputedStyle(el,'::before').backgroundImage));
+   assert.equal(new Set(surfaces).size,9);
+   assert.ok(surfaces.every(s=>s.includes('data:image/svg+xml')));
+   const calls=await page.evaluate(()=>fixture.calls.filter(x=>x.a==='buy'||x.a==='equip').length);
+   for(const sample of await samples.all()){
+    await sample.hover();
+    const effect=await sample.getAttribute('data-kpe-effect');
+    assert.equal(await sample.evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
+    const preview=sample.locator('..').getByRole('button',{name:/Примерить эффект/});
+    await preview.press('Enter');
+    assert.equal(await sample.evaluate(el=>getComputedStyle(el,'::before').animationName),reducedMotion==='reduce'?'none':'kpe-fx-'+effect);
+    assert.equal(await page.locator('[data-kpe-playing]').count(),reducedMotion==='reduce'?0:1);
+   }
+   assert.equal(await page.evaluate(()=>fixture.calls.filter(x=>x.a==='buy'||x.a==='equip').length),calls);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await page.close();
   }
  }finally{await browser.close();}
 });

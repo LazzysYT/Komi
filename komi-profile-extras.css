@@ -61,32 +61,66 @@
 .kpe-friend-card .kpe-friend-custom-avatar.kpe-in-avatar{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:2}
 .kpe-friend-card.sidebar-friend-item .kpe-friend-custom-avatar{width:24px;height:24px}
 .kpe-friend-medal{margin-left:auto;flex-shrink:0;pointer-events:none}
-[data-kpe-effect]:not([data-kpe-effect=none]){--kpe-fx:#aaa}
-[data-kpe-effect=sakura]{--kpe-fx:#ed9abf}[data-kpe-effect=neon]{--kpe-fx:#9bc0ff}[data-kpe-effect=moon]{--kpe-fx:#bfb2ef}[data-kpe-effect=ghoul]{--kpe-fx:#fa748a}[data-kpe-effect=stars]{--kpe-fx:#c4afff}[data-kpe-effect=royal]{--kpe-fx:#e8c47a}
-.kpe-mini-card[data-kpe-effect]:not([data-kpe-effect=none])::after,.kpe-friend-card[data-kpe-effect]:not([data-kpe-effect=none])::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid var(--kpe-fx);background:linear-gradient(115deg,transparent 15%,color-mix(in srgb,var(--kpe-fx) 22%,transparent) 42%,transparent 65%);background-size:250% 100%;background-position:100% 0;opacity:.7;pointer-events:none;z-index:1}
-.kpe-mini-card[data-kpe-effect]:not([data-kpe-effect=none])::before,.kpe-friend-card[data-kpe-effect]:not([data-kpe-effect=none])::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 86% 18%,var(--kpe-fx) 0 1px,transparent 3px),radial-gradient(circle at 68% 80%,var(--kpe-fx) 0 1.5px,transparent 3px),radial-gradient(circle at 22% 15%,var(--kpe-fx) 0 1px,transparent 3px);opacity:.65;pointer-events:none}
-@media(prefers-reduced-motion:no-preference){.kpe-mini-card:is(:hover,:focus-within)::after,.kpe-friend-card:is(:hover,:focus-within)::after{animation:kpe-card-sweep 2.5s ease-in-out infinite}.kpe-mini-card:is(:hover,:focus-within)::before,.kpe-friend-card:is(:hover,:focus-within)::before{animation:kpe-card-stars 2.7s ease-in-out infinite alternate}}
-@keyframes kpe-card-sweep{from{background-position:100% 0}to{background-position:0 0}}@keyframes kpe-card-stars{from{opacity:.25;transform:translateY(2px)}to{opacity:.9;transform:translateY(-4px)}}
-.kpe-product-grid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
-@media(prefers-reduced-motion:reduce){.kpe-award-stage::before,.kpe-award-stage .kpe-medal-art,.kpe-award .kpe-spark,.kpe-mini-card::after,.kpe-friend-card::after{animation:none!important}.kpe-award .kpe-spark{display:none}}
-@media(max-width:500px){.kpe-panel,.kpe-editor,.kpe-shop{padding:11px}.kpe-medal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpe-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpe-mini-card{gap:6px;padding:8px}.kpe-card-avatar{width:34px;height:34px;flex-basis:34px}.kpe-card-medal{display:none}.kpe-button{padding:8px}.kpe-link{display:block;margin:9px 0}}
-/* Six effects have different silhouettes and motion, not just different colors. */
-:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=sakura]::before{background:radial-gradient(ellipse 5px 9px at 12% 20%,#eea1c3b0 0 60%,transparent 68%),radial-gradient(ellipse 4px 7px at 82% 30%,#ffe1edc0 0 60%,transparent 70%),radial-gradient(ellipse 3px 6px at 67% 84%,#e5a2c5 0 60%,transparent 70%);transform:rotate(-8deg)}
-:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=neon]::after{background:linear-gradient(90deg,transparent 20%,#6ae9ee55 48%,#a86bf44a 52%,transparent 73%);box-shadow:inset 0 0 0 1px #98bfff65}
-:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=moon]::before{background:radial-gradient(circle at 85% 18%,#d8d0ff75 0 6%,#c7b6f32a 8%,transparent 45%)}
-:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=ghoul]::before{background:radial-gradient(ellipse at 92% 28%,#ed5a7950,transparent 45%),linear-gradient(130deg,transparent 60%,#a8194b35 80%,transparent)}
-:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=stars]::before{background:radial-gradient(circle at 8% 17%,#f7ebff 0 1px,transparent 2px),radial-gradient(circle at 31% 78%,#c9b5ff 0 1.5px,transparent 2.5px),radial-gradient(circle at 62% 11%,#fff 0 1px,transparent 2px),radial-gradient(circle at 80% 67%,#e1cfff 0 1px,transparent 2px),radial-gradient(circle at 93% 16%,#fff 0 1.5px,transparent 2.5px)}
-:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=royal]::after{border:2px double #d9b96f;box-shadow:inset 0 0 16px #eed29c38;background:linear-gradient(120deg,transparent 20%,#ffe6b44d 42%,transparent 62%);background-size:230% 100%}
-@media(prefers-reduced-motion:no-preference){
- :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=sakura]:is(:hover,:focus-within)::before{animation:kpe-petals 4s ease-in-out infinite alternate}
- :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=neon]:is(:hover,:focus-within)::after{animation:kpe-card-sweep 2.1s linear infinite}
- :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=moon]:is(:hover,:focus-within)::before{animation:kpe-moon 4.8s ease-in-out infinite alternate}
- :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=ghoul]:is(:hover,:focus-within)::before{animation:kpe-moon 3.8s ease-in-out infinite alternate}
- :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=stars]:is(:hover,:focus-within)::before{animation:kpe-card-stars 3.1s ease-in-out infinite alternate}
- :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=royal]:is(:hover,:focus-within)::after{animation:kpe-card-sweep 4.2s ease-in-out infinite}
+/* Mini effects are distinct art silhouettes at rest; only an explicit shop
+   preview or an equipped-card interaction runs one finite animation. */
+:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect]:not([data-kpe-effect=none])::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at 94% 54%,color-mix(in srgb,var(--kpe-fx,#bbb) 30%,transparent),transparent 58%),var(--kpe-ornament,none) right 8px center/min(54%,131px) 96% no-repeat;
+ opacity:.93
 }
-@keyframes kpe-petals{from{transform:translate(-3px,-5px) rotate(-8deg);opacity:.65}to{transform:translate(8px,7px) rotate(5deg);opacity:1}}
-@keyframes kpe-moon{from{opacity:.32;transform:scale(.96)}to{opacity:.85;transform:scale(1.08)}}
+:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect]:not([data-kpe-effect=none])::after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kpe-fx,#bbb) 50%,transparent)
+}
+:is(.kpe-mini-card,.kpe-friend-card)>:is(.kpe-custom-bg,.kpe-friend-bg){z-index:-2!important}
+:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=royal]::after{
+ inset:3px;box-shadow:none;border:3px double #d4b4779c
+}
+:is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect=film]::after{
+ background:repeating-linear-gradient(90deg,#efeadc99 0 3px,transparent 3px 7px) top/100% 2px no-repeat,repeating-linear-gradient(90deg,#efeadc99 0 3px,transparent 3px 7px) bottom/100% 2px no-repeat
+}
+[data-kpe-effect=sakura]{--kpe-fx:#fcaada;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22%23fcaada%22%20d%3D%22M34%206q14-9%2019%206-10%209-16%202-4-4-3-8ZM55%2029q12-10%2018%203-6%2011-14%206-4-2-4-9ZM82%2013q8%202%205%209-8%202-10-3-1-5%205-6ZM27%2045q7-4%2010%204-5%207-11%203-2-3%201-7ZM63%2059q12-7%2014%205-7%207-12%202-3-3-2-7ZM90%2051q7-3%2010%204-5%206-9%202Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23ffe6f1%22%20d%3D%22m36%2010%209%201m13%2021%208%202m-1%2028%207%201%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-sakura}
+[data-kpe-effect=neon]{--kpe-fx:#76efff;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2376efff%22%20stroke-width%3D%222.3%22%20d%3D%22M66%209H49L30%2025h26l12-8h24v35H68L54%2062H31l17-12M76%2021h8v5M76%2046h8v-5%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23d596ff%22%20d%3D%22M37%2030h24l9-6M77%2043l-10%208H44m40%208h8v-4%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2225%22%20r%3D%222%22%20fill%3D%22%2376efff%22%2F%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2262%22%20r%3D%222%22%20fill%3D%22%23d596ff%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-neon}
+[data-kpe-effect=moon]{--kpe-fx:#ead5ff;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22%23dad0fa%22%20d%3D%22M59%2013a23%2023%200%201%200%2028%2030A24%2024%200%200%201%2059%2013Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23ead5ff%22%20stroke-opacity%3D%22.62%22%20d%3D%22M45%2050q-31%206-22%2013t56-7q30-8%2012-15M35%2055q-11%205-8%207m46-6%208-4%22%2F%3E%3Cpath%20fill%3D%22%23f6e6ff%22%20d%3D%22m88%2015%202%206%206%202-6%202-2%206-2-6-6-2%206-2Z%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-moon}
+[data-kpe-effect=ghoul]{--kpe-fx:#ff8294;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22%23830f32%22%20stroke%3D%22%23ee4768%22%20d%3D%22M29%2042Q58%2011%2091%2038%2067%2068%2029%2042Z%22%2F%3E%3Cpath%20fill%3D%22%2328121c%22%20d%3D%22M38%2042q22-20%2044-4-21%2021-44%204%22%2F%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2241%22%20r%3D%228%22%20fill%3D%22%23ff6985%22%2F%3E%3Cpath%20fill%3D%22%23390a1c%22%20d%3D%22m62%2034%203%207-3%208-3-8Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23ff8294%22%20stroke-width%3D%221.8%22%20d%3D%22m18%2057%2023-13m3-29-5%2011m48%2027%2010%204m-7-33%209-7%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-ghoul}
+[data-kpe-effect=stars]{--kpe-fx:#d7befe;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23c2a2fa%22%20stroke-dasharray%3D%222%202%22%20d%3D%22m27%2057%2016-15%2019%203%2013-18%2016-8%22%2F%3E%3Cpath%20fill%3D%22%23f0dbff%22%20d%3D%22m43%2036%202%204%204%202-4%202-2%204-2-4-4-2%204-2Zm32-17%202%206%206%202-6%202-2%206-2-6-6-2%206-2Zm16-6%201%204%204%202-4%201-1%204-1-4-4-1%204-2Zm-29%2028%201%203%204%201-4%201-1%204-1-4-4-1%204-1Z%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2224%22%20r%3D%221.4%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2288%22%20cy%3D%2256%22%20r%3D%222%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-stars}
+[data-kpe-effect=royal]{--kpe-fx:#ffe09e;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22%2386662e%22%20stroke%3D%22%23ffe09e%22%20stroke-width%3D%222%22%20d%3D%22M34%2032l13%208%2011-17%2011%2017%2013-8-4%2020H38Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23ffe09e%22%20d%3D%22M38%2056h40m-40%204h40M25%2024v-5h10m46%200h10v5M25%2058v5h10m46%200h10v-5%22%2F%3E%3Cpath%20fill%3D%22%23f2c874%22%20d%3D%22m58%2018%204-6%204%206-4%205Zm0%2024%204-4%204%204-4%204Z%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-royal}
+[data-kpe-effect=koi]{--kpe-fx:#83f1d5;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2380dbc6%22%20d%3D%22M25%2046q3-24%2032-23%2028%202%2029%2018-1%2018-28%2021-28-1-28-17%200-10%2016-14m-22%2029q30%2015%2061-2m-61-30q8-12%2029-13m34%207q9%208%208%2019%22%2F%3E%3Cpath%20fill%3D%22%23c9f3e6%22%20d%3D%22M43%2043q14-14%2031-6-8%2013-24%2010l-9%203%202-7Zm29-4%2011-6-2%207%204%206-12-4Z%22%2F%3E%3Ccircle%20cx%3D%2251%22%20cy%3D%2241%22%20r%3D%221%22%20fill%3D%22%23174d48%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-koi}
+[data-kpe-effect=pulse]{--kpe-fx:#92f7bf;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2347cfae%22%20d%3D%22M27%2020v34h67m-65-4%208-10%206%207%208-17%205%2015%208-7%205%204%208-17%207%2015%209-6%22%2F%3E%3Cpath%20fill%3D%22%2392f7bf%22%20d%3D%22M29%2058h5v7h-5Zm10-3h5v10h-5Zm10%204h5v6h-5Zm10-6h5v12h-5Zm10%203h5v9h-5Zm10-6h5v15h-5Zm10%204h5v11h-5Z%22%2F%3E%3Ccircle%20cx%3D%2277%22%20cy%3D%2224%22%20r%3D%223%22%20fill%3D%22%23d5ffe4%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-pulse}
+[data-kpe-effect=film]{--kpe-fx:#efeadc;--kpe-ornament:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20108%2076%22%3E%3Cpath%20fill%3D%22%23e8ddba%22%20fill-opacity%3D%22.15%22%20stroke%3D%22%23edddad%22%20d%3D%22m31%2010%2056%2016-12%2041-56-16Zm6%208%2041%2012-8%2029-41-12Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23edddad%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%224%204%22%20d%3D%22m31%2013%2054%2015M21%2048l55%2016%22%2F%3E%3Cpath%20fill%3D%22%23f8e7b3%22%20d%3D%22m51%2028%2014%2014-20%203Z%22%2F%3E%3C%2Fsvg%3E");--kpe-motion:kpe-fx-film}
+@media(prefers-reduced-motion:no-preference){
+ :is(.kpe-mini-card,.kpe-friend-card)[data-kpe-effect]:is([data-kpe-playing],:not([data-kpe-explicit]):is(:hover,:focus-within))::before{
+  animation:var(--kpe-motion,none) 1.4s ease-out 1 both
+ }
+}
+@keyframes kpe-fx-sakura{0%{transform:translate(3px,-21px) rotate(-13deg);opacity:.25}65%{transform:translate(2px,4px) rotate(3deg);opacity:1}100%{transform:none;opacity:.93}}
+@keyframes kpe-fx-neon{0%{clip-path:inset(0 0 0 100%);opacity:.12}62%{clip-path:inset(0 0 0 3%);opacity:1}100%{clip-path:inset(0);opacity:.93}}
+@keyframes kpe-fx-moon{0%{transform:translateY(24px);opacity:.28}100%{transform:none;opacity:.93}}
+@keyframes kpe-fx-ghoul{0%{transform:skewX(-9deg) translateX(13px);opacity:.22}42%{transform:skewX(4deg) translateX(-3px);opacity:1}100%{transform:none;opacity:.93}}
+@keyframes kpe-fx-stars{0%{transform:translateX(-24px) scale(.88);opacity:.1}55%{transform:translateX(5px) scale(1.07);opacity:1}100%{transform:none;opacity:.93}}
+@keyframes kpe-fx-royal{0%{clip-path:inset(100% 0 0 0);opacity:.35}52%{clip-path:inset(0);opacity:1}100%{opacity:.93}}
+@keyframes kpe-fx-koi{0%{transform:scale(.79);opacity:.34}59%{transform:scale(1.07);opacity:.95}100%{transform:none;opacity:.93}}
+@keyframes kpe-fx-pulse{0%{transform:scaleY(.33);opacity:.55}32%{transform:scaleY(1.11);opacity:1}59%{transform:scaleY(.82)}100%{transform:none;opacity:.93}}
+@keyframes kpe-fx-film{0%{transform:translateY(-34px) rotate(-7deg);opacity:.36}48%{transform:translateY(5px) rotate(2deg);opacity:.95}100%{transform:none;opacity:.93}}
+.kpe-product-grid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+.kpe-mini-card[data-kpe-explicit]{box-sizing:border-box;padding-inline-end:28%}
+.kpe-mini-card[data-kpe-explicit] .kpe-card-copy strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpe-mini-card[data-kpe-explicit] .kpe-card-copy small,.kpe-card-medal:empty{display:none}
+.kpe-card-copy{text-shadow:0 1px 4px #0a0a0c,0 0 8px #09090b}
+.kpe-product .kpe-effect-preview{margin-top:0;background:#24242c;font-weight:650;min-height:36px}
+.kpe-product .kpe-effect-preview:hover{background:#303037}
+.kpe-fx-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){
+ .kpe-award-stage::before,.kpe-award-stage .kpe-medal-art,.kpe-award .kpe-spark,
+ :is(.kpe-mini-card,.kpe-friend-card)::before,:is(.kpe-mini-card,.kpe-friend-card)::after{animation:none!important}
+ .kpe-award .kpe-spark{display:none}
+}
+@media(max-width:500px){
+ .kpe-panel,.kpe-editor,.kpe-shop{padding:11px}.kpe-medal-grid,.kpe-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpe-mini-card{gap:6px;padding:8px}.kpe-card-avatar{width:34px;height:34px;flex-basis:34px}.kpe-card-medal{display:none}
+ .kpe-button{padding:8px}.kpe-link{display:block;margin:9px 0}
+}
+@media(forced-colors:active){:is(.kpe-mini-card,.kpe-friend-card)::after{box-shadow:none;outline:1px solid ButtonText;outline-offset:-2px}}
 
 /* Distinct rare-to-mythic reveal trajectories, all disabled in reduced-motion mode. */
 .kpe-award[data-rarity=legendary]{box-shadow:0 0 70px #c99b3a35}

@@ -8,6 +8,11 @@ on:
       - 'komi-living-profile.css'
       - 'komi-shop-v5.css'
       - 'komi-shop-v6-goods.css'
+      - 'komi-shop-profile-editions.css'
+      - 'shop-first-paint.js'
+      - 'scripts/shop-entry-browser.test.cjs'
+      - 'scripts/shop-profile-editions*'
+      - 'supabase/migrations/*_komi_shop_profile_editions.sql'
       - 'komi-shop-social.js'
       - 'komi-premium-store.js'
       - 'assets/shop-frame-wave/**'
@@ -50,7 +55,7 @@ jobs:
           PGPASSWORD: fixture-only
         run: |
           sed -n '/^create or replace function public.komi_shop_gifts(/,/^grant execute on function public.komi_shop_gifts/p' supabase/migrations/20261122060000_anicoin_social_gifts_highlights_reactions_boosters.sql > "$RUNNER_TEMP/komi-gift-rpc.sql"
-          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/animated-shop-db-fixture.sql -f scripts/shop-amimagazin-db-fixture.sql -f scripts/shop-perks-db-fixture.sql -f "$RUNNER_TEMP/komi-gift-rpc.sql" -f scripts/shop-community-db-fixture.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/animated-shop-db-fixture.sql -f scripts/shop-amimagazin-db-fixture.sql -f scripts/shop-perks-db-fixture.sql -f "$RUNNER_TEMP/komi-gift-rpc.sql" -f scripts/shop-community-db-fixture.sql -f scripts/shop-profile-editions-db-fixture.sql
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -61,10 +66,10 @@ jobs:
         with:
           node-version: '22'
       - name: Static and catalog tests
-        run: node --test scripts/shop-animated-catalog.test.cjs scripts/shop-studio.test.cjs scripts/shop-v7-catalog.test.cjs scripts/shop-v3.test.cjs scripts/premium-store.test.cjs
+        run: node --test scripts/shop-animated-catalog.test.cjs scripts/shop-studio.test.cjs scripts/shop-v7-catalog.test.cjs scripts/shop-v3.test.cjs scripts/premium-store.test.cjs scripts/shop-profile-editions.test.cjs
       - name: Install browser
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install chromium
       - name: Verify new effects and store on desktop and mobile
-        run: node --test scripts/shop-animated-browser.test.cjs scripts/shop-amimagazin-browser.test.cjs scripts/shop-perks-browser.test.cjs scripts/shop-community-browser.test.cjs
+        run: node --test scripts/shop-animated-browser.test.cjs scripts/shop-amimagazin-browser.test.cjs scripts/shop-perks-browser.test.cjs scripts/shop-community-browser.test.cjs scripts/shop-entry-browser.test.cjs scripts/shop-profile-editions-browser.test.cjs

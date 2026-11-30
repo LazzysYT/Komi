@@ -10,6 +10,24 @@
         #komiFriendsDrawer:not(.open),
         #komiFriendsBackdrop:not(.open),
         .komi-hub-tools-menu:not([open]) > .komi-hub-tools-panel { display: none !important; }
+        /* Shared HTML selects the shop before deferred application scripts run. */
+        html[data-komi-shop-route="true"] #mainContainer:has(> .komi-static-shop) > :not(.komi-static-shop),
+        html.komi-home-booting[data-komi-shop-route="true"] body.komi-media-hub #mainContainer > .komi-boot-shell,
+        html:not([data-komi-shop-route="true"]) #mainContainer > .komi-static-shop,
+        #shop.komi-static-shop [hidden] { display: none !important; }
+        #shop.komi-static-shop { box-sizing: border-box; width: 100%; min-width: 0; padding: 24px clamp(14px, 3vw, 36px) 88px; color: #f5f5f5; background: #09090b; }
+        #shop.komi-static-shop h1 { margin: 0; font: 800 clamp(27px, 3vw, 42px)/1.1 system-ui, sans-serif; }
+        #shop.komi-static-shop .sv7-static-loading { display: block; min-height: 0; padding: 0; margin: 16px 0 12px; border: 0; background: none; text-align: start; color: #a6a6af; font: 500 14px/1.4 system-ui, sans-serif; }
+        .komi-shop-entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .komi-shop-entry-card { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #ffffff18; border-radius: 16px; background: #131316; }
+        .komi-shop-entry-card::before { content: ""; border-radius: 10px; aspect-ratio: 2 / 1; background: #1d1d22; }
+        .komi-shop-entry-card::after { content: ""; height: 12px; width: 65%; border-radius: 8px; background: #242429; }
+        .komi-shop-entry-card span { display: block; height: 28px; border-radius: 8px; background: #1b1b20; }
+        .komi-shop-entry-error { margin-top: 18px; padding: 18px; border: 1px solid #ffffff20; border-radius: 16px; background: #131316; }
+        .komi-shop-entry-error p { margin: 0 0 12px; }
+        .komi-shop-entry-error button { min-height: 44px; padding: 9px 17px; border: 1px solid #ffffff45; border-radius: 999px; background: #242429; color: #fff; cursor: pointer; font: 650 14px/1.4 system-ui, sans-serif; }
+        .komi-shop-entry-error button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        @media(max-width:767px) { .komi-shop-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
     </style>
     <title>KomiAnime — смотреть аниме онлайн</title>
     <meta name="description" content="KomiAnime (Коми Аниме) — аниме онлайн, каталог сериалов и фильмов, новые серии, поиск по жанрам и личные списки просмотра.">
@@ -17,7 +35,7 @@
     <meta name="komi-seo-revision" content="20261128-brand-discovery">
     <meta name="google-site-verification" content="Nzv_eECGzk4WUEI3NHG6YX6nwstJ8jVuypU15341JGA">
     <meta name="theme-color" content="#090909">
-    <meta name="komi-ui-revision" content="20261130-stable-home">
+    <meta name="komi-ui-revision" content="20261130-stable-home-shop-startup">
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
     <meta name="komi-profile-revision" content="20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time">
@@ -52,20 +70,21 @@
     html.komi-watch-entry #komiWatchEntry a{color:#c9c9ce;font-size:14px;padding:8px 12px;border:1px solid #323237;border-radius:9px;text-decoration:none}
     #komiWatchEntry a:focus-visible{outline:2px solid #fff;outline-offset:2px}
     </style>
-    <script src="/komi-home-boot.js?v=20261130-ua-player-labels"></script>
+    <script src="/komi-home-boot.js?v=20261130-ua-player-labels-shop-startup"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
     <script src="/premium-entry.js?v=20261121"></script>
-    <script src="/shop-first-paint.js?v=20261124-v2"></script>
+    <script src="/shop-first-paint.js?v=20261130-shop-startup"></script>
     <script defer src="/komi-ads-loader.js?v=20261127-engagement-startup"></script>
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
-    <link rel="stylesheet" href="/komi.production.css?v=20261130-stable-home">
+    <link rel="stylesheet" href="/komi.production.css?v=20261130-stable-home-shop-startup">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261129-friends-search-focus">
     <link rel="stylesheet" href="/komi-icon-rail.css?v=20261126-mobile-more-scroll">
     <link rel="stylesheet" href="/komi-collection.css?v=20261129-collection-viewer-programs" media="print" data-komi-collection-style>
     <link rel="stylesheet" href="/komi-shop-v5.css?v=20261130-monochrome" media="print" data-komi-deferred-style="shop">
     <link rel="stylesheet" href="/komi-living-profile.css?v=20261130-illustrated-frames" media="print" data-komi-deferred-style="living">
-    <link rel="stylesheet" href="/komi-shop-v6-goods.css?v=20261130-frame-motion" media="print" data-komi-deferred-style="cosmetics">
+    <link rel="stylesheet" href="/komi-shop-v6-goods.css?v=20261130-try-only" media="print" data-komi-deferred-style="cosmetics">
+    <link rel="stylesheet" href="/komi-shop-profile-editions.css?v=20261130-profile-editions" media="print" data-komi-deferred-style="editions">
     <link rel="stylesheet" href="/button-animations.css?v=20261125-editorial-r2" media="print" data-komi-deferred-style="motion">
     <link rel="stylesheet" href="/komi-genre-moods.css?v=20261128-guest-watch-search-mobile">
     <link rel="stylesheet" href="/komi-watch-compact-v6.css?v=20261130-ua-player-labels" media="print" data-komi-deferred-style="watch">
@@ -410,6 +429,15 @@
             <section id="shop" class="komi-static-shop komi-shop-v3 komi-shop-v5 komi-shop-studio" aria-labelledby="komi-static-shop-title">
               <header class="sv3-topbar"><div class="sv3-heading"><h1 id="komi-static-shop-title">Витрина</h1></div></header>
               <div class="sv7-static-loading" role="status">Загружаем магазин…</div>
+              <div class="komi-shop-entry-grid" aria-hidden="true">
+                <div class="komi-shop-entry-card"><span></span></div>
+                <div class="komi-shop-entry-card"><span></span></div>
+                <div class="komi-shop-entry-card"><span></span></div>
+                <div class="komi-shop-entry-card"><span></span></div>
+                <div class="komi-shop-entry-card"><span></span></div>
+                <div class="komi-shop-entry-card"><span></span></div>
+              </div>
+              <div class="komi-shop-entry-error" hidden><p role="alert">Не удалось загрузить товары.</p><button type="button" data-komi-shop-retry>Повторить</button></div>
               <noscript><p>Для примерки и покупки предметов включи JavaScript.</p></noscript>
             </section>
         </main>
@@ -533,24 +561,24 @@
     <script defer src="./komi-premium-themes.js"></script>
     <script defer src="./komi-premium-decor.js"></script>
     <script defer src="./komi-shop-reactions.js?v=20261125-shop-v7-fix1"></script>
-    <script defer src="./komi-shop-catalog.js?v=20261129-frame-cinema"></script>
-    <script defer src="./komi-premium-store.js?v=20261129-frame-cinema"></script>
+    <script defer src="./komi-shop-catalog.js?v=20261130-profile-editions"></script>
+    <script defer src="./komi-premium-store.js?v=20261130-profile-editions"></script>
     <script defer src="./komi-public-catalog-cache.js?v=20261125-v812-storefront"></script>
     <script defer src="./komi-home-seed.js?v=20261125-v811-cinematic"></script>
     <script defer src="/komi-page-meta.js?v=20261130-ua-player-labels"></script>
     <script defer src="./komi-collection-art.js?v=20261126-ghoul-r7"></script>
-    <script defer src="./komi-collection-perks.js?v=20261130-monochrome"></script>
+    <script defer src="./komi-collection-perks.js?v=20261130-history-only"></script>
     <script defer src="./komi-community-cinema.js?v=20261129-frame-cinema"></script>
     <script defer src="./komi-collection.js?v=20261129-collection-viewer-programs"></script>
     <script defer src="./komi-collector-showcase.js?v=20261129-collection-viewer-programs"></script>
-    <script defer src="./komi-profile-extras-loader.js?v=20261130-monochrome"></script>
+    <script defer src="./komi-profile-extras-loader.js?v=20261130-mini-effects"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
-    <script defer src="./app-main.js?v=20261130-stable-home-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-collection-viewer-programs"></script>
+    <script defer src="./app-main.js?v=20261130-stable-home-shop-startup-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time-collection-viewer-programs"></script>
     <script defer src="./catalog-quick-actions.js?v=20261121a"></script>
     <script defer src="./hero-hd-art.js?v=20261125-mobile-startup-r4"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
     <script defer src="./hybrid-search.js?v=20261122a"></script>
-    <script defer src="./komi-comments.js?v=20261127-animated-shop-v4"></script>
+    <script defer src="./komi-comments.js?v=20261130-profile-editions"></script>
     <script defer src="./static-ui-events.js?v=20261128-guest-watch-search-mobile"></script>
     <script defer src="./accessibility.js"></script>
     <script defer src="./mobile-nav.js?v=20261128-guest-watch-search-mobile"></script>
@@ -567,8 +595,8 @@
     <script defer src="/komi-mikai.js?v=20261130-ua-player-labels"></script>
     <script defer src="./watch-party.js?v=20261129-chat-order"></script>
     <script defer src="./friend-party.js"></script>
-    <script defer src="./komi-shop-v3.js?v=20261130-monochrome"></script>
-    <script defer src="./anicoin.js?v=20261129-amimagazin-shop-journal"></script>
+    <script defer src="./komi-shop-v3.js?v=20261130-try-only"></script>
+    <script defer src="./anicoin.js?v=20261130-profile-editions"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
     <script defer src="./dynamic-ui-events.js?v=20261128-profile-collector-foil-wallpaper-cinema-round-shelf-extras-v4-wave2-wave3-three-world-covers-watch-time"></script>
     <script defer src="./mobile-bottom-sheets.js?v=20261130-ua-player-labels"></script>
