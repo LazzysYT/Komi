@@ -69,7 +69,7 @@ function watchFixture(episodes, options = {}) {
     siteStats: { views: 0 }, saveData() {}, komiDetailOpenToken: 0, komiWatchSourceIntent: null, komiUnverifiedSourceConsent: null,
     komiActiveWatchTitle: null,
     KomiPlayerCore: core,
-    komiAdFreeOnly: () => !!options.strict,
+    komiAdFreeOnly: (_id, _season, _index, approved) => options.strict ?? approved,
     setKomiAdFreeOnly: (_id, _season, _index, enabled) => { options.strict = enabled; },
     KOMI_ANIVIBE_LABEL: 'AniVibe · партнёрский',
     komiAniVibeEnabled: async () => Boolean(options.partnerUrl),
@@ -91,7 +91,7 @@ function watchFixture(episodes, options = {}) {
   });
   context.window = context;
   vm.runInContext(read('player-source-preferences.js'), context);
-  vm.runInContext(section(app, 'function closeWatchModal(', '// Permission for unverified streams'), context);
+  vm.runInContext(section(app, 'function closeWatchModal(', '// Explicit playback mode'), context);
   vm.runInContext(section(app, 'function komiPlayerKind(', 'function restoreKomiVideo('), context);
   vm.runInContext(section(app, 'function komiWatchEpisodePresentation(', '// Follows are stored per verified account'), context);
   return { context, elements, storage, mounts, bindings, comments, saved, modal,
@@ -117,6 +117,24 @@ test('a consciously selected iframe voice stays selected across next/previous an
   assert.deepEqual(JSON.parse(JSON.stringify(f.comments.at(-1))), [5114, { season: 2, episodeNumber: 1 }]);
 });
 
+test('external-only episode opens directly, and the next episode rechecks the ad-free preference', async () => {
+  const f = watchFixture([
+    ep(1, { Ordinary: embed(1) }),
+    ep(2, { Ordinary: embed(2), 'Без рекламы · Partner': direct(2) }),
+    ep(3, { Ordinary: embed(3) })
+  ]);
+  await f.open(1, 0);
+  assert.ok(f.frame);
+  assert.equal(f.selected, 'Ordinary');
+  assert.doesNotMatch(f.markup, /komiAllowUnverifiedSource/);
+  await f.open(1, 1);
+  assert.equal(f.frame, null);
+  assert.equal(f.selected, 'Без рекламы · Partner');
+  await f.open(1, 2);
+  assert.ok(f.frame);
+  assert.equal(f.selected, 'Ordinary');
+});
+
 test('unavailable voice falls back to a valid source with an explanation and no preference write', async () => {
   const f = watchFixture([ep(1, { Voice: embed(1) }), ep(2, { Direct: direct(2) })]);
   await f.open(1, 0, 'Voice'); await f.open(1, 1);
@@ -124,7 +142,7 @@ test('unavailable voice falls back to a valid source with an explanation and no 
   assert.match(f.note, /Voice.*недоступен.*Direct/); assert.equal(f.storage.size, 0);
 });
 
-test('the external player offer mounts only after consent and displays the actual voice', async () => {
+test('explicit ad-free mode offers an external player only after consent and displays the actual voice', async () => {
   const f = watchFixture([ep(9, {'Озвучка AniStar':embed(9)})], {strict:true});
   await f.open(1, 0, null, 9);
   assert.match(f.markup,/Есть внешний плеер[\s\S]*Возможна реклама[\s\S]*Открыть внешний плеер/);
@@ -173,12 +191,26 @@ test('initial automatic source selection stays consistent when an old stored ifr
 });
 
 test('continuing ordinary voice never overrides the strict approved-source rule', async () => {
-  const options = {};
+  const options = {strict:false};
   const f = watchFixture([ep(1, { Voice: embed(1), 'Без рекламы · Partner': direct(1) })], options);
   await f.open(1, 0, 'Voice'); assert.equal(f.selected, 'Voice');
   options.strict = true; await f.open(1, 0);
   assert.equal(f.selected, 'Без рекламы · Partner');
   assert.equal(f.bindings.at(-1)[3], direct(1));
+});
+
+test('explicit playback mode is scoped only to the current title, season and episode', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(section(app, 'let komiUnverifiedSourceConsent = null;', '// Every supported anime'), ctx);
+  assert.equal(ctx.komiAdFreeOnly('1',1,0,false),false);
+  assert.equal(ctx.komiAdFreeOnly('1',1,0,true),true);
+  ctx.setKomiAdFreeOnly('1',1,0,true);
+  assert.equal(ctx.komiAdFreeOnly('1',1,0,false),true);
+  assert.equal(ctx.komiAdFreeOnly('1',1,1,false),false);
+  assert.equal(ctx.komiAdFreeOnly('1',1,0,false),false);
+  ctx.setKomiAdFreeOnly('1',1,0,false);
+  assert.equal(ctx.komiAdFreeOnly('1',1,0,true),false);
+  assert.equal(ctx.komiAdFreeOnly('2',1,0,true),true);
 });
 
 test('closing a title does not carry its visible source into a new watch session', async () => {

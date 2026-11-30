@@ -55,7 +55,7 @@ const sourceLink = n => 'https://embed.example/episode/' + n;
         part('function changePlayerSource(', '// Cache only active title details')});
       // Run the same open and change handlers used by the real page.
       await page.evaluate(() => window.openWatchModal(5114, 1, 0, 'AniDUB', 2));
-      await page.locator('#komiAllowUnverifiedSource').click();
+      assert.equal(await page.locator('#komiAllowUnverifiedSource').count(),0,'ordinary fallback needs no additional click');
       const player=page.locator('.player-wrapper');
       assert.equal(await player.locator('iframe').getAttribute('src'),sourceLink('2A'));
       const bar=page.getByRole('group',{name:'Управление плеером'});

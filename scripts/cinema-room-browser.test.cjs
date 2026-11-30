@@ -45,10 +45,9 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   await next.waitFor();
   await p.waitForFunction(()=>document.querySelector('link[data-komi-deferred-style="watch"]')?.sheet);
   const allow=p.locator('#komiAllowUnverifiedSource');
-  await allow.waitFor();
-  assert.equal(await frame.count(),0,'saved source and legacy preference must not load an unverified iframe');
+  await frame.waitFor();
+  assert.equal(await allow.count(),0,'ordinary iframe opens immediately when no verified option exists');
   assert.equal(await p.locator('video#animeVideoPlayer').count(),0);
-  await allow.click();
   const [head,player,strip]=await Promise.all([heading.evaluate(layout),frame.evaluate(layout),dock.evaluate(layout)]);
   const layoutInOrder=width>1050 ? player.bottom<=head.top+1&&head.bottom<=strip.top+1
                                   : head.bottom<=player.top+1&&player.bottom<=strip.top+1;
@@ -92,9 +91,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.match(await frame.getAttribute('src'),/sub=1/);
   assert.ok(Math.abs((await frame.evaluate(layout)).h-player.h)<=1);
   await next.click();
-  await allow.waitFor();
-  assert.equal(await frame.count(),0,'consent does not carry to the next episode');
-  await allow.click();
+  assert.equal(await allow.count(),0,'automatic fallback is reevaluated for the next episode');
   assert.match(await frame.getAttribute('src'),/sub=2/);
   await p.evaluate(async()=>{
     const anime=animeList.find(x=>x.id==='5114');
@@ -167,7 +164,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
     localStorage.setItem('komi_source_61967', 'Озвучка AniLibria');
     await openWatchModal('61967',1,0,'Озвучка AniLibria');
    });
-   await allow.click();
+   assert.equal(await allow.count(),0);
    assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria']);
    if (width<=767) {
     await dock.getByRole('button',{name:/^Плеер:/}).click();
@@ -179,12 +176,10 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria','Субтитры']);
    assert.equal(await p.evaluate(()=>localStorage.getItem('komi_source_61967')),'Озвучка AniLibria');
    await next.click();
-   assert.equal(await frame.count(),0,'switching players does not grant consent for the next episode');
-   await allow.click();
+   assert.equal(await allow.count(),0,'the next ordinary episode also needs no extra click');
    assert.match(await frame.getAttribute('src'),/cvhsub=2/);
    assert.equal(await playerChoice.inputValue(),'cvh');
    await next.click();
-   await allow.click();
    assert.match(await frame.getAttribute('src'),/cvh=3/);
    assert.equal(await voice.inputValue(),cvhVoice,'restore intended track when it becomes available');
   }

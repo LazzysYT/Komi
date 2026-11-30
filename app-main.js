@@ -5697,14 +5697,19 @@ async function komiLoadCatalogPages(attempt = 0) {
             document.getElementById('watchModalContent').replaceChildren();
         }
 
-        // Permission for unverified streams lasts only for this open episode.
-        // An old saved dub cannot authorize an embed.
+        // Explicit playback mode lasts only for this open episode.
         let komiUnverifiedSourceConsent = null;
-        function komiAdFreeOnly(animeId, season, index) {
-            return komiUnverifiedSourceConsent !== [String(animeId), season, index].join(':');
+        function komiAdFreeOnly(animeId, season, index, hasApproved) {
+            const episode = [String(animeId), season, index].join(':');
+            if (komiUnverifiedSourceConsent?.episode === episode)
+                return komiUnverifiedSourceConsent.adFreeOnly;
+            komiUnverifiedSourceConsent = null;
+            return hasApproved;
         }
         function setKomiAdFreeOnly(animeId, season, index, enabled) {
-            komiUnverifiedSourceConsent = enabled ? null : [String(animeId), season, index].join(':');
+            komiUnverifiedSourceConsent = {
+                episode: [String(animeId), season, index].join(':'), adFreeOnly: enabled
+            };
         }
         // Every supported anime can request a *fresh* signed AniVibe iframe on
         // demand. Never store temporary partner URLs in Supabase or localStorage.
@@ -5954,8 +5959,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             // Revalidate explicit consent after resolving the current episode.
             if (watchOptions?.allowExternalEpisode === displayNumber && Number(selectedSeason) === activeSeason)
                 setKomiAdFreeOnly(anime.id, activeSeason, activeIndex, false);
-            const adFreeOnly = komiAdFreeOnly(anime.id, activeSeason, activeIndex);
-            if (adFreeOnly) komiUnverifiedSourceConsent = null;
+            const hasApproved = Object.entries(sources).some(([name, url]) => KomiPlayerCore.verifiedAdFree(name, url));
+            const adFreeOnly = komiAdFreeOnly(anime.id, activeSeason, activeIndex, hasApproved);
             let preferredSource = sourceRequest;
             if (preferredSource === null) {
                 preferredSource = window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources))?.name || null;
@@ -5963,13 +5968,12 @@ async function komiLoadCatalogPages(attempt = 0) {
                     try { preferredSource = localStorage.getItem('komi_source_' + anime.id); } catch {}
                 }
             }
-            // Respect an explicit source choice. For everyone else, prefer a
-            // usable partner iframe where a token for this exact episode exists.
-            // Strict ad-free mode NEVER treats an unverified iframe as ad-free.
+            // A known ordinary source can open immediately. Only ask for a
+            // signed partner iframe when needed or when it was selected.
             const needsPartnerFallback = !Object.keys(sources).length;
             const tryPartner = !adFreeOnly && (
-                !Object.keys(sources).length || sourceRequest === KOMI_ANIVIBE_LABEL || preferredPlayerKey === 'anivibe' ||
-                (sourceRequest === null && (!preferredSource || preferredSource === KOMI_ANIVIBE_LABEL))
+                needsPartnerFallback || sourceRequest === KOMI_ANIVIBE_LABEL || preferredPlayerKey === 'anivibe' ||
+                (sourceRequest === null && preferredSource === KOMI_ANIVIBE_LABEL)
             );
             if (tryPartner) {
                 const pending=document.getElementById('watchModalContent');

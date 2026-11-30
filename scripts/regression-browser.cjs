@@ -553,7 +553,7 @@ async function checkNotifications(page) {
      localStorage.setItem('komi_source_1','Embed');
      return openWatchModal('1');
    });
-   await page.getByRole('button',{name:'Открыть источник',exact:true}).click();
+   assert.equal(await page.locator('#komiAllowUnverifiedSource').count(),0);
    assert.equal(await page.locator('#komiWatchSourceSelect').inputValue(),'Direct');
    assert.equal(await page.locator('#watchModal .komi-watch-quick-actions > .komi-deck-more').count(),1,
      'Compact player must mount exactly one overflow menu');
