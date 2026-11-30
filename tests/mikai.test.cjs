@@ -11,7 +11,8 @@ const payload = (id, overrides = {}) => ({ok:true,result:{
             {provider:'moon',embedUrl:'https://moonanime.art/fixture/duplicate'},
             {provider:'moon',embedUrl:'https://moonanime.art.example/fixture/1'},
             {provider:'fenix',embedUrl:'https://fenixplay.xyz/fixture/1'}
-        ]},{number:2,sources:[{provider:'moon',embedUrl:'https://moonanime.art/fixture/2.mp4'}]}]},
+        ]},{number:1.5,sources:[{provider:'moon',embedUrl:'https://moonanime.art/fixture/part-2'}]},
+        {number:2,sources:[{provider:'moon',embedUrl:'https://moonanime.art/fixture/2.mp4'}]}]},
         {id:'t_15:sub',kind:'sub',teams:[{name:'Команда Б'}],episodesCount:1,episodes:[]}
     ],...overrides
 }});
@@ -28,12 +29,13 @@ test('keyless data credits the teams, separates voices and subtitles and ignores
 });
 test('only a configured provider with exact HTTPS hostname exposes its own iframe',()=>{
     const data = normalize(payload(21),21,configuration({KOMI_MIKAI_APPROVED_EMBEDS:'moon,unknown'}));
-    assert.deepEqual({...data.releases[0].episodes},{1:[{provider:'MoonAnime',url:'https://moonanime.art/fixture/1'}]});
+    assert.deepEqual({...data.releases[0].episodes},{1:[{provider:'MoonAnime',url:'https://moonanime.art/fixture/1'}],1.5:[{provider:'MoonAnime',url:'https://moonanime.art/fixture/part-2'}]});
 });
 test('licensed title cannot expose embeds, and a wrong external ID cannot associate with an episode',()=>{
     const data=normalize(payload(21,{licensed:true,license:{licensedBy:'Netflix'}}),21,new Set(['moon']));
     assert.deepEqual(data.releases,[]);
     assert.equal(data.licensor,'Netflix');
+    assert.equal(normalize(payload(21,{license:{licensedBy:'Netflix'}}),21,new Set()).licensor,'Netflix');
     assert.throws(()=>normalize(payload(21),22,new Set()));
     assert.equal(normalize(payload(21,{anime:{ids:{mal:21,mikai:1},isAdult:true}}),21,new Set()),null);
 });
@@ -56,12 +58,13 @@ test('endpoint rejects malformed requests, reports temporary errors without cach
         assert.equal((await invoke({id:'99123'})).statusCode,503);
         const meta=await invoke({id:'99123'});
         assert.equal(meta.statusCode,200);
-        assert.deepEqual(meta.body.releases[0].numbers,[1]);
+        assert.deepEqual(meta.body.releases[0].numbers,[1,1.5]);
         assert.doesNotMatch(JSON.stringify(meta.body),/moonanime\.art/);
         const exact=await invoke({id:'99123',release:'t_12:voice',episode:'1'});
         assert.equal(exact.headers['Cache-Control'],'no-store');
         assert.equal(exact.body.sources.length,1);
         assert.deepEqual((await invoke({id:'99123',release:'t_12:voice',episode:'2'})).body,{sources:[]});
+        assert.equal((await invoke({id:'99123',release:'t_12:voice',episode:'1.5'})).body.sources.length,1);
         assert.equal(calls,2);
     } finally {
         global.fetch=previous;

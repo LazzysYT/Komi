@@ -1,6 +1,6 @@
 (function(root){
     'use strict';
-    const memo = new Map();
+    const memo = new Map(), catalogMemo = new Map();
     const address = id=>'/api/mikai?id='+id;
     const integer = n=>Number.isSafeInteger(n) && n>0;
     const node=(tag,text='')=>{const item=document.createElement(tag);item.textContent=text;return item;};
@@ -9,15 +9,17 @@
         if(!r.ok)throw Error('Mikai unavailable');
         return r.json();
     }
-    function available(id) {
-        const cached=memo.get(id);
+    function available(id, entries=memo, url=address(id)) {
+        const cached=entries.get(id);
         if(cached?.until>Date.now())return cached.promise;
-        if(memo.size>=24)memo.delete(memo.keys().next().value);
+        if(entries.size>=24)entries.delete(entries.keys().next().value);
         const entry={until:Date.now()+120000,promise:null};
-        entry.promise=request(address(id)).catch(error=>{if(memo.get(id)===entry)memo.delete(id);throw error;});
-        memo.set(id,entry);
+        entry.promise=request(url).then(data=>{if(data.partial)entry.until=Date.now()+25000;return data;})
+            .catch(error=>{if(entries.get(id)===entry)entries.delete(id);throw error;});
+        entries.set(id,entry);
         return entry.promise;
     }
+    function episodeNumber(n){return typeof n==='number' && Number.isFinite(n) && n>0 && n<=100000;}
     function external(url) {
         try {
             const parsed = new URL(url);
@@ -35,7 +37,29 @@
         const summary=node('summary','Украинская озвучка и субтитры · Mikai');
         const body=node('div'); body.className='komi-mikai-body';
         const status=node('p'); status.setAttribute('role','status');
-        details.append(summary,body);host.append(details);
+        const backups=node('div'); backups.className='komi-mikai-backups'; backups.hidden=true;
+        details.append(summary,body,backups);host.append(details);
+        let catalogStarted=false;
+        function fetchBackupOnce(){
+            if(catalogStarted)return;
+            catalogStarted=true;
+            void available(id,catalogMemo,'/api/ukrainian-catalog?id='+id).then(data=>{
+                if(!host.isConnected)return;
+                const links=[];
+                for(const item of Array.isArray(data.items)?data.items:[]){
+                    let u;
+                    try{u=new URL(item.url);}catch{continue;}
+                    const hub=item.provider==='AniHub' && u.origin==='https://anihub.in.ua';
+                    const hikka=item.provider==='Hikka' && u.origin==='https://hikka.io';
+                    if((!hub&&!hikka)||u.username||u.password||!/^\/anime\/[a-z0-9-]+$/.test(u.pathname))continue;
+                    const link=node('a',hub?(item.dub?'Украинская озвучка на AniHub ↗':'Карточка на AniHub ↗'):'Карточка на Hikka ↗');
+                    link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';link.className='btn-secondary komi-mikai-link';
+                    links.push(link);
+                }
+                if(links.length){backups.replaceChildren(...links);backups.hidden=false;}
+                if(data.partial)catalogStarted=false;
+            }).catch(()=>{catalogStarted=false;});
+        }
         let pending=false, loaded=false, version=0;
         function render(data) {
             body.replaceChildren();
@@ -45,7 +69,8 @@
                 const link=node('a', data.licensed ? 'Где смотреть легально · Mikai ↗' : 'Открыть на Mikai ↗');
                 link.href=href; link.target='_blank'; link.rel='noopener noreferrer';link.className='btn-secondary komi-mikai-link'; body.append(link);
             }
-            if(data.licensed){body.append(node('p',data.licensor ? 'Официальный сервис: '+data.licensor : 'Mikai указывает официальный сервис для этого тайтла.'));return;}
+            if(data.licensor)body.append(node('p','Официальный сервис: '+data.licensor));
+            if(data.licensed){if(!data.licensor)body.append(node('p','Mikai указывает официальный сервис для этого тайтла.'));return;}
             const releases=Array.isArray(data.releases) ? data.releases : [];
             for(const [kind, heading] of [['voice','Украинская озвучка'],['sub','Украинские субтитры']]) {
                 const list=releases.filter(r=>r.kind===kind);
@@ -56,7 +81,7 @@
                 group.append(teams);body.append(group);
             }
             if(!releases.length) {body.append(node('p','Украинские релизы пока не найдены.'));return;}
-            const playable=releases.filter(r=>Array.isArray(r.numbers)&&r.numbers.some(integer));
+            const playable=releases.filter(r=>Array.isArray(r.numbers)&&r.numbers.some(episodeNumber));
             if(!playable.length) {body.append(node('p','Видео открывается на Mikai.'));return;}
             const controls=node('div'); controls.className='komi-mikai-controls';
             const episode=node('select'), track=node('select');
@@ -75,7 +100,7 @@
             function setEpisodes() {
                 stop();
                 const row=playable.find(r=>r.id===track.value);
-                episode.replaceChildren(...row.numbers.filter(integer).map(n=>{const op=node('option',String(n));op.value=String(n);return op;}));
+                episode.replaceChildren(...row.numbers.filter(episodeNumber).map(n=>{const op=node('option',String(n));op.value=String(n);return op;}));
                 if(row.numbers.includes(preferredEpisode))episode.value=String(preferredEpisode);
             }
             function showFrame(source) {
@@ -129,7 +154,7 @@
                 retry.addEventListener('click',load,{once:true});body.append(retry);
             } finally {pending=false;}
         }
-        details.addEventListener('toggle',load);
+        details.addEventListener('toggle',()=>{if(details.open){void load();fetchBackupOnce();}});
     }
     root.KomiMikai={mount};
 })(window);

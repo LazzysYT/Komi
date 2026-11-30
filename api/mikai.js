@@ -7,6 +7,7 @@ const PROVIDER_LABELS = new Map([['moon','MoonAnime'],['fenix','Fenix'],['ashdi'
 const titles = new Map();
 const LIMIT = 32;
 const validId = value => typeof value === 'number' ? Number.isSafeInteger(value) && value > 0 && value <= 100000000 : false;
+const validEpisode = n => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 100000 && /^\d+(?:\.\d{1,6})?$/.test(String(n));
 const clean = (value, limit) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,'').trim().slice(0,limit) : '';
 // Enable one explicitly approved provider at a time after verifying guest embeds
 // for the production origin. Neither an API listing nor this flag certifies ads.
@@ -32,7 +33,7 @@ function normalize(payload, malId, approved) {
     const item = {
         url: 'https://mikai.me/anime/'+ids.mikai+(slug ? '-'+slug : ''),
         licensed: result.licensed === true, releases: [],
-        licensor: result.licensed ? clean(result.license?.licensedBy,80) : ''
+        licensor: clean(result.license?.licensedBy,80)
     };
     if (item.licensed) return item;
     const seen = new Set();
@@ -43,7 +44,7 @@ function normalize(payload, malId, approved) {
         seen.add(r.id);
         const episodes = Object.create(null);
         if (approved.size && Array.isArray(r.episodes)) for (const ep of r.episodes.slice(0,2000)) {
-            if (!validId(ep?.number) || !Array.isArray(ep.sources) || episodes[ep.number]) continue;
+            if (!validEpisode(ep?.number) || !Array.isArray(ep.sources) || episodes[ep.number]) continue;
             const sr = [];
             const names = new Set();
             for (const entry of ep.sources.slice(0,16)) {
@@ -95,17 +96,17 @@ async function handler(req,res) {
     const {id,release,episode} = req.query || {};
     const single = typeof id === 'string' && /^[1-9][0-9]{0,8}$/.test(id) && validId(Number(id));
     const selected = typeof release === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(release) &&
-        typeof episode === 'string' && /^[1-9][0-9]{0,8}$/.test(episode);
+        typeof episode === 'string' && /^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/.test(episode) && validEpisode(Number(episode));
     if (!single || ((release!==undefined || episode!==undefined) && !selected)) return reply(res,400,{error:'invalid_parameters'});
     const approved = configuration();
     try {
         const data = await getTitle(Number(id),approved);
         if (selected) {
             const found = data?.releases.find(r=>r.id===release);
-            return reply(res,200,{sources:found?.episodes[episode] || []});
+            return reply(res,200,{sources:found?.episodes[Number(episode)] || []});
         }
         if (!data) return reply(res,200,{found:false},'public, max-age=60, s-maxage=300');
-        const releases = data.releases.map(({episodes,...r})=>({...r,numbers:Object.keys(episodes).map(Number)}));
+        const releases = data.releases.map(({episodes,...r})=>({...r,numbers:Object.keys(episodes).map(Number).sort((a,b)=>a-b)}));
         return reply(res,200,{found:true,url:data.url,licensed:data.licensed,licensor:data.licensor,releases},'public, max-age=60, s-maxage=300');
     } catch { return reply(res,503,{error:'mikai_unavailable'}); }
 }

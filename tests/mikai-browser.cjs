@@ -10,6 +10,11 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
    let metadataCalls=0, iframeCalls=0, playbackCalls=0;
    await p.route('https://komi.fixture/**',route=>{
     const u=new URL(route.request().url());
+    if(u.pathname==='/api/ukrainian-catalog') return route.fulfill({json:{partial:false,items:u.searchParams.get('id')==='514'?[
+     {provider:'AniHub',dub:true,url:'https://anihub.in.ua/anime/one-piece-4853'},
+     {provider:'Hikka',url:'https://hikka.io/anime/one-piece-929f5d'},
+     {provider:'AniHub',url:'https://bad.invalid/anime/one-piece'}
+    ]:[]}});
     if(u.pathname!=='/api/mikai') return route.fulfill({body:'<!doctype html><title>Komi Fixture</title>'});
     if(u.searchParams.has('episode')) {
      playbackCalls++;
@@ -19,6 +24,7 @@ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
     }
     metadataCalls++;
     const mode=u.searchParams.get('id');
+    if(mode==='514')return route.fulfill({status:503,json:{error:'mikai_unavailable'}});
     return route.fulfill({json:mode==='512'?{found:true,licensed:true,licensor:'Netflix',url:'https://mikai.me/anime/100-example',releases:[]}:{
      found:true,url:'https://mikai.me/anime/100-example',releases:[
       {id:'one:voice',kind:'voice',team:'Команда UA',count:2,numbers:mode==='513'?[3,7]:[]},

@@ -357,3 +357,5 @@ Keep the watch link as the primary action on the server-rendered title preview. 
 
 ### Украинские релизы Mikai
 Use one compact disclosure above the watch stage, aligned to the existing franchise panel. Keep Ukrainian voices distinct from subtitles and credit the team and Mikai. Metadata must load on demand and never block the standard player. No URL from a provider is embedded until explicitly allowed for KomiAnime; even then label it as external and open only on request. Licensed records link to legitimate availability on Mikai rather than substituting streams.
+
+AniHub and Hikka are independently loaded catalogue links based on an exact MAL ID, not playback sources. Their links remain usable if the Mikai lookup fails. On AniHub, only the explicit Ukrainian dubbing field permits the label; on Hikka always label the link as a title card.
