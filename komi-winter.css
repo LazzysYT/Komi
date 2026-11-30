@@ -1,0 +1,143 @@
+.komi-winter-atmosphere {
+  position: fixed;
+  z-index: calc(var(--hub-overlay, 20) - 1);
+  inset: 0 0 0 var(--hub-rail, 0px);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The repeat contains one wire curve and four warm bulbs. */
+.komi-winter-atmosphere::before {
+  content: '';
+  position: absolute;
+  inset: env(safe-area-inset-top, 0px) 0 auto;
+  height: 23px;
+  background-image:
+    radial-gradient(ellipse 7px 8px at 16px 8px, #ffe4ae 0 25%, #ffca7880 35%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 44px 13px, #fbc4af 0 25%, #ed9b8478 35%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 76px 13px, #d6efcd 0 25%, #a3d79a6b 35%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 104px 8px, #ffe7bf 0 25%, #ffc77c80 35%, transparent 100%),
+    radial-gradient(ellipse 60px 11px at 60px 0, transparent 98%, #757f6f 100%, transparent 107%);
+  background-size: 120px 23px;
+  background-repeat: repeat-x;
+}
+
+.komi-winter-snow {
+  position: absolute;
+  inset: 0;
+}
+
+.komi-winter-flake {
+  position: absolute;
+  inset: -6px auto auto var(--winter-x);
+  width: var(--winter-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #eef8ff;
+  box-shadow: 0 0 3px #d2e9fc55;
+  opacity: var(--winter-opacity);
+  animation: komi-winter-fall var(--winter-duration) var(--winter-delay) linear infinite;
+}
+
+@keyframes komi-winter-fall {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--winter-drift), calc(100dvh + 12px)); }
+}
+
+.komi-winter-paused .komi-winter-flake { animation-play-state: paused; }
+
+body:has(> :is(#watchModal, #watchPartyModal).active) .komi-winter-atmosphere,
+.komi-winter-snow[hidden],
+.komi-winter-toggle[hidden] { display: none !important; }
+
+.komi-winter :is(.komi-public-footer-logo, [data-komi-winter-header] > a) { position: relative; }
+
+.komi-winter :is(.komi-side-logo, .komi-public-footer-logo, [data-komi-winter-header] > a)::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -3px 5% auto 5%;
+  height: 25%;
+  border-radius: 66% 56% 36% 30% / 95% 92% 40% 32%;
+  background: #f6fbff;
+  box-shadow: inset 0 -2px #c6dbe8, -4px 3px 0 -2px #e2eef5, 5px 3px 0 -3px #e2eef5;
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.komi-winter body.komi-media-hub .komi-icon-rail .komi-side-account > #sidebarAvatarIcon {
+  position: relative !important;
+}
+
+.komi-winter #sidebarAvatarIcon::after {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 22%;
+  border-radius: 0 0 57% 39%;
+  background: #f6fbff;
+  box-shadow: inset 0 -2px #c6dbe8;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.komi-winter-toggle-icon {
+  flex: 0 0 18px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--hub-muted, #a3a3a3);
+}
+
+.komi-winter [data-komi-winter-header] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.komi-winter [data-komi-winter-header] > a::after {
+  inset: 1px auto auto -2px;
+  width: 17px;
+  height: 5px;
+}
+
+.komi-winter-title-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 12px;
+  background: #171717;
+  color: #b7b7b7;
+  font: 650 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.komi-winter-title-toggle[aria-pressed='true'] { color: #f2f2f2; }
+.komi-winter-title-toggle:hover { background: #242424; }
+.komi-winter-title-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.komi-winter-title-toggle .komi-tools-switch {
+  width: 22px;
+  height: 12px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #45454b;
+}
+
+.komi-winter-title-toggle .komi-tools-switch::after {
+  content: '';
+  display: block;
+  width: 8px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f2f2f2;
+}
+
+.komi-winter-title-toggle[aria-pressed='true'] .komi-tools-switch::after { transform: translateX(10px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .komi-winter-snow { display: none !important; }
+}
