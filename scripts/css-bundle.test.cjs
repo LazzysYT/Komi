@@ -19,8 +19,12 @@ test('generated bundle leads the explicit, versioned mobile override cascade',()
   assert.match(head,/href="\/komi\.production\.css\?v=\d+(?:[a-z])?(?:-[a-z0-9-]+)?"/);
   const criticalStyles=[...head.matchAll(/<style\b([^>]*)>[\s\S]*?<\/style>/gi)];
   assert.deepEqual(criticalStyles.map(match=>match[1].match(/\bid="([^"]+)"/)?.[1]),
-    ['komi-initial-visibility','komi-watch-entry-visibility'],
-    'Only the named first-paint visibility guards may precede the CSS bundle');
+    ['komi-initial-visibility','komi-first-paint-fresh-rail','komi-watch-entry-visibility'],
+    'Only the named first-paint layout and visibility guards may precede the CSS bundle');
+  const freshRail=criticalStyles.find(match=>match[1].includes('komi-first-paint-fresh-rail'))?.[0]||'';
+  assert.match(freshRail,/\.komi-home-updated \.komi-home-release-rail\s*\{ min-block-size: 168px; \}/);
+  assert.ok(freshRail.split('\n').filter(line=>line.includes('.komi-')).every(line=>line.includes('.komi-home-storefront')),
+    'The early rail reservation must stay inside the hydrated home');
   for (const style of criticalStyles) assert.ok(style.index<head.indexOf('rel="stylesheet"'));
   assert.match(head,/fonts\.googleapis\.com/);
 });
