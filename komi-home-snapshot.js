@@ -39,6 +39,7 @@
     };
     if (countFields.every(key=>Number.isSafeInteger(a[key])&&a[key]>=0&&a[key]<=2147483647))
       for (const key of countFields) card[key]=a[key];
+    if (a.komiCvhSourceChecked === true) card.komiCvhSourceChecked = true;
     for (const key of releaseNumberFields) {
       const value = a[key];
       if ((typeof value === 'number' || typeof value === 'string') &&

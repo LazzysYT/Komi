@@ -50,6 +50,7 @@ jobs:
             scripts/shop-v3-browser.cjs \
             scripts/regression-browser.cjs \
             scripts/home-first-paint-browser.cjs \
+            scripts/catalog-poster-recovery-browser.cjs \
             scripts/resume-hydration-browser.cjs \
             scripts/profile-collection-browser.cjs \
             scripts/mobile-profile-browser.cjs \

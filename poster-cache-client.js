@@ -39,10 +39,181 @@
     const checked = validatePosterSource(raw);
     return checked ? '/api/poster?src=' + encodeURIComponent(checked) : String(raw || '');
   }
+  const catalogPosterPlaceholder = '/anime-artwork.svg';
+  const catalogPosterSelector = 'img[data-komi-catalog-poster]';
+  const catalogPosterStates = new WeakMap();
+  const catalogPosterHedgeMs = 1500;
+  const catalogPosterDeadlineMs = 8500;
+  let catalogPosterObserver;
+  const catalogPosterObserved = new Set();
+  const catalogPosterBackups = new Map();
+
+  function catalogPosterSource(img) {
+    return catalogPosterStates.get(img)?.preferred || img.getAttribute('src');
+  }
+
+  // A visible poster keeps the shared resized cache as its first chance.
+  // If it stalls, race only the same title's known origin, never another title
+  // or our metered /api/poster proxy. Keep a good CDN response in contention.
+  function activateCatalogPoster(img) {
+    if (!img.isConnected || catalogPosterStates.has(img)) return;
+    const preferred = img.getAttribute('src') || catalogPosterPlaceholder;
+    const state = {preferred};
+    catalogPosterStates.set(img, state);
+    if (preferred === catalogPosterPlaceholder || img.naturalWidth > 0) return;
+
+    const alternateUrls = [...new Set([img.dataset.posterDirect, img.dataset.posterOriginal]
+      .map(validatePosterSource).filter(url => url && url !== preferred))];
+    const pending = new Map();
+    let done = false;
+    let deadline;
+    let hedge;
+    let initialFailed = false;
+    let next = 0;
+    function finish(winner) {
+      if (done) return;
+      done = true;
+      clearTimeout(deadline);
+      clearTimeout(hedge);
+      img.removeEventListener('load', loaded);
+      img.removeEventListener('error', failed);
+      for (const [attempt, cleanup] of pending) {
+        cleanup();
+        if (attempt !== winner) attempt.removeAttribute('src');
+      }
+      pending.clear();
+      if (!img.isConnected || winner === img) return;
+      if (!winner) {
+        img.src = catalogPosterPlaceholder;
+        return;
+      }
+      // The backup already decoded. Move that very element into its card so
+      // an uncached source isn't requested again and never flashes blank.
+      for (const attr of img.attributes) {
+        if (attr.name !== 'src') winner.setAttribute(attr.name, attr.value);
+      }
+      catalogPosterStates.set(winner, state);
+      img.replaceWith(winner);
+      img.removeAttribute('src');
+    }
+    function startBackup() {
+      clearTimeout(hedge);
+      if (done || !img.isConnected) return finish();
+      if (img.naturalWidth > 0) return finish(img);
+      const url = alternateUrls[next];
+      if (!url) {
+        if (initialFailed && pending.size===0) finish();
+        return;
+      }
+      // Bound the extra parallel requests even on a wide grid. A filter/route
+      // change shouldn't leave its abandoned cards holding these slots.
+      for (const owner of catalogPosterBackups.values()) {
+        if (!owner.img.isConnected) owner.cancel();
+      }
+      if (catalogPosterBackups.size>=4) {
+        hedge = setTimeout(startBackup, 300);
+        return;
+      }
+      next++;
+      const attempt = new root.Image();
+      attempt.referrerPolicy = img.referrerPolicy;
+      attempt.decoding = img.decoding;
+      const onLoad = () => finish(attempt);
+      const onError = () => {
+        pending.get(attempt)?.();
+        pending.delete(attempt);
+        startBackup();
+      };
+      catalogPosterBackups.set(attempt, {img,cancel:()=>finish()});
+      pending.set(attempt, () => {
+        catalogPosterBackups.delete(attempt);
+        attempt.removeEventListener('load', onLoad);
+        attempt.removeEventListener('error', onError);
+      });
+      attempt.addEventListener('load', onLoad);
+      attempt.addEventListener('error', onError);
+      attempt.src = url;
+      if (next < alternateUrls.length) hedge = setTimeout(startBackup, catalogPosterHedgeMs);
+    }
+    function loaded() { if (img.naturalWidth > 0) finish(img); }
+    function failed() {
+      initialFailed = true;
+      if (pending.size===0) startBackup();
+    }
+    img.addEventListener('load', loaded);
+    img.addEventListener('error', failed);
+    deadline = setTimeout(() => finish(img.naturalWidth > 0 ? img : null), catalogPosterDeadlineMs);
+    const failedBeforeBinding = img.complete && img.naturalWidth === 0;
+    img.loading = 'eager';
+    if (failedBeforeBinding) failed();
+    else if (alternateUrls.length) hedge = setTimeout(startBackup, catalogPosterHedgeMs);
+  }
+
+  function observeCatalogPosters(container) {
+    if (!container?.querySelectorAll) return;
+    for (const img of catalogPosterObserved) {
+      if (img.isConnected) continue;
+      catalogPosterObserver.unobserve(img);
+      catalogPosterObserved.delete(img);
+    }
+    const images = container.querySelectorAll(catalogPosterSelector);
+    if (!images.length) return;
+    if (!root.IntersectionObserver) {
+      for (const img of images) activateCatalogPoster(img);
+      return;
+    }
+    catalogPosterObserver ||= new root.IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting && entry.target.isConnected) continue;
+        catalogPosterObserver.unobserve(entry.target);
+        catalogPosterObserved.delete(entry.target);
+        activateCatalogPoster(entry.target);
+      }
+    }, {rootMargin:'80px'});
+    for (const img of images) {
+      if (catalogPosterStates.has(img) || catalogPosterObserved.has(img)) continue;
+      catalogPosterObserved.add(img);
+      catalogPosterObserver.observe(img);
+    }
+  }
+
+  function retainCatalogPosters(oldGrid, newGrid) {
+    if (!oldGrid || !newGrid) return;
+    const selector = ':scope > [data-komi-anime-id]';
+    const previous = new Map([...oldGrid.querySelectorAll(selector)].map(card =>
+      [card.dataset.komiAnimeId, card.querySelector('.komi-discovery-poster img')]));
+    for (const card of newGrid.querySelectorAll(selector)) {
+      const current = previous.get(card.dataset.komiAnimeId);
+      const incoming = card.querySelector('.komi-discovery-poster img');
+      if (!current || !incoming || catalogPosterSource(current) !== catalogPosterSource(incoming) ||
+          current.dataset.posterDirect !== incoming.dataset.posterDirect ||
+          current.dataset.posterOriginal !== incoming.dataset.posterOriginal) continue;
+      // Preserve loaded/in-flight artwork but hydrate the current semantics.
+      for (const attr of [...current.attributes]) {
+        if (attr.name !== 'src' && !incoming.hasAttribute(attr.name) &&
+            !['loading','fetchpriority'].includes(attr.name)) current.removeAttribute(attr.name);
+      }
+      for (const attr of incoming.attributes) {
+        if (attr.name !== 'src' && current.getAttribute(attr.name) !== attr.value &&
+            !(attr.name === 'loading' && current.loading === 'eager')) current.setAttribute(attr.name, attr.value);
+      }
+      incoming.replaceWith(current);
+    }
+  }
+
   const api = { validatePosterSource, cachedPosterUrl, posterApiUrl };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) {
     root.komiCachedPosterUrl = cachedPosterUrl;
     root.komiValidatePosterSource = validatePosterSource;
+    root.komiObserveCatalogPosters = observeCatalogPosters;
+    root.komiRetainCatalogPosters = retainCatalogPosters;
+    // This deferred local helper runs before the third-party auth SDK. SSR
+    // posters can recover even when that SDK delays application startup.
+    if (root.document) {
+      const observeFirstPaint = () => observeCatalogPosters(root.document.getElementById('mainContainer'));
+      if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', observeFirstPaint, {once:true});
+      else observeFirstPaint();
+    }
   }
 })(typeof globalThis !== 'undefined' ? globalThis : null);

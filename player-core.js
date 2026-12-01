@@ -107,7 +107,31 @@
     function validEpisodeCount(value) {
         return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 2147483647;
     }
+    // The ambiguous Yummy CVH route supplies 32 rows for this announced
+    // animation without a verified episode mapping. Keep exact-source exclusions
+    // separate from release year: a legitimate alternate source may arrive early.
+    const quarantinedCvhAnimeId = '60566';
+    function isQuarantinedCvhAnime(animeId) { return String(animeId) === quarantinedCvhAnimeId; }
+    function playableQuarantinedTitleEpisodes(episodes, animeId) {
+        if (!isQuarantinedCvhAnime(animeId)) return episodes;
+        return episodes.filter(episode => {
+            if (!episode || typeof episode !== 'object' || Array.isArray(episode)) return false;
+            const declared = Object.entries(episode.sources || {}).filter(([, raw]) => source(raw).url);
+            const sources = declared.length ? Object.fromEntries(declared) : {Default:episode.url};
+            const eligible = watchEpisodeSources(sources, {animeId});
+            return Object.values(eligible).some(raw => source(raw).url);
+        });
+    }
     function episodeInventory(data, animeId) {
+        if (isQuarantinedCvhAnime(animeId)) {
+            if (Array.isArray(data?.episodes) && (data.komiDetailsLoaded || data.episodes.length)) {
+                data = {episodes:playableQuarantinedTitleEpisodes(data.episodes,animeId)};
+            } else if (data?.komiCvhSourceChecked !== true) {
+                // An older public projection/cache cannot distinguish these rows
+                // and must not show the known false positive before refresh.
+                return {mainCount:0, extraCount:0};
+            }
+        }
         if (validEpisodeCount(data?.mainEpisodeCount) && validEpisodeCount(data?.extraEpisodeCount))
             return {mainCount:data.mainEpisodeCount, extraCount:data.extraEpisodeCount};
         const episodes = Array.isArray(data?.episodes) ? data.episodes.filter(item =>
@@ -126,6 +150,10 @@
         const raw = data?.episodeCount;
         const count = typeof raw === 'number' || typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw) : 0;
         return {mainCount:validEpisodeCount(count) ? count : 0, extraCount:0};
+    }
+    function announcedRelease(data,year,now = new Date()) {
+        const status = String(data?.status || data?.releaseStatus || data?.animeStatus || '');
+        return Number(year)>now.getFullYear() || /announced|not yet aired|not_yet_aired|anons|анонс/i.test(status);
     }
     function episodeCardLabel({mainCount, extraCount}, isMovie = false) {
         return [!isMovie && mainCount ? mainCount + ' сер.' : '', extraCount ? (mainCount && !isMovie ? '+ ' : '') + extraCount + ' доп.' : ''].filter(Boolean).join(' ');
@@ -215,6 +243,16 @@
     // a corrected URL, a neighboring episode or a different title stays eligible.
     function watchEpisodeSources(sources, {animeId, season, number} = {}) {
         const selected = {...sources};
+        if (isQuarantinedCvhAnime(animeId)) {
+            for (const [name, raw] of Object.entries(selected)) {
+                const parsed = source(raw);
+                if (!parsed.url) continue;
+                const url = new URL(parsed.url);
+                if (url.hostname === 'ru.yummyani.me' && url.pathname === '/iframeCVH.html' &&
+                    url.searchParams.getAll('anime_id').includes(quarantinedCvhAnimeId)) delete selected[name];
+            }
+            return selected;
+        }
         if (String(animeId) !== '5114' || Number(season) !== 1 || Number(number) !== 2) return selected;
         for (const [name, raw] of Object.entries(selected)) {
             const parsed = source(raw);
@@ -319,7 +357,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);
