@@ -1,0 +1,102 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const schedule = require('../api/schedule');
+let chromium;
+try { ({chromium} = require('playwright')); } catch {}
+
+const site = 'https://komianime.online';
+const root = path.resolve(__dirname, '..');
+const now = new Date('2026-12-01T18:00:00Z');
+const firstAiring = Date.parse('2026-12-01T20:30:00Z');
+const secondAiring = Date.parse('2026-12-01T22:30:00Z');
+
+function response(method) {
+  const headers = {};
+  const res = {setHeader(name, value) { headers[name] = value; }, end(body) { this.body = body; }};
+  schedule({method}, res);
+  return {body:res.body, status:res.statusCode, headers};
+}
+
+test('schedule serves a canonical page shell, HEAD and method checks', () => {
+  const result = response('GET');
+  assert.equal(result.status, 200);
+  assert.match(result.body, /<link rel="canonical" href="https:\/\/komianime\.online\/schedule">/);
+  assert.match(result.body, /<h1 id="komiScheduleTitle">Календарь серий<\/h1>/);
+  assert.doesNotMatch(result.body, /komi-boot-real-hero/);
+  assert.equal(response('HEAD').body, '');
+  assert.equal(response('POST').status, 405);
+  assert.equal(response('POST').headers.Allow, 'GET, HEAD');
+});
+
+test('schedule opens directly, filters by local day and retains known dates after an upstream failure', {skip:!chromium, timeout:45000}, async () => {
+  const browser = await chromium.launch({headless:true, executablePath:process.env.KOMI_CHROMIUM || undefined});
+  const catalog = [
+    {shikimori_id:41, data:{title:'Вечерний эфир'}},
+    {shikimori_id:42, data:{title:'После полуночи'}},
+    {shikimori_id:43, data:{title:'Доступная серия', syncStatus:'synced', episodeCount:12,
+      lastEpisodeNumber:7, lastEpisodeSeason:2, lastEpisodeAddedAt:'2026-12-01T15:00:00Z'}}
+  ];
+  try {
+    for (const width of [390,1440]) {
+      const page = await browser.newPage({viewport:{width,height:900}, timezoneId:'Europe/Kyiv'});
+      await page.clock.setFixedTime(now);
+      let requests = 0;
+      await page.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.hostname === 'graphql.anilist.co') {
+          ++requests;
+          if (requests === 2) return route.fulfill({status:503});
+          const entries = [[41,firstAiring,9],[42,secondAiring,5]].map(([id, at, episode]) =>
+            ({airingAt:at / 1000, episode, media:{idMal:id, isAdult:false}}));
+          return route.fulfill({json:{data:{Page:{pageInfo:{hasNextPage:false}, airingSchedules:entries}}}});
+        }
+        if (url.hostname.endsWith('.supabase.co')) {
+          const first = url.pathname.endsWith('/komi_catalog_cards') && url.searchParams.get('shikimori_id') === 'gt.0';
+          return route.fulfill({json:first ? catalog : []});
+        }
+        if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@supabase/supabase-js@')) {
+          const sdk = process.env.KOMI_TEST_SUPABASE_SDK;
+          return sdk ? route.fulfill({path:sdk, contentType:'application/javascript'}) : route.continue();
+        }
+        if (url.origin !== site) return route.abort();
+        if (url.pathname === '/schedule') return route.fulfill({body:response('GET').body, contentType:'text/html'});
+        const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
+        if (fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({path:file});
+        return route.abort();
+      });
+      await page.goto(site + '/schedule', {waitUntil:'domcontentloaded'});
+      const shell = page.locator('.komi-schedule');
+      const airings = shell.locator('[data-schedule-airings]');
+      await airings.getByRole('link', {name:/Вечерний эфир/}).waitFor({timeout:10000});
+      assert.equal(await airings.getByRole('link').count(), 2);
+      assert.match(await airings.getByRole('link', {name:/После полуночи/}).innerText(), /00:30/);
+      const day = shell.getByRole('button', {name:/2 декабря/});
+      await day.focus();
+      await day.press('Enter');
+      assert.equal(await day.getAttribute('aria-pressed'), 'true');
+      assert.equal(await day.evaluate(button => button === document.activeElement), true);
+      assert.equal(await airings.getByRole('link').count(), 1);
+      assert.equal(await airings.getByRole('link').getAttribute('href'), '/anime/42');
+      const recent = shell.getByRole('link', {name:/Доступная серия/});
+      assert.equal(await recent.getAttribute('href'), '/anime/43?season=2&episode=7#player');
+      const refresh = shell.getByRole('button', {name:'Обновить'});
+      await page.waitForFunction(() => document.querySelector('[data-schedule-refresh]')?.getAttribute('aria-disabled') === 'false');
+      await refresh.click();
+      await shell.getByRole('status').filter({hasText:'Показаны сохранённые даты'}).waitFor();
+      assert.equal(await airings.getByRole('link').count(), 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), true);
+      await shell.getByRole('button', {name:/3 декабря/}).click();
+      assert.equal(await airings.getByRole('link').count(), 0);
+      await refresh.click();
+      await shell.getByRole('status').filter({hasText:'нет подтверждённых эфиров'}).waitFor();
+      await page.locator('#sideHomeBtn').click();
+      await page.waitForURL(site + '/');
+      await page.goBack();
+      await shell.getByRole('heading', {name:'Календарь серий'}).waitFor();
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

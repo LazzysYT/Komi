@@ -162,7 +162,7 @@
             const path = location.pathname;
             const hash = location.hash.toLowerCase();
             if (path === '/packs' || ((path === '/' || path === '/index.html') && hash === '#packs')) return 'collection';
-            for (const view of ['catalog','shop','partners','profile','collection']) {
+            for (const view of ['catalog','shop','partners','profile','collection','schedule']) {
                 if (path === '/' + view || ((path === '/' || path === '/index.html') && hash === '#' + view)) return view;
             }
             if (hash === '#premium' && path === '/') return 'premium';
@@ -1739,7 +1739,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             currentView = view;
             if (view === 'catalog' && komiCatalogIsDefaultBrowse() &&
                 !document.querySelector('#mainContainer [data-komi-ordered-catalog]')) void komiLoadCatalogFirstScreen();
-            const route = ['shop','partners','collection'].includes(view) ? '/' + view : view === 'premium' ? '/#premium' : '/';
+            const route = ['shop','partners','collection','schedule'].includes(view) ? '/' + view : view === 'premium' ? '/#premium' : '/';
             const target = view === 'catalog' ? komiCatalogRoute() : route;
             if (location.pathname + location.search + location.hash !== target)
                 history.pushState(null, '', target);
@@ -2444,6 +2444,9 @@ async function komiLoadCatalogPages(attempt = 0) {
                     }
                 }
                 komiRestoreCatalogPosition();
+            } else if (currentView === 'schedule') {
+                renderKomiScheduleView();
+                if (!komiCalendarLoading && !komiCalendarLastFetch) void loadKomiEpisodeSchedule();
             } else if (currentView === 'partners') {
                 container.innerHTML = `
                     <section class="komi-partners-page" aria-labelledby="komiPartnersTitle">
@@ -5847,14 +5850,28 @@ async function komiLoadCatalogPages(attempt = 0) {
         let komiCalendarError = '';
         let komiCalendarLastFetch = 0;
 
+        function renderKomiScheduleView() {
+            window.KomiHomeReleases?.mountSchedule(document.getElementById('mainContainer'), {
+                animeList, schedule:komiExternalCalendar, scheduleLoading:komiCalendarLoading,
+                scheduleReady:Boolean(komiCalendarLastFetch && !komiCalendarError), scheduleFailed:Boolean(komiCalendarError),
+                catalogReady:komiHomeCatalogReady, catalogFailed:catalogInitialLoadFailed,
+                posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
+                refresh:() => {
+                    if (catalogInitialLoadFailed) void loadDataFromCloud();
+                    void loadKomiEpisodeSchedule(true);
+                }
+            });
+        }
+
         // Fetch public broadcast dates directly as a fallback for delayed GitHub Actions.
         // No secrets or private user information are sent to AniList.
         async function loadKomiEpisodeSchedule(force = false) {
             const now = Date.now();
-            if (komiCalendarLoading || !animeList.length) return;
+            if (komiCalendarLoading || (!animeList.length && currentView !== 'schedule')) return;
             if (!force && now - komiCalendarLastFetch < 25 * 60 * 1000) return;
             komiCalendarLoading = true;
             komiCalendarError = '';
+            if (currentView === 'schedule') renderKomiScheduleView();
             const refreshButton = document.querySelector('#komiHomeUpcoming .komi-home-all');
             if (refreshButton) {
                 refreshButton.disabled = true;
@@ -5900,6 +5917,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 console.warn('Komi AniList calendar:', komiCalendarError);
             } finally {
                 komiCalendarLoading = false;
+                if (currentView === 'schedule') renderKomiScheduleView();
                 if (currentView === 'home') {
                     const section = document.getElementById('komiCalendarSection');
                     if (section) section.outerHTML = komiReleaseCalendar();
@@ -6878,6 +6896,8 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const saved = komiCatalogSavedPosition();
                 if (saved && Number.isFinite(saved.visibleCount)) catalogVisibleCount = Math.max(komiCatalogPageSize(), Math.min(window.matchMedia?.('(max-width: 767px)').matches ? 240 : 2400, Math.ceil(saved.visibleCount / komiCatalogPageSize()) * komiCatalogPageSize()));
                 currentView='catalog'; render();
+            } else if (view === 'schedule') {
+                if (currentView !== 'schedule') { currentView='schedule'; render(); }
             } else if (view === 'collection') {
                 currentView='collection'; render();
             } else if (view === 'partners') {
@@ -6898,7 +6918,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                         render();
                     }
                 }
-            } else if (view === 'home' && ['shop','catalog','profile','partners','collection'].includes(currentView)) {
+            } else if (view === 'home' && ['shop','catalog','profile','partners','collection','schedule'].includes(currentView)) {
                 komiStartupHomeCommitted = true;
                 currentView='home';
                 render();

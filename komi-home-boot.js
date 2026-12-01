@@ -127,7 +127,7 @@
   // Shop-only rules stay nonblocking on the homepage; retain their original
   // cascade position and activate immediately when entering the shop.
   const ensureShopStyle=()=>{
-    if (/^\/(?:catalog|shop|partners|profile|collection|packs)$/.test(location.pathname) || /^#(?:catalog|shop|partners|profile|collection|packs)$/.test(location.hash.toLowerCase())) {
+    if (/^\/(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.pathname) || /^#(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.hash.toLowerCase())) {
       const base=document.querySelector('link[data-komi-deferred-style="base"]');
       if (base) base.media='all';
     }
@@ -173,7 +173,7 @@
   }
   // The shop has its own first-paint shell; never start the homepage skeleton there.
   if (location.pathname==='/shop'||location.hash.toLowerCase()==='#shop') return;
-  const sectionRoute = /^\/(catalog|partners|profile|collection|packs)$/.test(location.pathname) || /^#(catalog|partners|profile|collection|packs)$/.test(location.hash.toLowerCase());
+  const sectionRoute = /^\/(catalog|schedule|partners|profile|collection|packs)$/.test(location.pathname) || /^#(catalog|schedule|partners|profile|collection|packs)$/.test(location.hash.toLowerCase());
   if (!sectionRoute && (!/^\/(?:index\.html)?$/.test(location.pathname) ||
       (location.hash && location.hash !== '#home') ||
       new URLSearchParams(location.search).has('anime'))) return;

@@ -227,6 +227,10 @@
       "destination": "/api/catalog"
     },
     {
+      "source": "/schedule",
+      "destination": "/api/schedule"
+    },
+    {
       "source": "/anime/:id",
       "destination": "/api/anime?id=:id"
     },
@@ -299,6 +303,9 @@
   "outputDirectory": ".",
   "functions": {
     "api/catalog.js": {
+      "includeFiles": "index.html"
+    },
+    "api/schedule.js": {
       "includeFiles": "index.html"
     }
   }
