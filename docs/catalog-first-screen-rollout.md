@@ -1,17 +1,20 @@
 # Catalog first-screen rollout
 
-The first two catalog slots can load covers early over the existing image CDN.
-This needs no database change and does not modify advertising.
+An unfiltered `/catalog` renders the first 24 cards from
+`komi_catalog_first_screen`. Cold navigation inside the app uses the same
+view. Cards with synced, verified episode counts lead by release year and
+rating, with ascending Shikimori ID as the tie-breaker.
 
-The ordered first screen remains off until the read-only
-`20261130131000_komi_catalog_first_screen.sql` migration has been verified on the
-target database. Its invoker-rights view reads the existing public card
-projection, not full episode data. Check the first 48 rows under `anon`,
-including rating/year ties, and compare the query plan and latency against the
-old query. Enable `KOMI_CATALOG_ORDERED_FIRST_SCREEN=1` on a preview environment
-only after that. Remove the flag and redeploy to revert to the old result.
-A missing view (400/404) falls back to the existing catalog during rollout.
+Apply the `komi_catalog_watchable_first_screen` migration first. The
+security-invoker view selects card data through `komi_catalog_cards` and
+uses a bounded index scan for the ranked IDs. On production, the index can
+be created concurrently before applying the migration. Verify the index
+is ready and valid, and run the first-page query as `anon`.
 
-Local browser command: `node scripts/catalog-poster-hydration-browser.cjs`.
-This mocks the database and image CDN; check first and repeat views on the live
-target separately rather than treating these tests as real speed metrics.
+Setting `KOMI_CATALOG_ORDERED_FIRST_SCREEN=0` disables the ordered HTML
+path. A missing view or rank column falls back to the older HTML shell.
+Search and filter routes keep their existing full-catalog behavior.
+
+Run `node scripts/catalog-poster-hydration-browser.cjs` for browser checks
+with a database fixture. Measure time to the first visible card on the
+deployed site for both direct navigation and entry from the homepage.

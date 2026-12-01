@@ -46,7 +46,7 @@ test('actual SSR catalog and title handlers render the split with no episode fet
   const calls=[];
   global.fetch=async (url)=>{
     const link=new URL(url); calls.push(link);
-    return {ok:true,json:async()=>link.pathname.endsWith('/komi_catalog_cards') ? [
+    return {ok:true,json:async()=>/\/komi_catalog_(?:cards|first_screen)$/.test(link.pathname) ? [
       detail(5114,{title:legacy.data.title,type:'tv',episodeCount:68,mainEpisodeCount:64,extraEpisodeCount:4}),
       detail(20,{title:film.data.title,type:'film',episodeCount:1,mainEpisodeCount:1,extraEpisodeCount:0}),empty
     ] : [new Map([[5114,legacy],[20,film],[23,empty]]).get(Number(link.searchParams.get('shikimori_id')?.slice(3)))]};

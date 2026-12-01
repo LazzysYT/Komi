@@ -66,7 +66,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
    return {ok:true,json:async()=>rows.slice(0,48)};
  };
  const originalFlag=process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
- delete process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
+ process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN='0';
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base='http://127.0.0.1:'+server.address().port;
  let browser;
@@ -150,7 +150,8 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     await page.close();
   }
  }finally{
-   if(originalFlag!==undefined)process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN=originalFlag;
+   if(originalFlag===undefined)delete process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
+   else process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN=originalFlag;
    global.fetch=realFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
