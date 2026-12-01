@@ -197,8 +197,8 @@ async function checkNotifications(page) {
      await direct.close();
    }
    const favicon=await page.locator('link[rel="icon"]').getAttribute('href');
-   assert.equal(favicon,'./icon.svg','Favicon must use a real static SVG file');
-   const faviconResponse=await page.request.get(new URL('icon.svg',page.url()).href);
+   assert.equal(favicon,'/icon.svg','Favicon must resolve from nested pages');
+   const faviconResponse=await page.request.get(new URL(favicon,page.url()).href);
    assert.equal(faviconResponse.status(),200);
    assert.ok((await faviconResponse.text()).includes('<svg'),'Favicon should serve valid SVG');
    assert.equal(await page.locator('#rouletteImage').getAttribute('src'),'/anime-artwork.svg');
