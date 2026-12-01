@@ -23,8 +23,12 @@ const server = createServer(async(req,res)=>{
 });
 (async()=>{
   const originalFetch=global.fetch;
+  // Visible SSR artwork is used only for the correctly ordered optional route.
+  // Default JS visits see a poster-free skeleton, tested separately.
+  const originalFlag=process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
+  process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN='1';
   global.fetch=async url=>{
-    assert.equal(new URL(url).pathname,'/rest/v1/komi_catalog_cards');
+    assert.equal(new URL(url).pathname,'/rest/v1/komi_catalog_first_screen');
     return {ok:true,json:async()=>rows};
   };
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -141,5 +145,9 @@ const server = createServer(async(req,res)=>{
       assert.deepEqual(attempts.filter(id=>id>=4501&&id<=4505),[4501,4502,4503,4504,4505]);
       console.log('PASS 1440px: fifth visible origin recovers while four stalled requests would occupy the backup limit');
     } finally {release();await crowded.close();}
-  } finally {global.fetch=originalFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));}
+  } finally {
+    if (originalFlag===undefined) delete process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
+    else process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN=originalFlag;
+    global.fetch=originalFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));
+  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

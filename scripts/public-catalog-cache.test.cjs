@@ -5,7 +5,8 @@ const root=path.join(__dirname,'..');
 const src=fs.readFileSync(path.join(root,'komi-public-catalog-cache.js'),'utf8');
 const app=fs.readFileSync(path.join(root,'app-main.js'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const env={window:{}};
+const core=require('../player-core');
+const env={window:{KomiPlayerCore:core}};
 vm.runInNewContext(src,env);
 const cache=env.window.KomiPublicCatalogCache;
 test('public catalog snapshot strips sensitive, user-specific and player fields',()=>{
@@ -40,6 +41,29 @@ test('public cache preserves numeric and legacy-string release metadata without 
   for(const value of [undefined,null,'',0,-1,1.5,Infinity,{},'8<script>']) {
     assert.equal(cache.project([{...release,lastEpisodeNumber:value}])[0].lastEpisodeNumber,undefined);
   }
+});
+test('numeric years, legacy date fields, precedence and ranking survive cache projection',()=>{
+  const releases=[
+    {id:'1',title:'Старая классика',year:2023,shikiRating:9.9},
+    {id:'2',title:'Новый релиз',year:2027,shikiRating:7.1},
+    {id:'3',title:'Другой новый релиз',aired_on:'2027-01-01',shikiRating:8.2},
+    {id:'4',title:'Исторический',airedOn:'2001-03-05'},
+    {id:'5',title:'Метки',year:'?',releaseYear:'(2026)',kind:'ona'},
+    {id:'6',title:'Приоритет',year:'2018',aired_on:'2027-01-01'},
+    {id:'7',title:'Без даты',year:20271},
+  ];
+  const projected=cache.project(releases);
+  assert.deepEqual(Array.from(projected,row=>row.year),['2023','2027','2027','2001','2026','2018',undefined]);
+  assert.equal(projected[4].kind,'ona');
+  assert.deepEqual(Array.from(cache.project(projected),row=>row.year),Array.from(projected,row=>row.year));
+  const first=app.indexOf('function komiSortCatalogByYear(');
+  const last=app.indexOf('function komiCatalogPlayable(',first);
+  const fixture=vm.createContext({komiAnimeYear:core.titleReleaseYear,releases,projected});
+  vm.runInContext(app.slice(first,last),fixture);
+  const live=Array.from(vm.runInContext('komiSortCatalogByYear(releases)',fixture),a=>a.id);
+  const cached=Array.from(vm.runInContext('komiSortCatalogByYear(projected)',fixture),a=>a.id);
+  assert.deepEqual(cached,live);
+  assert.deepEqual(live.slice(0,3),['3','2','5']);
 });
 test('public cache is optional and unavailable storage fails closed',async()=>{
   assert.equal(await cache.read(),null);

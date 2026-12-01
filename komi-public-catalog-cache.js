@@ -5,12 +5,12 @@
   'use strict';
   const NAME='komi-public-catalog-v1';
   const RECORD='latest';
-  const VERSION=2; // v1 contains unsplit raw totals; rehydrate once from the public view.
+  const VERSION=3; // v2 dropped numeric years and date aliases, changing the default sort.
   const TTL=12*60*60*1000;
   const MAX_RECORDS=15000;
   const STRING_FIELDS=[
     'id','title','originalTitle','english','japanese','poster','banner',
-    'year','type','genre','status','releaseStatus','animeStatus',
+    'type','kind','genre','status','releaseStatus','animeStatus',
     'nextEpisodeAt','lastEpisodeAddedAt',
     'komiCardUpdatedAt','syncStatus','scheduleSource'
   ];
@@ -25,6 +25,8 @@
     for (const card of cards) {
       if (!card || !/^[1-9][0-9]{0,11}$/.test(String(card.id??''))) continue;
       const item={id:String(card.id)};
+      const year=root.KomiPlayerCore.titleReleaseYear(card);
+      if (year) item.year=year;
       for(const key of STRING_FIELDS) {
         if(key==='id')continue;
         if(typeof card[key]==='string')item[key]=card[key].slice(0,2048);

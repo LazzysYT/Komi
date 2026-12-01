@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
 const {cachedPosterUrl} = require('../poster-cache-client');
-const {episodeInventory, episodeCardLabel, announcedRelease} = require('../player-core');
+const {episodeInventory, episodeCardLabel, titleReleaseYear, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
@@ -45,8 +45,7 @@ function isExternalPoster(source) {
 function card(row, original, eager, high) {
   const data = row.data;
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
-  const year = [data.year, data.aired_on, data.airedOn, data.releaseYear]
-    .map(value => String(value ?? '').match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/)?.[1]).find(Boolean) || '';
+  const year = titleReleaseYear(data);
   const kind = String(data.type || data.kind || '').toLowerCase();
   const type = ['movie','film','фильм'].includes(kind) ? 'Фильм'
     : kind === 'ova' ? 'OVA' : kind === 'ona' ? 'ONA' : kind === 'special' ? 'Special' : 'Сериал';
@@ -77,12 +76,19 @@ function catalogMarkup(rows, ordered, checkingDub) {
     if (high) issuedHigh = true;
     return card(row, original, eager, high);
   });
-  return '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
+  const toolbar = '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
     + '<div class="komi-catalog-head-row"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
-    + '<p>Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>'
-    + (checkingDub?'<p role="status">Проверяем озвучку…</p><noscript><p>Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript>'
-      :'<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p></noscript>')
-    + '</section><div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '') + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
+    + '<p>Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>';
+  const fallbackGrid = '<div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '')
+    + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
+  if (ordered) return toolbar + '</section>' + fallbackGrid;
+  // Low-ID rows are crawlable/no-JS links, not the JS catalog's sorted results.
+  // Native noscript avoids loading the wrong posters before the app can run.
+  const skeleton = '<div id="komiCatalogBootGrid" class="komi-catalog-card-grid" aria-busy="true" aria-label="Загрузка каталога">'
+    + '<div class="komi-catalog-skeleton-card" aria-hidden="true"></div>'.repeat(8) + '</div>';
+  if (checkingDub) return toolbar + '<p role="status">Проверяем озвучку…</p><noscript><p>Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript></section>' + skeleton;
+  return toolbar + '<p id="komiCatalogBootStatus" role="status">Загружаем каталог…</p></section>' + skeleton
+    + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p>' + fallbackGrid + '</noscript>';
 }
 
 function render(rows, indexable, ordered, checkingDub = false) {
@@ -90,6 +96,8 @@ function render(rows, indexable, ordered, checkingDub = false) {
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
+  if (!ordered) page = page.replace('</head>',
+    '<noscript><style>#komiCatalogBootGrid,#komiCatalogBootStatus{display:none!important}</style></noscript>\n</head>');
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
     '@id': URL + '#webpage', url: URL, name: TITLE, description: DESCRIPTION, inLanguage: 'ru',
