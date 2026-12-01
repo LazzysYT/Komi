@@ -300,6 +300,15 @@ const make=(id,year,score)=>({
     await rail.scrollIntoViewIfNeeded();
     const featuredCover=rail.locator('.komi-discovery-card img').first();
     await featuredCover.waitFor();
+    const rating=rail.locator('.komi-discovery-copy .komi-a11y-text').first();
+    assert.equal(await rating.evaluate(node=>node.offsetParent===node.parentElement),true,
+      'The accessible rating must be positioned inside its own card');
+    const railLayout=await rail.evaluate(el=>({
+      cardsScrollable:el.scrollWidth>el.clientWidth,
+      pageScrollable:document.documentElement.scrollWidth>innerWidth+2
+    }));
+    assert.deepEqual(railLayout,{cardsScrollable:true,pageScrollable:false},
+      'Rated recommendations scroll within their rail without widening the page');
     await featuredCover.evaluate(async img=>{await img.decode();});
     const firstCoverUrl=await featuredCover.getAttribute('src');
     const requestsBefore=coverRequests.filter(url=>url===firstCoverUrl).length;
