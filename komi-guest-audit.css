@@ -6,6 +6,34 @@
 body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre{display:flex;align-items:center;margin:0;gap:0}
 body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre button{font-size:11px;padding:7px 10px;min-height:32px}
 .kc-mobile-friends{display:none}
+.komi-friends-online {
+  margin: -6px 0 0;
+  color: var(--hub-muted, #a3a3a3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (768px <= width < 1440px) {
+  body.komi-media-hub #sideFriendsBtn {
+    box-sizing: border-box;
+    width: 46px;
+    min-width: 46px;
+    justify-content: center;
+    padding: 0 !important;
+  }
+  body.komi-media-hub #sideFriendsBtn :is(.komi-hub-community-label, .online-counter) { display: none !important; }
+  body.komi-media-hub .komi-side-links > #sideFriendsBtn {
+    position: static;
+    border-color: transparent;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--hub-muted);
+    backdrop-filter: none;
+  }
+  body.komi-media-hub .komi-side-links > #sideFriendsBtn:is(:hover, :focus-visible) {
+    background: var(--hub-panel);
+    color: var(--hub-text);
+  }
+}
 @media(max-width:767px){
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 :is(.komi-catalog-tools,.komi-moods,.komi-catalog-category-pills,.komi-catalog-advanced){display:none!important}
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5.komi-hub-catalog-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:8px!important}

@@ -30,7 +30,7 @@
   function collectionAction(kind) {
     return 'data-komi-onclick="openKomiCollection(\'' + kind + '\')"';
   }
-  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '') {
+  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '', headingExtra = '') {
     if (!list.length) return '';
     // On small screens each shelf is a preview; keep the full collection via
     // the existing 'Смотреть все' action. This cuts DOM and poster requests.
@@ -43,7 +43,7 @@
       '<div class="komi-home-heading"><div><h2' + headingId + '>' + escape(title) + '</h2>' +
       '<p class="komi-home-subtitle">' + escape(subtitle) + '</p></div>' +
       (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
-        '>Открыть каталог</button>' : '') + '</div>' +
+        '>Открыть каталог</button>' : headingExtra) + '</div>' +
       '<div class="komi-home-rail komi-home-rail-pending" aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
   }
   const winterShelfId = 'winter-picks';
@@ -61,6 +61,24 @@
   ].map(([id, title, year, type, poster]) => ({
     id, title, year, type, poster: 'https://shikimori.io/uploads/poster/animes/' + id + '/' + poster + '.jpeg'
   }));
+  const winterFirstWeek = Date.parse('2026-11-30T00:00:00+02:00');
+  const winterWeeklyNotes = [
+    ['34798', 'Горячий чай, палатка и вид на зимнюю Фудзи.'],
+    ['16417', 'Заглянуть в торговый квартал за моти и хорошим настроением.'],
+    ['4224', 'Школьная романтика с одним из самых трогательных рождественских эпизодов.'],
+    ['759', 'Рождественская ночь, трое незнакомцев и одна неожиданная находка.'],
+    ['7311', 'В декабрьское утро Кён обнаруживает, что мир вокруг него изменился.'],
+    ['35838', 'Две подруги делят тепло и еду в заснеженном опустевшем городе.'],
+    ['1689', 'Снег, опаздывающие поезда и встреча, которой очень ждут.']
+  ];
+  function winterWeeklyFeature() {
+    const week = Math.floor((Date.now() - winterFirstWeek) / (7 * 86400000));
+    const [id, note] = winterWeeklyNotes[Math.max(0, Math.min(week, winterWeeklyNotes.length - 1))];
+    const title = winterPicks.find(anime => anime.id === id).title;
+    return '<a class="komi-winter-weekly" href="/anime/' + id + '">' +
+      '<span class="komi-winter-weekly-label">Аниме на снежный вечер</span>' +
+      '<strong>' + escape(title) + '</strong><span>' + escape(note) + '</span></a>';
+  }
   const genreOptions = [
     {name:'Экшен',subtitle:'Бои и приключения',symbol:'↗',choices:['Экшен']},
     {name:'Романтика',subtitle:'Любовь и отношения',symbol:'♡',choices:['Романтика']},
@@ -365,7 +383,7 @@
       continueShelf(history, context) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', 'Восемь аниме для длинных зимних вечеров', winterPicks, null,
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId) : '') +
+        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, winterWeeklyFeature()) : '') +
       publicShelves +
       (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +

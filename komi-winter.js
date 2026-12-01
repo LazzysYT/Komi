@@ -9,11 +9,12 @@
   document.documentElement.classList.add('komi-winter');
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/komi-winter.css?v=20261130-winter-picks';
+  stylesheet.href = '/komi-winter.css?v=20261201-winter-home';
   stylesheet.addEventListener('load', mountWinter, { once: true });
   document.head.append(stylesheet);
 
   function mountWinter() {
+    document.querySelector('.komi-winter-jump')?.removeAttribute('hidden');
     const atmosphere = document.createElement('div');
     atmosphere.className = 'komi-winter-atmosphere';
     atmosphere.setAttribute('aria-hidden', 'true');
@@ -52,7 +53,7 @@
       snow.hidden = !animating;
       if (!animating) return;
 
-      const count = compact.matches ? 10 : 20;
+      const count = compact.matches ? 6 : 12;
       if (snow.childElementCount === count) return;
       const flakes = document.createDocumentFragment();
       for (let index = 0; index < count; index += 1) {

@@ -24,6 +24,10 @@
   background-repeat: repeat-x;
 }
 
+.komi-winter .komi-home-hero::before {
+  mask-image: linear-gradient(90deg, #000 12%, #0009 30% 70%, #000 88%);
+}
+
 .komi-winter-snow {
   position: absolute;
   inset: 0;
@@ -53,7 +57,84 @@ body:has(> :is(#watchModal, #watchPartyModal).active) .komi-home-hero::before,
 .komi-winter-snow[hidden],
 .komi-winter-toggle[hidden] { display: none !important; }
 
+.komi-winter-jump { display: none; }
+
+.komi-winter body.komi-media-hub:has(#mainContainer #winter-picks) .komi-winter-jump:not([hidden]) {
+  display: inline-flex;
+  grid-area: 1 / 3;
+  justify-self: start;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: 13px;
+  border: 1px solid #8fb6d260;
+  border-radius: var(--hub-pill, 999px);
+  background: #151d24;
+  color: #dfedf8;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.komi-winter-jump > [aria-hidden] { font-size: 16px; }
+.komi-winter body.komi-media-hub .komi-winter-jump:hover { border-color: #a7cbe5; }
+
 #winter-picks { scroll-margin-top: 16px; }
+.komi-winter body.komi-media-hub #mainContainer #winter-picks:focus-visible { outline: none !important; }
+.komi-winter #winter-picks:focus-visible > .komi-home-heading { outline: 2px solid #a7cbe5; outline-offset: 2px; }
+
+.komi-winter .komi-home-storefront #winter-picks > .komi-home-heading {
+  gap: 16px 28px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: clamp(14px, 2.1vw, 26px);
+  border: 1px solid #9fc7e029;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #1a2935, #11181e 66%, #10151a);
+}
+
+.komi-winter-weekly {
+  display: grid;
+  gap: 3px;
+  flex: 0 1 min(44%, 350px);
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #9fc7e03d;
+  border-radius: 10px;
+  color: #d6e2ec;
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.komi-winter-weekly:hover { border-color: #a7cbe5; }
+.komi-winter-weekly strong { color: #f1f7fc; font-size: 15px; }
+.komi-winter-weekly-label { color: #a9cae4; font-size: 12px; }
+
+@media (max-width: 1439px) {
+  .komi-winter .komi-home-hero::before {
+    mask-image: linear-gradient(90deg, #000 8%, #0007 27% 73%, #000 92%);
+  }
+}
+
+@media (max-width: 767px) {
+  .komi-winter body.komi-media-hub .komi-hub-overlay:has(.komi-winter-jump:not([hidden])):has(+ #mainContainer #winter-picks) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .komi-winter body.komi-media-hub:has(#mainContainer #winter-picks) .komi-winter-jump:not([hidden]) {
+    grid-column: 2;
+    min-inline-size: 44px;
+    padding-inline: 0;
+  }
+  .komi-winter .komi-hub-overlay:has(+ #mainContainer #winter-picks) .komi-hub-tools { grid-column: 3; }
+  .komi-winter-jump-label { display: none; }
+  .komi-winter-weekly { flex-basis: 100%; }
+}
 
 @media (max-width: 355px) {
   .komi-media-hub #heroSlider [data-komi-promo='winter-picks'] .komi-hub-description {
