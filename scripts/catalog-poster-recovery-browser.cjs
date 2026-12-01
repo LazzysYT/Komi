@@ -112,5 +112,34 @@ const server = createServer(async(req,res)=>{
         await page.close();
       }
     }
+    const crowded=await browser.newPage({viewport:{width:1440,height:920}});
+    let release;
+    const stalled=new Promise(resolve=>{release=resolve;});
+    const attempts=[];
+    try {
+      await crowded.route('https://**/*',async route=>{
+        const source=new URL(route.request().url());
+        const proxy=source.hostname==='wsrv.nl';
+        const original=proxy && source.searchParams.get('url');
+        const target=original ? new URL(original) : source;
+        const id=Number(target.pathname.match(/\/animes\/(\d+)\/cover\.jpeg$/)?.[1]);
+        if (id<4501 || id>4555 || !id) return route.abort();
+        if (!proxy) attempts.push(id);
+        if (id>=4501 && id<=4505 && (proxy || id<4505)) {
+          await stalled;
+          return route.abort().catch(()=>{});
+        }
+        return route.fulfill({status:200,contentType:'image/gif',body:pixel});
+      });
+      await crowded.goto('http://127.0.0.1:'+server.address().port+'/catalog',{waitUntil:'domcontentloaded'});
+      const fifth='[data-komi-anime-id="4505"] img';
+      await crowded.locator(fifth).scrollIntoViewIfNeeded();
+      await crowded.waitForFunction(({selector,src})=>{
+        const img=document.querySelector(selector);
+        return img?.src===src && img.naturalWidth>0;
+      },{selector:fifth,src:poster(4505)},{timeout:7800});
+      assert.deepEqual(attempts.filter(id=>id>=4501&&id<=4505),[4501,4502,4503,4504,4505]);
+      console.log('PASS 1440px: fifth visible origin recovers while four stalled requests would occupy the backup limit');
+    } finally {release();await crowded.close();}
   } finally {global.fetch=originalFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

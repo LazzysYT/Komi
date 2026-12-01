@@ -44,6 +44,9 @@
   const catalogPosterStates = new WeakMap();
   const catalogPosterHedgeMs = 1500;
   const catalogPosterDeadlineMs = 8500;
+  // Under contention, let a stalled origin keep its slot briefly, not
+  // until every cover sharing the same deadline has already fallen back.
+  const catalogPosterSlotLeaseMs = 3800;
   let catalogPosterObserver;
   const catalogPosterObserved = new Set();
   const catalogPosterBackups = new Map();
@@ -111,8 +114,12 @@
         if (!owner.img.isConnected) owner.cancel();
       }
       if (catalogPosterBackups.size>=4) {
-        hedge = setTimeout(startBackup, 300);
-        return;
+        const oldest = catalogPosterBackups.values().next().value;
+        if (Date.now() - oldest.started >= catalogPosterSlotLeaseMs) oldest.expire();
+        if (catalogPosterBackups.size>=4) {
+          hedge = setTimeout(startBackup, 300);
+          return;
+        }
       }
       next++;
       const attempt = new root.Image();
@@ -124,12 +131,21 @@
         pending.delete(attempt);
         startBackup();
       };
-      catalogPosterBackups.set(attempt, {img,cancel:()=>finish()});
-      pending.set(attempt, () => {
+      const cleanup = () => {
         catalogPosterBackups.delete(attempt);
         attempt.removeEventListener('load', onLoad);
         attempt.removeEventListener('error', onError);
+      };
+      catalogPosterBackups.set(attempt, {
+        img, started:Date.now(), cancel:()=>finish(),
+        expire:()=>{
+          cleanup();
+          pending.delete(attempt);
+          attempt.removeAttribute('src');
+          if (initialFailed && pending.size===0 && next>=alternateUrls.length) finish();
+        }
       });
+      pending.set(attempt, cleanup);
       attempt.addEventListener('load', onLoad);
       attempt.addEventListener('error', onError);
       attempt.src = url;
