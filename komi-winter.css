@@ -89,32 +89,57 @@ body:has(> :is(#watchModal, #watchPartyModal).active) .komi-home-hero::before,
 .komi-winter #winter-picks:focus-visible > .komi-home-heading { outline: 2px solid #a7cbe5; outline-offset: 2px; }
 
 .komi-winter .komi-home-storefront #winter-picks > .komi-home-heading {
-  gap: 16px 28px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 350px) auto;
+  gap: 14px clamp(12px, 2vw, 24px);
   align-items: center;
   padding: clamp(14px, 2.1vw, 26px);
   border: 1px solid #9fc7e029;
   border-radius: 16px;
-  background: linear-gradient(105deg, #1a2935, #11181e 66%, #10151a);
+  background: linear-gradient(105deg, #1c3040, #141f29 55%, #10151a);
 }
 
 .komi-winter-weekly {
   display: grid;
-  gap: 3px;
-  flex: 0 1 min(44%, 350px);
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 3px 10px;
   min-width: 0;
-  padding: 9px 12px;
+  padding: 10px 12px;
   border: 1px solid #9fc7e03d;
   border-radius: 10px;
+  background: #0f1821;
   color: #d6e2ec;
   font-size: 13px;
   line-height: 1.35;
   text-decoration: none;
 }
 
+.komi-winter-weekly > :is(span, strong) { grid-column: 1; }
+.komi-winter-weekly > svg { grid-area: 1 / 2 / span 3; align-self: center; color: #a9cae4; }
 .komi-winter-weekly:hover { border-color: #a7cbe5; }
 .komi-winter-weekly strong { color: #f1f7fc; font-size: 15px; }
 .komi-winter-weekly-label { color: #a9cae4; font-size: 12px; }
+
+.komi-winter-rail-controls { display: flex; gap: 6px; }
+
+.komi-winter-rail-button {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid #9fc7e049;
+  border-radius: 50%;
+  background: #162530;
+  color: #dfedf8;
+  cursor: pointer;
+}
+
+.komi-winter-rail-button > svg { inline-size: 18px; block-size: 18px; }
+.komi-winter-rail-button[aria-disabled='true'] { opacity: .55; cursor: default; }
+.komi-winter-rail-button:not([aria-disabled='true']):hover { border-color: #a7cbe5; background: #243c4d; }
+.komi-winter :is(.komi-winter-weekly, .komi-winter-rail-button):focus-visible { outline: 2px solid #a7cbe5; outline-offset: 2px; }
+.komi-media-hub .komi-home-storefront #winter-picks-rail { scrollbar-color: #6689a1 #18232d; }
 
 @media (max-width: 1439px) {
   .komi-winter .komi-home-hero::before {
@@ -133,7 +158,9 @@ body:has(> :is(#watchModal, #watchPartyModal).active) .komi-home-hero::before,
   }
   .komi-winter .komi-hub-overlay:has(+ #mainContainer #winter-picks) .komi-hub-tools { grid-column: 3; }
   .komi-winter-jump-label { display: none; }
-  .komi-winter-weekly { flex-basis: 100%; }
+  .komi-winter .komi-home-storefront #winter-picks > .komi-home-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  .komi-winter-weekly { grid-column: 1 / -1; }
+  .komi-winter-rail-controls { grid-area: 1 / 2; }
 }
 
 @media (max-width: 355px) {
