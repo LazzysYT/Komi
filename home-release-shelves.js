@@ -69,7 +69,7 @@
     }
     return distinct(entries.sort((a, b) => b.date - a.date)).slice(0, boundedLimit(options));
   }
-  function selectUpcoming(animeList, options = {}) {
+  function upcomingEntries(animeList, options) {
     const now = currentTime(options);
     const end = now + 14 * DAY;
     const entries = [];
@@ -87,35 +87,38 @@
       const number = positive(useLive ? live.episode : anime.nextEpisodeNumber);
       entries.push({anime, id, number, date, href:'/anime/' + id});
     }
-    return distinct(entries.sort((a, b) => a.date - b.date)).slice(0, boundedLimit(options));
+    return distinct(entries.sort((a, b) => a.date - b.date));
   }
-  function image(anime, context) {
+  function selectUpcoming(animeList, options = {}) {
+    return upcomingEntries(animeList, options).slice(0, boundedLimit(options));
+  }
+  function image(anime, context, directLoad = false) {
     const compact = typeof context.posterSource === 'function' ? context.posterSource(anime) : null;
     const candidate = compact?.preferred || (typeof context.artwork === 'function'
       ? context.artwork({poster:anime.poster || anime.banner, banner:''}) : anime.poster || anime.banner);
     let source = '/anime-artwork.svg';
     if (typeof candidate === 'string' && (/^https:\/\/[^\s"'<>]+$/i.test(candidate) || /^\/(?!\/)[^\s"'<>]*$/.test(candidate)))
       source = candidate;
-    return '<img class="komi-home-release-poster" src="/anime-artwork.svg"' +
-      (source !== '/anime-artwork.svg' ? ' data-komi-lazy-src="' + escape(source) + '"' : '') +
+    return '<img class="komi-home-release-poster" src="' + escape(directLoad ? source : '/anime-artwork.svg') + '"' +
+      (!directLoad && source !== '/anime-artwork.svg' ? ' data-komi-lazy-src="' + escape(source) + '"' : '') +
       ' width="80" height="120" alt="" loading="lazy" decoding="async" fetchpriority="low"' +
       (typeof compact?.direct === 'string' && /^https:\/\//i.test(compact.direct) ? ' data-poster-direct="' + escape(compact.direct) + '"' : '') +
       (typeof compact?.original === 'string' && /^https:\/\//i.test(compact.original) ? ' data-poster-original="' + escape(compact.original) + '"' : '') +
       ' referrerpolicy="no-referrer" data-komi-onerror="komiCardPosterFallback(this)">';
   }
-  function cards(entries, context, upcoming) {
+  function cards(entries, context, upcoming, calendar = false) {
     // Reuse locale setup within this shelf; a new render picks up any change
     // to the viewer's local timezone rather than keeping a global formatter.
     const dayFormat = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'});
     const timeFormat = upcoming
       ? new Intl.DateTimeFormat('ru-RU', {hour:'2-digit', minute:'2-digit'}) : null;
-    return '<ul class="komi-home-release-rail">' + entries.map(entry => {
+    return '<ul class="' + (calendar ? 'komi-schedule-list' : 'komi-home-release-rail') + '">' + entries.map(entry => {
       const episode = entry.number ? (entry.season ? 'Сезон ' + entry.season + ' · ' : '') + 'Серия ' + entry.number
         : 'Следующая серия';
       const date = new Date(entry.date);
       const label = dayFormat.format(date) + (timeFormat ? ' · ' + timeFormat.format(date) : '');
       return '<li><a class="komi-home-release-card" href="' + entry.href + '" data-komi-anime-id="' + entry.id + '">' +
-        image(entry.anime, context) + '<span class="komi-home-release-copy">' +
+        image(entry.anime, context, calendar) + '<span class="komi-home-release-copy">' +
         '<time datetime="' + date.toISOString() + '">' +
           (upcoming ? '' : 'Добавлена ') + escape(label) + '</time>' +
         '<strong>' + escape(entry.anime.title) + '</strong><span>' + escape(episode) + '</span>' +
@@ -132,7 +135,8 @@
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
-      '<p class="komi-home-subtitle">Серии, которые уже можно посмотреть</p></div></div>' +
+      '<p class="komi-home-subtitle">Серии, которые уже можно посмотреть</p></div>' +
+      '<a class="komi-home-all" href="/schedule">Календарь серий</a></div>' +
       rail + '</section>';
   }
   function renderUpcoming(context = {}) {
@@ -173,7 +177,98 @@
     }
     return next;
   }
-  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming};
+
+  function renderScheduleShell() {
+    return '<section class="komi-schedule" aria-labelledby="komiScheduleTitle"><header class="komi-schedule-header">' +
+      '<div><h1 id="komiScheduleTitle">Календарь серий</h1><p>Ближайшие эфиры по местному времени. Озвучка может появиться позже.</p></div>' +
+      '<div class="komi-schedule-actions"><a href="#komiScheduleRecent">Доступные серии</a>' +
+      '<button type="button" data-schedule-refresh hidden>Обновить</button></div></header>' +
+      '<div class="komi-schedule-columns"><section aria-labelledby="komiScheduleAirings">' +
+      '<h2 id="komiScheduleAirings">Эфиры на неделю</h2><div class="komi-schedule-days" role="group" aria-label="День эфира"></div>' +
+      '<p class="komi-schedule-status" data-schedule-status role="status">Загружаем расписание…</p><div data-schedule-airings></div>' +
+      '<noscript><p>Включите JavaScript, чтобы увидеть расписание в вашем часовом поясе.</p><a href="/catalog">Открыть каталог</a></noscript></section>' +
+      '<section aria-labelledby="komiScheduleRecent"><h2 id="komiScheduleRecent">Уже можно смотреть</h2><div data-schedule-recent></div></section></div></section>';
+  }
+  function localDayKey(date) {
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-');
+  }
+  function scheduleDays(now) {
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    return Array.from({length:7}, (_, index) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      return date;
+    });
+  }
+  const mountedSchedules = new WeakMap();
+  function mountSchedule(container, context) {
+    if (!container) return;
+    let shell = container.querySelector('.komi-schedule');
+    if (!shell) {
+      container.innerHTML = renderScheduleShell();
+      shell = container.firstElementChild;
+    }
+    let state = mountedSchedules.get(shell);
+    if (!state) {
+      const days = shell.querySelector('.komi-schedule-days');
+      const refresh = shell.querySelector('[data-schedule-refresh]');
+      state = {days, refresh, selected:'', week:'', status:shell.querySelector('[data-schedule-status]'),
+        airings:shell.querySelector('[data-schedule-airings]'), recent:shell.querySelector('[data-schedule-recent]')};
+      days.addEventListener('click', event => {
+        const day = event.target.closest('button[data-day]');
+        if (!day || state.selected === day.dataset.day) return;
+        state.selected = day.dataset.day;
+        updateSchedule(state);
+      });
+      refresh.hidden = false;
+      refresh.addEventListener('click', () => {
+        if (refresh.getAttribute('aria-disabled') !== 'true') state.context.refresh();
+      });
+      mountedSchedules.set(shell, state);
+    }
+    state.context = context;
+    updateSchedule(state);
+  }
+  function updateSchedule(state) {
+    const context = state.context;
+    const dates = scheduleDays(currentTime(context));
+    const keys = dates.map(localDayKey);
+    if (state.selected && !keys.includes(state.selected)) state.selected = '';
+    if (state.week !== keys[0]) {
+      state.week = keys[0];
+      const label = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
+      const full = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+      state.days.innerHTML = '<button type="button" data-day="">Все дни</button>' + dates.map((date, index) =>
+        '<button type="button" data-day="' + keys[index] + '" aria-label="' + escape(full.format(date)) + '">' +
+        '<span>' + escape(index === 0 ? 'Сегодня' : label.format(date)) + '</span><strong>' + date.getDate() + '</strong></button>').join('');
+    }
+    for (const button of state.days.querySelectorAll('button'))
+      button.setAttribute('aria-pressed', String(button.dataset.day === state.selected));
+    const busy = context.scheduleLoading || (!context.scheduleReady && !context.scheduleFailed) ||
+      (!context.catalogReady && !context.catalogFailed);
+    state.refresh.setAttribute('aria-disabled', String(busy));
+    const airings = upcomingEntries(context.animeList, context).filter(entry => {
+      const key = localDayKey(new Date(entry.date));
+      return state.selected ? key === state.selected : keys.includes(key);
+    });
+    const recent = selectRecent(context.animeList, context);
+    const message = context.catalogFailed ? 'Каталог загружен не полностью. Нажмите «Обновить», чтобы повторить.' :
+      context.scheduleFailed ? (airings.length ? 'Не удалось обновить расписание. Показаны сохранённые даты.' :
+        'Расписание временно недоступно. Нажмите «Обновить», чтобы повторить.') :
+      busy ? 'Загружаем расписание…' : airings.length ? '' : 'На выбранные даты пока нет подтверждённых эфиров.';
+    state.status.textContent = message;
+    state.status.classList.toggle('komi-a11y-text', !message);
+    for (const [node, markup] of [[state.airings, airings.length ? cards(airings, context, true, true) : ''],
+      [state.recent, recent.length ? cards(recent, context, false, true) :
+        '<p class="komi-schedule-status">' + (context.catalogFailed ? 'Не удалось обновить список серий.' :
+          !context.catalogReady ? 'Проверяем новые серии…' : 'Недавно добавленных серий пока нет.') + '</p>']]) {
+      if (node.komiScheduleMarkup === markup) continue;
+      node.komiScheduleMarkup = markup;
+      node.innerHTML = markup;
+    }
+  }
+  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.KomiHomeReleases = api;
 })(globalThis);

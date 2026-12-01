@@ -13,6 +13,7 @@
       title: 'Каталог аниме — сериалы и фильмы | KomiAnime',
       description: 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.'
     },
+    schedule: {path: '/schedule', title: 'Календарь выхода серий аниме | KomiAnime', description: 'Расписание ближайших эфиров аниме по местному времени и новые серии, уже доступные на KomiAnime.'},
     shop: {path: '/shop', title: 'Магазин оформления — KomiAnime', description: 'Оформление профиля, аватары, рамки и другие предметы за AniCoin в KomiAnime.'},
     collection: {path: '/collection', title: 'Коллекции и паки — KomiAnime', description: 'Собирай персонажей любимых аниме: паки за 50 AniCoin без повторов.'},
     partners: {path: '/partners', title: 'Партнёры — KomiAnime', description: 'Партнёры и авторы сообщества KomiAnime.'},
