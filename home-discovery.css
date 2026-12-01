@@ -657,6 +657,7 @@ body > header > .header-inner{
 }
 .komi-media-hub :is(.komi-home-storefront,.komi-catalog-card-grid) .komi-discovery-copy {
   display: flex;
+  position: relative;
   flex-direction: column;
   gap: 5px;
   min-width: 0;
