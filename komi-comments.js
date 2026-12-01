@@ -466,7 +466,9 @@
         const section = activeView?.section;
         if (!section?.isConnected) return;
         const canWrite = Boolean(currentUser?.authUserId);
-        section.querySelector('.komi-comments-form').hidden = !canWrite;
+        const form = section.querySelector('.komi-comments-form');
+        form.hidden = !canWrite;
+        form.inert = !canWrite;
         section.querySelector('.komi-comments-thread-note').hidden = !canWrite;
         section.querySelector('.komi-comments-login').hidden = canWrite;
     }
