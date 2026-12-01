@@ -74,10 +74,14 @@ test('guest catalog filter executes the real result pipeline on card-shaped data
     komiHideWatched:false,
     currentUser:null,
     komiCatalogRevision:0,
+    komiHomeCatalogReady:false,
+    catalogInitialLoadFailed:false,
     komiSearchVariants(query) {return query ? [query.toLowerCase()] : [];}
   });
   vm.runInContext(app.slice(first,last),scope);
   const ids = () => Array.from(vm.runInContext('komiCatalogFiltered()',scope), item => item.id);
+  assert.deepEqual(ids(), [], 'an incomplete catalog cannot supply a ranked result');
+  scope.komiHomeCatalogReady=true;
   assert.deepEqual(ids(), ['99997','31240','30831']);
   scope.catalogSearchQuery='re:zero';
   assert.deepEqual(ids(), ['31240']);
