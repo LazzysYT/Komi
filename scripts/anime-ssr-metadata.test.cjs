@@ -86,9 +86,30 @@ test('public preview explains external playback only when no licensed ad-free so
       await handler({method:'GET',query:{id:'52991'}},res);
       assert.equal(res.statusCode,200,label);
       assert.equal(res.body.includes('<aside class="watch-source-note"'),expected,label);
-      if (expected) assert.match(res.body,/Возможна реклама|возможна реклама/);
+      if (expected) {
+        assert.match(res.body,/Возможна реклама/);
+        assert.match(res.body,/позицию просмотра/);
+        assert.match(res.body,/>Открыть плеер</);
+      }
       assert.doesNotMatch(res.body,/private_test_marker|cdn\.example|<iframe/i);
       assert.match(res.body,/href="https:\/\/komianime\.online\/anime\/52991#player"/);
     }
   } finally { global.fetch=prev; }
+});
+
+test('anime preview keeps ONA type and preserves a long synopsis with a short snippet',async()=>{
+  const prev=global.fetch;
+  const intro = 'Фрирен продолжает исследовать города и знакомится с новыми людьми. ';
+  const end = 'Они наконец находят библиотеку.';
+  const description = intro.repeat(9) + end;
+  global.fetch=async()=>({ok:true,json:async()=>[{shikimori_id:56885,data:{...anime,type:'ona',description}}]});
+  try {
+    const res=mockRes();
+    await handler({method:'GET',query:{id:'56885'}},res);
+    assert.match(res.body,/<small>2023 · ONA<\/small>/);
+    assert.match(res.body,/"@type":"CreativeWork"/);
+    assert.ok(res.body.match(/name="description" content="([^"]+)"/)[1].length <= 155);
+    assert.match(res.body,/<details><summary>Полное описание<\/summary>/);
+    assert.ok(res.body.includes(description) && res.body.includes(end));
+  } finally {global.fetch=prev;}
 });

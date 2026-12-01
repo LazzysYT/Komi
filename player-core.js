@@ -160,6 +160,14 @@
         }
         return '';
     }
+    function titleTypeLabel(data) {
+        const kind = String(data?.type || data?.kind || '').trim().toLowerCase();
+        if (['movie','film','фильм'].includes(kind)) return 'Фильм';
+        if (kind === 'ova') return 'OVA';
+        if (kind === 'ona') return 'ONA';
+        if (['special','спецвыпуск'].includes(kind)) return 'Special';
+        return 'Сериал';
+    }
     function announcedRelease(data,year,now = new Date()) {
         const status = String(data?.status || data?.releaseStatus || data?.animeStatus || '');
         return Number(year)>now.getFullYear() || /announced|not yet aired|not_yet_aired|anons|анонс/i.test(status);
@@ -366,7 +374,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

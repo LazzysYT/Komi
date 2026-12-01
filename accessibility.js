@@ -3,6 +3,7 @@
 (() => {
     'use strict';
     const overlays = Array.from(document.querySelectorAll('.modal-overlay'));
+    document.getElementById('mainContainer')?.setAttribute('tabindex','-1');
     const state = new WeakMap();
     const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
     function visibleFocusables(root) {
@@ -34,7 +35,8 @@
                 if (!modal.classList.contains('active')) return;
                 if (modal.contains(document.activeElement)) return;
                 const focusables=visibleFocusables(modal);
-                (focusables[0] || content)?.focus?.({preventScroll:true});
+                const heading = modal.id === 'watchModal' ? modal.querySelector('.komi-player-heading h1') : null;
+                (heading || focusables[0] || content)?.focus?.({preventScroll:true});
             });
         }
     }

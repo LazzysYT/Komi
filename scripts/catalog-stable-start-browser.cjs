@@ -77,7 +77,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
   await noJs.goto(base+'/catalog');
   assert.equal(await noJs.locator('.komi-catalog-card').count(),48);
   assert.equal(await noJs.locator('#komiCatalogBootGrid').isVisible(),false);
-  assert.equal(await noJs.getByRole('link',{name:'Подробнее: Карточка 0'}).getAttribute('href'),'/anime/4701');
+  assert.equal(await noJs.getByRole('link',{name:/^Карточка 0\b/}).getAttribute('href'),'/anime/4701');
   await noJs.close();
   for(const width of [390,1440]){
     const page=await browser.newPage({viewport:{width,height:900}});

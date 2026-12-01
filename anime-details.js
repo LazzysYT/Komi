@@ -1,5 +1,5 @@
 const animeExtrasCache = new Map();
-const animeArtworkFallback = './anime-artwork.svg';
+const animeArtworkFallback = '/anime-artwork.svg';
 
 function animeArtwork(anime) {
     const original = komiSafeUrl(anime?.banner || anime?.poster) || animeArtworkFallback;
@@ -11,7 +11,7 @@ function animeDetailsMarkup(anime) {
     return `
         <div id="komiAnimeBanner" style="height:clamp(90px,20vw,230px);overflow:hidden;border-radius:12px;background:#211923">
             <img src="${animeArtwork(anime)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 30%"
-                 data-komi-onerror="this.onerror=null;this.src='./anime-artwork.svg'">
+                 data-komi-onerror="this.onerror=null;this.src='/anime-artwork.svg'">
         </div>
         <div id="komiMikaiSlot"></div>
         <section id="komiAnimeRelations" style="margin:12px 0" aria-live="polite"></section>

@@ -206,7 +206,7 @@
           '<div class="komi-hub-title-wrap' + (logo ? ' has-logo' : '') + '">' +
           (logo ? '<img class="komi-hub-title-logo" src="' + escape(logo) +
             '" alt="" decoding="async" referrerpolicy="no-referrer">' : '') +
-          '<h1 class="komi-hub-title-text">' + escape(anime.title) + '</h1></div>' +
+          '<h2 class="komi-hub-title-text">' + escape(anime.title) + '</h2></div>' +
           '<div class="hero-meta"><span>★ ' + escape(rating(anime)) + '</span>' +
           (year ? ' · <span>' + escape(year) + '</span>' : '') + '</div>' +
           '<p class="komi-hub-description"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
@@ -226,7 +226,7 @@
       ' alt="" width="1280" height="720" loading="' + (promoActive ? 'eager' : 'lazy') + '" decoding="async"' +
       (promoActive ? ' fetchpriority="high"' : ' data-komi-hero-deferred-src="' + promoPoster + '"') + '>' +
       '<div class="komi-home-hero-content">' +
-      '<div class="komi-hub-title-wrap"><h1 class="komi-hub-title-text">' + (winter ? winterTitle : 'Что посмотреть?') + '</h1></div>' +
+      '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text">' + (winter ? winterTitle : 'Что посмотреть?') + '</h2></div>' +
       (winter ? '' : '<div class="hero-meta"><span>KomiAnime</span> · <span>Без звука</span></div>') +
       '<p class="komi-hub-description">' + (winter ? 'Снег, романтика и уютные истории.' : 'Найди сериал или фильм в каталоге.') + '</p>' +
       '<div class="hero-buttons"><a class="komi-hub-play" href="' + (winter ? '#' + winterShelfId : '/catalog') +
@@ -369,7 +369,7 @@
     const winter = root.document?.documentElement?.classList?.contains('komi-winter');
     const makePublicShelves = () => {
       const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
-      return shelf('Рекомендуем', 'Оценки Shikimori и недавние обновления',
+      return shelf('Рекомендуем', 'Высокие оценки и недавние обновления',
         popular || popularTitles(animeList, Date.now()), 'all',
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular') +
         '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
@@ -393,6 +393,7 @@
       '<a class="komi-home-all" href="/catalog">Открыть каталог</a></div>' +
       '<div class="komi-home-rail komi-home-rail-pending" data-komi-public-placeholder aria-hidden="true"></div></section>';
     return '<div class="komi-home-discovery komi-home-storefront">' +
+      '<h1 class="komi-a11y-text">KomiAnime — смотреть аниме онлайн</h1>' +
       hero(lineup, context, winter) +
       continueShelf(history, context) +
       recentShelf +

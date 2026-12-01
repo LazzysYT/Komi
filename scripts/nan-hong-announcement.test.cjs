@@ -51,12 +51,12 @@ test('actual SSR catalog and title render the announcement; a valid future alter
     res=response(); await anime({method:'GET',query:{id:String(id)}},res);
     assert.equal(res.statusCode,200);
     assert.match(res.body,/Анонс\. Серий для просмотра пока нет\./);
-    assert.doesNotMatch(res.body,/Доступно серий|Смотреть в KomiAnime|#player|Доступен внешний плеер/);
+    assert.doesNotMatch(res.body,/Доступно серий|Смотреть в KomiAnime|Открыть плеер|#player|Доступен внешний плеер/);
     verified=true;
     res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
     assert.match(res.body,new RegExp(year+' · ONA · 1 сер\\. \\+ 1 доп\\.'));
     res=response(); await anime({method:'GET',query:{id:String(id)}},res);
     assert.match(res.body,/Доступно серий: 1\. Дополнительных выпусков: 1\./);
-    assert.match(res.body,/Смотреть в KomiAnime/);
+    assert.match(res.body,/Открыть плеер/);
   } finally {global.fetch=original;}
 });

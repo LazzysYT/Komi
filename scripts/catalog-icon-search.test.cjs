@@ -53,7 +53,10 @@ test('localized aliases, romanization, bounded typos and preserved season number
    {id:'21',title:'Наруто: Ураганные хроники',shikiRating:8.5},
    {id:'40028',title:'Магическая битва',shikiRating:8.8},
    {id:'5',title:'Ковбой Бибоп',japanese:'カウボーイビバップ',synonyms:['Cowboy Bebop']},
-   {id:'6',title:'Тест сезона 2'},{id:'7',title:'Тест сезона 3'}
+   {id:'6',title:'Тест сезона 2'},{id:'7',title:'Тест сезона 3'},
+   {id:'52991',title:'Провожающая в последний путь Фрирен',originalTitle:'Sousou no Frieren',shikiRating:9.25},
+   {id:'63816',title:'Провожающая в последний путь Фрирен: Золотая земля',originalTitle:'Frieren Ougon no Chi'},
+   {id:'59978',title:'Провожающая в последний путь Фрирен 2',originalTitle:'Sousou no Frieren 2'}
  ];
  const f=new Function('animeList','komiCatalogRevision',app.slice(variantsStart,variantsEnd)+app.slice(start,end)+'return {scores:komiCatalogSearchScores,terms:komiCatalogSearchTerms,distance:komiCatalogEditDistance};')(fixture,1);
  const ranked=q=>[...f.scores(f.terms(q))].sort((a,b)=>b[1]-a[1]).map(([a])=>a.id);
@@ -62,6 +65,8 @@ test('localized aliases, romanization, bounded typos and preserved season number
  for(const q of ['магічна битва','Jujutsu Kaisen','jjk'])assert.equal(ranked(q)[0],'40028',q);
  assert.equal(ranked('カウボーイビバップ')[0],'5');
  assert.equal(ranked('Cowboy Bebop')[0],'5');
+ for(const q of ['Frieren','フリーレン','葬送のフリーレン'])assert.equal(ranked(q)[0],'52991',q);
+ assert.equal(ranked('Провожающая в последний путь Фрирен: Золотая земля')[0],'63816');
  assert.equal(ranked('тест сезна 2')[0],'6');
  assert.ok(!ranked('тест сезна 2').includes('7'));
  assert.equal(f.distance('nrauto','naruto',1),1);

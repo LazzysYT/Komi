@@ -103,7 +103,7 @@
   clip: auto !important;
   white-space: normal !important;
 }
-.komi-media-hub .komi-home-hero .hero-slide h1.komi-hub-title-text {
+.komi-media-hub .komi-home-hero .hero-slide :is(h1,h2).komi-hub-title-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -377,7 +377,7 @@
   .komi-media-hub .komi-home-hero .komi-hub-title-logo {
     max-height: 3.875rem;
   }
-  .komi-media-hub .komi-home-hero .hero-slide h1.komi-hub-title-text {
+  .komi-media-hub .komi-home-hero .hero-slide :is(h1,h2).komi-hub-title-text {
     font-size: clamp(26px, 7.5vw, 30px) !important;
   }
   .komi-media-hub .komi-home-hero .hero-meta {
@@ -413,7 +413,7 @@
 }
 @media (max-width: 480px) {
   .komi-media-hub .komi-home-hero .hero-slide { padding-inline: 17px !important; }
-  .komi-media-hub .komi-home-hero .hero-slide h1.komi-hub-title-text {
+  .komi-media-hub .komi-home-hero .hero-slide :is(h1,h2).komi-hub-title-text {
     font-size: clamp(26px, 7.5vw, 30px) !important;
   }
   .komi-media-hub .komi-home-hero .hero-meta { gap: 6px; }
@@ -724,7 +724,7 @@
 
 /* Cinema programme: one strong image, quiet controls and readable copy.
    Preserve boot/hydrated geometry; no new artwork or font requests. */
-body.komi-media-hub .komi-home-hero #heroSlider .hero-slide h1.komi-hub-title-text {
+body.komi-media-hub .komi-home-hero #heroSlider .hero-slide :is(h1,h2).komi-hub-title-text {
   font-family: Manrope,Inter,sans-serif !important; font-weight: 700 !important;
   letter-spacing: -.035em !important; line-height: 1.15 !important;
 }
@@ -732,7 +732,7 @@ body.komi-media-hub .komi-home-hero #heroSlider .hero-slide h1.komi-hub-title-te
   body.komi-media-hub .komi-home-hero #heroSlider .komi-home-hero-content {
     width: min(660px, 72%); max-width: 660px;
   }
-  body.komi-media-hub .komi-home-hero #heroSlider .hero-slide h1.komi-hub-title-text {
+  body.komi-media-hub .komi-home-hero #heroSlider .hero-slide :is(h1,h2).komi-hub-title-text {
     font-size: clamp(28px, 3.2vw, 44px) !important;
   }
 }
