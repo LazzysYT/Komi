@@ -47,6 +47,7 @@
         if(Array.isArray(card[key]))
           item[key]=card[key].filter(x=>typeof x==='string').slice(0,24).map(x=>x.slice(0,180));
       }
+      if (card.komiCvhSourceChecked === true) item.komiCvhSourceChecked=true;
       item.episodes=[]; // Public cards never contain premium/player source data.
       selected.push(item);
     }

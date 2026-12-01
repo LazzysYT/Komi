@@ -35,6 +35,10 @@
       const date = time(anime?.lastEpisodeAddedAt);
       const number = positive(anime?.lastEpisodeNumber);
       if (!id || !number || !Number.isFinite(date) || date > now || now - date > 14 * DAY) continue;
+      if(core?.isQuarantinedCvhAnime?.(id)) {
+        const inventory=core.episodeInventory(anime,id);
+        if (!inventory.mainCount && !inventory.extraCount) continue;
+      }
       let season = null;
       const episodes = Array.isArray(anime.episodes) ? anime.episodes : [];
       // Loaded episode data is stronger evidence than the public summary.
@@ -45,7 +49,7 @@
         const matches = [];
         for (const value of new Set(episodes.map(episode => episodeNumber(episode?.season) || 1))) {
           for (const episode of core.seasonEpisodes(episodes, value)) {
-            if ((core.episodeNumber ? core.episodeNumber(episode) : episodeNumber(episode.number)) === number && Object.keys(episode.sources || {}).length)
+            if ((core.episodeNumber ? core.episodeNumber(episode) : episodeNumber(episode.number)) === number && Object.keys(core.watchEpisodeSources?.(episode.sources,{animeId:id,season:value,number}) || episode.sources || {}).length)
               matches.push({season:value, episode});
           }
         }
