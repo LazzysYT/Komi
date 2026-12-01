@@ -75,6 +75,7 @@ test('guest catalog filter executes the real result pipeline on card-shaped data
     currentUser:null,
     komiCatalogRevision:0,
     komiHomeCatalogReady:false,
+    komiCatalogFirstCards:null,
     catalogInitialLoadFailed:false,
     komiSearchVariants(query) {return query ? [query.toLowerCase()] : [];}
   });

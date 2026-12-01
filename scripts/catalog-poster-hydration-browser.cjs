@@ -9,17 +9,18 @@ const catalog = require('../api/catalog');
 const root = path.resolve(__dirname,'..');
 const poster = id => 'https://shikimori.io/uploads/poster/animes/'+id+'/cover.jpeg';
 const oldRows = Array.from({length:48},(_,i)=>({
-  shikimori_id:4001+i,data:{title:'Старый тайтл '+i,year:2000,shikiRating:8,poster:poster(4001+i)}
+  shikimori_id:4001+i,data:{title:'Будущий тайтл '+i,year:2099,shikiRating:9.9,poster:poster(4001+i)}
 }));
 const orderedRows = Array.from({length:48},(_,i)=>({
-  shikimori_id:5001+i,data:{title:'Актуальный тайтл '+i,year:2026,shikiRating:9,poster:poster(5001+i)}
+  shikimori_id:5001+i,data:{title:'Доступный тайтл '+i,year:2026,shikiRating:9,poster:poster(5001+i),
+    syncStatus:'synced',episodeCount:3,mainEpisodeCount:3,extraEpisodeCount:0}
 }));
 const server = createServer(async(req,res)=>{
   const url = new URL(req.url,'http://127.0.0.1');
   if(url.pathname==='/catalog') return catalog(req,res);
-  const file = path.resolve(root,'.'+url.pathname);
+  const file = path.resolve(root,'.'+(url.pathname==='/' ? '/index.html' : url.pathname));
   if(!file.startsWith(root+path.sep)) return res.writeHead(404).end();
-  const mime = {'.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml'}[path.extname(file)];
+  const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml'}[path.extname(file)];
   try {res.setHeader('Content-Type',mime||'application/octet-stream');res.end(await fs.readFile(file));}
   catch {res.writeHead(404).end();}
 });
@@ -31,7 +32,8 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
   global.fetch=async url=>{
     const target = new URL(url);
     assert.equal(target.pathname,'/rest/v1/komi_catalog_first_screen');
-    assert.equal(target.searchParams.get('order'),'catalog_year.desc,catalog_rating.desc,shikimori_id.asc');
+    assert.equal(target.searchParams.get('order'),'catalog_watchable.desc,catalog_year.desc,catalog_rating.desc,shikimori_id.asc');
+    assert.equal(target.searchParams.get('limit'),'24');
     return {ok:true,json:async()=>orderedRows};
   };
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -48,6 +50,7 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
         return route.fulfill({status:200,contentType:'image/gif',body:pixel});
       });
       await page.goto('http://127.0.0.1:'+server.address().port+'/catalog');
+      assert.equal(await page.locator('[data-komi-ordered-catalog] > article').count(),24);
       const first = page.locator('.komi-catalog-card').first().locator('img');
       assert.equal(await first.getAttribute('fetchpriority'),'high');
       assert.equal(await first.getAttribute('loading'),'eager');
@@ -61,7 +64,8 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
         currentView='catalog';
         catalogInitialLoadComplete=true;
         catalogInitialLoadFailed=false;
-        komiCatalogSearchReady=komiHomeCatalogReady=mode==='final';
+        komiCatalogSearchReady=komiHomeCatalogReady=mode!=='partial';
+        komiCatalogDubsLive=mode==='final';
         render();
         const current=document.querySelector('#komiCatalogGrid > article');
         return {
@@ -69,11 +73,14 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
           originalGrid:window.firstGrid===current?.parentNode,
           originalImage:window.firstPoster===current?.querySelector('img'),
           loaded:current?.querySelector('img')?.naturalWidth>0,
-          watch:!!current?.querySelector('.komi-catalog-watch')
+          watch:!!current?.querySelector('.komi-catalog-watch'),
+          focus:current?.contains(document.activeElement)
         };
       },{mode,rows});
-      assert.deepEqual(await normalize('partial',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:false});
-      assert.deepEqual(await normalize('final',[...oldRows,...orderedRows]),{first:'5001',originalGrid:false,originalImage:true,loaded:true,watch:true});
+      assert.deepEqual(await normalize('partial',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:false,focus:false});
+      await page.locator('#komiCatalogGrid > article a').first().focus();
+      assert.deepEqual(await normalize('cached',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:false,focus:true});
+      assert.deepEqual(await normalize('final',[...oldRows,...orderedRows.slice().reverse()]),{first:'5001',originalGrid:false,originalImage:true,loaded:true,watch:true,focus:true});
       assert.equal(await first.getAttribute('fetchpriority'),'high');
       assert.equal(await first.getAttribute('loading'),'eager');
       assert.equal(requests.filter(id=>id==='5001').length,1);
@@ -81,5 +88,40 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
       await page.close();
       console.log('PASS '+width+'px: first cover requested once, kept through partial and full hydration; no requests for temporary rows.');
     }
+    const spa = await browser.newPage({viewport:{width:390,height:850}});
+    await spa.route('https://**/*',route=>route.abort());
+    await spa.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+    await spa.evaluate(rows=>{
+      window.firstScreenOptions=[];
+      currentView='home';
+      komiHomeCatalogReady=false;
+      catalogInitialLoadFailed=false;
+      _supabase={
+        from(table) {
+          return {
+            select() { return this; },
+            order(column, options) { window.firstScreenOptions.push([column,options.ascending]); return this; },
+            limit(limit) { window.firstScreenOptions.push(['limit',limit]); return this; },
+            async abortSignal() { return {data:table==='komi_catalog_first_screen'?rows.slice(0,24):[],error:null}; }
+          };
+        }
+      };
+      navigate('catalog');
+    },orderedRows);
+    try {
+      await spa.waitForFunction(()=>document.querySelector('#komiCatalogGrid > article')?.dataset.komiAnimeId==='5001',null,{timeout:5000});
+    } catch (error) {
+      const state = await spa.evaluate(()=>({
+        options:window.firstScreenOptions, firstCards:komiCatalogFirstCards?.length, ready:komiHomeCatalogReady,
+        live:komiCatalogDubsLive, firstId:document.querySelector('#komiCatalogGrid > article')?.dataset.komiAnimeId
+      }));
+      throw new Error('Cold in-app catalog did not render the ordered first page: '+JSON.stringify(state),{cause:error});
+    }
+    assert.equal(await spa.locator('#komiCatalogGrid > article').count(),24);
+    assert.deepEqual(await spa.evaluate(()=>window.firstScreenOptions),[
+      ['catalog_watchable',false],['catalog_year',false],['catalog_rating',false],['shikimori_id',true],['limit',24]
+    ]);
+    await spa.close();
+    console.log('PASS cold SPA navigation uses the same first 24 results and order as the public page.');
   } finally {global.fetch=realFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

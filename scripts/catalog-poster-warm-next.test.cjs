@@ -15,7 +15,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
 test('catalog warms only the next visible strip, reuses each image, and honors data saver', {skip:!chromium,timeout:42000}, async()=>{
   const original=global.fetch;
   global.fetch=async url=>{
-    assert.equal(new URL(url).pathname,'/rest/v1/komi_catalog_cards');
+    assert.match(new URL(url).pathname,/^\/rest\/v1\/komi_catalog_(?:first_screen|cards)$/);
     return {ok:true,json:async()=>rows.slice(0,48)};
   };
   const server=createServer(async(req,res)=>{
@@ -52,7 +52,7 @@ test('catalog warms only the next visible strip, reuses each image, and honors d
       await page.evaluate(data=>{
         animeList=data.map(r=>({...r.data,id:String(r.shikimori_id)}));
         currentView='catalog';catalogInitialLoadComplete=true;catalogInitialLoadFailed=false;
-        komiCatalogSearchReady=komiHomeCatalogReady=true;render();
+        komiCatalogSearchReady=komiHomeCatalogReady=komiCatalogDubsLive=true;render();
       },rows);
       await page.waitForTimeout(230);
       assert.equal([...requests.keys()].filter(id=>id>=first).length,0,'far from the load-more control, no speculative downloads');

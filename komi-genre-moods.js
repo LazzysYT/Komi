@@ -194,8 +194,8 @@
   }
 
   function toolbar({ years = [], year = 'Все', sort = 'popular', scope = 'catalog' } = {}) {
-    const sorts = [['popular','Актуальные'],['updated','Новые серии'],['rating','По рейтингу'],['year','Сначала новые'],['alphabet','По алфавиту']];
-    const currentSort = sorts.find(([value]) => value === sort)?.[1] || 'Актуальные';
+    const sorts = [['popular','Сначала доступные'],['updated','Новые серии'],['rating','По рейтингу'],['year','Сначала новые'],['alphabet','По алфавиту']];
+    const currentSort = sorts.find(([value]) => value === sort)?.[1] || 'Сначала доступные';
     const yearOptions = ['Все', ...years.filter(value => value !== 'Все')];
     const option = (key, value, label, selected) =>
       '<button type="button" data-komi-quick-' + key + '="' + escape(value) + '" aria-pressed="' + selected + '">' + escape(label) + '</button>';

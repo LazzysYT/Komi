@@ -5,12 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
 const {cachedPosterUrl} = require('../poster-cache-client');
-const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, announcedRelease} = require('../player-core');
+const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
 const URL = CANONICAL + '/catalog';
 const EAGER_POSTER_WINDOW = 2;
+const LEGACY_CARD_LIMIT = 48;
 let template;
 
 function shell() {
@@ -126,13 +127,16 @@ module.exports = async function catalogPage(req, res) {
       const page=render([],false,false,true);
       return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
     }
-    const requestedOrdered = indexable && process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN === '1';
-    const firstPage = async ordered => (await read(ordered ? 'komi_catalog_first_screen' : 'komi_catalog_cards', {
-      select: 'shikimori_id,data',
-      order: ordered ? 'catalog_year.desc,catalog_rating.desc,shikimori_id.asc' : 'shikimori_id.asc',
-      limit: 48
-    })).filter(row => /^[1-9][0-9]{0,11}$/.test(String(row.shikimori_id))
-      && row.data && typeof row.data === 'object' && !Array.isArray(row.data)).slice(0, 48);
+    const requestedOrdered = indexable && process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN !== '0';
+    const firstPage = async ordered => {
+      const limit = ordered ? catalogFirstScreen.limit : LEGACY_CARD_LIMIT;
+      return (await read(ordered ? 'komi_catalog_first_screen' : 'komi_catalog_cards', {
+        select: 'shikimori_id,data',
+        order: ordered ? catalogFirstScreen.order : 'shikimori_id.asc',
+        limit
+      })).filter(row => /^[1-9][0-9]{0,11}$/.test(String(row.shikimori_id))
+        && row.data && typeof row.data === 'object' && !Array.isArray(row.data)).slice(0, limit);
+    };
     let rows, ordered = false;
     if (requestedOrdered) {
       try { rows = await firstPage(true); ordered = rows.length > 0; }

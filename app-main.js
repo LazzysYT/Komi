@@ -339,6 +339,35 @@ async function komiNormalizeCatalogRows(rows, catalog) {
         });
     }
 }
+let komiCatalogFirstCards = null;
+let komiCatalogFirstRequest = false;
+async function komiLoadCatalogFirstScreen() {
+    if (!_supabase || komiHomeCatalogReady || komiCatalogFirstRequest || komiCatalogFirstCards) return;
+    komiCatalogFirstRequest = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+        const {limit, order} = KomiPlayerCore.catalogFirstScreen;
+        let request = _supabase.from('komi_catalog_first_screen').select('shikimori_id,data');
+        for (const term of order.split(',')) {
+            const [column, direction] = term.split('.');
+            request = request.order(column, {ascending: direction === 'asc'});
+        }
+        const {data, error} = await request.limit(limit).abortSignal(controller.signal);
+        if (error || !Array.isArray(data) || !data.length || komiHomeCatalogReady) return;
+        const cards = [];
+        await komiNormalizeCatalogRows(data, cards);
+        if (komiHomeCatalogReady || !cards.length) return;
+        komiCatalogFirstCards = cards;
+        if (currentView === 'catalog' && komiCatalogIsDefaultBrowse()) render();
+    } catch {
+        // The complete catalog loader remains authoritative and can finish
+        // even if this optional request is unavailable or times out.
+    } finally {
+        clearTimeout(timer);
+        komiCatalogFirstRequest = false;
+    }
+}
 async function komiLoadCatalogPages(attempt = 0) {
     catalogInitialLoadFailed = false;
     // Public-only IndexedDB snapshot may paint the complete catalog immediately
@@ -423,6 +452,7 @@ async function komiLoadCatalogPages(attempt = 0) {
         komiCatalogSearchReady = true;
         komiHomeCatalogReady = true;
         komiCatalogDubsLive = true;
+        komiCatalogFirstCards = null;
         komiHomePreviewCatalog = null;
         // First render must not wait for selection, serialization or storage.
         const cacheRevision = komiCatalogRevision;
@@ -1461,12 +1491,14 @@ async function komiLoadCatalogPages(attempt = 0) {
         let komiDefaultCatalogCache = null;
         // Derive expensive sort keys only once per item, not O(n log n)
         // times inside comparisons. Stable ties keep the existing card order.
-        function komiSortCatalogByYear(items, newestId = false) {
+        function komiSortCatalogByYear(items, newestId = false, preferWatchable = false) {
             return items.map(anime => ({
                 anime, year: Number(komiAnimeYear(anime)) || 0,
-                rating: Number(anime.shikiRating) || 0,
+                rating: preferWatchable ? KomiPlayerCore.catalogListingRating(anime.shikiRating) : Number(anime.shikiRating) || 0,
+                watchable: Number(preferWatchable && KomiPlayerCore.catalogListingWatchable(anime, anime.id || anime.shikimoriId)),
                 id: Number(anime.shikimoriId || anime.id) || 0
-            })).sort((a,b) => b.year-a.year || (newestId ? b.id-a.id : b.rating-a.rating))
+            })).sort((a,b) => b.watchable-a.watchable || b.year-a.year ||
+                (newestId ? b.id-a.id : b.rating-a.rating || (preferWatchable ? a.id-b.id : 0)))
                 .map(item=>item.anime);
         }
         function komiCatalogPlayable(anime) {
@@ -1491,6 +1523,8 @@ async function komiLoadCatalogPages(attempt = 0) {
                 !catalogSearchQuery.trim() && !komiHideWatched && !catalogDubLanguage;
         }
         function komiCatalogFiltered() {
+            if (komiCatalogFirstCards && !komiCatalogDubsLive && komiCatalogIsDefaultBrowse())
+                return komiCatalogFirstCards;
             // The first page is by ID and useful for title lookup, not for a
             // complete ranked grid. Do not paint it during pagination.
             if (!komiHomeCatalogReady && !catalogInitialLoadFailed) return [];
@@ -1500,7 +1534,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                     komiDefaultCatalogCache?.revision === komiCatalogRevision &&
                     komiDefaultCatalogCache?.length === animeList.length)
                     return komiDefaultCatalogCache.sorted;
-                const sorted = komiSortCatalogByYear(animeList);
+                const sorted = komiSortCatalogByYear(animeList, false, true);
                 komiDefaultCatalogCache = {
                     source: animeList, revision: komiCatalogRevision,
                     length: animeList.length, sorted
@@ -1533,7 +1567,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 return true;
             });
             if(catalogSort==='popular'){
-                const ordered=komiSortCatalogByYear(filtered);
+                const ordered=komiSortCatalogByYear(filtered, false, true);
                 return queries.length ? ordered.sort((a,b)=>searchScores.get(b)-searchScores.get(a)) : ordered;
             }
             else if(catalogSort==='updated')return filtered.map(anime=>({anime,date:Date.parse(anime.lastEpisodeAddedAt)||0}))
@@ -1629,6 +1663,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             const count=document.getElementById('komiCatalogCount');
             const more=document.getElementById('komiCatalogMore');
             if(grid) {
+                grid.removeAttribute('data-komi-ordered-catalog');
                 if (komiCatalogGridIsPending()) grid.setAttribute('aria-busy','true');
                 else grid.removeAttribute('aria-busy');
                 const canAppend = Number.isInteger(appendFrom) && appendFrom >= 0 &&
@@ -1702,6 +1737,8 @@ async function komiLoadCatalogPages(attempt = 0) {
             if (slideInterval) clearInterval(slideInterval);
             if(view!=='profile')globalThis.komiProfilePreviewOwner=null;
             currentView = view;
+            if (view === 'catalog' && komiCatalogIsDefaultBrowse() &&
+                !document.querySelector('#mainContainer [data-komi-ordered-catalog]')) void komiLoadCatalogFirstScreen();
             const route = ['shop','partners','collection'].includes(view) ? '/' + view : view === 'premium' ? '/#premium' : '/';
             const target = view === 'catalog' ? komiCatalogRoute() : route;
             if (location.pathname + location.search + location.hash !== target)
@@ -2232,7 +2269,10 @@ async function komiLoadCatalogPages(attempt = 0) {
 
             } else if (currentView === 'catalog') {
                 if (slideInterval) clearInterval(slideInterval);
-                if (!catalogInitialLoadComplete) {
+                const defaultBrowse = komiCatalogIsDefaultBrowse();
+                const orderedSeed = container.querySelector('[data-komi-ordered-catalog]');
+                const hasFirstPage = defaultBrowse && (komiCatalogFirstCards || (catalogInitialLoadFailed && orderedSeed));
+                if (!catalogInitialLoadComplete && !hasFirstPage) {
                     // Keep usable server-rendered links until the same public
                     // catalog has loaded. Filtered routes need their own state.
                     if (!catalogInitialLoadFailed && !location.search &&
@@ -2277,10 +2317,13 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const previousSearchCaret = searchPreviouslyFocused
                     ? document.activeElement.selectionStart : null;
 
-                const orderedSeed = container.querySelector('[data-komi-ordered-catalog]');
-                const keepOrderedSeed = orderedSeed && !komiHomeCatalogReady &&
-                    !catalogInitialLoadFailed && komiCatalogIsDefaultBrowse();
+                // A returning visitor may load an older IndexedDB snapshot
+                // first. Keep the ranked server cards until the live scan wins.
+                const keepOrderedSeed = orderedSeed && !komiCatalogDubsLive && defaultBrowse;
                 const oldGrid = container.querySelector('.komi-catalog-card-grid');
+                const activeCard = document.activeElement;
+                const focusedCardId = oldGrid?.contains(activeCard) && activeCard.matches('a.komi-discovery-card')
+                    ? activeCard.closest('[data-komi-anime-id]')?.dataset.komiAnimeId : null;
                 const catalogMarkup = `
                     <section class="komi-hub-catalog-toolbar komi-catalog-v5" id="catalog" aria-labelledby="komiFullCatalogTitle">
                         <div class="komi-catalog-head-row">
@@ -2314,7 +2357,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                               </select></div>
                             <div class="form-group"><label for="komiCatalogSort">Сортировка</label>
                               <select id="komiCatalogSort" class="form-control" data-komi-advanced-filter="sort">
-                                ${[['popular','Актуальные'],['updated','Новые серии'],['rating','По рейтингу'],['year','Сначала новые'],['alphabet','По алфавиту']].map(([value,label])=>`<option value="${value}" ${catalogSort===value?'selected':''}>${label}</option>`).join('')}
+                                ${[['popular','Сначала доступные'],['updated','Новые серии'],['rating','По рейтингу'],['year','Сначала новые'],['alphabet','По алфавиту']].map(([value,label])=>`<option value="${value}" ${catalogSort===value?'selected':''}>${label}</option>`).join('')}
                               </select></div>
                             <div class="form-group"><label for="komiCatalogAudio">Язык озвучки</label>
                               <select id="komiCatalogAudio" class="form-control" data-komi-advanced-filter="audio" aria-describedby="komiCatalogAudioHelp" ${dubCoverage.ready&&(dubCoverage.available||catalogDubLanguage)?'':'disabled'}>
@@ -2329,11 +2372,12 @@ async function komiLoadCatalogPages(attempt = 0) {
                         <button type="button" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" title="Настроить фильтры на телефоне" ${catalogReady?'':'disabled'}>☷ Фильтры</button>
                     </section>
                     <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status" aria-live="polite">${komiCatalogCountText(filtered.length)}</span>
+                      ${hasFirstPage && catalogInitialLoadFailed ? '<button type="button" class="komi-catalog-clear" data-komi-onclick="loadDataFromCloud()">Повторить загрузку</button>' : ''}
                       ${(catalogFilterGenre!=='Все'||selectedConditions.length)?'<div class="komi-catalog-active-conditions">'+(catalogFilterGenre!=='Все'?'<div class="komi-catalog-selected-genre"><button type="button" data-komi-mood-genre="Все" aria-label="Сбросить жанр '+escapeFriendHtml(catalogFilterGenre)+'">'+escapeFriendHtml(catalogFilterGenre)+' ×</button></div>':'')+selectedConditions.map(x=>'<span>'+escapeFriendHtml(x)+'</span>').join('')+'</div>':''}</div>
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid"${komiCatalogGridIsPending()?' aria-busy="true"':''}>
                       ${keepOrderedSeed ? '' : filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
                     </div>
-                    <div id="komiCatalogMore" style="display:${catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
+                    <div id="komiCatalogMore" style="display:${!keepOrderedSeed && catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
                       ${filtered.length > catalogVisibleCount ? `<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · ${Math.min(catalogVisibleCount, filtered.length)} из ${filtered.length}</button>` : ''}
                     </div>
                 `;
@@ -2359,6 +2403,10 @@ async function komiLoadCatalogPages(attempt = 0) {
                 } else {
                     container.innerHTML = catalogMarkup;
                 }
+                if (focusedCardId && document.activeElement === document.body)
+                    [...container.querySelectorAll('#komiCatalogGrid [data-komi-anime-id]')]
+                        .find(card => card.dataset.komiAnimeId === focusedCardId)
+                        ?.querySelector('a.komi-discovery-card')?.focus({preventScroll:true});
                 komiPrioritizeCatalogLead(container.querySelector('#komiCatalogGrid'));
                 window.komiObserveCatalogPosters?.(container);
                 komiWarmNextCatalogPosters(document.getElementById('komiCatalogMore'),filtered);

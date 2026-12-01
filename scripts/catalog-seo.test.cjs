@@ -33,9 +33,9 @@ test('catalog response contains crawlable links and its own metadata before Java
     assert.equal(res.statusCode, 200);
     assert.match(res.headers['cache-control'], /s-maxage=1800/);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].url.pathname, '/rest/v1/komi_catalog_cards');
+    assert.equal(calls[0].url.pathname, '/rest/v1/komi_catalog_first_screen');
     assert.equal(calls[0].url.searchParams.get('select'), 'shikimori_id,data');
-    assert.equal(calls[0].url.searchParams.get('limit'), '48');
+    assert.equal(calls[0].url.searchParams.get('limit'), '24');
     assert.ok(calls[0].options.headers.apikey);
     assert.match(res.body, /<title>Каталог аниме — сериалы и фильмы \| KomiAnime<\/title>/);
     assert.match(res.body, /<link rel="canonical" href="https:\/\/komianime.online\/catalog">/);
@@ -44,9 +44,9 @@ test('catalog response contains crawlable links and its own metadata before Java
     assert.equal((res.body.match(/<link rel="canonical"/g) || []).length, 1);
     const main = res.body.split('<main id="mainContainer">')[1].split('</main>')[0];
     assert.match(main, /<h1 id="komiCatalogSeoTitle">Каталог аниме<\/h1>/);
-    assert.match(main, /<div id="komiCatalogBootGrid"[^>]*aria-busy="true"/);
-    assert.doesNotMatch(main.split('<noscript>')[0], /href="\/anime\//, 'JS must not paint an unordered starter grid');
-    assert.match(main, /<noscript>[\s\S]*href="\/anime\/52991"[\s\S]*<\/noscript>/);
+    assert.match(main, /data-komi-ordered-catalog/);
+    assert.match(main, /href="\/anime\/52991"/);
+    assert.doesNotMatch(main, /komiCatalogBootGrid|<noscript>/);
     assert.match(main, /class="komi-catalog-card-grid"/);
     assert.match(main, /class="komi-discovery-poster"/);
     assert.match(main, /class="komi-discovery-rating"/);
@@ -87,7 +87,7 @@ test('catalog HTML prioritizes exactly one poster within the two eager card slot
       const res = response();
       await handler({method: 'GET', url: '/catalog', query: {}, headers: {'user-agent': userAgent}}, res);
       const posters = catalogPosters(res.body);
-      assert.equal(posters.length, 48);
+      assert.equal(posters.length, 24);
       assertLoading(posters, [0, 1], [0]);
       assert.match(posters[0], /src="https:\/\/wsrv\.nl\/\?url=/);
       assert.match(posters[0], /data-poster-direct="https:\/\/shikimori\.io\//);
@@ -216,7 +216,7 @@ test('ordered first screen keeps query routes independent and tolerates a missin
   const originalFlag = process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
   const calls = [];
   let available = true;
-  process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN = '1';
+  delete process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
   global.fetch = async raw => {
     const url = new URL(raw);
     calls.push(url);
@@ -224,10 +224,10 @@ test('ordered first screen keeps query routes independent and tolerates a missin
     return ordered && !available ? {ok: false, status: 404} : {ok: true, json: async () => sample};
   };
   try {
-    const clean = response(), filtered = response(), fallback = response();
+    const clean = response(), filtered = response(), fallback = response(), disabled = response();
     await handler({method:'GET', url:'/catalog'}, clean);
     assert.match(clean.body, /data-komi-ordered-catalog/);
-    assert.equal(calls[0].searchParams.get('order'), 'catalog_year.desc,catalog_rating.desc,shikimori_id.asc');
+    assert.equal(calls[0].searchParams.get('order'), 'catalog_watchable.desc,catalog_year.desc,catalog_rating.desc,shikimori_id.asc');
     await handler({method:'GET', url:'/catalog?q=test'}, filtered);
     assert.doesNotMatch(filtered.body, /data-komi-ordered-catalog/);
     assert.match(calls[1].pathname, /komi_catalog_cards$/);
@@ -235,7 +235,12 @@ test('ordered first screen keeps query routes independent and tolerates a missin
     await handler({method:'GET', url:'/catalog'}, fallback);
     assert.equal(fallback.statusCode, 200);
     assert.doesNotMatch(fallback.body, /data-komi-ordered-catalog/);
+    assert.match(fallback.body, /komiCatalogBootGrid/);
     assert.match(calls[3].pathname, /komi_catalog_cards$/);
+    process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN = '0';
+    await handler({method:'GET', url:'/catalog'}, disabled);
+    assert.doesNotMatch(disabled.body, /data-komi-ordered-catalog/);
+    assert.match(calls[4].pathname, /komi_catalog_cards$/);
   } finally {
     if (originalFlag === undefined) delete process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN;
     else process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN = originalFlag;

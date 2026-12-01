@@ -35,7 +35,7 @@ const style=node=>{
 (async()=>{
  const realFetch=global.fetch;
  global.fetch=async url=>{
-   assert.equal(new URL(url).pathname,'/rest/v1/komi_catalog_cards');
+   assert.match(new URL(url).pathname,/^\/rest\/v1\/komi_catalog_(?:first_screen|cards)$/);
    return {ok:true,json:async()=>rows};
  };
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -69,6 +69,7 @@ const style=node=>{
      komiCatalogSearchReady=true;
      catalogInitialLoadFailed=false;
      komiHomeCatalogReady=true;
+     komiCatalogDubsLive=true;
      render();
      openWatchModal=id=>{window.__watchedCard=id;};
    },rows);
