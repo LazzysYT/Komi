@@ -126,7 +126,7 @@ const make=(id,year,score)=>({
         assert.ok(footer.visible&&footer.height>0,label+': the native public footer must remain available');
         assert.ok(footer.top>=footer.viewport-1,
           label+': public footer must stay below the first '+viewport.width+'px viewport while app-main is held');
-        assert.deepEqual(footer.links,['/','/catalog','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi']);
+        assert.deepEqual(footer.links,['/','/catalog','/schedule','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi']);
       }
     }finally{await page.setViewportSize(original);}
   };
@@ -216,7 +216,8 @@ const make=(id,year,score)=>({
     await page.getByText('Загружаем подборки…',{exact:true}).waitFor();
     const pendingRelease=page.locator('.komi-home-updated[data-komi-fresh-placeholder]');
     await pendingRelease.waitFor();
-    assert.equal(await pendingRelease.getByRole('link').count(),0,'A partial cold catalog never claims fresh releases');
+    assert.equal(await pendingRelease.locator('.komi-home-release-card').count(),0,'A partial cold catalog never claims fresh releases');
+    assert.equal(await pendingRelease.getByRole('link',{name:'Календарь серий'}).getAttribute('href'),'/schedule');
     const reservedRailHeight=await pendingRelease.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
     const winter=page.locator('#winter-picks');
     await winter.waitFor();
@@ -242,7 +243,7 @@ const make=(id,year,score)=>({
     await release.waitFor();
     const liveRailHeight=await release.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
     assert.ok(Math.abs(liveRailHeight-reservedRailHeight)<=2,JSON.stringify({reservedRailHeight,liveRailHeight}));
-    assert.equal(await release.getByRole('link').first().getAttribute('href'),'/anime/49?season=2&episode=7#player');
+    assert.equal(await release.locator('.komi-home-release-card').first().getAttribute('href'),'/anime/49?season=2&episode=7#player');
     assert.equal(await release.evaluate(node=>getComputedStyle(node).contentVisibility),'visible');
     assert.deepEqual(await page.locator('.komi-home-storefront').evaluate(home=>{
       const kinds=['komi-home-hero','komi-home-continue','komi-home-updated','komi-home-winter',
