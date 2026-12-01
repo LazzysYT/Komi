@@ -44,19 +44,29 @@
       '<p class="komi-home-subtitle">' + escape(subtitle) + '</p></div>' +
       (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
         '>Открыть каталог</button>' : headingExtra) + '</div>' +
-      '<div class="komi-home-rail komi-home-rail-pending" aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
+      '<div class="komi-home-rail komi-home-rail-pending"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
+      ' aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
   }
   const winterShelfId = 'winter-picks';
+  const winterRailId = winterShelfId + '-rail';
   const winterTitle = 'Что посмотреть под пледом';
   // Public catalogue entries, fixed so the lineup is ready before hydration.
   const winterPicks = [
     ['34798', 'Лагерь на свежем воздухе', 2018, 'tv', 'e58d27c35b9f206142bc6154f5109ef2'],
     ['759', 'Однажды в Токио', 2003, 'movie', '406f8100e8d3bc7a49076752e3b2139d'],
+    ['55866', 'Любовь с кончиков пальцев', 2024, 'tv', 'main_alt-c8aac09ea1534889febd49a3bff40446'],
+    ['35839', 'Дальше, чем космос', 2018, 'tv', 'main_alt-69c3f83bfb6f5ca1a1dd7384d8e7f64f'],
     ['4224', 'Торадора!', 2008, 'tv', 'ee965886debe76031ab2a1a9cf816c75'],
-    ['12355', 'Волчьи дети Амэ и Юки', 2012, 'movie', '3de181082ca8aeaf103b2ccbe8f88107'],
+    ['55115', 'Консьерж универмага «Арктика»', 2023, 'movie', 'main_alt-5ae3ec77afa3cf5d00ce918f00cc307c'],
+    ['31043', 'Город, в котором меня нет', 2016, 'tv', 'main_alt-d8dc8bb4a803602b9c9a1851adfc1994'],
     ['7311', 'Исчезновение Харухи Судзумии', 2010, 'movie', '384ecae2de622d795fb9427342d40515'],
+    ['52173', 'Ледяной парень и классная девушка-коллега', 2023, 'tv', 'main_alt-be56950ee178c9a91b656669a8c87418'],
+    ['12355', 'Волчьи дети Амэ и Юки', 2012, 'movie', '3de181082ca8aeaf103b2ccbe8f88107'],
+    ['36028', 'Золотое божество', 2018, 'tv', 'main_alt-b6c0e7e8744894c20a1ec04c465ec7b2'],
     ['16417', 'Магазинчик Тамако', 2013, 'tv', '3d9590370a0e676ba0596ccaf8fe3786'],
     ['1689', 'Пять сантиметров в секунду', 2007, 'movie', '2676c34a877b5459af5d99f989dccc70'],
+    ['1530', 'Канон (2006)', 2006, 'tv', 'main_alt-964fb6d8748da08ac4813ca4ae000d56'],
+    ['18245', 'Белый альбом 2', 2013, 'tv', 'main_alt-473cf19f133fff123bf8392ae137d0cd'],
     ['35838', 'Девушки в последнем путешествии', 2017, 'tv', '7d59119cb12c5f2858eff2b351240552']
   ].map(([id, title, year, type, poster]) => ({
     id, title, year, type, poster: 'https://shikimori.io/uploads/poster/animes/' + id + '/' + poster + '.jpeg'
@@ -68,16 +78,20 @@
     ['4224', 'Школьная романтика с одним из самых трогательных рождественских эпизодов.'],
     ['759', 'Рождественская ночь, трое незнакомцев и одна неожиданная находка.'],
     ['7311', 'В декабрьское утро Кён обнаруживает, что мир вокруг него изменился.'],
-    ['35838', 'Две подруги делят тепло и еду в заснеженном опустевшем городе.'],
-    ['1689', 'Снег, опаздывающие поезда и встреча, которой очень ждут.']
+    ['35839', 'Четыре подруги отправляются в экспедицию в Антарктиду.'],
+    ['52173', 'У офисного новичка от волнения под ногами вырастают сугробы.']
   ];
-  function winterWeeklyFeature() {
+  function winterShelfActions() {
     const week = Math.floor((Date.now() - winterFirstWeek) / (7 * 86400000));
     const [id, note] = winterWeeklyNotes[Math.max(0, Math.min(week, winterWeeklyNotes.length - 1))];
     const title = winterPicks.find(anime => anime.id === id).title;
+    const button = (direction, label) => '<button class="komi-winter-rail-button" type="button" data-komi-winter-scroll="' + direction +
+      '" aria-label="' + label + '" aria-controls="' + winterRailId + '" aria-disabled="true">' + heroChevron(direction) + '</button>';
     return '<a class="komi-winter-weekly" href="/anime/' + id + '">' +
       '<span class="komi-winter-weekly-label">Аниме на снежный вечер</span>' +
-      '<strong>' + escape(title) + '</strong><span>' + escape(note) + '</span></a>';
+      '<strong>' + escape(title) + '</strong><span>' + escape(note) + '</span>' + heroChevron('right') + '</a>' +
+      '<div class="komi-winter-rail-controls" role="group" aria-label="Прокрутка зимней подборки">' +
+      button('left', 'Листать назад') + button('right', 'Листать вперёд') + '</div>';
   }
   const genreOptions = [
     {name:'Экшен',subtitle:'Бои и приключения',symbol:'↗',choices:['Экшен']},
@@ -382,8 +396,8 @@
       hero(lineup, context, winter) +
       continueShelf(history, context) +
       recentShelf +
-      (winter ? shelf('Зимняя подборка', 'Восемь аниме для длинных зимних вечеров', winterPicks, null,
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, winterWeeklyFeature()) : '') +
+      (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
+        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, winterShelfActions()) : '') +
       publicShelves +
       (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +
@@ -554,12 +568,37 @@
   // lookahead competing with the hero for mobile bandwidth.
   let viewportObserver = null;
   const pendingViewport = new Set();
+  function updateWinterRail(rail) {
+    const [back, forward] = rail.parentElement.querySelectorAll('[data-komi-winter-scroll]');
+    back.setAttribute('aria-disabled', String(rail.scrollLeft <= 1));
+    forward.setAttribute('aria-disabled', String(rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1));
+  }
+  function mountWinterRail(rail) {
+    for (const button of rail.parentElement.querySelectorAll('[data-komi-winter-scroll]')) {
+      button.addEventListener('click', () => {
+        if (button.getAttribute('aria-disabled') === 'true') return;
+        const [firstCard, secondCard] = rail.children;
+        const stride = secondCard.offsetLeft - firstCard.offsetLeft;
+        const distance = Math.max(1, Math.floor(rail.clientWidth / stride)) * stride;
+        const direction = button.dataset.komiWinterScroll === 'left' ? -1 : 1;
+        const reduceMotion = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        rail.scrollBy({left: direction * distance, behavior: reduceMotion ? 'instant' : 'smooth'});
+      });
+    }
+    rail.addEventListener('scroll', () => updateWinterRail(rail), { passive: true });
+    updateWinterRail(rail);
+  }
+  if (typeof root.addEventListener === 'function') root.addEventListener('resize', () => {
+    const rail = root.document.getElementById(winterRailId);
+    if (rail) updateWinterRail(rail);
+  });
   function activate(node) {
     if (node.matches('.komi-home-rail-pending')) {
       const template = node.querySelector('template[data-komi-lazy-shelf]');
       if (template) { node.append(template.content); template.remove(); }
       node.classList.remove('komi-home-rail-pending');
       node.removeAttribute('aria-busy');
+      if (node.id === winterRailId) mountWinterRail(node);
       // The rail is already approaching the viewport. Start the first two
       // card covers now instead of waiting for a second observer delivery.
       // The rest still load only as they approach the visible shelf.
