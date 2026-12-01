@@ -51,6 +51,103 @@
   const catalogPosterObserved = new Set();
   const catalogPosterBackups = new Map();
 
+  const warmPosters = new Map();
+  const warmLimit = 8;
+  const warmParallel = 2;
+  let warmIntent;
+  let warmObserver;
+  function canWarmPosters() {
+    const connection = root.navigator?.connection;
+    return root.document?.visibilityState !== 'hidden' &&
+      !connection?.saveData && !['slow-2g','2g','3g'].includes(connection?.effectiveType);
+  }
+  function posterWarmKey(id,url) { return String(id)+'|'+url; }
+  function pumpWarmPosters() {
+    if (!warmIntent?.anchor.isConnected || !warmIntent.near || !canWarmPosters()) return;
+    let active = [...warmPosters.values()].filter(item=>item.pending).length;
+    while (active<warmParallel && warmIntent.jobs.length) {
+      const {id, url} = warmIntent.jobs.shift();
+      const key = posterWarmKey(id,url);
+      if (warmPosters.has(key)) continue;
+      while (warmPosters.size>=warmLimit) {
+        const oldestReady=[...warmPosters].find(([,item])=>!item.pending)?.[0];
+        if (!oldestReady) break;
+        warmPosters.delete(oldestReady);
+      }
+      if (warmPosters.size>=warmLimit) break;
+      const img = new root.Image();
+      let timer;
+      const item = {img,pending:true,stop};
+      function stop(remove, schedule = true) {
+        if (!item.pending) return;
+        item.pending=false;
+        clearTimeout(timer);
+        img.removeEventListener('load',loaded);
+        img.removeEventListener('error',failed);
+        if (remove) {
+          if (warmPosters.get(key)===item) warmPosters.delete(key);
+          img.removeAttribute('src');
+        }
+        if (schedule) pumpWarmPosters();
+      }
+      function loaded() { stop(!img.naturalWidth); }
+      function failed() { stop(true); }
+      warmPosters.set(key,item);
+      img.fetchPriority='low';
+      img.referrerPolicy='no-referrer';
+      img.decoding='async';
+      img.addEventListener('load',loaded);
+      img.addEventListener('error',failed);
+      timer=setTimeout(failed,4500);
+      img.src=url;
+      active++;
+    }
+  }
+  function warmCatalogNext(anchor, candidates) {
+    if (warmIntent?.anchor && warmIntent.anchor!==anchor) warmObserver?.unobserve(warmIntent.anchor);
+    const sameAnchor = !!warmIntent && warmIntent.anchor===anchor;
+    const jobs = (candidates||[]).slice(0,6).flatMap(({id,source})=>{
+      const url = cachedPosterUrl(source?.direct || '');
+      return /^[1-9][0-9]{0,14}$/.test(String(id)) &&
+        url !== source?.direct && url === source?.preferred ? [{id,url}] : [];
+    });
+    const jobsKey = jobs.map(({id,url})=>posterWarmKey(id,url)).join('\n');
+    const samePlan = sameAnchor && warmIntent.key===jobsKey;
+    if (samePlan) return;
+    const near = sameAnchor && warmIntent.near;
+    for (const [key,item] of warmPosters) {
+      if(item.pending && !jobs.some(job=>posterWarmKey(job.id,job.url)===key)) item.stop(true,false);
+    }
+    warmIntent=anchor&&jobs.length ? {anchor,jobs,key:jobsKey,near} : null;
+    if (!warmIntent || !root.IntersectionObserver || !canWarmPosters()) {
+      if (anchor) warmObserver?.unobserve(anchor);
+      return;
+    }
+    warmObserver ||= new root.IntersectionObserver(entries=>{
+      for(const entry of entries) {
+        if (entry.target!==warmIntent?.anchor) continue;
+        warmIntent.near=entry.isIntersecting;
+        if (entry.isIntersecting) pumpWarmPosters();
+      }
+    },{rootMargin:'600px'});
+    warmObserver.observe(anchor);
+    pumpWarmPosters();
+  }
+  function reuseWarmedPoster(img) {
+    const id=img.closest('[data-komi-anime-id]')?.dataset.komiAnimeId;
+    const key=posterWarmKey(id,img.getAttribute('src'));
+    const item=warmPosters.get(key);
+    if (!item) return img;
+    warmPosters.delete(key);
+    item.stop(false,false);
+    const warmed=item.img;
+    warmed.removeAttribute('fetchpriority');
+    for(const attr of img.attributes) if(attr.name!=='src') warmed.setAttribute(attr.name,attr.value);
+    img.replaceWith(warmed);
+    pumpWarmPosters();
+    return warmed;
+  }
+
   function catalogPosterSource(img) {
     return catalogPosterStates.get(img)?.preferred || img.getAttribute('src');
   }
@@ -175,7 +272,7 @@
     const images = container.querySelectorAll(catalogPosterSelector);
     if (!images.length) return;
     if (!root.IntersectionObserver) {
-      for (const img of images) activateCatalogPoster(img);
+      for (const img of images) activateCatalogPoster(reuseWarmedPoster(img));
       return;
     }
     catalogPosterObserver ||= new root.IntersectionObserver(entries => {
@@ -186,8 +283,9 @@
         activateCatalogPoster(entry.target);
       }
     }, {rootMargin:'80px'});
-    for (const img of images) {
-      if (catalogPosterStates.has(img) || catalogPosterObserved.has(img)) continue;
+    for (const current of images) {
+      if (catalogPosterStates.has(current) || catalogPosterObserved.has(current)) continue;
+      const img=reuseWarmedPoster(current);
       catalogPosterObserved.add(img);
       catalogPosterObserver.observe(img);
     }
@@ -223,6 +321,7 @@
     root.komiCachedPosterUrl = cachedPosterUrl;
     root.komiValidatePosterSource = validatePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
+    root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
     // This deferred local helper runs before the third-party auth SDK. SSR
     // posters can recover even when that SDK delays application startup.

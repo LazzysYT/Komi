@@ -1609,6 +1609,15 @@ async function komiLoadCatalogPages(attempt = 0) {
             if(catalogDubLanguage)return '<div class="komi-catalog-empty"><strong>Нет совпадений с подтверждённой озвучкой</strong><p>'+((komiCatalogDubCoverage().available&komiDubMasks[catalogDubLanguage])?'Измени другие фильтры или убери выбор озвучки.':'Для выбранного языка пока нет подтверждения. Это не значит, что озвучки нет.')+'</p><button type="button" class="komi-catalog-clear" data-komi-onclick="komiChooseCatalogDub(\'\')">Убрать фильтр озвучки</button></div>';
             return '<div class="komi-catalog-empty"><strong>Ничего не найдено</strong><p>Измени запрос или сбрось фильтры.</p><button class="komi-catalog-clear" data-komi-onclick="komiResetCatalogFilters()">Сбросить фильтры</button></div>';
         }
+        function komiWarmNextCatalogPosters(more, filtered) {
+            if (!window.komiWarmCatalogNext) return;
+            const limit = window.matchMedia?.('(max-width: 767px)').matches ? 4 : 6;
+            const candidates = komiHomeCatalogReady && !catalogInitialLoadFailed
+                ? filtered.slice(catalogVisibleCount,catalogVisibleCount+limit).map(anime=>({
+                    id:anime.id, source:komiCardPosterSource(anime.poster || anime.banner)
+                })) : [];
+            window.komiWarmCatalogNext(more,candidates);
+        }
         function komiRefreshCatalogGrid(appendFrom = null) {
             if(currentView!=='catalog')return;
             const filtered=komiCatalogFiltered();
@@ -1647,6 +1656,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 more.style.display=komiHomeCatalogReady&&!catalogInitialLoadFailed&&filtered.length>catalogVisibleCount?'flex':'none';
                 more.innerHTML=filtered.length>catalogVisibleCount?'<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · '+Math.min(catalogVisibleCount,filtered.length)+' из '+filtered.length+'</button>':'';
             }
+            komiWarmNextCatalogPosters(more,filtered);
         }
         function komiUpdateCatalogQuery(value){
             komiCatalogClickedAnchor='';
@@ -1681,7 +1691,10 @@ async function komiLoadCatalogPages(attempt = 0) {
         function navigate(view) {
             // Explicit navigation must not wait for hero image decoding (up to 1.4s).
             if (view === 'home' && currentView !== 'home') komiStartupHomeCommitted = true;
-            if (currentView === 'catalog') komiStoreCatalogPosition();
+            if (currentView === 'catalog') {
+                komiStoreCatalogPosition();
+                if (view !== 'catalog') window.komiWarmCatalogNext?.(null,[]);
+            }
             if (slideInterval) clearInterval(slideInterval);
             if(view!=='profile')globalThis.komiProfilePreviewOwner=null;
             currentView = view;
@@ -2343,6 +2356,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                 }
                 komiPrioritizeCatalogLead(container.querySelector('#komiCatalogGrid'));
                 window.komiObserveCatalogPosters?.(container);
+                komiWarmNextCatalogPosters(document.getElementById('komiCatalogMore'),filtered);
                 // Live catalog hydration may render while a visitor is
                 // choosing an option. Restore the exact menu and its focus.
                 for (const menu of container.querySelectorAll(menuSelector)) {
