@@ -151,6 +151,15 @@
         const count = typeof raw === 'number' || typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw) : 0;
         return {mainCount:validEpisodeCount(count) ? count : 0, extraCount:0};
     }
+    // Catalog cards get dates from both legacy metadata and bot records.
+    // Use the same precedence on the server, from IndexedDB and live.
+    function titleReleaseYear(data) {
+        for (const value of [data?.year,data?.aired_on,data?.airedOn,data?.releaseYear]) {
+            const found = String(value ?? '').match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/);
+            if (found) return found[1];
+        }
+        return '';
+    }
     function announcedRelease(data,year,now = new Date()) {
         const status = String(data?.status || data?.releaseStatus || data?.animeStatus || '');
         return Number(year)>now.getFullYear() || /announced|not yet aired|not_yet_aired|anons|анонс/i.test(status);
@@ -357,7 +366,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

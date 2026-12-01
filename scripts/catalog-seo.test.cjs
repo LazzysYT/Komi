@@ -44,7 +44,9 @@ test('catalog response contains crawlable links and its own metadata before Java
     assert.equal((res.body.match(/<link rel="canonical"/g) || []).length, 1);
     const main = res.body.split('<main id="mainContainer">')[1].split('</main>')[0];
     assert.match(main, /<h1 id="komiCatalogSeoTitle">Каталог аниме<\/h1>/);
-    assert.match(main, /href="\/anime\/52991"/);
+    assert.match(main, /<div id="komiCatalogBootGrid"[^>]*aria-busy="true"/);
+    assert.doesNotMatch(main.split('<noscript>')[0], /href="\/anime\//, 'JS must not paint an unordered starter grid');
+    assert.match(main, /<noscript>[\s\S]*href="\/anime\/52991"[\s\S]*<\/noscript>/);
     assert.match(main, /class="komi-catalog-card-grid"/);
     assert.match(main, /class="komi-discovery-poster"/);
     assert.match(main, /class="komi-discovery-rating"/);

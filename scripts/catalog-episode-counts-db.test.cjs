@@ -69,7 +69,7 @@ test('actual SSR catalog and title handlers render the split with no episode fet
   }finally{ global.fetch=old; }
 });
 test('public warm-cache projection keeps both validated counts but does not persist source rows',()=>{
-  const ctx=vm.createContext({window:{}});
+  const ctx=vm.createContext({window:{KomiPlayerCore:core}});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../komi-public-catalog-cache.js'),'utf8'),ctx);
   const [clean]=JSON.parse(JSON.stringify(ctx.window.KomiPublicCatalogCache.project([{
     id:'5114',episodeCount:68,mainEpisodeCount:64,extraEpisodeCount:4,episodes:extrasFixture
