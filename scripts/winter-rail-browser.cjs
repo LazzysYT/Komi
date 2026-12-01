@@ -86,8 +86,20 @@ function routeOffline(route) {
 
       const friendsButton = page.locator('#sideFriendsBtn');
       const communityLabel = friendsButton.getByText('Сообщество');
-      assert.equal(await communityLabel.isVisible(), width >= 1440);
-      if (width < 1440) assert.ok((await friendsButton.boundingBox()).width <= 48);
+      if (width < 768) {
+        assert.equal(await friendsButton.isVisible(), false, 'Community does not cover mobile content');
+        const menu = page.locator('.komi-hub-tools-menu > summary');
+        await menu.click();
+        await communityLabel.waitFor();
+        await friendsButton.click();
+        const drawer = page.locator('#komiFriendsDrawer');
+        await drawer.getByText('Аккаунтов онлайн: 5').waitFor();
+        await drawer.getByRole('button', { name: 'Закрыть' }).click();
+        assert.equal(await menu.evaluate(element => document.activeElement === element), true);
+      } else {
+        assert.equal(await communityLabel.isVisible(), width >= 1440);
+        if (width < 1440) assert.ok((await friendsButton.boundingBox()).width <= 48);
+      }
 
       if (width === 1274) {
         const rail = await page.locator('.komi-side-nav').boundingBox();

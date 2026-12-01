@@ -510,7 +510,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
   }
   /* Film-strip carousel: preserve the slide actions, but fit the copy and
      buttons on narrow touch screens without covering the pagination. */
-  body.komi-media-hub .komi-home-hero #heroSlider .hero-slide h1 {
+  body.komi-media-hub .komi-home-hero #heroSlider .hero-slide :is(h1,h2) {
     font-size: clamp(23px, 6vw, 29px) !important;
     line-height: 1.12 !important;
     overflow-wrap: anywhere !important;

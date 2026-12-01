@@ -101,7 +101,7 @@ const make=(id,year,score)=>({
     return activeHero.evaluate(async slide=>{
       const image=slide.querySelector('.komi-hub-hero-art');
       await image.decode();
-      return {id:slide.dataset.komiAnimeId,title:slide.querySelector('h1').textContent.trim(),
+      return {id:slide.dataset.komiAnimeId,title:slide.querySelector('.komi-hub-title-text').textContent.trim(),
         image:image.currentSrc,link:slide.querySelector('.komi-hub-play').getAttribute('href')};
     });
   };
@@ -236,7 +236,7 @@ const make=(id,year,score)=>({
     assert.ok(winterPosition>=0&&winterPosition<100);
     releaseSecond();
     await page.waitForFunction(lead=>komiHomeCatalogReady&&
-      document.querySelector('#mainContainer .komi-home-hero .hero-slide.active h1')?.textContent.trim()==='First paint '+lead,
+      document.querySelector('#mainContainer .komi-home-hero .hero-slide.active .komi-hub-title-text')?.textContent.trim()==='First paint '+lead,
     dailyLead,{timeout:20000});
     const release=page.locator('.komi-home-updated:not([data-komi-fresh-placeholder])');
     await release.waitFor();
@@ -291,7 +291,7 @@ const make=(id,year,score)=>({
     await page.waitForLoadState('domcontentloaded',{timeout:45000});
     await secondRequested;
     await page.waitForFunction(lead=>
-      document.querySelector('#mainContainer .komi-home-hero .hero-slide.active h1')?.textContent.trim()==='First paint '+lead,
+      document.querySelector('#mainContainer .komi-home-hero .hero-slide.active .komi-hub-title-text')?.textContent.trim()==='First paint '+lead,
     dailyLead,{timeout:10000});
     const cachedFrame=await readActiveHero();
     assertDailyPair(cachedFrame,'First paint '+dailyLead);

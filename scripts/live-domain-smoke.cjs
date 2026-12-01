@@ -285,7 +285,9 @@ fs.mkdirSync(output,{recursive:true});
           finally {window.alert=originalAlert;}
         });
         assert.equal(adminDisabled,true,'Client admin actions must remain disabled for guests');
-        await page.locator('#sideFriendsBtn').click({timeout:10000});
+        const community = page.locator('#sideFriendsBtn');
+        if (!await community.isVisible()) await page.locator('.komi-hub-tools-menu > summary').click();
+        await community.click({timeout:10000});
         await page.waitForFunction(()=>document.getElementById('komiFriendsDrawer').classList.contains('open'));
         await page.waitForFunction(()=>!document.getElementById('komiFriendsDrawer').hasAttribute('inert'));
         // The drawer transitions visibility over ~280ms; wait for the actual visible frame.

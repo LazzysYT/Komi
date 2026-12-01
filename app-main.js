@@ -518,21 +518,30 @@ async function komiLoadCatalogPages(attempt = 0) {
         updateOnlinePresence();
 
 
-        // Community drawer: available on every page, without taking space from the hero.
+        // Keep the community action in the mobile menu and in the desktop rail.
+        const mobileCommunityLayout = window.matchMedia('(max-width: 767px)');
         const compactCommunityLayout = window.matchMedia('(768px <= width < 1440px)');
         const communityButton = document.getElementById('sideFriendsBtn');
         const communityRail = document.querySelector('.komi-side-links');
+        const communityMenu = document.getElementById('komiToolsSections');
         const communityBackdrop = document.getElementById('komiFriendsBackdrop');
+        function communityTrigger() {
+            return mobileCommunityLayout.matches ? communityMenu?.closest('details')?.querySelector('summary') : communityButton;
+        }
         function placeCommunityButton() {
-            if (!communityButton || !communityRail || !communityBackdrop) return;
-            const parent = compactCommunityLayout.matches ? communityRail : communityBackdrop.parentElement;
+            if (!communityButton || !communityRail || !communityMenu || !communityBackdrop) return;
+            const mobile = mobileCommunityLayout.matches;
+            communityButton.classList.toggle('komi-tools-row', mobile);
+            const parent = mobile ? communityMenu.parentElement : compactCommunityLayout.matches ? communityRail : communityBackdrop.parentElement;
             if (communityButton.parentElement === parent) return;
             const wasFocused = document.activeElement === communityButton;
-            if (parent === communityRail) communityRail.append(communityButton);
+            if (mobile) communityMenu.after(communityButton);
+            else if (parent === communityRail) communityRail.append(communityButton);
             else communityBackdrop.before(communityButton);
-            if (wasFocused) communityButton.focus({preventScroll:true});
+            if (wasFocused) communityTrigger()?.focus({preventScroll:true});
         }
         placeCommunityButton();
+        mobileCommunityLayout.addEventListener('change', placeCommunityButton);
         compactCommunityLayout.addEventListener('change', placeCommunityButton);
 
         let komiFriendsTab = 'all';
@@ -560,7 +569,7 @@ async function komiLoadCatalogPages(attempt = 0) {
         function closeFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
             if (drawer?.contains(document.activeElement)) {
-                document.getElementById('sideFriendsBtn')?.focus();
+                communityTrigger()?.focus({preventScroll:true});
             }
             drawer?.classList.remove('open');
             drawer?.setAttribute('inert', '');
@@ -899,12 +908,7 @@ async function komiLoadCatalogPages(attempt = 0) {
 
 
         function komiCatalogType(anime) {
-            const kind=String(anime?.type || anime?.kind || '').toLowerCase();
-            if (['movie','film','фильм'].includes(kind)) return 'Фильм';
-            if (kind==='ova') return 'OVA';
-            if (kind==='ona') return 'ONA';
-            if (kind==='special') return 'Special';
-            return 'Сериал';
+            return KomiPlayerCore.titleTypeLabel(anime);
         }
         let catalogCollection = 'all';
         let catalogCategory = 'all'; // all | ongoing | series | movies | top100
@@ -1312,7 +1316,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             ['стальной алхимик братство','сталевий алхімік братерство','fullmetal alchemist brotherhood','fmab'],
             ['стальной алхимик','сталевий алхімік','fullmetal alchemist'],
             ['черный клевер','чорна конюшина','black clover'],
-            ['провожающая в последний путь фрирен','фрирен','фрірен','frieren beyond journeys end','sousou no frieren'],
+            ['провожающая в последний путь фрирен','фрирен','фрірен','frieren','frieren beyond journeys end','sousou no frieren','葬送のフリーレン','フリーレン'],
             ['человек бензопила','людина бензопила','chainsaw man'],
             ['моя геройская академия','моя геройська академія','my hero academia','boku no hero academia','mha'],
             ['поднятие уровня в одиночку','підняття рівня наодинці','solo leveling','ore dake level up'],
@@ -1780,6 +1784,7 @@ async function komiLoadCatalogPages(attempt = 0) {
             sidebarAvatarIcon.replaceChildren(icon);
         }
         function renderHeaderUser() {
+            window.KomiComments?.refreshAuth?.();
             const area = document.getElementById('userHeaderArea');
             const authenticated = Boolean(currentUser?.authUserId);
             const profileButton = document.querySelector('.komi-side-account');
@@ -2155,7 +2160,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                                 ${sliderItems.map((anime, idx) => `
                                     <div class="hero-slide ${idx === currentSlideIndex ? 'active' : ''}" style="background-image: url(&quot;${animeArtwork(anime)}&quot;);">
                                         <div class="hero-meta">
-                                            <span>★ ${escapeFriendHtml(anime.shikiRating || '8.5')} Shikimori</span>
+                                            ${Number(anime.shikiRating) > 0 ? '<span>★ ' + escapeFriendHtml(anime.shikiRating) + '</span>' : ''}
                                             <span>${escapeFriendHtml((Array.isArray(anime.genres) ? anime.genres : [anime.genre || 'Экшен']).join(', '))}</span>
                                             <span>${escapeFriendHtml(anime.year || '2026')}</span>
                                             <span>${escapeFriendHtml(anime.type || 'Сериал')}</span>
@@ -3816,14 +3821,16 @@ async function komiLoadCatalogPages(attempt = 0) {
                 const metadata = [year, type, episodeText].filter(Boolean).map(escapeFriendHtml).join(' · ');
                 const imageAttrs = inCatalog ? 'src="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                     'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
-                storefrontLink = '<a class="komi-discovery-card" href="/anime/' + id + '" aria-label="Подробнее: ' + name + '">' +
+                const showRating = rating !== '—' && score <= 10;
+                storefrontLink = '<a class="komi-discovery-card" href="/anime/' + id + '">' +
                     '<span class="komi-discovery-poster"><img ' + imageAttrs +
                     ' width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
                     (source.direct ? ' data-poster-direct="' + escapeFriendHtml(source.direct) + '"' : '') +
                     (source.original ? ' data-poster-original="' + escapeFriendHtml(source.original) + '"' : '') +
                     (inCatalog ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
-                    (rating !== '—' && score <= 10 ? '<span class="komi-discovery-rating" aria-label="Оценка Shikimori: ' + rating + '">★ ' + rating + '</span>' : '') +
-                    '</span><span class="komi-discovery-copy"><strong>' + name + '</strong><small>' + metadata + '</small></span></a>';
+                    (showRating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '') +
+                    '</span><span class="komi-discovery-copy"><strong>' + name + '</strong><small>' + metadata + '</small>' +
+                    (showRating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>';
                 if (!inCatalog) return storefrontLink;
             }
             const status = currentUser?.authUserId ? userAnimeStatuses[currentUser.username]?.[id] : '';
@@ -6378,7 +6385,7 @@ async function komiLoadCatalogPages(attempt = 0) {
                             <h2>Об аниме</h2>
                             <p class="komi-watch-description" tabindex="0">${cleanAnimeDescription(anime.desc)}</p>
                             <div class="komi-watch-meta">
-                                <span style="color:#eaeaea; font-weight:700; font-size:11px;">★ ${escapeFriendHtml(shikiRating)} Shikimori</span>
+                                ${shikiRating === '—' ? '' : '<span style="color:#eaeaea; font-weight:700; font-size:11px;">★ ' + escapeFriendHtml(shikiRating) + '</span>'}
                                 <span style="background:var(--bg-input); padding:2px 6px; border-radius:5px; font-size:10px; border:1px solid var(--border);">${escapeFriendHtml((Array.isArray(anime.genres) ? anime.genres : []).join(', '))}</span>
                                 <span style="background:var(--bg-input); padding:2px 6px; border-radius:5px; font-size:10px; border:1px solid var(--border);">${escapeFriendHtml(anime.year || '—')}</span>
                                 <button class="btn-secondary" style="padding:3px 8px; font-size:10px;" data-komi-onclick="playSound(); toggleFavorite('${anime.id}', 'Любимые')">★ ${userFavCategory ? 'В избранном' : 'В избранное'}</button>
@@ -6611,8 +6618,9 @@ async function komiLoadCatalogPages(attempt = 0) {
                 seasonNumbers.length === 1 ? displayNumber : null);
             window.KomiComments?.mount(anime.id, {season:activeSeason, episodeNumber:displayNumber});
             window.KomiMobileSheets?.ensureWatchDock?.();
-            if (returnWatchFocus && document.activeElement === document.body) {
-                const control = document.querySelector('#watchModalContent ' + returnWatchFocus);
+            const watchEntryFocus = returnWatchFocus || (!continuingWatch ? '.komi-player-heading h1' : '');
+            if (watchEntryFocus && document.activeElement === document.body) {
+                const control = document.querySelector('#watchModalContent ' + watchEntryFocus);
                 if (control?.getClientRects().length && !control.disabled && !control.closest('[hidden]'))
                     control.focus({preventScroll:true});
             }

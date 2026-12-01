@@ -462,6 +462,15 @@
         }
     }
 
+    function refreshAuth() {
+        const section = activeView?.section;
+        if (!section?.isConnected) return;
+        const canWrite = Boolean(currentUser?.authUserId);
+        section.querySelector('.komi-comments-form').hidden = !canWrite;
+        section.querySelector('.komi-comments-thread-note').hidden = !canWrite;
+        section.querySelector('.komi-comments-login').hidden = canWrite;
+    }
+
     function selectThread(view, scope) {
         if (activeView !== view) return;
         const { section } = view;
@@ -549,13 +558,16 @@
             input.style.height = Math.min(180, Math.max(44, input.scrollHeight)) + 'px';
         });
         const actions = element('div', 'komi-comments-actions');
-        const note = element('small', '', currentUser?.authUserId ? 'Имя берётся из твоего профиля Komi.' : 'Для публикации нужен вход через Google или email.');
+        const note = element('small', '', 'Имя берётся из твоего профиля Komi.');
         const send = element('button', '', 'Отправить');
         send.type = 'submit';
         actions.append(note, send);
         form.append(input, actions);
         form.addEventListener('submit', event => void addComment(event, view));
-        section.append(form);
+        const login = element('button', 'btn-secondary komi-comments-login', 'Войти, чтобы написать комментарий');
+        login.type = 'button';
+        login.addEventListener('click', () => openAuthModal('login'));
+        section.append(form, login);
         const status = element('p', 'komi-comments-status');
         status.id = 'komiCommentsStatus';
         status.setAttribute('role', 'status');
@@ -563,9 +575,10 @@
         section.append(status);
         section.append(element('div', 'komi-comments-list'));
         container.append(section);
+        refreshAuth();
         selectThread(view, scope);
         return section;
     }
 
-    window.KomiComments = { mount, refresh, playReaction };
+    window.KomiComments = { mount, refresh, refreshAuth, playReaction };
 })();

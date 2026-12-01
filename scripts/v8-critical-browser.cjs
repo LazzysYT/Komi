@@ -14,7 +14,7 @@ const assert=require('node:assert/strict');
     await page.goto(process.env.KOMI_TEST_URL||'http://127.0.0.1:8766/',{waitUntil:'commit'});
     await page.locator('link[data-komi-first-paint]').waitFor({state:'attached'});
     await page.waitForFunction(()=>!!document.querySelector('link[data-komi-first-paint]')?.sheet);
-    const title=page.locator('.komi-boot-real-hero .hero-slide.active h1, .komi-home-discovery .hero-slide.active h1');
+    const title=page.locator('.komi-home-discovery .hero-slide.active .komi-hub-title-text');
     await title.first().waitFor({state:'visible',timeout:15000});
     assert.equal(await page.locator('#authModal').isVisible(),false);
     assert.equal(await page.locator('#watchModal').isVisible(),false);

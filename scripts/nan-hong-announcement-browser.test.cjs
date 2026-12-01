@@ -71,11 +71,11 @@ test('real catalog cards and stale shared episode links never offer the wrong 32
    assert.equal(await card.count(),0);
    await page.goto(address+'/catalog?category=announced');
    await card.waitFor();
-   await card.getByRole('link',{name:/Подробнее: Вечная любовь/}).click();
+   await card.getByRole('link',{name:/^Вечная любовь/}).click();
    await page.waitForURL('**/anime/60566');
    assert.equal(await page.getByRole('heading',{name:'Вечная любовь'}).count(),1);
    assert.match(await page.locator('article').innerText(),/Анонс\. Серий для просмотра пока нет\./);
-   assert.equal(await page.getByRole('link',{name:/Смотреть в KomiAnime|Список серий/}).count(),0);
+   assert.equal(await page.getByRole('link',{name:/Смотреть в KomiAnime|Открыть плеер|Список серий/}).count(),0);
    await page.goto(address+'/anime/60566?season=1&episode=1#player');
    const empty=page.locator('#watchModal.active .komi-player-notice');
    await empty.waitFor();

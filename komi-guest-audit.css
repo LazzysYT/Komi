@@ -6,6 +6,12 @@
 body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre{display:flex;align-items:center;margin:0;gap:0}
 body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog-selected-genre button{font-size:11px;padding:7px 10px;min-height:32px}
 .kc-mobile-friends{display:none}
+.komi-a11y-text{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.komi-skip-link{position:fixed;z-index:10000;inset:12px auto auto 12px;padding:12px 16px;border-radius:10px;background:#fff;color:#101014;font-weight:700;transform:translateY(calc(-100% - 16px))}
+.komi-skip-link:focus{transform:none;outline:2px solid #aacde9;outline-offset:2px}
+body:has(.modal-overlay.active)>.komi-skip-link{display:none}
+#watchModal .komi-comments :is(.komi-comments-form,.komi-comments-thread-note,.komi-comments-login)[hidden]{display:none!important}
+#watchModal .komi-comments-login{min-height:44px}
 .komi-friends-online {
   margin: -6px 0 0;
   color: var(--hub-muted, #a3a3a3);
@@ -35,6 +41,11 @@ body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog
   }
 }
 @media(max-width:767px){
+ body.komi-media-hub #sideFriendsBtn:not(.komi-tools-row){display:none!important}
+ body.komi-media-hub .komi-hub-tools-panel > #sideFriendsBtn.komi-tools-row{position:static!important;inset:auto!important;height:auto!important;visibility:visible}
+ body.komi-media-hub .komi-hub-tools-panel > #sideFriendsBtn.komi-tools-row .komi-hub-community-label{display:inline!important}
+ #komiMobileSheet .komi-mobile-sheet-footer .komi-mobile-sheet-reset{flex:0 0 auto!important;width:auto!important;white-space:nowrap!important;overflow-wrap:normal}
+ #komiMobileSheet .komi-mobile-sheet-footer .komi-mobile-sheet-apply{flex:1 1 0!important;width:auto!important;min-width:0}
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 :is(.komi-catalog-tools,.komi-moods,.komi-catalog-category-pills,.komi-catalog-advanced){display:none!important}
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5.komi-hub-catalog-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:8px!important}
  body.komi-media-hub #mainContainer #catalog.komi-catalog-v5>.komi-catalog-head-row{grid-area:1/1/2/3!important;margin:0!important}
@@ -55,6 +66,5 @@ body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog
  .kc-page.kc-clean-album .kc-window-label small{font-size:10px;text-shadow:none}
  .kc-page.kc-clean-album .kc-window-label::after{display:none}
  .kc-page.kc-clean-album .kc-world-shelves .kc-world-window[aria-pressed=true]{background:#242429;border-color:#eee;box-shadow:none}
- body:has(.kc-page) #sideFriendsBtn{display:none!important}
  .kc-page .kc-mobile-friends{display:inline-flex;min-height:44px;align-items:center;padding:6px 12px;border:1px solid #ffffff26;background:#16161a;color:#eee;border-radius:12px;margin-bottom:8px;font-size:12px}
 }

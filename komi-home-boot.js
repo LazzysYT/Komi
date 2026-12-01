@@ -298,7 +298,10 @@
     home.className = 'komi-home-discovery komi-home-storefront';
     home.dataset.komiBootPreview = '';
     home.dataset.komiHomeOwner = '';
-    home.append(hero);
+    const heading = document.createElement('h1');
+    heading.className = 'komi-a11y-text';
+    heading.textContent = 'KomiAnime — смотреть аниме онлайн';
+    home.append(heading, hero);
     // Adopt the prepared template into the live document before inserting its
     // decoded image, so that image never moves into an inert template document.
     activeSlide.prepend(firstImage.image);

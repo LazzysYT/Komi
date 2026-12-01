@@ -53,6 +53,7 @@
     shade.setAttribute('aria-hidden', 'true');
     const hud = document.createElement('div');
     hud.className = 'komi-v4-hud';
+    hud.setAttribute('role', 'group');
     hud.setAttribute('aria-label', 'Интерфейс KomiAnime');
 
     const top = document.createElement('div');

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
 const {cachedPosterUrl} = require('../poster-cache-client');
-const {episodeInventory, episodeCardLabel, titleReleaseYear, announcedRelease} = require('../player-core');
+const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
@@ -46,9 +46,7 @@ function card(row, original, eager, high) {
   const data = row.data;
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
   const year = titleReleaseYear(data);
-  const kind = String(data.type || data.kind || '').toLowerCase();
-  const type = ['movie','film','фильм'].includes(kind) ? 'Фильм'
-    : kind === 'ova' ? 'OVA' : kind === 'ona' ? 'ONA' : kind === 'special' ? 'Special' : 'Сериал';
+  const type = titleTypeLabel(data);
   const inventory = episodeInventory(data,row.shikimori_id);
   const episodeText = episodeCardLabel(inventory,type === 'Фильм') ||
     (!inventory.mainCount && !inventory.extraCount && announcedRelease(data,year) ? 'Анонс' : '');
@@ -56,13 +54,14 @@ function card(row, original, eager, high) {
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
   const image = cachedPosterUrl(original);
   const metadata = [year, type, episodeText].filter(Boolean).join(' · ');
-  return '<article class="komi-catalog-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '" aria-label="Подробнее: ' + html(name) + '">'
+  return '<article class="komi-catalog-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
     + '<span class="komi-discovery-poster"><img src="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')
     + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster>'
-    + (rating ? '<span class="komi-discovery-rating" aria-label="Оценка Shikimori: ' + rating + '">★ ' + rating + '</span>' : '')
-    + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong><small>' + html(metadata) + '</small></span></a></article>';
+    + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
+    + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong><small>' + html(metadata) + '</small>'
+    + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a></article>';
 }
 
 function catalogMarkup(rows, ordered, checkingDub) {
