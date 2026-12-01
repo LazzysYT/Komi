@@ -59,14 +59,17 @@ module.exports = async function animePage(req,res) {
     const count = mainCount + extraCount;
     const episodeCopy = [mainCount ? (movie ? 'Фильм доступен.' : 'Доступно серий: ' + mainCount + '.') : '',
       extraCount ? 'Дополнительных выпусков: ' + extraCount + '.' : ''].filter(Boolean).join(' ')
-      || (movie ? 'Фильм пока недоступен.' : 'Серии пока не добавлены.');
+      || (player.announcedRelease(data,year) ? 'Анонс. Серий для просмотра пока нет.' :
+        movie ? 'Фильм пока недоступен.' : 'Серии пока не добавлены.');
     const scheduledNumber=Number(data.nextEpisodeNumber);
     const scheduledAt=Date.parse(data.nextEpisodeAt||data.next_episode_at||data.nextEpisodeDate);
-    const lastAvailable=Array.isArray(data.episodes)?data.episodes.reduce((max,ep)=>Math.max(max,Number(ep?.number)||0),0):count;
+    const availableEpisodes=player.playableQuarantinedTitleEpisodes(Array.isArray(data.episodes)?data.episodes:[],rawId);
+    const lastAvailable=Array.isArray(data.episodes)?availableEpisodes.reduce((max,ep)=>Math.max(max,Number(ep?.number)||0),0):count;
     const scheduleNote=Number.isSafeInteger(scheduledNumber)&&scheduledNumber>lastAvailable&&Number.isFinite(scheduledAt)
       ? 'Серия '+scheduledNumber+' по расписанию: '+new Date(scheduledAt).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' (UTC). Озвучка может появиться позже.':'';
     const watchLabel=count?'▷ Смотреть в KomiAnime':'Список серий';
-    const externalNotice=needsExternalPlayerNotice(data.episodes,rawId)
+    const showWatchAction = count > 0 || (!player.isQuarantinedCvhAnime(rawId) && !player.announcedRelease(data,year));
+    const externalNotice=needsExternalPlayerNotice(availableEpisodes,rawId)
       ? '<aside class="watch-source-note" aria-label="О плеере"><strong>Доступен внешний плеер</strong><span>Безрекламный вариант пока не подтверждён. Во внешнем плеере возможна реклама.</span></aside>' : '';
     const type = movie ? 'Movie' : 'TVSeries';
     const coverUrl = poster.startsWith('https:') ? poster : CANONICAL + poster;
@@ -104,7 +107,7 @@ module.exports = async function animePage(req,res) {
 </head><body><header data-komi-winter-header><a href="/">KomiAnime</a></header><main>
 <div><img id="komiSeoPoster" src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
 <article><h1>${html(title)}</h1><small>${html([year,movie?'Фильм':'Сериал'].filter(Boolean).join(' · '))}</small>
-<nav class="actions" aria-label="Действия"><a class="action primary" href="${watchUrl}">${watchLabel}</a><a class="action" href="/catalog">Весь каталог</a><a class="action" href="/about">О проекте</a><a class="action" href="/contacts">Контакты</a></nav>
+<nav class="actions" aria-label="Действия">${showWatchAction ? '<a class="action primary" href="'+watchUrl+'">'+watchLabel+'</a>' : ''}<a class="action" href="/catalog">Весь каталог</a><a class="action" href="/about">О проекте</a><a class="action" href="/contacts">Контакты</a></nav>
 ${externalNotice}
 <p>${html(episodeCopy)}</p>
 ${scheduleNote?'<p role="status">'+html(scheduleNote)+'</p>':''}
