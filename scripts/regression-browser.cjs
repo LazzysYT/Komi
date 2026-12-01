@@ -44,6 +44,13 @@ async function checkCommentCooldown(page) {
    await comments.getByText('Подождите 10 секунд перед следующим комментарием.').waitFor();
    assert.equal(await input.inputValue(), 'Черновик комментария');
    assert.equal(await send.isEnabled(), true);
+   await page.evaluate(() => {
+     currentUser = null;
+     window.KomiComments.refreshAuth();
+   });
+   assert.equal(await input.isVisible(), false, 'The guest composer stays hidden by the full player cascade');
+   assert.equal(await send.isVisible(), false);
+   assert.equal(await comments.getByRole('button', {name:'Войти, чтобы написать комментарий'}).isVisible(), true);
  } finally {
    await page.evaluate(() => window.restoreCommentFixture());
  }

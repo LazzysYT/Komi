@@ -10,7 +10,8 @@ body.komi-media-hub #mainContainer .komi-catalog-active-conditions .komi-catalog
 .komi-skip-link{position:fixed;z-index:10000;inset:12px auto auto 12px;padding:12px 16px;border-radius:10px;background:#fff;color:#101014;font-weight:700;transform:translateY(calc(-100% - 16px))}
 .komi-skip-link:focus{transform:none;outline:2px solid #aacde9;outline-offset:2px}
 body:has(.modal-overlay.active)>.komi-skip-link{display:none}
-#watchModal .komi-comments :is(.komi-comments-form,.komi-comments-thread-note,.komi-comments-login)[hidden]{display:none!important}
+#watchModal #watchModalContent #komiAnimeComments .komi-comments-form[hidden][inert],
+#watchModal .komi-comments :is(.komi-comments-thread-note,.komi-comments-login)[hidden]{display:none!important}
 #watchModal .komi-comments-login{min-height:44px}
 .komi-friends-online {
   margin: -6px 0 0;
