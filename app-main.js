@@ -467,9 +467,15 @@ async function komiLoadCatalogPages(attempt = 0) {
             const label = document.getElementById('onlineCountText');
             if (!label) return;
             const counter = label.closest('.online-counter');
+            const drawerCount = document.getElementById('komiFriendsOnline');
             const valid = Number.isSafeInteger(count) && count >= 1;
-            label.textContent = valid ? 'Аккаунтов онлайн: ' + count : '';
+            const text = valid ? 'Аккаунтов онлайн: ' + count : '';
+            label.textContent = text;
             if (counter) counter.hidden = !valid;
+            if (drawerCount) {
+                drawerCount.textContent = text;
+                drawerCount.hidden = !valid;
+            }
         }
         async function updateOnlinePresence() {
             if (!_supabase || !navigator.onLine) {
@@ -513,6 +519,22 @@ async function komiLoadCatalogPages(attempt = 0) {
 
 
         // Community drawer: available on every page, without taking space from the hero.
+        const compactCommunityLayout = window.matchMedia('(768px <= width < 1440px)');
+        const communityButton = document.getElementById('sideFriendsBtn');
+        const communityRail = document.querySelector('.komi-side-links');
+        const communityBackdrop = document.getElementById('komiFriendsBackdrop');
+        function placeCommunityButton() {
+            if (!communityButton || !communityRail || !communityBackdrop) return;
+            const parent = compactCommunityLayout.matches ? communityRail : communityBackdrop.parentElement;
+            if (communityButton.parentElement === parent) return;
+            const wasFocused = document.activeElement === communityButton;
+            if (parent === communityRail) communityRail.append(communityButton);
+            else communityBackdrop.before(communityButton);
+            if (wasFocused) communityButton.focus({preventScroll:true});
+        }
+        placeCommunityButton();
+        compactCommunityLayout.addEventListener('change', placeCommunityButton);
+
         let komiFriendsTab = 'all';
         function escapeFriendHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
