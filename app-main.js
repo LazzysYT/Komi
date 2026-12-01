@@ -6509,6 +6509,16 @@ async function komiLoadCatalogPages(attempt = 0) {
                                         ${unverifiedFallback ? '<button id="komiFallbackExternal" type="button" class="btn-secondary">' + (komiPlayerKind(sources[unverifiedFallback]) === 'embed' ? 'Открыть внешний плеер' : 'Открыть другой источник') + ' · возможна реклама</button>' : ''}
                                         ${isExternalPlayer ? '<a class="btn-secondary" target="_blank" rel="noopener" href="' + escapeFriendHtml(activeUrl) + '">Открыть у провайдера ↗</a>' : ''}
                                     </div>
+                                    <details class="komi-player-report" id="komiPlayerReport">
+                                        <summary>Сообщить о проблеме</summary>
+                                        <label for="komiPlayerReportText">Дополните сообщение перед отправкой</label>
+                                        <textarea id="komiPlayerReportText" rows="5" maxlength="2000"></textarea>
+                                        <div class="komi-player-report-actions">
+                                            <button id="komiCopyPlayerReport" type="button" class="btn-secondary">Скопировать сообщение</button>
+                                            <a class="btn-secondary" href="https://t.me/+X9yUQPEBldo2MzNi" target="_blank" rel="noopener noreferrer">Открыть Telegram</a>
+                                        </div>
+                                        <p class="komi-player-report-status" role="status"></p>
+                                    </details>
                                 </div>
                             ` : ''}
                         </div>
@@ -6610,6 +6620,29 @@ async function komiLoadCatalogPages(attempt = 0) {
             document.getElementById('komiAlternatePlayer')?.addEventListener('click', () =>
                 changePlayerSource(anime.id, activeSeason, activeIndex, alternateSource));
             document.getElementById('komiFallbackExternal')?.addEventListener('click', () => acceptExternalSource(unverifiedFallback), {once:true});
+            const reportInput = document.getElementById('komiPlayerReportText');
+            if (reportInput) {
+                const episodePath = '/anime/' + encodeURIComponent(anime.id) + '?season=' + activeSeason + '&episode=' + displayNumber + '#player';
+                reportInput.value = [
+                    'Аниме — ' + (anime.title || anime.originalTitle || 'Без названия'),
+                    'Сезон ' + activeSeason + ', серия ' + displayNumber,
+                    'Источник — ' + selectedSource,
+                    'https://komianime.online' + episodePath,
+                    '', 'Что случилось?'
+                ].join('\n');
+                const reportStatus = document.querySelector('#komiPlayerReport [role="status"]');
+                reportInput.addEventListener('input', () => { reportStatus.textContent = ''; });
+                document.getElementById('komiCopyPlayerReport').addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(reportInput.value);
+                        reportStatus.textContent = 'Сообщение скопировано. Вставьте его в Telegram.';
+                    } catch {
+                        reportInput.focus();
+                        reportInput.select();
+                        reportStatus.textContent = 'Скопируйте выделенный текст вручную.';
+                    }
+                });
+            }
             document.getElementById('komiPlayerHelp')?.addEventListener('click', () => {
                 const recovery = document.getElementById('komiPlayerRecovery');
                 const help = document.getElementById('komiPlayerHelp');

@@ -73,7 +73,32 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   const help=dock.getByRole('button',{name:'Видео не работает?',exact:true});await help.click();
   const recovery=p.locator('#komiPlayerRecovery');await recovery.getByRole('button',{name:'Другой источник',exact:true}).waitFor();
-  assert.equal(await recovery.getByRole('button',{name:'Повторить',exact:true}).evaluate(x=>x===document.activeElement),true);await help.click();
+  assert.equal(await recovery.getByRole('button',{name:'Повторить',exact:true}).evaluate(x=>x===document.activeElement),true);
+  if(width===390){
+   await recovery.getByText('Сообщить о проблеме',{exact:true}).click();
+   const report=recovery.getByRole('textbox',{name:'Дополните сообщение перед отправкой'});
+   const draft=await report.inputValue();
+   assert.match(draft,/Стальной алхимик/);
+   assert.match(draft,/Сезон 1, серия 1/);
+   assert.match(draft,/Источник — Озвучка AniLibria/);
+   assert.match(draft,/https:\/\/komianime\.online\/anime\/5114\?season=1&episode=1#player/);
+   assert.doesNotMatch(draft,/media\.test/);
+   const edited=draft+'\nВидео не запускается.';
+   await report.fill(edited);
+   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+    writeText:async text=>{window.testPlayerReport=text;}
+   }}));
+   const copy=recovery.getByRole('button',{name:'Скопировать сообщение'});
+   await copy.click();
+   await recovery.getByText('Сообщение скопировано. Вставьте его в Telegram.').waitFor();
+   assert.equal(await p.evaluate(()=>window.testPlayerReport),edited);
+   assert.match(await recovery.getByRole('link',{name:'Открыть Telegram'}).getAttribute('href'),/^https:\/\/t\.me\//);
+   await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw new Error('Clipboard denied');};});
+   await copy.click();
+   await recovery.getByText('Скопируйте выделенный текст вручную.').waitFor();
+   assert.equal(await report.evaluate(input=>input.selectionStart===0&&input.selectionEnd===input.value.length),true);
+  }
+  await help.click();
   if(width<=767)await dock.getByRole('button',{name:'Серии',exact:true}).click();
   const sidebar=p.locator('.komi-watch-sidebar');
   assert.equal(await sidebar.getByRole('heading',{level:3}).locator('span').textContent(),'64');
