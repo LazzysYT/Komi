@@ -139,6 +139,13 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await shelf.locator('.komi-deck-more').getAttribute('open'),'');
   await p.keyboard.press('Escape');
   assert.equal(await shelf.locator('.komi-deck-more').getAttribute('open'),null);
+  const login=comments.getByRole('button',{name:'Войти, чтобы написать комментарий'});
+  assert.equal(await login.isVisible(),true);
+  assert.equal(await input.isVisible(),false);
+  await p.evaluate(()=>{
+   currentUser={authUserId:'cinema-fixture',username:'cinema_fixture'};
+   window.KomiComments.refreshAuth();
+  });
   await input.fill('Черновик к серии');
   await general.click();
   assert.equal(await general.getAttribute('aria-pressed'),'true');
@@ -148,6 +155,10 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await thread.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'999px');
   assert.equal(await input.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'22px');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  await p.evaluate(()=>{
+   currentUser=null;
+   window.KomiComments.refreshAuth();
+  });
 
   if ([1920,390].includes(width)) {
    const voice = p.locator('#komiWatchSourceSelect');
