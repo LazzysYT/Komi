@@ -3,19 +3,32 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
 
+function routeOffline(route) {
+  const url = new URL(route.request().url());
+  if (url.origin === new URL(base).origin) return route.continue();
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('@supabase/supabase-js@')) {
+    return process.env.KOMI_TEST_SUPABASE_SDK
+      ? route.fulfill({path:process.env.KOMI_TEST_SUPABASE_SDK, contentType:'application/javascript'})
+      : route.continue();
+  }
+  if (url.pathname.endsWith('/rpc/komi_site_presence')) {
+    return route.fulfill({json:5, headers:{'access-control-allow-origin':'*'}});
+  }
+  return route.abort();
+}
+
 (async () => {
   const browser = await chromium.launch({
     headless: true,
     ...(process.env.KOMI_CHROME ? { executablePath: process.env.KOMI_CHROME } : {})
   });
   try {
-    for (const width of [320, 390, 767, 768, 1440]) {
+    for (const width of [320, 390, 767, 768, 1274, 1440]) {
       const page = await browser.newPage({
         viewport: { width, height: 830 },
         reducedMotion: width === 320 ? 'reduce' : 'no-preference'
       });
-      await page.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin
-        ? route.continue() : route.abort());
+      await page.route('**/*', routeOffline);
       await page.addInitScript(() => { Date.now = () => Date.parse('2026-12-15T12:00:00Z'); });
       await page.goto(base, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('html.komi-winter .komi-winter-toggle', { state: 'attached' });
@@ -63,6 +76,36 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         assert.equal(state.pointerEvents, 'none');
       }
       const snow = page.locator('.komi-winter-snow');
+      const jump = page.getByRole('link', { name: 'Зимняя подборка', exact: true });
+      await jump.waitFor();
+      const searchBox = await page.locator('.search-bar').boundingBox();
+      const jumpBox = await jump.boundingBox();
+      assert.ok(searchBox.x + searchBox.width <= jumpBox.x + 1, `${width}px: search and winter shortcut do not overlap`);
+      assert.ok(jumpBox.y + jumpBox.height <= 110 && jumpBox.width >= 44 && jumpBox.height >= 44,
+        `${width}px: the winter shortcut is in the header and has a full hit area`);
+
+      const friendsButton = page.locator('#sideFriendsBtn');
+      const communityLabel = friendsButton.getByText('Сообщество');
+      assert.equal(await communityLabel.isVisible(), width >= 1440);
+      if (width < 1440) assert.ok((await friendsButton.boundingBox()).width <= 48);
+
+      if (width === 1274) {
+        const rail = await page.locator('.komi-side-nav').boundingBox();
+        const community = await friendsButton.boundingBox();
+        assert.ok(community.x >= rail.x && community.x + community.width <= rail.x + rail.width,
+          'Compact desktop community belongs to the rail and stays clear of the cards');
+        await jump.press('Enter');
+        await page.waitForURL('**/#winter-picks');
+        const weekly = page.getByRole('link', { name: /Аниме на снежный вечер Торадора!/ });
+        await weekly.waitFor();
+        assert.equal(await weekly.getAttribute('href'), '/anime/4224');
+        await page.waitForFunction(() => document.activeElement?.id === 'winter-picks');
+        await friendsButton.click();
+        assert.equal(await friendsButton.getAttribute('aria-expanded'), 'true');
+        await page.locator('#komiFriendsDrawer').getByText('Аккаунтов онлайн: 5').waitFor();
+        await page.locator('#komiFriendsDrawer').getByRole('button', { name: 'Закрыть' }).click();
+        assert.equal(await friendsButton.getAttribute('aria-expanded'), 'false');
+      }
       if (width === 320 || width === 390 || width === 1440) {
         const hero = page.locator('.komi-home-hero');
         const winterSlide = hero.locator('[data-komi-promo="winter-picks"]');
@@ -71,11 +114,12 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         assert.equal(await hero.locator('[data-komi-hero-video]').count(), 0);
         const garland = await hero.evaluate(element => {
           const style = getComputedStyle(element, '::before');
-          return { position: style.position, height: style.height, background: style.backgroundImage };
+          return { position: style.position, height: style.height, background: style.backgroundImage, mask: style.maskImage };
         });
         assert.equal(garland.position, 'absolute');
         assert.equal(garland.height, '23px');
         assert.match(garland.background, /radial-gradient/);
+        assert.match(garland.mask, /linear-gradient/);
         assert.equal(await snow.locator('..').evaluate(element => getComputedStyle(element, '::before').content), 'none');
 
         await hero.getByRole('button', { name: 'Показать слайд 6' }).click();
@@ -88,8 +132,9 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         await picksLink.press('Enter');
         await page.waitForURL('**/#winter-picks');
         const shelf = page.getByRole('region', { name: 'Зимняя подборка' });
-        await shelf.getByRole('link').last().waitFor();
-        const routes = await shelf.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')));
+        const cards = shelf.locator('.komi-home-rail').getByRole('link');
+        await cards.last().waitFor();
+        const routes = await cards.evaluateAll(links => links.map(link => link.getAttribute('href')));
         assert.deepEqual(routes, ['34798', '759', '4224', '12355', '7311', '16417', '1689', '35838'].map(id => '/anime/' + id));
         assert.ok((await hero.boundingBox()).y < -23, 'The garland scrolls away with the banner');
         assert.ok((await shelf.boundingBox()).y >= 0, 'Keyboard navigation reaches the collection');
@@ -102,6 +147,7 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
       if (width === 320) assert.equal(await snow.isVisible(), false, 'Reduced motion disables falling snow');
       else {
         assert.equal(await snow.isVisible(), true);
+        assert.equal(await snow.locator('.komi-winter-flake').count(), width < 768 ? 6 : 12);
         await page.locator('.komi-winter-toggle').evaluate(button => button.click());
         assert.equal(await snow.isVisible(), false, 'Snow toggle hides falling snow');
         assert.equal(await page.locator('html.komi-winter').count(), 1, 'Snow toggle retains the seasonal caps');
@@ -109,16 +155,16 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765';
         await snow.waitFor({ state: 'attached' });
         assert.equal(await snow.isVisible(), false, 'Snow preference persists through reload');
       }
-      console.log(`Winter avatar and snow verified at ${width}px`);
+      console.log(`Winter navigation, avatar, snow and community verified at ${width}px`);
       await page.close();
     }
     const expired = await browser.newPage();
-    await expired.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin
-      ? route.continue() : route.abort());
+    await expired.route('**/*', routeOffline);
     await expired.addInitScript(() => { Date.now = () => Date.parse('2027-01-15T00:00:00+02:00'); });
     await expired.goto(base, { waitUntil: 'domcontentloaded' });
     await expired.waitForSelector('.komi-home-discovery:not([data-komi-boot-preview]) [data-komi-promo="brand-loop"]', { state: 'attached' });
     assert.equal(await expired.locator('html.komi-winter, #winter-picks, [data-komi-promo="winter-picks"]').count(), 0);
+    assert.equal(await expired.getByRole('link', { name: 'Зимняя подборка', exact: true }).count(), 0);
     await expired.close();
     console.log('The original carousel promo returns after the winter season');
   } finally {

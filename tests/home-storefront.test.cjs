@@ -29,6 +29,14 @@ test('guest home contains one discovery sequence and no catalog grid, filters, a
  assert.match(html,/Оценки Shikimori и недавние обновления/);
  assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей|На один вечер/);
 });
+test('the winter editor pick changes at the start of the week',()=>{
+ const f=fixture();
+ f.scope.document={documentElement:{classList:{contains:name=>name==='komi-winter'}}};
+ f.scope.Date=class extends Date { static now(){return Date.parse('2026-12-20T23:59:59+02:00');} };
+ assert.match(f.render(),/komi-winter-weekly" href="\/anime\/4224"/);
+ f.scope.Date=class extends Date { static now(){return Date.parse('2026-12-21T00:00:00+02:00');} };
+ assert.match(f.render(),/komi-winter-weekly" href="\/anime\/759"/);
+});
 test('a populated upcoming schedule follows genres and precedes the catalogue footer',()=>{
  const f=fixture();
  f.context.schedule.set(1,{at:f.context.now+3600000,episode:13});

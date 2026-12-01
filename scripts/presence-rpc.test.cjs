@@ -11,13 +11,13 @@ const source=html.slice(start,end);
 assert.doesNotMatch(source,/\.from\(['"]online_users['"]\)/);
 
 function fixture({user=null,online=true,rpcCount=5}={}){
- const counter={hidden:true};
+ const counter={hidden:true},drawerCount={hidden:true,textContent:''};
  const logs=[],label={textContent:'',closest:()=>counter};
  let rpcs=0;
  const ctx=vm.createContext({
   crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000111'},
   currentUser:user,navigator:{onLine:online},document:{
-    hidden:false,getElementById:id=>id==='onlineCountText'?label:null
+    hidden:false,getElementById:id=>({onlineCountText:label,komiFriendsOnline:drawerCount})[id]
   }, globalAllOnlineUsersList:[{username:'leak'}],
   AbortController, Number, Error, Map, JSON,
   setTimeout:()=>1,clearTimeout:()=>{}, console:{warn(){}},
@@ -30,7 +30,7 @@ function fixture({user=null,online=true,rpcCount=5}={}){
   }
  });
  vm.runInContext(source,ctx);
- return {ctx,logs,label,counter,rpcCalls:()=>rpcs,
+ return {ctx,logs,label,counter,drawerCount,rpcCalls:()=>rpcs,
   update:()=>vm.runInContext('updateOnlinePresence()',ctx)};
 }
 test('guest online indicator uses only private RPC and returns aggregate number',async()=>{
@@ -38,6 +38,7 @@ test('guest online indicator uses only private RPC and returns aggregate number'
  await x.update();
  assert.equal(x.label.textContent,'Аккаунтов онлайн: 5');
  assert.equal(x.counter.hidden,false);
+ assert.deepEqual(x.drawerCount,{hidden:false,textContent:x.label.textContent});
  assert.equal(x.rpcCalls(),1);
  assert.equal(x.logs[0].method,'komi_site_presence');
  assert.equal(x.logs[0].payload.p_session,'00000000-0000-4000-8000-000000000111');
@@ -59,6 +60,7 @@ test('offline does not call RPC, and invalid count is not shown',async()=>{
  await bad.update();
  assert.equal(bad.label.textContent,'');
  assert.equal(bad.counter.hidden,true);
+ assert.deepEqual(bad.drawerCount,{hidden:true,textContent:''});
  const zero=fixture({rpcCount:0});
  await zero.update();
  assert.equal(zero.counter.hidden,true);
