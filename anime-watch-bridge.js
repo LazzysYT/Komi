@@ -5,6 +5,8 @@
   'use strict';
   const id = document.querySelector('meta[name="komi-anime-id"]')?.content || '';
   if (!/^[1-9][0-9]{0,11}$/.test(id)) return;
+  if (typeof mountKomiSeoRelations === 'function')
+    mountKomiSeoRelations(Number(id), document.getElementById('komiSeoRelations'));
 
   const poster = document.getElementById('komiSeoPoster');
   if (poster) {

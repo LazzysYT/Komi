@@ -2,6 +2,8 @@
 const {CANONICAL,html,safeImage,plainText,read,send} = require('./_seo');
 const {posterApiUrl} = require('../poster-cache-client');
 const player = require('../player-core');
+const {watchMetadata} = require('../komi-page-meta');
+const routeNumber = value => /^[1-9][0-9]{0,5}$/.test(String(value ?? '')) ? Number(value) : null;
 function descriptionBoundary(text, limit) {
   if (text.length <= limit) return text.length;
   const head = text.slice(0, limit);
@@ -49,7 +51,7 @@ module.exports = async function animePage(req,res) {
     }
     const data = row.data;
     const title = plainText(data.title || data.originalTitle || 'Без названия').slice(0,180);
-    const description = plainText(data.desc || data.description || '')
+    const description = plainText(data.desc || data.description || '').replace(/ +(?=[,;:.!?])/gu,'')
       || ('Информация, постер и серии аниме «'+title+'» в каталоге KomiAnime.');
     const metaEnd = descriptionBoundary(description, 154);
     const excerpt = description.slice(0, metaEnd);
@@ -76,6 +78,33 @@ module.exports = async function animePage(req,res) {
     const scheduledNumber=Number(data.nextEpisodeNumber);
     const scheduledAt=Date.parse(data.nextEpisodeAt||data.next_episode_at||data.nextEpisodeDate);
     const availableEpisodes=player.playableQuarantinedTitleEpisodes(Array.isArray(data.episodes)?data.episodes:[],rawId);
+    const seasons = [...new Set(availableEpisodes.map(player.episodeSeason))].sort((a,b)=>a-b);
+    const playable = seasons.flatMap(season => player.seasonEpisodes(availableEpisodes,season)
+      .map(episode => {
+        const number = player.episodeNumber(episode);
+        return {season, number, voices:Object.keys(player.watchEpisodeSources(episode.sources,{animeId:rawId,season,number}))};
+      }).filter(episode => episode.number && episode.voices.length));
+    const episodeSeason = routeNumber(req.query?.season), episodeNumber = routeNumber(req.query?.episode);
+    const matchingEpisodes = episodeNumber ? playable.filter(episode => episode.number === episodeNumber &&
+      (!episodeSeason || episode.season === episodeSeason)) : [];
+    const exactEpisode = matchingEpisodes.length === 1 ? matchingEpisodes[0] : null;
+    const episodeUrl = ({season, number}) => animeUrl + '?season=' + season + '&amp;episode=' + number + '#player';
+    const studios = (Array.isArray(data.studios) ? data.studios : [data.studio])
+      .map(studio => plainText(typeof studio === 'object' ? studio?.name || '' : studio || '')).filter(Boolean).slice(0,6);
+    const original = plainText(data.originalTitle || data.english || '');
+    const duration = Number(data.durationMinutes || data.episodeDurationMinutes);
+    const status = String(data.releaseStatus || data.status || '').toLowerCase();
+    const release = /^(released|finished|вышло|завершено)$/.test(status) ? 'Вышло' :
+      /^(ongoing|releasing|онгоинг|выходит)$/.test(status) ? 'Выходит' : player.announcedRelease(data,year) ? 'Анонс' : '';
+    const coverage = new Map();
+    for (const episode of playable) {
+      for (const voice of new Set(episode.voices.map(player.playbackVoiceLabel).filter(Boolean)))
+        coverage.set(voice, (coverage.get(voice) || 0) + 1);
+    }
+    const translations = [...coverage.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8)
+      .map(([voice,n])=>html(voice) + (n < playable.length ? ' ('+n+' из '+playable.length+')' : '')).join(', ');
+    const playableLinks = playable.slice(0,24).map(episode => '<a class="action" href="'+episodeUrl(episode)+'">' +
+      (seasons.length > 1 ? 'Сезон '+episode.season+' · ' : '') + 'Серия '+episode.number+'</a>').join('');
     const lastAvailable=Array.isArray(data.episodes)?availableEpisodes.reduce((max,ep)=>Math.max(max,Number(ep?.number)||0),0):count;
     const scheduleNote=Number.isSafeInteger(scheduledNumber)&&scheduledNumber>lastAvailable&&Number.isFinite(scheduledAt)
       ? 'Серия '+scheduledNumber+' по расписанию: '+new Date(scheduledAt).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' (UTC). Озвучка может появиться позже.':'';
@@ -86,6 +115,8 @@ module.exports = async function animePage(req,res) {
       ? '<aside class="watch-source-note" aria-label="О плеере"><strong>Доступен внешний плеер</strong><span>Возможна реклама. Плеер не передаёт KomiAnime позицию просмотра.</span></aside>' : '';
     const type = movie ? 'Movie' : format === 'Сериал' ? 'TVSeries' : 'CreativeWork';
     const coverUrl = poster.startsWith('https:') ? poster : CANONICAL + poster;
+    const share = exactEpisode ? watchMetadata({id:rawId,title,description:metaDescription,poster:coverUrl,
+      season:exactEpisode.season,episode:exactEpisode.number}) : null;
     const schema = {
       '@context':'https://schema.org','@type':type,name:title,url:animeUrl,
       image:coverUrl,description:metaDescription
@@ -93,7 +124,7 @@ module.exports = async function animePage(req,res) {
     if (year) schema.datePublished=year;
     if(genres.length) schema.genre=genres;
     const jsonLd = JSON.stringify(schema).replace(/</g,'\\u003c');
-    const richTitle = html(title+' — KomiAnime');
+    const richTitle = html(share?.title || title+' — KomiAnime');
     const desc = html(metaDescription);
     const page = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -103,7 +134,7 @@ module.exports = async function animePage(req,res) {
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">
-<meta property="og:description" content="${desc}"><meta property="og:url" content="${animeUrl}">
+<meta property="og:description" content="${desc}"><meta property="og:url" content="${html(share?.shareUrl || animeUrl)}">
 <meta property="og:image" content="${html(coverUrl)}">
 <meta property="og:image:secure_url" content="${html(coverUrl)}">
 <meta property="og:image:alt" content="Постер аниме «${html(title)}»">
@@ -112,21 +143,29 @@ module.exports = async function animePage(req,res) {
 <meta name="twitter:description" content="${desc}">
 <meta name="twitter:image" content="${html(coverUrl)}">
 <meta name="twitter:image:alt" content="Постер аниме «${html(title)}»">
-<meta name="komi-anime-id" content="${rawId}"><script defer src="/komi-ref-capture.js?v=20261121"></script><script defer src="/anime-watch-bridge.js?v=20261125-exact-release"></script>
+<meta name="komi-anime-id" content="${rawId}"><script defer src="/komi-ref-capture.js?v=20261121"></script>
+<script defer src="/anime-details.js?v=20261202-site-audit"></script><script defer src="/anime-watch-bridge.js?v=20261202-site-audit"></script>
 <script defer src="/komi-winter.js?v=20261201-winter-home"></script>
 <script type="application/ld+json">${jsonLd}</script>
 <style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:#090909;color:#f2f2f2;font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid #282828}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:#1e1e1e;border:1px solid #292929}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:#c0c0c0}small{color:#a6a6a6}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid #444;border-radius:12px;text-decoration:none;font-weight:700;background:#191919}.primary{background:#e6e6e6;color:#111}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
 <style>.watch-source-note{display:grid;gap:2px;margin:0 0 16px;padding:12px 15px;border:1px solid #38383b;border-radius:12px;background:#18181a;color:#c5c5cb;font-size:14px;line-height:1.45}.watch-source-note strong{color:#f2f2f2;font-size:15px}.action:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:4px}article summary{width:fit-content;padding:10px 0;font-weight:700;cursor:pointer}.page-footer{display:flex;flex-wrap:wrap;gap:18px;max-width:1080px;margin:0 auto 24px;padding:16px 24px;border-top:1px solid #282828;color:#c5c5cb}</style>
 </head><body><header data-komi-winter-header><a href="/">KomiAnime</a></header><main>
 <div><img id="komiSeoPoster" src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
-<article><h1>${html(title)}</h1><small>${html([year,format].filter(Boolean).join(' · '))}</small>
+<article><h1>${html(title)}</h1><small>${html([year,format,release].filter(Boolean).join(' · '))}</small>
+${original && original !== title ? '<p>'+html(original)+'</p>' : ''}
 <p>${html(episodeCopy)}</p>
 ${scheduleNote?'<p role="status">'+html(scheduleNote)+'</p>':''}
 ${externalNotice}
-<nav class="actions" aria-label="Действия">${showWatchAction ? '<a class="action primary" href="'+watchUrl+'">'+watchLabel+'</a>' : ''}<a class="action" href="/catalog">Весь каталог</a></nav>
+<nav class="actions" aria-label="Действия">${showWatchAction ? '<a class="action primary" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}<a class="action" href="/catalog">Весь каталог</a></nav>
+${studios.length ? '<p>Студия: '+studios.map(html).join(', ')+'</p>' : ''}
+${Number.isInteger(duration) && duration > 0 && duration <= 360 ? '<p>Длительность: '+duration+' мин.</p>' : ''}
+${translations ? '<p>Перевод по доступным сериям: '+translations+(coverage.size>8?' и ещё '+(coverage.size-8):'')+'</p>' : ''}
 ${genres.length?'<p>Жанры: '+genres.map(html).join(', ')+'</p>':''}
 <p>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
 ${previewEnd < description.length ? '<details><summary>Полное описание</summary><p>'+html(description)+'</p></details>' : ''}
+${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpisodes">Доступные серии</h2><div class="actions">'+playableLinks+'</div>'+
+  (playable.length>24 ? '<a href="'+watchUrl+'">Все серии</a>' : '')+'</section>' : ''}
+<details id="komiSeoRelations"><summary>Связанные сезоны и фильмы</summary><p role="status"></p><ul hidden></ul></details>
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
 </article></main><footer class="page-footer" aria-label="О KomiAnime"><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
     return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);

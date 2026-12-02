@@ -367,7 +367,7 @@
   }
   .komi-media-hub .komi-home-hero .komi-home-hero-content {
     display: grid;
-    grid-template-rows: minmax(2.75rem, auto) auto 2.625rem auto;
+    grid-template-rows: minmax(2.75rem, auto) auto calc(2 * 14px * 1.45) auto;
     gap: 8px;
   }
   .komi-media-hub .komi-home-hero .komi-hub-title-wrap {
@@ -761,7 +761,7 @@ body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button):is(:
 }
 @media (max-width: 355px) {
   .komi-media-hub .komi-home-hero .komi-home-hero-content {
-    grid-template-rows: minmax(2.75rem, auto) auto 1.4rem auto;
+    grid-template-rows: minmax(2.75rem, auto) auto calc(14px * 1.45) auto;
   }
   .komi-media-hub .komi-home-hero .hero-slide p.komi-hub-description { -webkit-line-clamp: 1; }
 }

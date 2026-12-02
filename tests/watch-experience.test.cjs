@@ -135,6 +135,25 @@ test('external-only episode opens directly, and the next episode rechecks the ad
   assert.equal(f.selected, 'Ordinary');
 });
 
+test('warn about subtitles before changing episodes, and keep the studio across providers when possible', async () => {
+  const voice = 'AniDUB (Плеер Kodik)';
+  const alternate = 'AniDUB (Плеер CVH)';
+  const f = watchFixture([
+    ep(1,{[voice]:'https://kodikplayer.com/episode/1'}),
+    ep(2,{[alternate]:'https://cvh.example/episode/2','AniStar (Плеер Kodik)':'https://kodikplayer.com/episode/2'}),
+    ep(3,{'Субтитры Crunchyroll':'https://cvh.example/episode/3'})
+  ]);
+  await f.open(1,0,voice);
+  assert.doesNotMatch(f.markup,/id="komiNextTranslation"/);
+  await f.open(1,1);
+  assert.equal(f.selected,alternate);
+  assert.match(f.markup,/Следующая серия доступна только с субтитрами/);
+  assert.match(f.markup,/aria-describedby="komiNextTranslation"/);
+  await f.open(1,2);
+  assert.equal(f.selected,'Субтитры Crunchyroll');
+  assert.doesNotMatch(f.markup,/id="komiNextTranslation"/);
+});
+
 test('unavailable voice falls back to a valid source with an explanation and no preference write', async () => {
   const f = watchFixture([ep(1, { Voice: embed(1) }), ep(2, { Direct: direct(2) })]);
   await f.open(1, 0, 'Voice'); await f.open(1, 1);
@@ -461,11 +480,11 @@ test('the current source label reports only the chosen player and track, never o
   })]);
   const label=()=>f.markup.match(/id="komiCurrentWatchSource"[^>]*>([^<]+)/)?.[1];
   await f.open(1,0,subtitles);
-  assert.equal(label(),'Kodik · Субтитры: язык не указан');
+  assert.equal(label(),'Kodik · Субтитры');
   await f.open(1,0,ukrainian);
-  assert.equal(label(),'MoonAnime · Озвучка: UA');
+  assert.equal(label(),'MoonAnime · Озвучка Команда · UA');
   await f.open(1,0,russian);
-  assert.equal(label(),'Kodik · Озвучка: RU');
+  assert.equal(label(),'Kodik · Озвучка Студия · RU');
   const empty=watchFixture([ep(1,{})]);
   await empty.open(1,0);
   assert.doesNotMatch(empty.markup,/komiCurrentWatchSource/);

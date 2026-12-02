@@ -371,6 +371,17 @@
             voices[0])?.name || '';
     }
 
+    function nextEpisodeTranslation(sources, currentSource, adFreeOnly) {
+        if (!currentSource) return null;
+        const {availableNames} = selectPlaybackSource(sources, {adFreeOnly});
+        const identity = playbackVoiceIdentity(currentSource);
+        if (availableNames.some(name => playbackVoiceIdentity(name) === identity)) return null;
+        const alternatives = availableNames.length ? availableNames : Object.keys(sources);
+        if (!alternatives.length) return null;
+        const onlySubtitles = alternatives.every(name => playbackTrack(name).subtitles);
+        return {from:playbackVoiceLabel(currentSource), onlySubtitles};
+    }
+
     function createWriter(write, onError = () => {}) {
         const entries = new Map();
         return {
@@ -392,7 +403,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, nextEpisodeTranslation, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

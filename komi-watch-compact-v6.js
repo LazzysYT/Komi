@@ -91,7 +91,7 @@
       const episodes = create('button','komi-mobile-watch-episodes','Серии');
       mobileDock.append(episodes);
       if (source?.querySelector('#komiWatchPlayerSelect')) mobileDock.append(create('button','komi-mobile-watch-player','Плеер'));
-      if (source) mobileDock.append(create('button','komi-mobile-watch-source','Озвучка'));
+      if (source) mobileDock.append(create('button','komi-mobile-watch-source','Перевод'));
       for (const btn of mobileDock.children) { btn.type='button'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-controls','komiMobileSheet'); }
     }
     if (mobileDock) {
@@ -99,7 +99,7 @@
       if (source) mobileDock.prepend(source);
       for (const [key,caption,selector] of [
         ['player','Плеер','#komiWatchPlayerSelect'],
-        ['source','Озвучка','#komiWatchSourceSelect']
+        ['source','Перевод','#komiWatchSourceSelect']
       ]) {
         const trigger = mobileDock.querySelector('.komi-mobile-watch-' + key);
         const selected = source?.querySelector(selector)?.selectedOptions[0]?.textContent.trim();
@@ -134,6 +134,9 @@
       if (playerRow?.parentElement === stage) playerRow.after(mobileDock);
       else stage.append(mobileDock);
     } else { if (source && menu) menu.append(source); if (navigation) heading.append(navigation); }
+    const playbackNotes = content.querySelector('.komi-watch-playback-notes');
+    const markWatched = content.querySelector('.komi-cinema-mark-watched');
+    if (playbackNotes && markWatched && !context.video) playbackNotes.append(markWatched);
     const gate = wrapper.querySelector('.komi-cinema-source-gate');
     if (gate) {
       const fallback = content.querySelector('.crunchy-hero-poster')?.src;
@@ -176,7 +179,7 @@
       glyph.setAttribute('stroke-width','2'); glyph.setAttribute('stroke-linejoin','round');
       glyph.setAttribute('stroke-linecap','round'); glyph.setAttribute('fill','none');
       arrow.append(glyph); share.replaceChildren(arrow);
-      share.title = 'Поделиться серией'; actions.append(share);
+      share.title = 'Поделиться серией'; (menu || actions).append(share);
     }
 
     // Move only remaining original actions; keep their own registered listeners.
@@ -190,7 +193,12 @@
     }
     more.querySelector('summary')?.setAttribute('title', 'Дополнительно');
     if (more.parentElement !== actions) actions.append(more);
-    if (party) actions.append(party);
+    if (party) {
+      const phone = root.matchMedia?.('(max-width:767px)');
+      const placeParty = () => (phone?.matches && menu ? menu : actions).append(party);
+      placeParty();
+      phone?.addEventListener?.('change', placeParty, context.abort?.signal ? {signal:context.abort.signal} : undefined);
+    }
     const feedback = controls.querySelector('.komi-cinema-action-status');
     if (feedback) actions.append(feedback);
 

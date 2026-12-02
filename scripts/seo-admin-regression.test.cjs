@@ -85,6 +85,32 @@ test('dynamic sitemap publishes a valid URL collection with dates',async()=>{
   }finally{global.fetch=previous;}
 });
 
+test('exact episode share gets its own preview while the anime card owns the canonical URL', async () => {
+  const handle = require('../api/anime');
+  const previous = global.fetch;
+  global.fetch = async () => ({
+    ok:true, status:200, json:async () => [{
+      shikimori_id:42,
+      data:{title:'Тест', originalTitle:'Original', year:'2026', studio:'Studio', durationMinutes:24,
+        desc:'Союзники , друзья и враги.', status:'released', episodes:[
+          {season:1,number:1,sources:{AniDUB:'https://kodikplayer.com/episode/1'}},
+          {season:1,number:2,sources:{'Субтитры Crunchyroll':'https://cvh.example/embed/2'}}
+        ]}
+    }]
+  });
+  try {
+    const res = mockResponse();
+    await handle({method:'GET',query:{id:'42',season:'1',episode:'2'}},res);
+    assert.equal(res.statusCode,200);
+    assert.match(res.body, /<title>Тест — серия 2 — KomiAnime<\/title>/);
+    assert.match(res.body, /rel="canonical" href="https:\/\/komianime\.online\/anime\/42"/);
+    assert.match(res.body, /property="og:url" content="https:\/\/komianime\.online\/anime\/42\?season=1&amp;episode=2#player"/);
+    assert.match(res.body, /Студия: Studio/);
+    assert.match(res.body, /Союзники, друзья и враги/);
+    assert.match(res.body, /Доступные серии/);
+  } finally { global.fetch = previous; }
+});
+
 test('non-canonical hosts use noindex header without affecting the primary domain',()=>{
   const noindex = config.headers.find(rule =>
     rule.headers?.some(h => h.key.toLowerCase() === 'x-robots-tag'));
