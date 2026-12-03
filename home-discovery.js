@@ -185,7 +185,7 @@
         const still = Array.isArray(anime.screenshots)
           ? anime.screenshots.find(url => typeof url === 'string' && /^https:\/\//i.test(url)) : '';
         const year = context.year(anime);
-        const description = root.KomiDescription?.excerpt(anime.desc) || '';
+        const description = root.KomiDescription?.hero(malId, anime.desc) || '';
         const logo = i === index ? heroLogo(anime) : '';
         const saved = Boolean(animeId && context.currentUser?.authUserId && context.statuses?.[animeId]);
         const route = '/anime/' + animeId;
@@ -574,7 +574,12 @@
     } else if (node.matches('img[data-komi-lazy-src]')) {
       const source=node.dataset.komiLazySrc;
       delete node.dataset.komiLazySrc;
-      if (source) {node.loading='eager';node.src=source;}
+      if (source) {
+        if (root.komiActivateVisiblePoster && node.hasAttribute('data-komi-release-poster')) {
+          node.src=source;
+          root.komiActivateVisiblePoster(node);
+        } else {node.loading='eager';node.src=source;}
+      }
     }
   }
   function forgetViewport(node) {

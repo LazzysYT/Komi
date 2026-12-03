@@ -107,7 +107,7 @@ test('release markup escapes catalogue content and defers posters', () => {
     artwork:()=>'https://media.test/poster.jpg'});
   assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt; &amp; тест'));
   assert.ok(html.includes('data-komi-lazy-src="https://media.test/poster.jpg"'));
-  assert.ok(html.includes('src="/anime-artwork.svg"'));
+  assert.ok(!html.includes(' src="/anime-artwork.svg"'), 'do not fetch a placeholder before a real poster');
   assert.ok(html.includes('href="/anime/42?episode=8#player"'));
   assert.ok(html.includes('Свежие серии'));
   assert.ok(!html.includes('<img src=x'));
@@ -129,10 +129,10 @@ test('both release shelves use compact lazy thumbnails and preserve the fallback
     assert.ok(html.includes('data-komi-lazy-src="' + preferred.replace(/&/g, '&amp;') + '"'));
     assert.ok(html.includes('&amp;w=360&amp;output=webp'));
     assert.ok(!html.includes('w=768'));
-    assert.ok(html.includes('src="/anime-artwork.svg"'));
+    assert.ok(!html.includes(' src="/anime-artwork.svg"'), 'do not fetch a placeholder before a real poster');
     assert.ok(html.includes('data-poster-direct="' + direct + '"'));
     assert.ok(html.includes('data-poster-original="' + original + '"'));
-    assert.ok(html.includes('data-komi-onerror="komiCardPosterFallback(this)"'));
+    assert.ok(html.includes('data-komi-release-poster'));
   }
   assert.deepEqual(requests, ['42','42']);
 });

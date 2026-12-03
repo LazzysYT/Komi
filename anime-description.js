@@ -43,7 +43,19 @@
     const prefix = end < 0 ? '' : text.slice(0,end).replace(/[\s,.;:!?…—–-]+$/g,'');
     return prefix + '…';
   }
-  const api = Object.freeze({clean,excerpt,HERO_LIMIT});
+  // Editorial summaries for the five featured titles. The public startup
+  // seed contains only the first 600 raw characters of each synopsis.
+  const featured = Object.freeze({
+    60636:'Яхве угрожает разрушить границы между мирами. Ичиго Куросаки и защитники Сэйрэтэя пытаются остановить его.',
+    59978:'Фрирен, Ферн и Штарк продолжают путь на север. По дороге эльфийская волшебница всё чаще вспоминает друзей, с которыми когда-то победила Короля демонов.',
+    61316:'Субару и его друзья пересекают пустыню Аугрии, чтобы добраться до башни Плеяды и вернуть близким украденные имена и воспоминания.',
+    61469:'Бывший жокей Джонни Джостар участвует в гонке через Америку. На кону пятьдесят миллионов долларов, а впереди тысячи километров прерий и пустынь.',
+    61967:'Аста и Юно всё ещё мечтают стать Королём магов, но теперь им предстоит столкнуться с новой угрозой из Пикового королевства.'
+  });
+  function hero(id, value) {
+    return Object.prototype.hasOwnProperty.call(featured,String(id)) ? featured[id] : excerpt(value);
+  }
+  const api = Object.freeze({clean,excerpt,hero,HERO_LIMIT});
   root.KomiDescription = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

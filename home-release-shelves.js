@@ -99,12 +99,15 @@
     let source = '/anime-artwork.svg';
     if (typeof candidate === 'string' && (/^https:\/\/[^\s"'<>]+$/i.test(candidate) || /^\/(?!\/)[^\s"'<>]*$/.test(candidate)))
       source = candidate;
-    return '<img class="komi-home-release-poster" src="' + escape(directLoad ? source : '/anime-artwork.svg') + '"' +
-      (!directLoad && source !== '/anime-artwork.svg' ? ' data-komi-lazy-src="' + escape(source) + '"' : '') +
+    const deferred = !directLoad && source !== '/anime-artwork.svg';
+    return '<img class="komi-home-release-poster"' +
+      (deferred ? ' data-komi-lazy-src="' + escape(source) + '"'
+        : ' src="' + escape(source) + '"') +
+      (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : '') +
       ' width="80" height="120" alt="" loading="lazy" decoding="async" fetchpriority="low"' +
       (typeof compact?.direct === 'string' && /^https:\/\//i.test(compact.direct) ? ' data-poster-direct="' + escape(compact.direct) + '"' : '') +
       (typeof compact?.original === 'string' && /^https:\/\//i.test(compact.original) ? ' data-poster-original="' + escape(compact.original) + '"' : '') +
-      ' referrerpolicy="no-referrer" data-komi-onerror="komiCardPosterFallback(this)">';
+      ' referrerpolicy="no-referrer">';
   }
   function cards(entries, context, upcoming, calendar = false) {
     // Reuse locale setup within this shelf; a new render picks up any change
@@ -187,7 +190,7 @@
       '<button type="button" data-schedule-refresh hidden>Обновить</button></div></header>' +
       '<div class="komi-schedule-columns"><section aria-labelledby="komiScheduleAirings">' +
       '<h2 id="komiScheduleAirings">Эфиры на неделю</h2><div class="komi-schedule-days" role="group" aria-label="День эфира"></div>' +
-      '<p class="komi-schedule-status" data-schedule-status role="status">Загружаем расписание…</p><div data-schedule-airings></div>' +
+      '<p class="komi-schedule-status" data-schedule-status role="status">Загружаем расписание…</p><div data-schedule-nearest></div><div data-schedule-airings></div>' +
       '<noscript><p>Включите JavaScript, чтобы увидеть расписание в вашем часовом поясе.</p><a href="/catalog">Открыть каталог</a></noscript></section>' +
       '<section aria-labelledby="komiScheduleRecent"><h2 id="komiScheduleRecent">Уже можно смотреть</h2><div data-schedule-recent></div></section></div></section>';
   }
@@ -219,7 +222,8 @@
       const zoneLabel = shell.querySelector('[data-schedule-time-zone]');
       if (timeZone && zoneLabel) zoneLabel.textContent = ' (' + timeZone + ')';
       state = {days, refresh, selected:'', week:'', status:shell.querySelector('[data-schedule-status]'),
-        airings:shell.querySelector('[data-schedule-airings]'), recent:shell.querySelector('[data-schedule-recent]')};
+        airings:shell.querySelector('[data-schedule-airings]'), recent:shell.querySelector('[data-schedule-recent]'),
+        nearest:shell.querySelector('[data-schedule-nearest]')};
       days.addEventListener('click', event => {
         const day = event.target.closest('button[data-day]');
         if (!day || state.selected === day.dataset.day) return;
@@ -253,7 +257,8 @@
     const busy = context.scheduleLoading || (!context.scheduleReady && !context.scheduleFailed) ||
       (!context.catalogReady && !context.catalogFailed);
     state.refresh.setAttribute('aria-disabled', String(busy));
-    const airings = upcomingEntries(context.animeList, context).filter(entry => {
+    const upcoming = upcomingEntries(context.animeList, context);
+    const airings = upcoming.filter(entry => {
       const key = localDayKey(new Date(entry.date));
       return state.selected ? key === state.selected : keys.includes(key);
     });
@@ -261,16 +266,24 @@
     const message = context.catalogFailed ? 'Каталог загружен не полностью. Нажмите «Обновить», чтобы повторить.' :
       context.scheduleFailed ? (airings.length ? 'Не удалось обновить расписание. Показаны сохранённые даты.' :
         'Расписание временно недоступно. Нажмите «Обновить», чтобы повторить.') :
-      busy ? 'Загружаем расписание…' : airings.length ? '' : 'На выбранные даты пока нет подтверждённых эфиров.';
+      busy ? 'Загружаем расписание…' : airings.length ? '' :
+      state.selected === keys[0] ? 'На сегодня нет подтверждённых эфиров.' :
+      state.selected ? 'На выбранную дату нет подтверждённых эфиров.' : 'На эту неделю нет подтверждённых эфиров.';
     state.status.textContent = message;
     state.status.classList.toggle('komi-a11y-text', !message);
-    for (const [node, markup] of [[state.airings, airings.length ? cards(airings, context, true, true) : ''],
+    // Keep the filter selected. A known upcoming date is a separate suggestion,
+    // never a row masquerading as an airing on the selected day.
+    const next = !busy && !airings.length && upcoming[0];
+    const nearest = next ? '<p class="komi-schedule-status">Ближайший из известных эфиров</p>' +
+      cards([next], context, true, true) : '';
+    for (const [node, markup] of [[state.nearest,nearest],[state.airings, airings.length ? cards(airings, context, true, true) : ''],
       [state.recent, recent.length ? cards(recent, context, false, true) :
         '<p class="komi-schedule-status">' + (context.catalogFailed ? 'Не удалось обновить список серий.' :
           !context.catalogReady ? 'Проверяем новые серии…' : 'Недавно добавленных серий пока нет.') + '</p>']]) {
       if (node.komiScheduleMarkup === markup) continue;
       node.komiScheduleMarkup = markup;
       node.innerHTML = markup;
+      root.komiObserveCatalogPosters?.(node);
     }
   }
   const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule};

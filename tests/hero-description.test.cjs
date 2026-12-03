@@ -45,7 +45,7 @@ function storefront() {
   return {scope,html:scope.KomiHomeDiscovery.render(context)};
 }
 
-test('the actual first-paint seed renders five clean excerpts and real score/year separators', () => {
+test('the actual first-paint seed renders five complete editorial summaries and real score/year separators', () => {
   const {scope,html} = storefront();
   const hero = html.match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)[0];
   const slides = hero.match(/<article\b[\s\S]*?<\/article>/g).filter(slide=>slide.includes('data-komi-anime-id='));
@@ -53,10 +53,10 @@ test('the actual first-paint seed renders five clean excerpts and real score/yea
   assert.equal(slides.length,5);
   slides.forEach((slide,i) => {
     const text = slide.match(/<p class="komi-hub-description"[^>]*>(.*?)<\/p>/)[1];
-    const expected = description.excerpt(featured[i].desc);
+    const expected = description.hero(featured[i].id, featured[i].desc);
     assert.equal(text,expected);
     assert.ok(text.length <= description.HERO_LIMIT);
-    assert.ok(text.endsWith('…'));
+    assert.ok(text.endsWith('.'));
     assert.doesNotMatch(text,/\[(?:\/?character|\/?c)| \./);
     assert.match(slide,/<div class="hero-meta"><span>★ [\d.]+<\/span> · <span>2026<\/span><\/div>/);
   });
@@ -76,7 +76,7 @@ test('hero content is escaped once after cleaning, and missing years add no orph
   assert.doesNotMatch(html,/Tom &amp;amp;/);
 });
 
-test('live public metadata uses the same bounded excerpt as the storefront', async () => {
+test('live public metadata cannot replace editorial descriptions with truncated text', async () => {
   const value = '[character=5 ичиго-куросаки] возвращается. ' + 'Полное описание продолжается. '.repeat(25);
   const query = {select:()=>query,eq:()=>query,abortSignal:()=>query,
     maybeSingle:async()=>({data:{description:value},error:null})};
@@ -85,6 +85,9 @@ test('live public metadata uses the same bounded excerpt as the storefront', asy
   const app = read('app-main.js');
   vm.runInContext(app.slice(app.indexOf('window.komiFetchHeroMetadata ='),app.indexOf('function startHeroAutoSlide()')),scope);
   const item = await scope.window.komiFetchHeroMetadata('60636');
-  assert.equal(item.description,description.excerpt(value));
+  assert.equal(item.description,description.hero('60636',value));
+  assert.match(item.description,/Яхве.*Ичиго Куросаки/);
+  const other = await scope.window.komiFetchHeroMetadata('777');
+  assert.equal(other.description,description.excerpt(value));
   assert.ok(item.description.length <= description.HERO_LIMIT);
 });

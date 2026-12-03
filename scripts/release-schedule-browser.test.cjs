@@ -35,8 +35,8 @@ test('schedule opens directly, filters by local day and retains known dates afte
   const browser = await chromium.launch({headless:true, executablePath:process.env.KOMI_CHROMIUM || undefined});
   const catalog = [
     {shikimori_id:41, data:{title:'Вечерний эфир'}},
-    {shikimori_id:42, data:{title:'После полуночи'}},
-    {shikimori_id:43, data:{title:'Доступная серия', syncStatus:'synced', episodeCount:12,
+    {shikimori_id:42, data:{title:'После полуночи', poster:'https://shikimori.io/uploads/poster/animes/42/aaa.jpeg'}},
+    {shikimori_id:43, data:{title:'Доступная серия', poster:'https://shikimori.io/uploads/poster/animes/43/bbb.jpeg', syncStatus:'synced', episodeCount:12,
       lastEpisodeNumber:7, lastEpisodeSeason:2, lastEpisodeAddedAt:'2026-12-01T15:00:00Z'}}
   ];
   try {
@@ -44,8 +44,17 @@ test('schedule opens directly, filters by local day and retains known dates afte
       const page = await browser.newPage({viewport:{width,height:900}, timezoneId:'Europe/Kyiv'});
       await page.clock.setFixedTime(now);
       let requests = 0;
+      const posterRequests = [];
       await page.route('**/*', async route => {
         const url = new URL(route.request().url());
+        if (url.hostname === 'wsrv.nl') {
+          posterRequests.push('cdn:' + new URL(url.searchParams.get('url')).pathname);
+          return route.fulfill({status:503});
+        }
+        if (url.hostname === 'shikimori.io') {
+          posterRequests.push('direct:' + url.pathname);
+          return route.fulfill({path:path.join(root,'anime-artwork.svg'),contentType:'image/svg+xml'});
+        }
         if (url.hostname === 'graphql.anilist.co') {
           ++requests;
           if (requests === 2) return route.fulfill({status:503});
@@ -73,6 +82,15 @@ test('schedule opens directly, filters by local day and retains known dates afte
       await airings.getByRole('link', {name:/Вечерний эфир/}).waitFor({timeout:10000});
       assert.equal(await airings.getByRole('link').count(), 2);
       assert.match(await airings.getByRole('link', {name:/После полуночи/}).innerText(), /00:30/);
+      const secondPoster = airings.getByRole('link',{name:/После полуночи/}).locator('img');
+      await page.waitForFunction(() => {
+        const img = document.querySelector('[data-schedule-airings] [data-komi-anime-id="42"] img');
+        return img?.src.startsWith('https://shikimori.io/') && img.naturalWidth > 0;
+      });
+      assert.equal(await secondPoster.getAttribute('data-komi-release-poster'),'');
+      assert.deepEqual(posterRequests.filter(url=>url.endsWith('/42/aaa.jpeg')), [
+        'cdn:/uploads/poster/animes/42/aaa.jpeg', 'direct:/uploads/poster/animes/42/aaa.jpeg'
+      ]);
       const day = shell.getByRole('button', {name:/2 декабря/});
       await day.focus();
       await day.press('Enter');
@@ -92,8 +110,19 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.equal(await airings.getByRole('link').count(), 0);
       await refresh.click();
       await shell.getByRole('status').filter({hasText:'нет подтверждённых эфиров'}).waitFor();
+      const next = shell.locator('[data-schedule-nearest]');
+      assert.match(await next.innerText(), /Ближайший из известных эфиров/);
+      assert.equal(await next.getByRole('link', {name:/Вечерний эфир/}).getAttribute('href'), '/anime/41');
+      assert.equal(await shell.getByRole('button',{name:/3 декабря/}).getAttribute('aria-pressed'),'true');
       await page.locator('#sideHomeBtn').click();
       await page.waitForURL(site + '/');
+      const fresh = page.locator('.komi-home-updated [data-komi-anime-id="43"] img');
+      await page.locator('.komi-home-updated [data-komi-anime-id="43"]').scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => {
+        const img = document.querySelector('.komi-home-updated [data-komi-anime-id="43"] img');
+        return img?.src.startsWith('https://shikimori.io/') && img.naturalWidth > 0;
+      });
+      assert.equal(await fresh.getAttribute('data-komi-lazy-src'),null);
       await page.goBack();
       await shell.getByRole('heading', {name:'Календарь серий'}).waitFor();
       await page.close();

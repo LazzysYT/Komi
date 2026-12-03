@@ -2551,7 +2551,7 @@ async function komiLoadCatalogPages() {
                     .select('description:data->>desc,still:data->screenshots->>0,banner:data->>banner_url,video:data->>banner_video_url')
                     .eq('shikimori_id',Number(id)).abortSignal(controller.signal).maybeSingle();
                 if(error || !data) return null;
-                return {description:window.KomiDescription?.excerpt(data.description) || '',still:data.still,banner:data.banner,video:data.video};
+                return {description:window.KomiDescription?.hero(id, data.description) || '',still:data.still,banner:data.banner,video:data.video};
             } catch { return null; }
             finally { clearTimeout(timeout); }
         };
@@ -3933,12 +3933,12 @@ async function komiLoadCatalogPages() {
                 '<div class="anime-rating-badge">★ '+rating+'</div>'+
                 '<div class="anime-poster-box">'+statusMarkup+quickStatusMarkup+
                     '<img '+posterMarkup+' alt="Постер: '+name+'" class="anime-poster" loading="lazy" decoding="async" referrerpolicy="no-referrer"'+posterDirectAttr+posterOriginalAttr+' data-komi-onerror="komiCardPosterFallback(this)">'+
-                    '<div class="anime-poster-fallback" style="display:'+(poster?'none':'flex')+';position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:12px;text-align:center;background:linear-gradient(145deg,#1f1f1f,#101010);color:#939393"><span style="font-size:30px;font-weight:800;color:#eaeaea">K</span><span style="font-size:11px;line-height:1.4">Постер недоступен</span></div>'+
                     '<div class="komi-card-hover-ui" aria-hidden="false">'+'<span class="komi-card-hover-play" aria-hidden="true">▶</span>'+'<div class="komi-card-hover-actions">'+'<button type="button" class="komi-card-details-now" data-komi-card-detail aria-label="Подробнее: '+name+'">Подробнее</button>'+'<button type="button" class="komi-card-watch-now" data-komi-onclick="playSound();openWatchModal(\''+id+'\')" aria-label="Смотреть: '+name+'">▶ Смотреть</button>'+'</div></div>'+
                 '</div>'+
                 '<div class="anime-info"><div class="anime-title" title="'+name+'">'+name+'</div>'+
-                  '<div class="komi-card-meta">'+(year?'<span>'+year+'</span>':'')+'<span>'+type+'</span>'+(fresh?'<span class="komi-new-ep">● Новая серия</span>':'')+'</div>'+
-                  '<div class="anime-meta-card"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;color:var(--text-muted)">'+genreText+'</span>'+(episodeText?'<span>'+episodeText+'</span>':'')+'</div>'+
+                  '<div class="komi-card-meta"><span>'+[year,type].filter(Boolean).map(escapeFriendHtml).join(' · ')+'</span>'+(fresh?' <span class="komi-new-ep">● Новая серия</span>':'')+'</div>'+
+                  '<div class="anime-meta-card"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-muted)">'+
+                    [genreText,escapeFriendHtml(episodeText)].filter(Boolean).join(' · ')+'</span></div>'+
                 '</div></div>';
         }
 
@@ -5988,10 +5988,11 @@ async function komiLoadCatalogPages() {
                         : live?.episode
                 };
             }).filter(x => Number.isFinite(x.date) && x.date > now && x.date < maxTime)
-              .sort((a,b) => a.date - b.date)
-              .filter(x => komiCalendarDayFilter === 'all' ||
-                  String(new Date(x.date).getDay()) === komiCalendarDayFilter)
-              .slice(0,24);
+              .sort((a,b) => a.date - b.date);
+            const filtered = upcoming.filter(x => komiCalendarDayFilter === 'all' ||
+                String(new Date(x.date).getDay()) === komiCalendarDayFilter).slice(0,24);
+            const nearest = !filtered.length && !komiCalendarLoading ? upcoming[0] : null;
+            const shown = nearest ? [nearest] : filtered;
             const latest = animeList.map(anime => ({
                 anime,
                 date: Date.parse(anime.lastEpisodeAddedAt)
@@ -6006,9 +6007,11 @@ async function komiLoadCatalogPages() {
                     (komiCalendarDayFilter === value ? 'true' : 'false') +
                     '" style="min-width:39px;padding:8px 10px;opacity:' + (komiCalendarDayFilter === value ? '1' : '.65') +
                     '" data-komi-onclick="setKomiCalendarDay(' + (value === 'all' ? '7' : value) + ')">' + label + '</button>').join('') + '</div>';
-            if (upcoming.length) {
-                result += '<p class="komi-feature-muted">Ближайшие эфиры · время указано в твоём часовом поясе. Озвучка может появиться позже.</p>';
-                result += '<div class="komi-release-list">' + upcoming.map(entry => {
+            if (shown.length) {
+                result += '<p class="komi-feature-muted">' + (nearest
+                    ? 'На выбранный день нет подтверждённых эфиров. Ниже ближайший из известных.'
+                    : 'Ближайшие эфиры.') + ' Время местное. Озвучка может появиться позже.</p>';
+                result += '<div class="komi-release-list">' + shown.map(entry => {
                     const date = new Date(entry.date);
                     const title = escapeFriendHtml(entry.anime.title);
                     const day = date.toLocaleDateString('ru-RU', {weekday:'short',day:'numeric',month:'short'});

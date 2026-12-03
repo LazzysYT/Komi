@@ -32,7 +32,7 @@ test('fresh episodes follow hero; home keeps private progress out of the markup'
  assert.doesNotMatch(markup,/komi-home-continue|resumeKomiAnime/);
  const releaseMarkup=markup.slice(markup.indexOf('komi-home-updated'),markup.indexOf('id="winter-picks"'));
  assert.match(releaseMarkup,/href="\/anime\/101\?season=2&episode=7#player"/);
- assert.match(releaseMarkup,/src="\/anime-artwork\.svg" data-komi-lazy-src="https:\/\/example\.test\/101\.jpg"/);
+ assert.match(releaseMarkup,/data-komi-lazy-src="https:\/\/example\.test\/101\.jpg"/);
  assert.doesNotMatch(releaseMarkup,/Анонс не в выдаче/);
  const guest=discovery.render(input([fresh,privateTitle]));
  assert.doesNotMatch(guest,/komi-home-continue/);
