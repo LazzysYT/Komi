@@ -280,44 +280,6 @@
       .filter(({anime}) => id(anime)).slice(0, 8);
   }
 
-  function progressEpisode(anime, progress) {
-    const season = Number(progress.season) || 1;
-    const slot = Number(progress.index);
-    const episodes = Array.isArray(anime.episodes) ? anime.episodes : [];
-    const grouped = root.KomiPlayerCore?.seasonEpisodes(episodes, season) || [];
-    const episode = grouped.find(item => item.slots.includes(slot));
-    return {season, number: Number(episode?.number) || slot + 1, episode};
-  }
-
-  function elapsedTime(value) {
-    const position = Number(value);
-    const seconds = Number.isFinite(position) ? Math.max(0, Math.floor(position)) : 0;
-    const minutes = Math.floor(seconds / 60);
-    const remainder = String(seconds % 60).padStart(2, '0');
-    return minutes + ':' + remainder;
-  }
-
-  function continueShelf(recent, context) {
-    if (!recent.length) return '';
-    return '<section class="komi-home-shelf komi-home-continue komi-feature-section">' +
-      '<div class="komi-home-heading"><h2>Продолжить просмотр</h2></div>' +
-      '<div class="komi-home-progress-rail">' + recent.map(({anime, p}, index) => {
-        const position = Number(p.time);
-        const duration = Number(p.duration);
-        const percent = Number.isFinite(position) && Number.isFinite(duration) && duration > 0
-          ? Math.min(100, Math.max(0, position / duration * 100)) : 0;
-        const {season, number, episode} = progressEpisode(anime, p);
-        const preview = [episode?.preview, episode?.thumbnail, episode?.screenshot, anime.screenshots?.[0]]
-          .find(url => typeof url === 'string' && /^https:\/\//i.test(url));
-        return '<button type="button" class="komi-home-progress-card" data-komi-onclick="resumeKomiAnime(\'' + id(anime) + '\')">' +
-          '<span class="komi-home-progress-art">' + artworkImage(preview ? {banner: preview} : anime, context, index < 3 ? 'eager' : 'lazy') +
-          '<span class="komi-home-progress-track" aria-hidden="true"><span style="width:' + percent.toFixed(2) + '%"></span></span></span>' +
-          '<span class="komi-home-progress-details"><strong>' + escape(anime.title) + '</strong>' +
-          '<small>Сезон ' + season + ' · Серия ' + number + (position > 0 ? ' · ' + elapsedTime(position) : ' · К серии') +
-          '</small></span></button>';
-      }).join('') + '</div></section>';
-  }
-
   // Keep only the twelve visible recommendations, preserving the full sort's
   // ranking and original order for ties (including a NaN comparator result).
   function popularTitles(animeList, now) {
@@ -370,7 +332,6 @@
     }
     const {slider, popular} = cachedPublicHome;
     const lineup = usesDaily ? daily : slider;
-    const history = recentProgress(context, animeList);
     const winter = root.document?.documentElement?.classList?.contains('komi-winter');
     const makePublicShelves = () => {
       const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
@@ -400,7 +361,6 @@
     return '<div class="komi-home-discovery komi-home-storefront">' +
       '<h1 class="komi-a11y-text">KomiAnime — смотреть аниме онлайн</h1>' +
       hero(lineup, context, winter) +
-      continueShelf(history, context) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, winterShelfActions()) : '') +
