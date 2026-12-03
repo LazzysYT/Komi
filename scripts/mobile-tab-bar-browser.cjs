@@ -1,5 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const path=require('node:path');
 const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 
 async function assertCanonicalRoute(page,pathname,view){
@@ -12,7 +13,7 @@ async function assertCanonicalRoute(page,pathname,view){
 (async()=>{
   const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
   try{
-    for(const width of [375,390,700,900]){
+    for(const width of [320,390,767,768,1440]){
       const page=await browser.newPage({viewport:{width,height:840},deviceScaleFactor:1});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -38,9 +39,13 @@ async function assertCanonicalRoute(page,pathname,view){
           windowWidth:window.innerWidth,
         };
       });
+      assert.equal(await page.locator('#sideListsBtn, .komi-rail-text').count(),0,
+        'There must be no sidebar lists shortcut or permanent captions');
+      assert.equal(await page.locator('#sideScheduleLink').isVisible(),!mobile,
+        'The standalone calendar shortcut is desktop-only');
       if(mobile){
         const geometry=await page.evaluate(()=>{
-          const selectors=['#sideHomeBtn','#sideCatalogBtn','#sideListsBtn','.komi-side-bottom > .komi-side-account'];
+          const selectors=['#sideHomeBtn','#sideCatalogBtn','.komi-side-bottom > .komi-side-account'];
           return selectors.map(selector=>{
             const el=document.querySelector('.komi-side-nav '+selector);
             const rect=el.getBoundingClientRect();
@@ -58,7 +63,7 @@ async function assertCanonicalRoute(page,pathname,view){
             'Label spills outside its button: '+JSON.stringify(item));
           if(i>0)assert.ok(geometry[i-1].right<=item.left+2,'Adjacent mobile dock items overlap: '+JSON.stringify(geometry));
         }
-        // A signed-in notification control must not create a phantom fifth
+        // A signed-in notification control must not create a phantom extra
         // grid item, even if account hydration sets it inline.
         await page.evaluate(()=>{
           document.body.classList.add('komi-authenticated');
@@ -70,8 +75,8 @@ async function assertCanonicalRoute(page,pathname,view){
           document.body.classList.remove('komi-authenticated');
           document.getElementById('notifBellBtn').style.removeProperty('display');
         });
-        assert.equal(state.navCount,4,'Guest navigation exposes four personal-safe tabs at '+width+': '+JSON.stringify(state));
-        assert.deepEqual(state.labels,['Главная','Каталог','Мои списки','Войти']);
+        assert.equal(state.navCount,3,'Guest navigation exposes three core tabs at '+width+': '+JSON.stringify(state));
+        assert.deepEqual(state.labels,['Главная','Каталог','Войти']);
         assert.equal(state.moreVisible,true);
         assert.ok(state.railWidth<=width+2,'Mobile bar overflows the viewport');
         assert.ok(state.railTop>650,'Mobile navigation must stay at the bottom of the screen');
@@ -114,6 +119,23 @@ async function assertCanonicalRoute(page,pathname,view){
         await trigger.click();
         assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),0);
         assert.ok(state.navCount>=7,'Desktop hub rail retains all core controls; community stays in its own overlay button');
+        await trigger.click();
+        const calendar=page.getByRole('link',{name:'Календарь серий',exact:true}).and(page.locator('#sideScheduleLink'));
+        assert.equal(await calendar.getAttribute('href'),'/schedule');
+        const icon=await calendar.locator('svg path').evaluate(path=>({
+          rule:getComputedStyle(path).fillRule,fill:getComputedStyle(path).fill,
+          length:path.getTotalLength(),shapes:path.parentElement.children.length
+        }));
+        assert.equal(icon.rule,'evenodd','Calendar uses a filled icon with visible cutouts');
+        assert.ok(icon.fill!=='none'&&icon.length>100&&icon.shapes===1);
+        // The local CI file server does not implement Vercel's /schedule rewrite.
+        await page.route(new URL('/schedule',base).href,route=>route.fulfill({
+          path:path.join(__dirname,'../index.html'),contentType:'text/html'
+        }));
+        await calendar.focus();
+        await calendar.press('Enter');
+        await page.waitForURL('**/schedule');
+        await assertCanonicalRoute(page,'/schedule','schedule');
       }
       assert.equal(errors.length,0,'Unexpected page error at '+width+': '+errors.join('; '));
       console.log('PASS mobile navigation '+width,JSON.stringify(state));

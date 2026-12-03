@@ -303,10 +303,10 @@ function komiMaybeOpenSeoAnime() {
 }
 
 let komiCatalogLoadPending = null;
-function loadDataFromCloud(attempt = 0) {
+function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
     const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
-    komiCatalogLoadPending = komiLoadCatalogPages(attempt).finally(() => { komiCatalogLoadPending = null; });
+    komiCatalogLoadPending = komiLoadCatalogPages().finally(() => { komiCatalogLoadPending = null; });
     if (retrying) {
         render();
         komiRefreshOpenTitleSearch();
@@ -368,11 +368,33 @@ async function komiLoadCatalogFirstScreen() {
         komiCatalogFirstRequest = false;
     }
 }
-async function komiLoadCatalogPages(attempt = 0) {
+async function komiFetchCatalogPage(lastId, pageSize) {
+    const controller = new AbortController();
+    let requestTimer;
+    try {
+        const request = _supabase
+            .from('komi_catalog_cards').select('shikimori_id,data,updated_at')
+            .gt('shikimori_id', lastId)
+            .order('shikimori_id', { ascending: true })
+            .limit(pageSize).abortSignal(controller.signal);
+        return await Promise.race([
+            request,
+            new Promise((_, reject) => {
+                requestTimer = setTimeout(() => {
+                    reject(new Error('Превышено время ожидания каталога'));
+                    controller.abort();
+                }, 12000);
+            })
+        ]);
+    } finally {
+        clearTimeout(requestTimer);
+    }
+}
+async function komiLoadCatalogPages() {
     catalogInitialLoadFailed = false;
     // Public-only IndexedDB snapshot may paint the complete catalog immediately
     // while current Supabase data is fetched and verified in the background.
-    if (attempt === 0 && window.KomiPublicCatalogCache) {
+    if (window.KomiPublicCatalogCache) {
         void window.KomiPublicCatalogCache.read().then(cached => {
             if (!cached?.length || komiHomeCatalogReady) return;
             animeList = cached;
@@ -392,36 +414,32 @@ async function komiLoadCatalogPages(attempt = 0) {
 
         const catalog = [];
         let lastId = 0;
+        let retries = 0;
         while (true) {
             const pageSize = catalog.length ? 1000 : 48;
-            const controller = new AbortController();
-            let requestTimer;
             let result;
             try {
-                const request = _supabase
-                    .from('komi_catalog_cards').select('shikimori_id,data,updated_at')
-                    .gt('shikimori_id', lastId)
-                    .order('shikimori_id', { ascending: true })
-                    .limit(pageSize).abortSignal(controller.signal);
-                result = await Promise.race([
-                    request,
-                    new Promise((_, reject) => {
-                        requestTimer = setTimeout(() => {
-                            reject(new Error('Превышено время ожидания каталога'));
-                            controller.abort();
-                        }, 12000);
-                    })
-                ]);
-            } finally {
-                clearTimeout(requestTimer);
+                result = await komiFetchCatalogPage(lastId, pageSize);
+            } catch (error) {
+                // A timeout or transport error has no HTTP status.
+                result = {error, status: 0};
             }
-            const { data: rows, error } = result;
-            if (error) throw error;
-            if (!rows || rows.length === 0) break;
-            await komiNormalizeCatalogRows(rows, catalog);
+            if (result.error) {
+                const status = Number(result.status || 0);
+                const transient = status === 0 || status === 408 || status === 429 || status >= 500;
+                if (!transient || retries >= 3) throw result.error;
+                // Share the old 2/4/8s retry budget across the entire scan.
+                // Keep the accepted rows and fetch the same cursor again.
+                await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** retries++));
+                continue;
+            }
+            const rows = result.data;
+            if (!Array.isArray(rows)) throw new Error('Некорректный ответ каталога');
+            if (rows.length === 0) break;
             const nextId = Number(rows[rows.length - 1].shikimori_id);
             if (!Number.isSafeInteger(nextId) || nextId <= lastId)
                 throw new Error('Некорректная пагинация каталога');
+            await komiNormalizeCatalogRows(rows, catalog);
             lastId = nextId;
             // Allow catalog/search to use the first batch, but never rebuild the
             // home carousel from 48 low-ID records: the final selection differs.
@@ -469,16 +487,10 @@ async function komiLoadCatalogPages(attempt = 0) {
         console.log(`Komi Anime Hub: загружено ${animeList.length} аниме из anime_catalog`);
     } catch (err) {
         console.error('Ошибка загрузки каталога:', err);
-        // Preserve already displayed records while retrying.
-        if (attempt < 3) {
-            setTimeout(() => loadDataFromCloud(attempt + 1), 2000 * 2 ** attempt);
-        } else {
-            catalogInitialLoadFailed = true;
-            // If the scan stopped after some real records, do not leave the
-            // crawlable first-paint homepage permanently waiting for the rest.
-            if (!komiHomePreviewCatalog && catalogInitialLoadComplete)
-                komiHomeCatalogReady = true;
-        }
+        catalogInitialLoadFailed = true;
+        // Preserve displayed records. A manual retry can start a fresh scan.
+        if (!komiHomePreviewCatalog && catalogInitialLoadComplete)
+            komiHomeCatalogReady = true;
     }
     render();
     komiRefreshOpenTitleSearch();
@@ -2178,12 +2190,6 @@ async function komiLoadCatalogPages(attempt = 0) {
                     }).slice(0,7);
 
 
-                let continueWatchingHtml = '';
-                if (currentUser) {
-                    const history = Object.entries(komiEpisodeProgress).filter(([key])=>key.startsWith(currentUser.username+'_')).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0)).slice(0,8);
-                    const items=history.map(([key,p])=>({anime:animeList.find(a=>String(a.id)===key.slice(currentUser.username.length+1)),p})).filter(x=>x.anime);
-                    if (items.length) continueWatchingHtml='<section class="komi-feature-section"><div class="section-header"><h2 class="section-title">▷ Продолжить просмотр</h2></div><div class="komi-progress-grid">'+items.map(({anime,p})=>'<button class="komi-progress-card" data-komi-onclick="resumeKomiAnime(\''+anime.id+'\')"><img src="'+escapeFriendHtml(anime.poster||'')+'" loading="lazy" alt=""><span><strong>'+escapeFriendHtml(anime.title)+'</strong><small>Сезон '+p.season+' · Серия '+(p.index+1)+'</small></span></button>').join('')+'</div></section>';
-                }
                 const komiRecommended = komiRecommendations();
                 const komiRecommendedHtml = komiRecommended.length ? '<section class="komi-feature-section"><div class="section-header"><h2 class="section-title"> Тебе понравится</h2></div><div class="anime-grid">'+komiRecommended.map(a=>renderCard(a)).join('')+'</div></section>' : '';
 
@@ -2223,7 +2229,6 @@ async function komiLoadCatalogPages(attempt = 0) {
 
                     </div>
 
-                    ${continueWatchingHtml}
                     ${komiHomeShelves()}
                     ${komiRecommendedHtml}
 

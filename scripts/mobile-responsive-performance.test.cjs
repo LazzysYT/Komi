@@ -9,12 +9,13 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'komi-genre-moods.css'),'utf8');
 const home=fs.readFileSync(path.join(root,'home-discovery.js'),'utf8');
 const moods=fs.readFileSync(path.join(root,'komi-genre-moods.js'),'utf8');
-test('mobile four-column dock wins final cascade and preserves destinations',()=>{
+test('mobile three-column dock wins final cascade and preserves destinations',()=>{
   assert.match(html,/komi-genre-moods\.css\?v=\d{8}-[\w-]+/);
   assert.doesNotMatch(html,/komi-mobile-stable\.css/);
   assert.ok(css.includes('Final post-bundle layer'), 'The last stylesheet must contain stable mobile rules');
-  assert.match(css,/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
-  for(const id of ['sideHomeBtn','sideCatalogBtn','sideListsBtn','notifBellBtn','sideFriendsBtn'])assert.ok(css.includes(id));
+  assert.match(css,/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  for(const id of ['sideHomeBtn','sideCatalogBtn','notifBellBtn','sideFriendsBtn'])assert.ok(css.includes(id));
+  assert.doesNotMatch(html,/sideListsBtn|komi-rail-text/);
   assert.match(css,/safe-area-inset-bottom/);
   assert.match(css,/\.komi-side-account/);
 });
