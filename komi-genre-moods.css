@@ -363,7 +363,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail {
     box-sizing: border-box !important;
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-template-rows: minmax(0, 1fr) !important;
     grid-auto-rows: 0 !important;
     grid-auto-flow: row !important;
@@ -416,7 +416,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
     display: none !important;
   }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail
-    :is(#sideHomeBtn,#sideCatalogBtn,#sideListsBtn,.komi-side-account) {
+    :is(#sideHomeBtn,#sideCatalogBtn,.komi-side-account) {
     box-sizing: border-box !important;
     display: flex !important;
     position: relative !important;
@@ -440,12 +440,11 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
   }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail #sideHomeBtn { grid-column: 1 !important; }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail #sideCatalogBtn { grid-column: 2 !important; }
-  body.komi-media-hub aside.komi-side-nav.komi-icon-rail #sideListsBtn { grid-column: 3 !important; }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail .komi-side-bottom > .komi-side-account {
-    grid-column: 4 !important;
+    grid-column: 3 !important;
   }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail
-    :is(#sideHomeBtn,#sideCatalogBtn,#sideListsBtn,.komi-side-account)
+    :is(#sideHomeBtn,#sideCatalogBtn,.komi-side-account)
     > span.komi-rail-tooltip {
     box-sizing: border-box !important;
     display: block !important;
@@ -471,7 +470,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
     box-shadow: none !important;
   }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail
-    :is(#sideHomeBtn,#sideCatalogBtn,#sideListsBtn,.komi-side-account)
+    :is(#sideHomeBtn,#sideCatalogBtn,.komi-side-account)
     > svg {
     display: block !important;
     width: 23px !important;
@@ -580,7 +579,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
     font-size: 11px !important;
   }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail
-    :is(#sideHomeBtn,#sideCatalogBtn,#sideListsBtn,.komi-side-account)
+    :is(#sideHomeBtn,#sideCatalogBtn,.komi-side-account)
     > span.komi-rail-tooltip { font-size: 9px !important; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {

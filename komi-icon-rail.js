@@ -19,9 +19,6 @@
     const view = typeof currentView === 'string' ? currentView : '';
     const hash = location.hash;
     const isProfile = view === 'profile' || hash === '#profile';
-    const isLists = isProfile &&
-      typeof profilePageSection === 'string' && profilePageSection === 'anime';
-
     if (view === 'premium' || hash === '#premium') return rail.querySelector('#sidePremiumBtn');
     if (view === 'shop' || hash === '#shop') return rail.querySelector('#sideShopBtn');
     if (view === 'collection' || hash === '#collection') return mobile.matches ? null : rail.querySelector('#sideCollectionBtn');
@@ -29,7 +26,6 @@
     if (view === 'schedule') return mobile.matches ? null : rail.querySelector('#sideScheduleLink');
     if (view === 'partners' || hash === '#partners') return mobile.matches
       ? null : rail.querySelector('#sidePartnersBtn');
-    if (isLists) return rail.querySelector('#sideListsBtn');
     if (isProfile) return rail.querySelector('.komi-side-account');
     if (view === 'home' || (!view && !hash)) return rail.querySelector('#sideHomeBtn');
     return null; // Other pages/modal states do not invent a selected destination.

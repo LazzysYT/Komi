@@ -2203,12 +2203,6 @@ async function komiLoadCatalogPages() {
                     }).slice(0,7);
 
 
-                let continueWatchingHtml = '';
-                if (currentUser) {
-                    const history = Object.entries(komiEpisodeProgress).filter(([key])=>key.startsWith(currentUser.username+'_')).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0)).slice(0,8);
-                    const items=history.map(([key,p])=>({anime:animeList.find(a=>String(a.id)===key.slice(currentUser.username.length+1)),p})).filter(x=>x.anime);
-                    if (items.length) continueWatchingHtml='<section class="komi-feature-section"><div class="section-header"><h2 class="section-title">▷ Продолжить просмотр</h2></div><div class="komi-progress-grid">'+items.map(({anime,p})=>'<button class="komi-progress-card" data-komi-onclick="resumeKomiAnime(\''+anime.id+'\')"><img src="'+escapeFriendHtml(anime.poster||'')+'" loading="lazy" alt=""><span><strong>'+escapeFriendHtml(anime.title)+'</strong><small>Сезон '+p.season+' · Серия '+(p.index+1)+'</small></span></button>').join('')+'</div></section>';
-                }
                 const komiRecommended = komiRecommendations();
                 const komiRecommendedHtml = komiRecommended.length ? '<section class="komi-feature-section"><div class="section-header"><h2 class="section-title"> Тебе понравится</h2></div><div class="anime-grid">'+komiRecommended.map(a=>renderCard(a)).join('')+'</div></section>' : '';
 
@@ -2248,7 +2242,6 @@ async function komiLoadCatalogPages() {
 
                     </div>
 
-                    ${continueWatchingHtml}
                     ${komiHomeShelves()}
                     ${komiRecommendedHtml}
 

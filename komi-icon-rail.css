@@ -319,15 +319,7 @@ body.komi-media-hub .komi-icon-rail #sidebarAvatarIcon > svg {
   stroke: none !important;
 }
 
-.komi-rail-text { display:none!important; }
 @media (min-width: 768px) {
-  body.komi-media-hub .komi-icon-rail .komi-side-links > :is(#sideCatalogBtn,#sideListsBtn,#sideScheduleLink) {
-    display:flex!important; flex-direction:column; gap:2px; min-width:58px!important;
-    min-height:46px; justify-content:center; text-decoration:none;
-  }
-  body.komi-media-hub .komi-icon-rail .komi-side-links > :is(#sideCatalogBtn,#sideListsBtn,#sideScheduleLink) > .komi-rail-text {
-    display:block!important; font:600 9px/1.2 Inter,sans-serif; white-space:nowrap;
-  }
   body.komi-media-hub .komi-icon-rail .komi-side-links > #sidePartnersBtn {
     order:1;
   }
@@ -373,7 +365,7 @@ body.komi-media-hub .komi-icon-rail #notifDropdown {
   body.komi-media-hub .komi-icon-rail .komi-side-bottom { gap: 3px !important; }
 }
 
-/* Exactly five compact mobile destinations; Shop, Party and Premium remain
+/* Compact mobile destinations; Shop, Party and Premium remain
    reachable from the existing header “Ещё” popup (do not delete their actions). */
 @media (max-width: 767px) {
   body.komi-media-hub { --hub-rail: 0px; --komi-rail-width: 0px; }
@@ -389,7 +381,7 @@ body.komi-media-hub .komi-icon-rail #notifDropdown {
     right: 0 !important;
     bottom: 0 !important;
     display: grid !important;
-    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
     align-items: center !important;
     justify-items: center !important;
     column-gap: 3px !important;
@@ -415,13 +407,12 @@ body.komi-media-hub .komi-icon-rail #notifDropdown {
   body.komi-media-hub .komi-icon-rail .komi-side-button {
     display: none !important;
   }
-  /* Never let the new desktop-only shortcut enter the 5-column mobile grid. */
+  /* Never let the new desktop-only shortcut enter the mobile grid. */
   body.komi-media-hub .komi-icon-rail .komi-side-links > #sidePartnersBtn {
     display: none !important;
   }
   body.komi-media-hub .komi-icon-rail #sideHomeBtn,
   body.komi-media-hub .komi-icon-rail #sideCatalogBtn,
-  body.komi-media-hub .komi-icon-rail #sideListsBtn,
   body.komi-media-hub .komi-icon-rail #notifBellBtn,
   body.komi-media-hub .komi-icon-rail .komi-side-account {
     box-sizing: border-box !important;
@@ -443,15 +434,14 @@ body.komi-media-hub .komi-icon-rail #notifDropdown {
   }
   body.komi-media-hub .komi-icon-rail #sideHomeBtn { grid-column: 1 !important; }
   body.komi-media-hub .komi-icon-rail #sideCatalogBtn { grid-column: 2 !important; }
-  body.komi-media-hub .komi-icon-rail #sideListsBtn { grid-column: 3 !important; }
-  body.komi-media-hub .komi-icon-rail #notifBellBtn { grid-column: 4 !important; }
-  body.komi-media-hub .komi-icon-rail .komi-side-account { grid-column: 5 !important; }
+  body.komi-media-hub .komi-icon-rail #notifBellBtn { grid-column: 3 !important; }
+  body.komi-media-hub .komi-icon-rail .komi-side-account { grid-column: 4 !important; }
   body.komi-media-hub .komi-icon-rail .komi-side-account > #sidebarAvatarIcon {
     width: 25px !important;
     height: 25px !important;
     flex: 0 0 25px;
   }
-  body.komi-media-hub .komi-icon-rail :is(#sideHomeBtn,#sideCatalogBtn,#sideListsBtn,#notifBellBtn,.komi-side-account) > .komi-rail-tooltip {
+  body.komi-media-hub .komi-icon-rail :is(#sideHomeBtn,#sideCatalogBtn,#notifBellBtn,.komi-side-account) > .komi-rail-tooltip {
     position: static !important;
     display: block !important;
     padding: 0 !important;

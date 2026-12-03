@@ -125,18 +125,14 @@ test('bounded recommendations equal the previous stable sort for ties, invalid d
   assert.deepEqual(rows.map(anime=>anime.id),original,'ranking must not reorder the shared catalog');
  }
 });
-test('unfinished history uses original owner, slot and time; zero/completed/foreign entries remain hidden',()=>{
+test('owner progress remains available internally but renders no home rail',()=>{
  const f=fixture(); f.context.currentUser={username:'owner',authUserId:'uid-a'};
  const p={season:2,index:3,time:143,duration:1440,updated:200};
- f.context.progress={owner_1:p,owner_2:{...p,time:0,updated:500},owner_3:{...p,time:1438,updated:600},other_4:p};
+ f.context.progress={owner_1:p,owner_2:{...p,time:0,updated:500},owner_3:{...p,time:1438,updated:600},owner_4:{...p,time:0,duration:0,updated:600},other_5:p};
  const items=f.scope.KomiHomeDiscovery.recentProgress(f.context,f.animeList);
- assert.equal(items.length,1);assert.equal(items[0].p,p);
+ assert.deepEqual(Array.from(items,x=>x.anime.id),['4','1']);assert.equal(items[1].p,p);
  const html=f.render();
- assert.ok(html.indexOf('komi-home-continue')>html.indexOf('komi-home-hero'));
- assert.ok(html.indexOf('komi-home-continue')<html.indexOf('komi-home-popular'));
- assert.match(html,/resumeKomiAnime\(&#39;1&#39;\)|resumeKomiAnime\('1'\)/);
- assert.match(html,/Сезон 2 · Серия 4 · 2:23/);
- assert.equal((html.match(/class="komi-home-progress-card"/g)||[]).length,1);
+ assert.doesNotMatch(html,/komi-home-continue|komi-home-progress-card|resumeKomiAnime/);
  assert.doesNotMatch(html,/Убрать|Удалить прогресс/);
 });
 test('cached owner snapshot applies same unfinished boundary before limiting',()=>{

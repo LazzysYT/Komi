@@ -1,24 +1,23 @@
-/* Reproduce the reported same-tab refresh: a public preview contains only
- * part of the account's history, but the resume row must not change order. */
+/* Preserve account-scoped progress across hydration without rendering it on Home. */
 'use strict';
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 const UID='00000000-0000-4000-8000-000000000001';
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROME||undefined});
  const context=await browser.newContext({viewport:{width:1440,height:850}});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/rest/v1/komi_catalog_cards*',route=>route.fulfill({
-   status:200,contentType:'application/json',body:'[]'
- }));
+ const origin=new URL(base).origin;
+ await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
  try{
   await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForFunction(()=>typeof window.KomiResumeCache?.write==='function' &&
     typeof render==='function' && typeof window.KomiHomeDiscovery?.recentProgress==='function' &&
-    komiSessionResolved === true && komiHomeCatalogReady === true,
-    null,{timeout:20000});
+    typeof initialCatalogPromise!=='undefined',null,{timeout:20000});
+  // The accounts below are synthetic; do not depend on a CDN client or real catalog.
+  await page.evaluate(async()=>{await initialCatalogPromise;});
   await page.evaluate(uid=>{
     const make=id=>({
       id:String(id),title:'Saved episode '+id,
@@ -40,21 +39,13 @@ const UID='00000000-0000-4000-8000-000000000001';
     komiStoreReadyResume();
     render();
   },UID);
-  const cards=page.locator('.komi-home-continue .komi-home-progress-card:not(.komi-resume-placeholder) strong');
-  try {
-    await cards.first().waitFor({timeout:10000});
-  } catch(error) {
-    console.error('Resume fixture diagnostics',await page.evaluate(()=>({
-      view:currentView,sessionResolved:komiSessionResolved,
-      user:currentUser?.username, catalogReady:komiHomeCatalogReady,
-      resumeUid:komiResumeReadyUid,resumeCount:komiResumePreview.length,
-      progressCount:Object.keys(komiEpisodeProgress).length,
-      homeSections:document.querySelectorAll('.komi-home-discovery').length,
-      resumeHtml:document.querySelector('.komi-home-continue')?.outerHTML.slice(0,700)
-    })));
-    throw error;
-  }
-  const baseline=await cards.allTextContents();
+  const shelf=page.locator('.komi-home-continue, .komi-progress-grid');
+  const readProgress=()=>page.evaluate(()=>window.KomiHomeDiscovery.recentProgress({
+    currentUser,progress:komiEpisodeProgress,resumePreview:komiResumePreview,
+    resumeReady:komiHomeCatalogReady&&komiResumeReadyUid===currentUser.authUserId
+  },animeList).map(x=>x.anime.title));
+  const baseline=await readProgress();
+  assert.equal(await shelf.count(),0,'Home must not show the resume rail for its owner');
   assert.deepEqual(baseline,[
     'Saved episode 6','Saved episode 5','Saved episode 4',
     'Saved episode 3','Saved episode 2','Saved episode 1'
@@ -68,20 +59,18 @@ const UID='00000000-0000-4000-8000-000000000001';
     komiResumePreview=window.KomiResumeCache.read(uid);
     render();
   },UID);
-  await page.waitForTimeout(70);
-  assert.deepEqual(await cards.allTextContents(),baseline,
-    'Partial public catalog must not remove, insert or reorder watch cards');
+  assert.deepEqual(await readProgress(),baseline,
+    'Partial public catalog must not remove, insert or reorder saved progress');
+  assert.equal(await shelf.count(),0,'A warm cache must not restore the home rail');
   await page.evaluate(()=>{
     currentUser={username:'fixtureOther',authUserId:'00000000-0000-4000-8000-000000000002'};
     komiResumePreview=window.KomiResumeCache.read(currentUser.authUserId);
     komiResumeReadyUid=null;
     render();
   });
-  assert.equal(await page.locator('.komi-home-continue .komi-home-progress-card:not(.komi-resume-placeholder)').count(),0,
-    'Other account must not inherit resume cards');
-  assert.equal(await page.locator('.komi-home-continue').count(),0,
-    'An account without known unfinished progress must not show an empty history row');
+  assert.deepEqual(await readProgress(),[],'Other account must not inherit saved progress');
+  assert.equal(await shelf.count(),0,'Changing accounts must not restore the home rail');
   assert.equal(errors.length,0,'Page errors: '+errors.join(';'));
-  console.log('PASS resume row is stable through partial preview and owner changes');
+  console.log('PASS progress survives hydration per account without a home resume rail');
  } finally{await context.close();await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
