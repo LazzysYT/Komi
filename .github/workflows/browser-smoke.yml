@@ -42,7 +42,17 @@ jobs:
           node scripts/check-syntax.cjs
           node --check scripts/auth-isolation-e2e.cjs
           node --check scripts/party-real-auth-e2e.cjs
-          node --test scripts/*.test.cjs
+          # Keep decoded image and collection fixtures out of the concurrent
+          # browser matrix. Run every test with its original assertions/timeout.
+          browser_group=()
+          for test_file in scripts/*.test.cjs; do
+            case "$test_file" in
+              scripts/collection-worlds-browser.test.cjs|scripts/shop-profile-display-v17-browser.test.cjs) ;;
+              *) browser_group+=("$test_file") ;;
+            esac
+          done
+          node --test --test-concurrency=1 scripts/collection-worlds-browser.test.cjs scripts/shop-profile-display-v17-browser.test.cjs
+          node --test "${browser_group[@]}"
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/komi-preview.log 2>&1 &
           failures=0
           for script in \

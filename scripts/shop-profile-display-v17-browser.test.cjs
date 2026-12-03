@@ -58,6 +58,13 @@ test('XP illustrates checkpoints and remaining XP; showcases load bundled art in
    const showcase=tile('showcase_manga_triptych'),reels=showcase.locator('.komi-display-reels');
    await find('Три страницы манги');
    assert.match(await showcase.locator('.komi-display-shelf-head').innerText(),/Пример/);
+   // The preview renders lazily; exercise the real bundled images after
+   // the current search result is visible and requests have settled.
+   await reels.scrollIntoViewIfNeeded();
+   await page.waitForFunction(() => {
+    const imgs = document.querySelectorAll('[data-item-id="showcase_manga_triptych"] .komi-display-reels img');
+    return imgs.length === 3 && [...imgs].every(img => img.complete && img.naturalWidth > 0);
+   },null,{timeout:5000});
    await reels.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
    assert.equal(await reels.locator('img').count(),3);
    assert.deepEqual(new Set(requests),new Set(subjects));
