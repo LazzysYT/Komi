@@ -1,0 +1,15 @@
+/* Shared interface colors for the app shell and standalone Komi pages. */
+:root {
+  color-scheme: dark;
+  --komi-bg: #0B0D12;
+  --komi-card: #13161F;
+  --komi-panel: #1A1E29;
+  --komi-hover: #2A3040;
+  --komi-ink: #F4F5F8;
+  --komi-muted: #AFB7C8;
+  --komi-divider: var(--komi-hover);
+  --komi-line: #424A5C;
+  --komi-accent: #F43F5E;
+  --komi-accent-hover: color-mix(in srgb, var(--komi-accent), white 14%);
+  --komi-accent-ink: var(--komi-bg);
+}

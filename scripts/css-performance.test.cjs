@@ -30,6 +30,6 @@ test('mobile CSS profile rules and preconnections are included',()=>{
   assert.match(css,/Mobile profile: prevent long display names/);
   assert.match(css,/\.komi-media-hub \.komi-profile-v2 \.komi-profile-tabs/);
   assert.match(css,/--hub-hero-radius/);
-  assert.match(css,/KomiAnime — black & white UI theme/);
+  assert.ok(css.includes("--hub-accent: var(--komi-accent)"));
   assert.match(html,/rel="preconnect" href="https:\/\/fonts.gstatic.com"/);
 });

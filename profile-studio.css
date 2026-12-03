@@ -1,14 +1,14 @@
 /* Profile composition: identity, useful summary, then viewing and collection.
- * Shared monochrome values come from komi-pill-system.css; existing cosmetics keep ownership.
+ * Interface colors come from the shared Komi theme.
  */
 #profile.komi-profile-studio{
-  --studio-bg:var(--komi-pill-base,#09090B);--studio-panel:var(--komi-pill-matte,#16161A);
-  --studio-raised:var(--komi-pill-graphite,#242429);--studio-ink:var(--komi-pill-white,#FFFFFF);
-  --studio-line:rgba(255,255,255,.1);--studio-muted:#B7B7BF;--studio-scroll-thumb:#55555E;
+  --studio-bg:var(--komi-bg);--studio-panel:var(--komi-card);
+  --studio-raised:var(--komi-panel);--studio-ink:var(--komi-ink);
+  --studio-line:var(--komi-divider);--studio-muted:var(--komi-muted);--studio-scroll-thumb:#55555E;
   max-width:1240px!important;min-width:0;overflow:visible!important;color:var(--studio-ink);
 }
 #profile.komi-profile-studio :is(button,a,summary){cursor:pointer;-webkit-tap-highlight-color:transparent}
-#profile.komi-profile-studio :is(button,a,input,textarea,summary):focus-visible{outline:2px solid var(--studio-ink)!important;outline-offset:3px!important}
+#profile.komi-profile-studio :is(button,a,input,textarea,summary):focus-visible{outline:2px solid var(--komi-accent)!important;outline-offset:3px!important}
 #profile.komi-profile-studio button:disabled{cursor:default;opacity:.55}
 #profile.komi-profile-studio :where(*){scrollbar-width:thin;scrollbar-color:var(--studio-scroll-thumb) var(--studio-panel)}
 #profile.komi-profile-studio ::-webkit-scrollbar{display:block;width:7px;height:7px}
@@ -20,7 +20,7 @@
   display:grid;justify-items:start;align-content:center;gap:12px;
   width:min(100% - 28px,760px);min-height:clamp(280px,42vh,380px);
   margin:clamp(18px,5vh,55px) auto;padding:clamp(20px,6vw,64px);
-  background:#16161A;
+  background:var(--studio-panel);
   border:1px solid var(--studio-line);border-radius:26px;
 }
 .komi-profile-guest::before{
@@ -39,9 +39,10 @@
 .komi-profile-guest-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:7px}
 .komi-profile-guest-actions :is(a,button){
   display:inline-flex;align-items:center;justify-content:center;padding:9px 17px;min-height:44px;
-  border:1px solid #ffffff38;border-radius:999px;background:#232329;color:#fff;text-decoration:none;font:800 14px/1.3 Manrope,Inter,sans-serif;
+  border:1px solid #ffffff38;border-radius:999px;background:var(--studio-raised);color:var(--studio-ink);text-decoration:none;font:800 14px/1.3 Manrope,Inter,sans-serif;
 }
-.komi-profile-guest-actions button{background:#fff;color:#09090b;cursor:pointer}
+.komi-profile-guest-actions button{background:var(--komi-accent);border-color:var(--komi-accent);color:var(--komi-accent-ink);cursor:pointer}
+.komi-profile-guest-actions button:hover{background:var(--komi-accent-hover)}
 
 /* Natural height keeps long names, bios and purchased cosmetics readable. */
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card{
@@ -87,7 +88,7 @@
 }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass:hover{background:var(--studio-raised)!important;border-color:#FFFFFF5C!important;transform:translateY(-1px)}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass:active{transform:scale(.97)}
-#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass-edit{background:var(--studio-ink)!important;color:var(--studio-bg)!important;border-color:var(--studio-ink)!important}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass-edit{background:var(--komi-accent)!important;color:var(--komi-accent-ink)!important;border-color:var(--komi-accent)!important}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass-edit:hover{background:#E8E8EC!important}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-actions:not(:has(button)){display:none!important}
 #profile.komi-profile-studio.komi-profile-premium-mono .komi-profile-music{margin:2px auto 0!important;padding:4px 13px 4px 5px!important}
@@ -141,7 +142,7 @@
 }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-premium-tabs .komi-profile-tab{flex:0 0 auto;scroll-margin-inline:5px}
 #profile.komi-profile-studio.komi-profile-premium-mono :is(.profile-premium-tabs,.profile-more-menu) .komi-profile-tab.active,
-#profile.komi-profile-studio.komi-profile-premium-mono .profile-more>summary.active{background:var(--studio-ink)!important;color:var(--studio-bg)!important}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-more>summary.active{background:var(--komi-accent)!important;color:var(--komi-accent-ink)!important}
 #profile.komi-profile-studio.komi-profile-premium-mono :is(.profile-premium-tabs,.profile-more-menu) .komi-profile-tab:not(.active):hover,
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-more>summary:not(.active):hover{background:var(--studio-raised)!important;color:var(--studio-ink)!important}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-navigation-shell :is(button,summary):focus-visible{outline-offset:-3px!important}
@@ -199,7 +200,7 @@
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-watch-progress{height:3px;margin:4px 0}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-watch-action{
   flex:0 0 auto;display:inline-flex;width:auto;height:auto;min-height:38px;max-width:112px;align-items:center;justify-content:center;
-  padding:9px 13px;border-radius:999px;background:var(--studio-ink)!important;color:var(--studio-bg)!important;font:800 12px/1.3 Manrope,Inter,sans-serif;
+  padding:9px 13px;border-radius:999px;background:var(--komi-accent)!important;color:var(--komi-accent-ink)!important;font:800 12px/1.3 Manrope,Inter,sans-serif;
 }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-play{display:none}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-history-full .profile-watch-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}

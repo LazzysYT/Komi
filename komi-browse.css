@@ -1,29 +1,7 @@
-/* The browse surfaces share a palette while retaining their own layout. */
-body.komi-media-hub {
-  --browse-bg: #0B0D12;
-  --browse-card: #13161F;
-  --browse-panel: #1A1E29;
-  --browse-ink: #F4F5F8;
-  --browse-muted: #AFB7C8;
-  --browse-line: #424A5C;
-  --browse-accent: #F43F5E;
-  --browse-accent-ink: #0B0D12;
-}
-
-body.komi-media-hub:has(#mainContainer :is(.komi-home-hero,.komi-static-storefront,#catalog,[data-komi-ssr-catalog])) {
-  --hub-bg: var(--browse-bg);
-  --hub-panel: var(--browse-card);
-  --hub-text: var(--browse-ink);
-  --hub-muted: var(--browse-muted);
-  --hub-accent: var(--browse-accent);
-  --rail-bg: var(--browse-bg);
-  --rail-active: var(--browse-panel);
-  --rail-muted: var(--browse-muted);
-  background: var(--browse-bg) !important;
-}
+/* Browse-specific surfaces use the shared Komi theme. */
 body.komi-media-hub #mainContainer :is(.komi-home-storefront,.komi-catalog-card-grid) .komi-discovery-rating {
-  background: rgba(11,13,18,.86) !important;
-  color: var(--browse-ink) !important;
+  background: color-mix(in srgb, var(--komi-bg) 86%, transparent) !important;
+  color: var(--komi-ink) !important;
   border: 0 !important;
   border-radius: 8px !important;
   box-shadow: none !important;
@@ -34,72 +12,65 @@ body.komi-media-hub #mainContainer :is(.komi-home-hero .hero-meta,.komi-discover
   font-variant-numeric: tabular-nums;
 }
 body.komi-media-hub #mainContainer .komi-home-hero :is(.hero-meta > span,.hero-slider-arrow,.komi-hero-pause) {
-  background: rgba(11,13,18,.84) !important;
+  background: color-mix(in srgb, var(--komi-bg) 84%, transparent) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero :is(.hero-slider-arrow,.komi-hero-pause):hover {
-  background: var(--browse-panel) !important;
+  background: var(--komi-panel) !important;
 }
 body.komi-media-hub #mainContainer .komi-catalog-card :is(.komi-card-quick-toggle,.komi-catalog-watch):hover {
-  background: var(--browse-panel) !important;
-  color: var(--browse-ink) !important;
+  background: var(--komi-panel) !important;
+  color: var(--komi-ink) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider {
   border: 0 !important;
-  background: var(--browse-card) !important;
+  background: var(--komi-card) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons :is(a.komi-hub-play,button.komi-hub-play) {
-  background: var(--browse-accent) !important;
-  color: var(--browse-accent-ink) !important;
+  background: var(--komi-accent) !important;
+  color: var(--komi-accent-ink) !important;
   border: 0 !important;
   border-radius: 12px !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-play:hover {
-  background: color-mix(in srgb,var(--browse-accent),white 14%) !important;
+  background: var(--komi-accent-hover) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-play:active {
-  background: color-mix(in srgb,var(--browse-accent),black 6%) !important;
+  background: color-mix(in srgb,var(--komi-accent),black 6%) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-list {
-  border: 1px solid var(--browse-line) !important;
+  border: 1px solid var(--komi-line) !important;
   border-radius: 12px !important;
-  background: var(--browse-panel) !important;
-  color: var(--browse-ink) !important;
+  background: var(--komi-panel) !important;
+  color: var(--komi-ink) !important;
   backdrop-filter: none !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-list:is(:hover,[aria-pressed="true"]) {
-  background: #2A3040 !important;
+  background: var(--komi-hover) !important;
 }
-/* Keep the button transparent, with a red marker at every timer value. */
+/* Put the animated progress color on the marker, inside the transparent hit target. */
 body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active::before {
-  background: #FF454F !important;
+  background: var(--komi-accent) !important;
+  box-shadow: none !important;
 }
 @media (prefers-reduced-motion: no-preference) {
   body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active::before {
     background: linear-gradient(90deg,
-      #FF454F var(--komi-hero-progress,0%),
-      #D63B49 var(--komi-hero-progress,0%)) !important;
+      var(--komi-accent) var(--komi-hero-progress,0%),
+      color-mix(in srgb, var(--komi-accent) 85%, black) var(--komi-hero-progress,0%)) !important;
   }
 }
-/* Keyboard navigation remains visible without a red ring. */
 body.komi-media-hub #mainContainer .komi-home-hero .hero-dot:focus-visible {
-  outline-color: #E9EDF6 !important;
+  outline-color: var(--komi-ink) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-card,.komi-home-progress-card,.komi-discovery-poster),
 body.komi-media-hub #mainContainer .komi-catalog-card .komi-discovery-poster {
-  background-color: var(--browse-card) !important;
+  background-color: var(--komi-card) !important;
   border: 0 !important;
   box-shadow: none !important;
-}
-body.komi-media-hub:has(#mainContainer :is(.komi-home-hero,#catalog,[data-komi-ssr-catalog])) .komi-icon-rail .komi-rail-indicator {
-  background: var(--browse-accent) !important;
-}
-body.komi-media-hub:has(#mainContainer :is(.komi-home-hero,#catalog,[data-komi-ssr-catalog])) .komi-icon-rail .komi-side-button[aria-current="page"] {
-  color: var(--browse-accent) !important;
-  background: var(--browse-panel) !important;
 }
 
 /* The catalog header takes up its own row, including during SSR and loading. */
@@ -109,7 +80,7 @@ body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(#catalog,[dat
   align-items: center;
   min-height: 62px !important;
   padding: 8px clamp(10px,1.25vw,18px) !important;
-  background: var(--browse-bg) !important;
+  background: var(--komi-bg) !important;
   pointer-events: auto;
 }
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(#catalog,[data-komi-ssr-catalog])) > #mainContainer {
@@ -136,21 +107,21 @@ body.komi-media-hub .komi-hub-overlay .komi-header-community #sideFriendsBtn {
   margin: 0;
   gap: 7px;
   white-space: nowrap;
-  background: var(--browse-card) !important;
-  color: var(--browse-ink) !important;
-  border: 1px solid var(--browse-line) !important;
+  background: var(--komi-card) !important;
+  color: var(--komi-ink) !important;
+  border: 1px solid var(--komi-line) !important;
   border-radius: 12px !important;
   backdrop-filter: none !important;
 }
 body.komi-media-hub .komi-hub-overlay .komi-header-community #sideFriendsBtn:hover {
-  background: var(--browse-panel) !important;
+  background: var(--komi-panel) !important;
 }
 body.komi-media-hub #sideFriendsBtn .online-counter:not([hidden]) {
   display: inline-flex !important;
   margin: 0;
   padding: 0;
   gap: 4px;
-  color: var(--browse-muted) !important;
+  color: var(--komi-muted) !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -173,13 +144,13 @@ body.komi-media-hub .komi-hub-overlay .komi-header-community .komi-winter-jump {
 body.komi-media-hub .komi-header-community .komi-winter-jump-label { display: none; }
 body.komi-media-hub .komi-hub-overlay .search-bar,
 body.komi-media-hub .komi-hub-tools-menu > summary {
-  background: var(--browse-card) !important;
-  color: var(--browse-ink) !important;
-  border-color: var(--browse-line) !important;
+  background: var(--komi-card) !important;
+  color: var(--komi-ink) !important;
+  border-color: var(--komi-line) !important;
   border-radius: 12px !important;
   backdrop-filter: none !important;
 }
-body.komi-media-hub .komi-hub-tools-menu > summary:hover { background: var(--browse-panel) !important; }
+body.komi-media-hub .komi-hub-tools-menu > summary:hover { background: var(--komi-panel) !important; }
 
 /* Native modal top layer blocks pointer and keyboard access to the page. */
 html:has(#komiQuickAccess[open]) { overflow: hidden; }
@@ -195,8 +166,8 @@ body.komi-media-hub .komi-quick-dialog[open] {
   border: 0;
   border-radius: 18px;
   overflow: visible;
-  background: var(--browse-panel);
-  color: var(--browse-ink);
+  background: var(--komi-panel);
+  color: var(--komi-ink);
   box-shadow: 0 16px 48px #0007;
 }
 body.komi-media-hub .komi-quick-dialog::backdrop { background: rgba(4,6,10,.68); }
@@ -233,8 +204,8 @@ body.komi-media-hub .komi-quick-heading [data-komi-quick-close] {
   padding: 0;
   border: 0;
   border-radius: 11px;
-  background: var(--browse-card);
-  color: var(--browse-ink);
+  background: var(--komi-card);
+  color: var(--komi-ink);
   cursor: pointer;
 }
 body.komi-media-hub .komi-quick-heading svg {
@@ -248,12 +219,12 @@ body.komi-media-hub #komiQuickAccess .komi-hub-tools-panel > :is(button,a):not([
 body.komi-media-hub #komiQuickAccess .komi-hub-tools-panel #userHeaderArea > button.nav-btn {
   background: transparent !important;
   border-color: transparent !important;
-  color: var(--browse-ink) !important;
+  color: var(--komi-ink) !important;
 }
 body.komi-media-hub #komiQuickAccess .komi-hub-tools-panel > :is(button,a):not([hidden]):is(:hover,:active),
 body.komi-media-hub #komiQuickAccess .komi-hub-tools-panel #userHeaderArea > button.nav-btn:is(:hover,:active),
 body.komi-media-hub .komi-quick-heading [data-komi-quick-close]:hover {
-  background: #2A3040 !important;
+  background: var(--komi-hover) !important;
 }
 @media (prefers-reduced-motion:no-preference) {
   body.komi-media-hub .komi-quick-dialog[open] { animation: komi-quick-in .18s ease-out; }
@@ -276,7 +247,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 {
   min-height: 0 !important;
   margin: 0 !important;
   padding: 0 clamp(0px,1vw,14px) !important;
-  color: var(--browse-ink);
+  color: var(--komi-ink);
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -291,7 +262,7 @@ body.komi-media-hub #mainContainer [data-komi-ssr-catalog] {
 .komi-media-hub #mainContainer #catalog.komi-catalog-v6 > h1 {
   grid-column: 1 / -1 !important;
   margin: 0;
-  color: var(--browse-ink);
+  color: var(--komi-ink);
   font: 800 clamp(27px,3.2vw,44px)/1.12 Manrope,Inter,sans-serif !important;
   letter-spacing: -.035em;
 }
@@ -308,9 +279,9 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-catalog-sear
   min-height: 46px;
   margin: 0 !important;
   padding: 0 11px;
-  background: var(--browse-card) !important;
-  color: var(--browse-ink);
-  border: 1px solid var(--browse-line) !important;
+  background: var(--komi-card) !important;
+  color: var(--komi-ink);
+  border: 1px solid var(--komi-line) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
@@ -321,7 +292,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-catalog-sear
   width: 18px;
   height: 18px;
   fill: none;
-  stroke: var(--browse-muted);
+  stroke: var(--komi-muted);
   stroke-width: 1.8;
   stroke-linecap: round;
 }
@@ -333,11 +304,11 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 #komiCatalogSearchIn
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
-  color: var(--browse-ink) !important;
+  color: var(--komi-ink) !important;
   box-shadow: none !important;
   font: 600 15px/1.3 Inter,sans-serif;
 }
-.komi-catalog-v6 #komiCatalogSearchInput::placeholder { color: var(--browse-muted); opacity: 1; }
+.komi-catalog-v6 #komiCatalogSearchInput::placeholder { color: var(--komi-muted); opacity: 1; }
 .komi-catalog-v6 #komiCatalogSearchInput::-webkit-search-cancel-button { display: none; }
 .komi-catalog-v6 .komi-catalog-search-clear {
   display: grid;
@@ -351,14 +322,14 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 #komiCatalogSearchIn
   cursor: pointer;
 }
 .komi-catalog-v6 .komi-catalog-search-clear[hidden] { display: none !important; }
-.komi-catalog-v6 .komi-catalog-search-clear:hover { background: var(--browse-panel); }
+.komi-catalog-v6 .komi-catalog-search-clear:hover { background: var(--komi-panel); }
 .komi-catalog-v6 .komi-catalog-quick-chips {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--browse-line) transparent;
+  scrollbar-color: var(--komi-line) transparent;
   min-width: 0;
   padding: 3px;
   margin: -3px;
@@ -370,16 +341,16 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 #komiCatalogSearchIn
   padding: 0 11px;
   border: 0;
   border-radius: 9px;
-  background: var(--browse-card);
-  color: var(--browse-ink);
+  background: var(--komi-card);
+  color: var(--komi-ink);
   font: 650 13px/1.2 Inter,sans-serif;
   cursor: pointer;
 }
-.komi-catalog-v6 .komi-catalog-quick-chips > button:hover { background: var(--browse-panel); }
+.komi-catalog-v6 .komi-catalog-quick-chips > button:hover { background: var(--komi-panel); }
 .komi-catalog-v6 .komi-catalog-quick-chips > button[aria-pressed="true"] {
-  color: var(--browse-accent);
-  background: var(--browse-panel);
-  box-shadow: inset 0 -2px var(--browse-accent);
+  color: var(--komi-accent);
+  background: var(--komi-panel);
+  box-shadow: inset 0 -2px var(--komi-accent);
   font-weight: 750;
 }
 .komi-catalog-v6 .komi-catalog-quick-chips > button[data-komi-category] + button[data-komi-chip-genre] { margin-inline-start: 7px; }
@@ -404,7 +375,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .catalog-filters-box
 .komi-catalog-v6 .form-group label,
 .komi-catalog-v6 #komiCatalogAudioHelp {
   font: 600 12px/1.25 Inter,sans-serif;
-  color: var(--browse-muted);
+  color: var(--komi-muted);
 }
 .komi-catalog-v6 #komiCatalogAudioHelp:empty { display: none; }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(select.form-control,[data-komi-more-filters],.komi-mobile-filter-trigger) {
@@ -416,19 +387,19 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(select.form-cont
   max-width: 100%;
   margin: 0 !important;
   padding: 0 10px;
-  background-color: var(--browse-card) !important;
-  color: var(--browse-ink) !important;
-  border: 1px solid var(--browse-line) !important;
+  background-color: var(--komi-card) !important;
+  color: var(--komi-ink) !important;
+  border: 1px solid var(--komi-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
   font: 650 13px/1.2 Inter,sans-serif;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 select.form-control { color-scheme: dark; }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(select.form-control,[data-komi-more-filters],.komi-mobile-filter-trigger):hover:not(:disabled) {
-  background-color: var(--browse-panel) !important;
+  background-color: var(--komi-panel) !important;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(select.form-control,.komi-mobile-filter-trigger):disabled {
-  color: var(--browse-muted) !important;
+  color: var(--komi-muted) !important;
   opacity: 1;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-mobile-filter-trigger { display: none !important; }
@@ -436,7 +407,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-advanc
   grid-column: 1 / -1;
   min-width: 0;
   padding: 12px !important;
-  background: var(--browse-card) !important;
+  background: var(--komi-card) !important;
   border: 0 !important;
   border-radius: 12px !important;
 }
@@ -445,36 +416,36 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-advanc
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-hide-switch {
   margin: 8px 8px 0 0;
   background: transparent !important;
-  color: var(--browse-ink) !important;
+  color: var(--komi-ink) !important;
   border: 0 !important;
 }
-body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-hide-switch input { accent-color: var(--browse-accent); }
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-hide-switch input { accent-color: var(--komi-accent); }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-status {
   padding: 0 clamp(0px,1vw,14px);
   margin: 0 !important;
   min-height: 19px;
-  color: var(--browse-muted);
+  color: var(--komi-muted);
   font-variant-numeric: tabular-nums;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-status .komi-catalog-count {
-  color: var(--browse-muted) !important;
+  color: var(--komi-muted) !important;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-card-grid { margin-top: 0 !important; }
 
 /* People: one surface per row, separate relationship, optional status and action. */
 body.komi-media-hub #komiFriendsDrawer {
-  background: var(--browse-panel) !important;
+  background: var(--komi-panel) !important;
   border: 0 !important;
-  color: var(--browse-ink);
+  color: var(--komi-ink);
 }
 body.komi-media-hub #komiFriendsDrawer :is(.komi-friends-search,.komi-friends-close) {
-  border: 1px solid var(--browse-line) !important;
+  border: 1px solid var(--komi-line) !important;
   border-radius: 11px !important;
-  background: var(--browse-card) !important;
-  color: var(--browse-ink);
+  background: var(--komi-card) !important;
+  color: var(--komi-ink);
   backdrop-filter: none !important;
 }
-body.komi-media-hub #komiFriendsDrawer :is(.komi-friends-online,.komi-friends-count) { color: var(--browse-muted); font-variant-numeric: tabular-nums; }
+body.komi-media-hub #komiFriendsDrawer :is(.komi-friends-online,.komi-friends-count) { color: var(--komi-muted); font-variant-numeric: tabular-nums; }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-tabs {
   gap: 6px;
   padding: 0 2px 2px !important;
@@ -486,18 +457,18 @@ body.komi-media-hub #komiFriendsDrawer .komi-friends-tabs button:not([hidden]) {
   min-height: 44px;
   border: 0 !important;
   border-radius: 0 !important;
-  color: var(--browse-muted) !important;
+  color: var(--komi-muted) !important;
   background: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
-body.komi-media-hub #komiFriendsDrawer .komi-friends-tabs button:not([hidden]):is(:hover,:active) { color: var(--browse-ink) !important; }
+body.komi-media-hub #komiFriendsDrawer .komi-friends-tabs button:not([hidden]):is(:hover,:active) { color: var(--komi-ink) !important; }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-tabs button:not([hidden])[aria-pressed="true"] {
-  box-shadow: inset 0 -2px var(--browse-accent) !important;
-  color: var(--browse-accent) !important;
+  box-shadow: inset 0 -2px var(--komi-accent) !important;
+  color: var(--komi-accent) !important;
 }
 body.komi-media-hub #komiFriendsDrawer :is(.komi-friend-rooms-section,.komi-friends-empty) {
-  background: var(--browse-card) !important;
+  background: var(--komi-card) !important;
   border: 0 !important;
   border-radius: 12px !important;
 }
@@ -508,7 +479,7 @@ body.komi-media-hub #komiFriendsDrawer .komi-friends-person {
   gap: 4px;
   border: 0 !important;
   border-radius: 13px;
-  background: var(--browse-card) !important;
+  background: var(--komi-card) !important;
 }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-person .komi-friends-identity {
   position: relative;
@@ -520,15 +491,15 @@ body.komi-media-hub #komiFriendsDrawer .komi-friends-person .komi-friends-identi
   min-height: 68px;
   padding: 8px 5px !important;
   gap: 10px !important;
-  color: var(--browse-ink) !important;
+  color: var(--komi-ink) !important;
   background: transparent !important;
   border: 0 !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
-body.komi-media-hub #komiFriendsDrawer .komi-friends-identity:hover { background: var(--browse-panel) !important; }
+body.komi-media-hub #komiFriendsDrawer .komi-friends-identity:hover { background: var(--komi-panel) !important; }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-identity.kpe-friend-card {
-  background: var(--kpe-card-bg,var(--browse-card)) !important;
+  background: var(--kpe-card-bg,var(--komi-card)) !important;
 }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-identity > img:not(.kpe-friend-bg) {
   width: 42px;
@@ -552,15 +523,15 @@ body.komi-media-hub #komiFriendsDrawer .komi-friends-identity.kpe-friend-card .k
   background: linear-gradient(90deg,transparent,rgba(11,13,18,.91) 9px,rgba(11,13,18,.83) 68%,rgba(11,13,18,.66) calc(100% - 12px),transparent);
   pointer-events: none;
 }
-body.komi-media-hub #komiFriendsDrawer .komi-friends-copy strong { font: 800 15px/1.25 Manrope,Inter,sans-serif; color: var(--browse-ink); }
-body.komi-media-hub #komiFriendsDrawer .komi-friends-copy small { font: 600 12px/1.3 Inter,sans-serif; color: var(--browse-muted); }
+body.komi-media-hub #komiFriendsDrawer .komi-friends-copy strong { font: 800 15px/1.25 Manrope,Inter,sans-serif; color: var(--komi-ink); }
+body.komi-media-hub #komiFriendsDrawer .komi-friends-copy small { font: 600 12px/1.3 Inter,sans-serif; color: var(--komi-muted); }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-copy .komi-friends-status-badge {
   display: block;
   justify-self: start;
   max-width: 100%;
   padding: 2px 6px;
   border-radius: 5px;
-  color: var(--browse-ink);
+  color: var(--komi-ink);
   background: rgba(26,30,41,.94);
   font: 600 11px/1.3 Inter,sans-serif;
   overflow: hidden;
@@ -587,14 +558,14 @@ body.komi-media-hub #komiFriendsDrawer .komi-friends-action > span {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  color: var(--browse-ink);
-  background: var(--browse-panel);
+  color: var(--komi-ink);
+  background: var(--komi-panel);
   font: 700 20px/1 Inter,sans-serif;
 }
 body.komi-media-hub #komiFriendsDrawer button.komi-friends-action:is(:hover,:active) > span { background: #323A4C; }
 body.komi-media-hub #komiFriendsDrawer :is(.komi-friends-empty .btn-glow) {
-  background: var(--browse-accent) !important;
-  color: var(--browse-accent-ink) !important;
+  background: var(--komi-accent) !important;
+  color: var(--komi-accent-ink) !important;
   border: 0 !important;
   border-radius: 11px !important;
   box-shadow: none !important;
@@ -602,18 +573,17 @@ body.komi-media-hub #komiFriendsDrawer :is(.komi-friends-empty .btn-glow) {
 body.komi-media-hub #komiFriendsDrawer .komi-friends-empty .btn-glow:hover { background: #F85C76 !important; }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-empty .btn-glow:active { background: #E63B58 !important; }
 
-body.komi-media-hub :is(.komi-hub-overlay,#komiQuickAccess,#komiFriendsDrawer,.komi-catalog-v6,.komi-home-storefront,.komi-catalog-card-grid) :focus-visible,
-body.komi-media-hub:has(#mainContainer :is(.komi-home-hero,#catalog,[data-komi-ssr-catalog])) .komi-icon-rail :focus-visible {
-  outline: 2px solid var(--browse-accent) !important;
+body.komi-media-hub :is(.komi-hub-overlay,#komiQuickAccess,#komiFriendsDrawer,.komi-catalog-v6,.komi-home-storefront,.komi-catalog-card-grid) :focus-visible {
+  outline: 2px solid var(--komi-accent) !important;
   outline-offset: 2px !important;
 }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-search:focus-within,
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search:focus-within {
-  border-color: var(--browse-accent) !important;
+  border-color: var(--komi-accent) !important;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 #komiCatalogSearchInput:focus-visible { outline: none !important; }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search:has(input:focus-visible) {
-  outline: 2px solid var(--browse-accent) !important;
+  outline: 2px solid var(--komi-accent) !important;
   outline-offset: 2px;
 }
 
@@ -646,25 +616,21 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > :is(.komi-catalog-basic,.komi-catalog-advanced) { display: none !important; }
   .komi-catalog-v6 .komi-catalog-quick-chips > button { min-height: 44px; }
   body.komi-media-hub #komiMobileSheet:has(.komi-mobile-sheet-filters) .komi-mobile-sheet-panel {
-    color: var(--browse-ink);
-    background: var(--browse-panel) !important;
+    color: var(--komi-ink);
+    background: var(--komi-panel) !important;
   }
   body.komi-media-hub #komiMobileSheet:has(.komi-mobile-sheet-filters) :is(select,.komi-mobile-sheet-reset,.komi-mobile-sheet-hide) {
-    color: var(--browse-ink);
-    background: var(--browse-card) !important;
-    border-color: var(--browse-line) !important;
+    color: var(--komi-ink);
+    background: var(--komi-card) !important;
+    border-color: var(--komi-line) !important;
   }
   body.komi-media-hub #komiMobileSheet:has(.komi-mobile-sheet-filters) .komi-mobile-sheet-apply {
-    color: var(--browse-accent-ink) !important;
-    background: var(--browse-accent) !important;
+    color: var(--komi-accent-ink) !important;
+    background: var(--komi-accent) !important;
     border: 0 !important;
   }
   body.komi-media-hub #komiMobileSheet:has(.komi-mobile-sheet-filters) :focus-visible {
-    outline: 2px solid var(--browse-accent) !important;
-  }
-  body.komi-media-hub:has(#mainContainer :is(.komi-home-hero,#catalog,[data-komi-ssr-catalog])) .komi-icon-rail {
-    background: var(--browse-bg) !important;
-    backdrop-filter: none !important;
+    outline: 2px solid var(--komi-accent) !important;
   }
   body.komi-media-hub #komiFriendsDrawer.open { z-index: 1093 !important; }
 }

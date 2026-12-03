@@ -1,42 +1,40 @@
-/* KomiAnime — black & white UI theme, 2026-11-18.
-   Loaded last, after the legacy bundle and media-hub layout.
-   No filters on posters, profile photos or video: only the interface changes. */
-
-.komi-media-hub {
-  color-scheme: dark;
-  --hub-bg: #090909;
-  --hub-panel: #151515;
-  --hub-text: #f7f7f7;
-  --hub-muted: #b4b4b4;
-  --hub-accent: #f5f5f5;
-  --hub-accent-ink: #090909;
-  --hub-glass: rgba(14, 14, 14, .82);
-  --hub-edge: rgba(255, 255, 255, .15);
-  --bg-base: #090909;
-  --bg-main: #090909;
-  --bg-card: #151515;
-  --bg-card-hover: #222222;
-  --bg-input: #1b1b1b;
-  --border: #3a3a3a;
-  --primary: #f5f5f5;
-  --primary-hover: #e4e4e4;
-  --accent: #f5f5f5;
-  --text-main: #f7f7f7;
-  --text-muted: #b4b4b4;
-  --glow: rgba(255, 255, 255, .12);
-  accent-color: #f5f5f5;
+/* Shared colors for the media hub. */
+body.komi-media-hub {
+  --hub-bg: var(--komi-bg);
+  --hub-panel: var(--komi-card);
+  --hub-text: var(--komi-ink);
+  --hub-muted: var(--komi-muted);
+  --hub-accent: var(--komi-accent);
+  --hub-accent-ink: var(--komi-accent-ink);
+  --hub-glass: color-mix(in srgb, var(--komi-bg) 84%, transparent);
+  --hub-edge: var(--komi-divider);
+  --bg-base: var(--komi-bg);
+  --bg-main: var(--komi-bg);
+  --bg-card: var(--komi-card);
+  --bg-card-hover: var(--komi-hover);
+  --bg-input: var(--komi-panel);
+  --border: var(--komi-line);
+  --primary: var(--komi-ink);
+  --primary-hover: var(--komi-muted);
+  --accent: var(--komi-accent);
+  --text-main: var(--komi-ink);
+  --text-muted: var(--komi-muted);
+  --glow: color-mix(in srgb, var(--komi-accent) 14%, transparent);
+  background: var(--komi-bg) !important;
+  color: var(--komi-ink);
+  accent-color: var(--komi-accent);
 }
-.komi-media-hub ::selection { background: #e9e9e9; color: #090909; }
-.komi-media-hub :is(input, select, textarea) { accent-color: #f5f5f5; }
+.komi-media-hub ::selection { background: var(--komi-accent); color: var(--komi-accent-ink); }
+.komi-media-hub :is(input, select, textarea) { accent-color: var(--komi-accent); }
 
 /* Main banner and navigation */
 .komi-media-hub .komi-home-hero .hero-slide::before,
 .komi-media-hub .komi-seo-fallback.komi-seo-spotlight::after {
-  background: linear-gradient(90deg, #090909 0%, rgba(9, 9, 9, .85) 26%, rgba(9, 9, 9, .38) 54%, transparent 86%),
-              linear-gradient(0deg, #090909, transparent 55%) !important;
+  background: linear-gradient(90deg, var(--komi-bg) 0%, color-mix(in srgb, var(--komi-bg) 85%, transparent) 26%, color-mix(in srgb, var(--komi-bg) 38%, transparent) 54%, transparent 86%),
+              linear-gradient(0deg, var(--komi-bg), transparent 55%) !important;
 }
 .komi-media-hub .komi-seo-fallback.komi-seo-spotlight,
-.komi-media-hub .komi-home-hero #heroSlider { background-color: #151515 !important; }
+.komi-media-hub .komi-home-hero #heroSlider { background-color: var(--komi-card) !important; }
 .komi-media-hub .komi-home-hero .komi-hub-hero-kicker > span,
 .komi-media-hub .komi-seo-spotlight-eyebrow,
 .komi-media-hub .komi-home-hero .hero-meta span:first-child,
@@ -83,8 +81,8 @@
   color: #090909 !important;
 }
 .komi-media-hub .komi-side-nav .komi-side-button:is(.active, [aria-current="page"]) {
-  color: #fff !important;
-  background: #282828 !important;
+  color: var(--komi-accent) !important;
+  background: var(--komi-panel) !important;
 }
 .komi-media-hub .komi-home-progress-track span { background: #f5f5f5 !important; }
 
@@ -159,7 +157,7 @@
 }
 .komi-media-hub :is(.komi-side-nav, .komi-hub-overlay, #mainContainer, #sideFriendsBtn, #komiFriendsDrawer) :focus-visible,
 .komi-media-hub #sideFriendsBtn:focus-visible {
-  outline: 2px solid #f5f5f5 !important;
+  outline: 2px solid var(--komi-accent) !important;
   outline-offset: 2px !important;
 }
 /* Keep user-uploaded avatars, anime art and videos in their original colors. */

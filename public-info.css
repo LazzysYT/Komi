@@ -1,12 +1,11 @@
-/* Public information pages use the canonical monochrome tokens from
- * komi-pill-system.css. No application state or existing layout is changed. */
+/* Public information pages and the application footer. */
 .komi-info-page {
-  --info-bg: var(--komi-pill-base);
-  --info-surface: var(--komi-pill-matte);
-  --info-active: var(--komi-pill-graphite);
-  --info-fg: var(--komi-pill-white);
-  --info-muted: var(--komi-pill-muted);
-  --info-border: rgb(255 255 255 / 12%);
+  --info-bg: var(--komi-bg);
+  --info-surface: var(--komi-card);
+  --info-active: var(--komi-panel);
+  --info-fg: var(--komi-ink);
+  --info-muted: var(--komi-muted);
+  --info-border: var(--komi-divider);
   --info-scroll-thumb: #5c5c65;
   --info-scroll-hover: #85858f;
   --info-scroll-active: #aaaab4;
@@ -17,7 +16,7 @@
 }
 .komi-info-page,
 .komi-info-page * { box-sizing: border-box; scrollbar-color: var(--info-scroll-thumb) var(--info-bg); scrollbar-width: auto; }
-html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scrollbar-color: #5c5c65 #09090b; }
+html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scrollbar-color: #5c5c65 var(--komi-bg); }
 .komi-info-page::-webkit-scrollbar,
 .komi-info-page ::-webkit-scrollbar { width: 12px; height: 12px; }
 .komi-info-page::-webkit-scrollbar-track,
@@ -29,7 +28,7 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 .komi-info-page::-webkit-scrollbar-thumb:active,
 .komi-info-page ::-webkit-scrollbar-thumb:active { background: var(--info-scroll-active); }
 .komi-info-page a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px; cursor: pointer; }
-.komi-info-page a:focus-visible { outline: 2px solid var(--info-fg); outline-offset: 5px; }
+.komi-info-page a:focus-visible { outline: 2px solid var(--komi-accent); outline-offset: 5px; }
 .info-header,
 .info-main,
 .info-footer { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
@@ -49,15 +48,15 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 .info-intro-compact { padding-bottom: 48px; }
 .info-eyebrow { margin: 0 0 18px; color: var(--info-muted); font-size: 13px; font-weight: 650; letter-spacing: .025em; }
 .info-intro h1 { margin: 0; font: 750 clamp(32px, 4.5vw, 52px)/1.12 Manrope, Inter, system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
-.info-lead { max-width: 680px; margin: 26px 0 0; color: #c0c0c8; font-size: clamp(17px, 2vw, 21px); line-height: 1.6; }
-.info-button { display: inline-flex; width: fit-content; min-height: 48px; justify-content: center; align-items: center; gap: 16px; margin-top: 28px; padding: 13px 24px; border: 1px solid var(--info-fg); border-radius: 999px; background: var(--info-fg); color: var(--info-bg) !important; font: 800 14px/1.35 Manrope, Inter, system-ui, sans-serif; text-decoration: none; transition: background .18s, border-color .18s, transform .18s; }
-.info-button:hover { background: #dedee3; border-color: #dedee3; transform: translateY(-1px); }
+.info-lead { max-width: 680px; margin: 26px 0 0; color: var(--komi-muted); font-size: clamp(17px, 2vw, 21px); line-height: 1.6; }
+.info-button { display: inline-flex; width: fit-content; min-height: 48px; justify-content: center; align-items: center; gap: 16px; margin-top: 28px; padding: 13px 24px; border: 1px solid var(--komi-accent); border-radius: 999px; background: var(--komi-accent); color: var(--komi-accent-ink) !important; font: 800 14px/1.35 Manrope, Inter, system-ui, sans-serif; text-decoration: none; transition: background .18s, border-color .18s, transform .18s; }
+.info-button:hover { background: var(--komi-accent-hover); border-color: var(--komi-accent-hover); transform: translateY(-1px); }
 .info-button:active { transform: scale(.97); }
 .info-button-secondary { background: transparent; border-color: var(--info-border); color: var(--info-fg) !important; }
 .info-button-secondary:hover { background: var(--info-active); border-color: #5c5c65; }
 .info-section { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(0, 1.65fr); gap: 48px; padding: 40px 0; border-top: 1px solid var(--info-border); }
 .info-section h2 { margin: 0; max-width: 240px; font: 750 23px/1.35 Manrope, Inter, system-ui, sans-serif; letter-spacing: -.025em; }
-.info-section-copy { max-width: 660px; color: #c0c0c8; }
+.info-section-copy { max-width: 660px; color: var(--komi-muted); }
 .info-section-copy p { margin: 0 0 16px; }
 .info-section-copy p:last-child { margin-bottom: 0; }
 .info-text-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--info-fg) !important; font-weight: 650; }
@@ -66,7 +65,7 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 .info-inline-links { display: flex; flex-wrap: wrap; column-gap: 28px; }
 .info-project-note { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-top: 16px; padding: 32px; border: 1px solid var(--info-border); border-radius: 16px; background: var(--info-surface); }
 .info-project-note .info-eyebrow { margin-bottom: 6px; }
-.info-project-note > p { max-width: 350px; margin: 0; color: #c0c0c8; font-size: 15px; }
+.info-project-note > p { max-width: 350px; margin: 0; color: var(--komi-muted); font-size: 15px; }
 .info-project-note a:hover { text-decoration-thickness: 2px; }
 .info-project-note a:active { opacity: .7; }
 .info-domain { display: inline-block; font-size: clamp(20px, 3vw, 27px); font-weight: 750; letter-spacing: -.03em; overflow-wrap: anywhere; text-decoration: none; }
@@ -75,7 +74,7 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 .info-contact-card { display: flex; align-items: flex-start; flex-direction: column; padding: 32px; background: var(--info-surface); border: 1px solid var(--info-border); border-radius: 16px; }
 .info-contact-icon { width: 32px; height: 32px; margin-bottom: 26px; }
 .info-contact-card h2 { margin: 0 0 8px; font: 750 26px/1.2 Manrope, Inter, system-ui, sans-serif; letter-spacing: -.025em; }
-.info-contact-card p { margin: 0 0 24px; color: #c0c0c8; }
+.info-contact-card p { margin: 0 0 24px; color: var(--komi-muted); }
 .info-contact-card .info-button { margin-top: auto; }
 .info-handle { overflow-wrap: anywhere; }
 .info-checklist { margin: 24px 0; padding-left: 20px; }
@@ -89,8 +88,8 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 .info-footer a:active { opacity: .7; }
 .info-skip { position: absolute; top: 12px; left: 16px; z-index: 10; padding: 12px 18px; border-radius: 999px; transform: translateY(-180%); background: var(--info-fg); color: var(--info-bg) !important; font-weight: 700; }
 .info-skip:focus { transform: translateY(0); }
-.info-skip:hover { background: #dedee3; }
-.info-skip:active { background: #c0c0c8; }
+.info-skip:hover { background: var(--komi-accent-hover); }
+.info-skip:active { background: var(--komi-muted); }
 .info-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* Shared public footer mounted outside the SPA's replaceable mainContainer. */
