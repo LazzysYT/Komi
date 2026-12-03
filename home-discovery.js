@@ -41,9 +41,9 @@
     const headingId = sectionId ? ' id="' + sectionId + '-title"' : '';
     return '<section class="komi-home-shelf komi-feature-section ' + (classname || '') + '"' + target + '>' +
       '<div class="komi-home-heading"><div><h2' + headingId + '>' + escape(title) + '</h2>' +
-      '<p class="komi-home-subtitle">' + escape(subtitle) + '</p></div>' +
+      (subtitle ? '<p class="komi-home-subtitle">' + escape(subtitle) + '</p>' : '') + '</div>' +
       (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
-        '>Открыть каталог</button>' : headingExtra) + '</div>' +
+        '>Весь каталог</button>' : '') + headingExtra + '</div>' +
       '<div class="komi-home-rail komi-home-rail-pending"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
       ' aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
   }
@@ -85,13 +85,10 @@
     const week = Math.floor((Date.now() - winterFirstWeek) / (7 * 86400000));
     const [id, note] = winterWeeklyNotes[Math.max(0, Math.min(week, winterWeeklyNotes.length - 1))];
     const title = winterPicks.find(anime => anime.id === id).title;
-    const button = (direction, label) => '<button class="komi-winter-rail-button" type="button" data-komi-winter-scroll="' + direction +
-      '" aria-label="' + label + '" aria-controls="' + winterRailId + '" aria-disabled="true">' + heroChevron(direction) + '</button>';
     return '<a class="komi-winter-weekly" href="/anime/' + id + '">' +
       '<span class="komi-winter-weekly-label">Аниме на снежный вечер</span>' +
       '<strong>' + escape(title) + '</strong><span>' + escape(note) + '</span>' + heroChevron('right') + '</a>' +
-      '<div class="komi-winter-rail-controls" role="group" aria-label="Прокрутка зимней подборки">' +
-      button('left', 'Листать назад') + button('right', 'Листать вперёд') + '</div>';
+      railControls(winterRailId, 'Прокрутка зимней подборки');
   }
   const genreOptions = [
     {name:'Экшен',subtitle:'Бои и приключения',symbol:'↗',choices:['Экшен']},
@@ -125,6 +122,12 @@
       'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="' + path + '"></path></svg>';
   }
+  function railControls(railId, label) {
+    const button = (direction, name) => '<button class="komi-home-rail-button" type="button" data-komi-rail-scroll="' +
+      direction + '" aria-label="' + name + '" aria-controls="' + railId + '" aria-disabled="true">' + heroChevron(direction) + '</button>';
+    return '<div class="komi-home-rail-controls" role="group" aria-label="' + label + '">' +
+      button('left', 'Листать назад') + button('right', 'Листать вперёд') + '</div>';
+  }
   function artworkImage(anime, context, loading, className = '', deferHero = false, heroSource = '') {
     const source = anime.banner || anime.poster;
     const directSource = className === 'komi-hub-hero-art' && typeof source === 'string'
@@ -141,10 +144,6 @@
       ' data-komi-onerror="komiCardPosterFallback(this)">';
   }
 
-  function heroLogo(anime) {
-    const url = anime && (anime.logo_url || anime.logoUrl);
-    return typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url) ? url : '';
-  }
   function heroArtwork(anime) {
     const dailyArt = root.KomiHeroDaily?.artwork(id(anime));
     if (dailyArt) return {banner:dailyArt,wide:true,daily:true};
@@ -168,25 +167,27 @@
     // the anime catalog or the public catalog snapshot.
     const slideCount = slides.length + 1;
     const index = ((Number(context.currentSlideIndex) || 0) % slideCount + slideCount) % slideCount;
-    const total = String(slideCount).padStart(2, '0');
     const promoActive = index === slides.length;
     const promoPoster = winter ? '/assets/hero/komi-winter-picks.webp' : '/assets/hero/komi-promo-first-frame.webp';
     const playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8a1 1 0 0 1 1.5-.86l11 7.2a1 1 0 0 1 0 1.72l-11 7.2A1 1 0 0 1 7 19.2V4.8Z"/></svg>';
     const bookmarkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/></svg>';
 
     return '<section class="komi-home-hero" aria-label="Рекомендуем посмотреть">' +
-      '<div class="hero-slider-container" id="heroSlider" role="group" aria-roledescription="карусель" aria-label="Подборка KomiAnime">' +
+      '<div class="hero-slider-container" id="heroSlider" data-komi-still-only role="group" aria-roledescription="карусель" aria-label="Подборка KomiAnime">' +
       '<div class="hero-slides-wrapper">' + slides.map((anime, i) => {
         const animeId = id(anime);
         // Shikimori IDs match MAL IDs; internal routes always use Komi's own ID.
         const malId = String(anime.shikimoriId || anime.idMal || anime.malId || animeId);
         const {banner, wide, daily} = heroArtwork(anime);
-        const video = [anime.banner_video_url, anime.bannerVideoUrl, anime.bannerVideo].find(url => typeof url === 'string' && /^https:\/\/[^\s]+\.(?:mp4|webm)(?:\?[^\s]*)?$/i.test(url));
         const still = Array.isArray(anime.screenshots)
           ? anime.screenshots.find(url => typeof url === 'string' && /^https:\/\//i.test(url)) : '';
         const year = context.year(anime);
         const description = root.KomiDescription?.hero(malId, anime.desc) || '';
-        const logo = i === index ? heroLogo(anime) : '';
+        const playable = typeof context.playable === 'function'
+          ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
+        const facts = [score(anime) > 0 ? '★ ' + rating(anime) : '', year,
+          !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : context.type?.(anime)]
+          .filter(Boolean).map(escape);
         const saved = Boolean(animeId && context.currentUser?.authUserId && context.statuses?.[animeId]);
         const route = '/anime/' + animeId;
         const active = i === index;
@@ -196,22 +197,19 @@
           ' data-komi-hero-saved="' + (saved ? 'true' : 'false') + '"' +
           (banner ? ' data-komi-hero-banner="' + escape(banner) + '"' : '') +
           (daily ? ' data-komi-daily-art="true"' : '') +
-          (video ? ' data-komi-hero-video="' + escape(video) + '"' : '') +
           (still ? ' data-komi-hero-still="' + escape(still) + '"' : '') +
           ' aria-hidden="' + (active ? 'false' : 'true') + '"' +
           (active ? '' : ' inert') +
           ' aria-label="' + escape(anime.title) + '">' +
           artworkImage(anime, context, active ? 'eager' : 'lazy', 'komi-hub-hero-art', !active, banner) +
           '<div class="komi-home-hero-content">' +
-          '<div class="komi-hub-title-wrap' + (logo ? ' has-logo' : '') + '">' +
-          (logo ? '<img class="komi-hub-title-logo" src="' + escape(logo) +
-            '" alt="" decoding="async" referrerpolicy="no-referrer">' : '') +
+          '<div class="komi-hub-title-wrap">' +
           '<h2 class="komi-hub-title-text">' + escape(anime.title) + '</h2></div>' +
-          '<div class="hero-meta"><span>★ ' + escape(rating(anime)) + '</span>' +
-          (year ? ' · <span>' + escape(year) + '</span>' : '') + '</div>' +
+          (facts.length ? '<div class="hero-meta">' + facts.join(' · ') + '</div>' : '') +
           '<p class="komi-hub-description"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
-          '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' +
+          '<a class="komi-hub-play" href="' + route + (playable ? '#player">' + playSvg + '<span>Смотреть' :
+            '">' + heroChevron('right') + '<span>Подробнее') + '</span></a>' +
           '<button type="button" class="komi-hub-list" aria-pressed="' + (saved ? 'true' : 'false') + '"' +
           ' data-komi-onclick="toggleHeroAnimeList(\'' + animeId + '\')">' +
           bookmarkSvg + '<span class="komi-hub-list-label">' + (saved ? '✓ В списке' : 'В список') + '</span></button>' +
@@ -219,7 +217,6 @@
       }).join('') +
       '<article class="hero-slide komi-hd-wide' + (promoActive ? ' active' : '') + '"' +
       ' data-komi-promo="' + (winter ? winterShelfId : 'brand-loop') + '" data-komi-hero-banner="' + promoPoster + '"' +
-      (winter ? '' : ' data-komi-hero-video="/assets/hero/komi-promo-loop.mp4"') +
       ' aria-hidden="' + (promoActive ? 'false' : 'true') + '"' + (promoActive ? '' : ' inert') +
       ' aria-label="' + (winter ? winterTitle : 'Каталог KomiAnime') + '">' +
       '<img class="komi-hub-hero-art" src="' + (promoActive ? promoPoster : '/anime-artwork.svg') + '"' +
@@ -227,7 +224,6 @@
       (promoActive ? ' fetchpriority="high"' : ' data-komi-hero-deferred-src="' + promoPoster + '"') + '>' +
       '<div class="komi-home-hero-content">' +
       '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text">' + (winter ? winterTitle : 'Что посмотреть?') + '</h2></div>' +
-      (winter ? '' : '<div class="hero-meta"><span>KomiAnime</span> · <span>Без звука</span></div>') +
       '<p class="komi-hub-description">' + (winter ? 'Снег, романтика и уютные истории.' : 'Найди сериал или фильм в каталоге.') + '</p>' +
       '<div class="hero-buttons"><a class="komi-hub-play" href="' + (winter ? '#' + winterShelfId : '/catalog') +
       '"><span>' + (winter ? 'Открыть подборку' : 'Открыть каталог') + '</span>' +
@@ -235,8 +231,6 @@
       (winter ? 'M12 5v14M6 13l6 6 6-6' : 'M5 12h14M13 6l6 6-6 6') + '"/></svg>' +
       '</a></div></div></article></div>' +
       '<div class="komi-hub-carousel-controls" aria-label="Управление слайдером">' +
-      '<span class="komi-hub-slide-count"><strong data-komi-slide-current>' +
-      String(index + 1).padStart(2, '0') + '</strong><span>/ ' + total + '</span></span>' +
       (slideCount > 1 ? '<div class="hero-dots" role="group" aria-label="Выбор слайда">' +
         Array.from({length:slideCount}, (_, i) =>
           '<button type="button" class="hero-dot' + (i === index ? ' active' : '') +
@@ -335,12 +329,13 @@
     const winter = root.document?.documentElement?.classList?.contains('komi-winter');
     const makePublicShelves = () => {
       const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
-      return shelf('Рекомендуем', 'Высокие оценки и недавние обновления',
+      return shelf('Рекомендуем', '',
         popular || popularTitles(animeList, Date.now()), 'all',
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular') +
+        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular',
+        'home-recommendations', railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
         '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
     };
-    const makeRecentShelf = () => root.KomiHomeReleases?.renderRecent(context) || '';
+    const makeRecentShelf = () => root.KomiHomeReleases?.renderRecent({...context, railControls}) || '';
     if (context.freezePublic && context.publicReady && (context.scheduleReady || !retainedRecentMarkup)) {
       retainedRecentMarkup = (cachedPublicHome.recentMarkup ??= makeRecentShelf());
     }
@@ -534,29 +529,36 @@
   // lookahead competing with the hero for mobile bandwidth.
   let viewportObserver = null;
   const pendingViewport = new Set();
-  function updateWinterRail(rail) {
-    const [back, forward] = rail.parentElement.querySelectorAll('[data-komi-winter-scroll]');
-    back.setAttribute('aria-disabled', String(rail.scrollLeft <= 1));
-    forward.setAttribute('aria-disabled', String(rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1));
+  const mountedRails = new WeakSet();
+  function updateRail(rail) {
+    const [back, forward] = rail.parentElement?.querySelectorAll('[data-komi-rail-scroll]') || [];
+    back?.setAttribute('aria-disabled', String(rail.scrollLeft <= 1));
+    forward?.setAttribute('aria-disabled', String(rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1));
   }
-  function mountWinterRail(rail) {
-    for (const button of rail.parentElement.querySelectorAll('[data-komi-winter-scroll]')) {
+  function mountRail(rail) {
+    if (mountedRails.has(rail)) return;
+    mountedRails.add(rail);
+    for (const button of rail.parentElement.querySelectorAll('[data-komi-rail-scroll]')) {
       button.addEventListener('click', () => {
         if (button.getAttribute('aria-disabled') === 'true') return;
         const [firstCard, secondCard] = rail.children;
-        const stride = secondCard.offsetLeft - firstCard.offsetLeft;
+        if (!secondCard) return;
+        const stride = secondCard.getBoundingClientRect().left - firstCard.getBoundingClientRect().left;
+        if (stride <= 0) return;
         const distance = Math.max(1, Math.floor(rail.clientWidth / stride)) * stride;
-        const direction = button.dataset.komiWinterScroll === 'left' ? -1 : 1;
+        const direction = button.dataset.komiRailScroll === 'left' ? -1 : 1;
         const reduceMotion = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
         rail.scrollBy({left: direction * distance, behavior: reduceMotion ? 'instant' : 'smooth'});
       });
     }
-    rail.addEventListener('scroll', () => updateWinterRail(rail), { passive: true });
-    updateWinterRail(rail);
+    rail.addEventListener('scroll', () => updateRail(rail), { passive: true });
+    updateRail(rail);
   }
   if (typeof root.addEventListener === 'function') root.addEventListener('resize', () => {
-    const rail = root.document.getElementById(winterRailId);
-    if (rail) updateWinterRail(rail);
+    for (const button of root.document.querySelectorAll('[data-komi-rail-scroll="right"]')) {
+      const rail = root.document.getElementById(button.getAttribute('aria-controls'));
+      if (rail && mountedRails.has(rail)) updateRail(rail);
+    }
   });
   function activate(node) {
     if (node.matches('.komi-home-rail-pending')) {
@@ -564,7 +566,7 @@
       if (template) { node.append(template.content); template.remove(); }
       node.classList.remove('komi-home-rail-pending');
       node.removeAttribute('aria-busy');
-      if (node.id === winterRailId) mountWinterRail(node);
+      if (node.id) mountRail(node);
       // The rail is already approaching the viewport. Start the first two
       // card covers now instead of waiting for a second observer delivery.
       // The rest still load only as they approach the visible shelf.
@@ -608,7 +610,12 @@
     if (home) for (const img of home.querySelectorAll('img[data-komi-lazy-src]')) {forgetViewport(img);activate(img);}
   });
   let initialWinterLink = root.location?.hash === '#' + winterShelfId;
-  function afterRender(container) {
+  function afterRender(container, loadReleaseStill) {
+    const recentRail = container.querySelector('#home-recent-rail');
+    if (recentRail) {
+      mountRail(recentRail);
+      root.KomiHomeReleases?.mountRecentArtwork(recentRail, loadReleaseStill);
+    }
     observeViewport(container);
     if (initialWinterLink) {
       initialWinterLink = false;

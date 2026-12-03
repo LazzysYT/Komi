@@ -260,7 +260,8 @@
       const slide = item.slide, active = index === 0;
       const image = slide.querySelector('.komi-hub-hero-art');
       const link = slide.querySelector('.komi-hub-play');
-      if (!image || link?.getAttribute('href') !== '/anime/'+item.id+'#player') return;
+      const href = link?.getAttribute('href'), route = '/anime/' + item.id;
+      if (!image || (href !== route && href !== route + '#player')) return;
       const src = daily.artwork(item.id);
       slide.classList.toggle('active',active);
       slide.classList.remove('komi-hd-poster','komi-hd-softwide');
@@ -293,7 +294,7 @@
     promo.setAttribute('inert','');
     wrapper.replaceChildren(...lineup.map(item => item.slide),promo);
     for (const button of hero.querySelectorAll('button')) button.disabled = true;
-    // The native watch link works before the JS-only list/carousel controls.
+    // The native title link works before the JS-only list/carousel controls.
     const home = document.createElement('div');
     home.className = 'komi-home-discovery komi-home-storefront';
     home.dataset.komiBootPreview = '';

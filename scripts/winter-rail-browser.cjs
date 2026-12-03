@@ -79,9 +79,11 @@ function routeOffline(route) {
       const jump = page.getByRole('link', { name: 'Зимняя подборка', exact: true });
       await jump.waitFor();
       await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.includes('/komi-winter.css')));
-      const winterPaint=await page.locator('#winter-picks > .komi-home-heading').evaluate(el=>getComputedStyle(el).backgroundImage);
-      assert.match(winterPaint,/linear-gradient\(105deg/);
-      assert.match(winterPaint,/rgb\(19, 22, 31\)/,'Winter panel uses the shared graphite surface');
+      const winterInset = await page.locator('#winter-picks h2').evaluate(el => {
+        const hero = document.querySelector('.hero-slide.active .komi-home-hero-content');
+        return Math.abs(el.getBoundingClientRect().left - hero.getBoundingClientRect().left);
+      });
+      assert.ok(winterInset <= 1, 'Winter heading shares the hero content inset');
 
       const searchBox = await page.locator('.search-bar').boundingBox();
       const jumpBox = await jump.boundingBox();
@@ -152,19 +154,30 @@ function routeOffline(route) {
         assert.equal(await shelf.locator('.komi-home-subtitle').textContent(), `${routes.length} аниме для длинных зимних вечеров`);
         assert.ok((await hero.boundingBox()).y < -23, 'The garland scrolls away with the banner');
         assert.ok((await shelf.boundingBox()).y >= 0, 'Keyboard navigation reaches the collection');
-        const back = shelf.getByRole('button', { name: 'Листать назад' });
-        const forward = shelf.getByRole('button', { name: 'Листать вперёд' });
-        assert.equal(await back.isDisabled(), true);
-        assert.equal(await forward.getAttribute('aria-controls'), 'winter-picks-rail');
-        await forward.press('Enter');
-        await back.and(shelf.locator('[aria-disabled="false"]')).waitFor();
-        assert.ok(await picksRail.evaluate(rail => rail.scrollLeft > 0), 'The forward button scrolls the cards');
-        await back.press('Enter');
-        await back.and(shelf.locator('[aria-disabled="true"]')).waitFor();
-        assert.equal(await back.evaluate(button => document.activeElement === button), true);
-        await picksRail.evaluate(rail => { rail.scrollLeft = rail.scrollWidth; });
-        await forward.and(shelf.locator('[aria-disabled="true"]')).waitFor();
-        assert.equal(await back.isDisabled(), false);
+        if (width >= 768) {
+          const back = shelf.getByRole('button', { name: 'Листать назад' });
+          const forward = shelf.getByRole('button', { name: 'Листать вперёд' });
+          assert.equal(await back.isDisabled(), true);
+          assert.equal(await forward.getAttribute('aria-controls'), 'winter-picks-rail');
+          await forward.press('Enter');
+          await back.and(shelf.locator('[aria-disabled="false"]')).waitFor();
+          assert.ok(await picksRail.evaluate(rail => rail.scrollLeft > 0), 'The forward button scrolls the cards');
+          await back.press('Enter');
+          await back.and(shelf.locator('[aria-disabled="true"]')).waitFor();
+          assert.equal(await back.evaluate(button => document.activeElement === button), true);
+          await picksRail.evaluate(rail => { rail.scrollLeft = rail.scrollWidth; });
+          await forward.and(shelf.locator('[aria-disabled="true"]')).waitFor();
+          assert.equal(await back.isDisabled(), false);
+        } else {
+          assert.equal(await shelf.locator('.komi-home-rail-controls').isVisible(), false);
+          const canScroll = await picksRail.evaluate(rail => {
+            const y = window.scrollY;
+            rail.scrollBy({left: 180, behavior: 'instant'});
+            return rail.scrollLeft > 0 && window.scrollY === y &&
+              document.documentElement.scrollWidth <= innerWidth;
+          });
+          assert.equal(canScroll, true, 'The phone rail scrolls within the page width');
+        }
         await page.reload({ waitUntil: 'domcontentloaded' });
         await shelf.waitFor();
         await page.waitForFunction(() => document.querySelector('#winter-picks').getBoundingClientRect().top < 100);

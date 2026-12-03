@@ -107,6 +107,8 @@ function fixture(initialIndex = 0, cachedPreview = false) {
     komiStartupHomeCommitted:false, komiHomeHeroMayPaint:() => true,
     startHeroAutoSlide:() => timerStarts++,
     renderCard:anime => '<a class="anime-card">' + anime.title + '</a>',
+    komiCatalogPlayable:anime => anime.syncStatus === 'synced' && anime.episodeCount > 0,
+    komiLoadHomeReleaseStill:() => '',
     komiAnimeYear:anime => String(anime.year), komiCatalogType:anime => anime.type,
     animeArtwork:anime => anime.banner || anime.poster,
     cleanAnimeDescriptionText:value => value || '',
@@ -169,7 +171,7 @@ test('catalog hydration keeps the upgraded hero continuously attached and preser
   assert.equal(f.timerStarts, 1, 'unchanged refreshes do not restart progress');
 });
 
-test('catalog hydration retains a selected brand slide and its mounted video', () => {
+test('catalog hydration retains the selected brand still', () => {
   const f = fixture(), hero = f.container.querySelector('.komi-home-hero');
   const slides = hero.querySelectorAll('.hero-slide'), promo = slides.at(-1);
   assert.equal(slides.length, 6);
@@ -179,16 +181,10 @@ test('catalog hydration retains a selected brand slide and its mounted video', (
   const poster = promo.querySelector('.komi-hub-hero-art');
   poster.setAttribute('src', poster.dataset.komiHeroDeferredSrc);
   delete poster.dataset.komiHeroDeferredSrc;
-  const video = new Node('video', {class:'komi-hero-video'});
-  video.currentTime = 2.5;
-  promo.insertBefore(video, promo.querySelector('.komi-home-hero-content'));
   f.hydrate();
   assert.equal(f.container.querySelector('.komi-home-hero'), hero);
   assert.equal(promo.classList.contains('active'), true);
-  assert.equal(promo.querySelector('.komi-hero-video'), video);
-  assert.equal(video.isConnected, true);
-  assert.equal(video.removals, 0, 'hydration must not detach and restart the video');
-  assert.equal(video.currentTime, 2.5);
+  assert.equal(promo.querySelector('.komi-hero-video'), null);
   assert.equal(poster.removals, 0);
   assert.equal(f.timerStarts, 1);
 });
@@ -199,7 +195,6 @@ test('changed title, route or media replaces the old hero and starts its timer',
     anime => {anime.id = '999998';},
     anime => {anime.poster = anime.banner = 'https://example.test/new-poster.jpg';},
     anime => {anime.banner_url = 'https://example.test/new-banner.jpg';},
-    anime => {anime.banner_video_url = 'https://example.test/preview.webm';},
     anime => {anime.screenshots = ['https://example.test/still.jpg'];}
   ]) {
     const f = fixture(), old = f.container.querySelector('.komi-home-hero');

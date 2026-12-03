@@ -13,7 +13,7 @@ function fixture(){
   vm.runInContext(fs.readFileSync(path.join(root,name),'utf8'),scope,{filename:name});
  vm.runInContext(app.slice(app.indexOf('function renderCard('),app.indexOf('let komiRouletteRun')),scope);
  const animeList=Array.from({length:10},(_,i)=>({id:String(i+1),title:'Название '+(i+1),year:2026,type:'Сериал',
-  poster:'https://example.org/'+i+'.jpg',desc:i?'': 'Аниме',shikiRating:8.6-i/10,episodeCount:12,genres:['Экшен'],episodes:[]}));
+  poster:'https://example.org/'+i+'.jpg',desc:i?'': 'Аниме',shikiRating:8.6-i/10,episodeCount:12,syncStatus:'synced',genres:['Экшен'],episodes:[]}));
  const context={animeList,catalogRevision:1,currentUser:null,resumeReady:true,progress:{},
   renderCard:scope.renderCard,year:scope.komiAnimeYear,type:scope.komiCatalogType,artwork:a=>a.banner||a.poster,
   describe:value=>value||'',genres:()=>scope.KomiGenreMoods.render({animeList,navigation:true}),schedule:new Map(),now:Date.now()};
@@ -25,8 +25,7 @@ test('guest home contains one discovery sequence and no catalog grid, filters, a
  const offsets=order.map(value=>html.indexOf(value));
  assert.ok(offsets.every((value,index)=>value>=0 && (!index || value>offsets[index-1])));
  assert.doesNotMatch(html,/komi-home-upcoming|komi-home-continue|komi-hub-resume|komi-resume-loading|komiLeaderboard|komi-hub-catalog-preview|class="anime-grid"|Все фильтры|Войдите/);
- assert.match(html,/<h2>Рекомендуем<\/h2>/);
- assert.match(html,/Высокие оценки и недавние обновления/);
+ assert.match(html,/<h2 id="home-recommendations-title">Рекомендуем<\/h2>/);
  assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей|На один вечер/);
 });
 test('the winter editor pick changes at the start of the week',()=>{
@@ -71,7 +70,7 @@ test('an insufficient daily lineup computes and caches the original featured fal
  const ids=[...after.matchAll(/<article\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]);
  assert.deepEqual(ids,Array.from(featured(f.animeList,f.context.year),anime=>String(anime.id)));
  assert.equal(featuredCalls,1,'fallback must be available without a catalog revision change');
- const recommendations=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular">[\s\S]*?<\/section>/)?.[0];
+ const recommendations=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular"[^>]*>[\s\S]*?<\/section>/)?.[0];
  assert.equal(recommendations(after),recommendations(before),'daily availability must not change recommendations');
  f.render();assert.equal(featuredCalls,1,'reuse the computed fallback on an unchanged catalog');
  f.context.catalogRevision++;
@@ -168,6 +167,14 @@ test('anime hero slides retain watch/list actions and only active artwork has pr
  assert.equal((hero.match(/fetchpriority="high"/g)||[]).length,1);
  assert.equal((hero.match(/data-komi-hero-deferred-src/g)||[]).length,articles.length-1);
 });
+test('an announcement with no confirmed playback opens the title details',()=>{
+ const f=fixture();
+ Object.assign(f.animeList[0],{syncStatus:'unmatched',status:'announced'});
+ const lead=f.render().match(/<article\b[^>]*data-komi-anime-id="1"[\s\S]*?<\/article>/)?.[0];
+ assert.match(lead,/8\.6 · 2026 · Анонс/);
+ assert.match(lead,/<a class="komi-hub-play" href="\/anime\/1">[\s\S]*?<span>Подробнее<\/span>/);
+ assert.doesNotMatch(lead,/#player|Смотреть/);
+});
 test('one honest brand slide follows the anime selection and defers its poster until selected',()=>{
  const f=fixture(),before=JSON.stringify(f.animeList);
  const heroOf=()=>f.render().match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)?.[0]||'';
@@ -184,7 +191,8 @@ test('one honest brand slide follows the anime selection and defers its poster u
  assert.match(promo,/<a class="komi-hub-play" href="\/catalog">/);
  assert.equal((promo.match(/<(?:a|button)\b/g)||[]).length,1);
  assert.equal((hero.match(/class="hero-dot(?: active)?"/g)||[]).length,6);
- assert.match(hero,/data-komi-slide-current>01<\/strong><span>\/ 06/);
+ assert.match(hero,/data-komi-still-only/);
+ assert.doesNotMatch(hero,/data-komi-slide-current|data-komi-hero-video/);
  assert.match(slides[0],new RegExp('src="'+f.animeList[0].poster+'"'));
  const firstPaint=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const staticPromo=firstPaint.match(/<article\b[^>]*data-komi-promo="brand-loop"[\s\S]*?<\/article>/)?.[0]||'';
@@ -197,7 +205,7 @@ test('one honest brand slide follows the anime selection and defers its poster u
  assert.match(slides.at(-1),/class="hero-slide komi-hd-wide active"/);
  assert.match(slides.at(-1),/\ssrc="\/assets\/hero\/komi-promo-first-frame\.webp"/);
  assert.doesNotMatch(slides.at(-1),/data-komi-hero-deferred-src/);
- assert.match(hero,/data-komi-slide-current>06<\/strong><span>\/ 06/);
+ assert.match(hero,/class="hero-dot active" aria-label="Показать слайд 6" aria-pressed="true"/);
  assert.equal((hero.match(/fetchpriority="high"/g)||[]).length,1);
  assert.equal(JSON.stringify(f.animeList),before,'Presentation must not inject a fake anime into the catalog');
 });
@@ -256,7 +264,7 @@ test('cold home reserves the releases rail without provisional cards; warm shelv
  assert.match(cold,/komi-home-updated[^>]*data-komi-fresh-placeholder/);
  assert.doesNotMatch(cold,/komi-home-popular|komi-home-release-card|komi-home-upcoming/);
  f.context.publicReady=f.context.scheduleReady=true;
- const shelf=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular">[\s\S]*?<\/section>/)?.[0];
+ const shelf=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular"[^>]*>[\s\S]*?<\/section>/)?.[0];
  const first=shelf(f.render());
  assert.match(first,/href="\/anime\/1"/);
  f.context.animeList=[{...f.animeList[0],id:'100',title:'New top title',shikiRating:10},...f.animeList];

@@ -26,6 +26,10 @@
     const ids = new Set();
     return entries.filter(entry => !ids.has(entry.id) && ids.add(entry.id));
   }
+  function episodeStill(episode) {
+    return [episode?.preview, episode?.thumbnail, episode?.screenshot].find(url =>
+      typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url)) || '';
+  }
   function selectRecent(animeList, options = {}) {
     const now = currentTime(options);
     const core = options.core || root.KomiPlayerCore;
@@ -39,7 +43,7 @@
         const inventory=core.episodeInventory(anime,id);
         if (!inventory.mainCount && !inventory.extraCount) continue;
       }
-      let season = null;
+      let season = null, still = '';
       const episodes = Array.isArray(anime.episodes) ? anime.episodes : [];
       // Loaded episode data is stronger evidence than the public summary.
       // If it contradicts the summary, omit the item instead of claiming a
@@ -58,6 +62,7 @@
           : matches.length === 1 ? matches[0] : null;
         if (!matches.length || (declaredSeason && !exact)) continue;
         season = exact?.season || null;
+        still = episodeStill(exact?.episode);
       } else {
         if (anime.syncStatus !== 'synced' || !(Number(anime.episodeCount) > 0)) continue;
         season = positive(anime.lastEpisodeSeason);
@@ -65,7 +70,7 @@
       // If the summary does not know the season, the player resolves the
       // requested number against the title's full, playable episode data.
       const href = '/anime/' + id + '?' + (season ? 'season=' + season + '&' : '') + 'episode=' + number + '#player';
-      entries.push({anime, id, number, season, date, href});
+      entries.push({anime, id, number, season, date, href, still});
     }
     return distinct(entries.sort((a, b) => b.date - a.date)).slice(0, boundedLimit(options));
   }
@@ -128,19 +133,84 @@
         '<small>' + (upcoming ? 'По расписанию' : 'Смотреть серию') + '</small></span></a></li>';
     }).join('') + '</ul>';
   }
+  function recentCards(entries, context) {
+    const dayFormat = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'});
+    return '<ul class="komi-home-release-rail" id="home-recent-rail">' + entries.map(entry => {
+      const date = new Date(entry.date);
+      const episode = (entry.season ? 'Сезон ' + entry.season + ' · ' : '') + 'Серия ' + entry.number;
+      return '<li><a class="komi-home-release-card" href="' + escape(entry.href) + '" data-komi-anime-id="' + entry.id + '"' +
+        ' data-komi-release-art="' + escape(entry.still) + '">' +
+        '<span class="komi-home-release-cover">' + image(entry.anime, context) + '</span>' +
+        '<span class="komi-home-release-copy"><strong>' + escape(entry.anime.title) + '</strong>' +
+        '<span class="komi-home-release-episode">' + episode + '</span>' +
+        '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a></li>';
+    }).join('') + '</ul>';
+  }
+
+  // Keep the portrait until the frame has decoded and its dimensions are
+  // known. A failed or wrongly tagged portrait keeps the original card.
+  async function showRecentStill(card, url) {
+    if (!url || !card.isConnected) return;
+    const image = new root.Image();
+    image.className = 'komi-home-release-still';
+    image.alt = '';
+    image.width = 480;
+    image.height = 270;
+    image.decoding = 'async';
+    image.fetchPriority = 'low';
+    image.referrerPolicy = 'no-referrer';
+    image.src = url;
+    try { await image.decode(); } catch { return; }
+    if (!card.isConnected || image.naturalWidth / image.naturalHeight < 1.4) return;
+    card.querySelector('.komi-home-release-cover')?.replaceChildren(image);
+    card.classList.add('komi-home-release-has-still');
+  }
+  const queuedArtwork = new WeakSet();
+  let artworkObserver;
+  function mountRecentArtwork(rail, loadStill) {
+    function load(card) {
+      const direct = card.dataset.komiReleaseArt;
+      const connection = root.navigator?.connection;
+      if (!card.isConnected || connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
+      if (direct) { void showRecentStill(card, direct); return; }
+      if (!loadStill) return;
+      // Detail lookups share the title's existing request queue. Start
+      // after first paint and only for cards inside the visible rail.
+      const start = async () => {
+        if (!card.isConnected) return;
+        try { await showRecentStill(card, await loadStill(card)); } catch {}
+      };
+      if (typeof root.requestIdleCallback === 'function') root.requestIdleCallback(start, {timeout:3000});
+      else root.setTimeout(start, 0);
+    }
+    artworkObserver ||= typeof root.IntersectionObserver === 'function'
+      ? new root.IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+          if (!isIntersecting && target.isConnected) continue;
+          artworkObserver.unobserve(target);
+          if (isIntersecting) load(target);
+        }
+      }) : null;
+    for (const card of rail.querySelectorAll('[data-komi-release-art]')) {
+      if (queuedArtwork.has(card)) continue;
+      queuedArtwork.add(card);
+      if (artworkObserver) artworkObserver.observe(card);
+      else if (card.dataset.komiReleaseArt) load(card);
+    }
+  }
   function renderRecent(context = {}) {
     const entries = selectRecent(context.animeList, context);
     if (!entries.length && !context.reserveRecent) return '';
     const status = context.recentFailed ? 'Не удалось обновить список серий.' :
       context.recentReady ? 'Недавно добавленных серий пока нет.' : 'Проверяем новые серии…';
-    const rail = entries.length ? cards(entries, context, false) :
+    const rail = entries.length ? recentCards(entries, context) :
       '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
-      '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
-      '<p class="komi-home-subtitle">Серии, которые уже можно посмотреть</p></div>' +
-      '<div class="komi-home-release-actions"><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated">Все свежие серии</a>' +
-      '<a class="komi-home-all" href="/schedule">Календарь серий</a></div></div>' +
+      '<div class="komi-home-heading"><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
+      '<div class="komi-home-release-actions"><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated" aria-label="Все свежие серии">Все серии</a>' +
+      '<a class="komi-home-all" href="/schedule" aria-label="Календарь серий">Календарь</a></div>' +
+      (entries.length && context.railControls ? context.railControls('home-recent-rail', 'Прокрутка свежих серий') : '') + '</div>' +
       rail + '</section>';
   }
   function renderUpcoming(context = {}) {
@@ -286,7 +356,7 @@
       root.komiObserveCatalogPosters?.(node);
     }
   }
-  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule};
+  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule, mountRecentArtwork};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.KomiHomeReleases = api;
 })(globalThis);

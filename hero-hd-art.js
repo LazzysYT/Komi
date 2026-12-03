@@ -96,6 +96,7 @@
   function sliderFor(slide) {
     return slide?.closest?.('#heroSlider') || document.getElementById('heroSlider');
   }
+  const isStillSlider = slider => Boolean(slider?.hasAttribute?.('data-komi-still-only'));
 
   function matches(node, selector) {
     try { return Boolean(node?.matches?.(selector)); } catch { return false; }
@@ -165,14 +166,17 @@
     }
     const slides = Array.from(slider.querySelectorAll('.hero-slide'));
     const hasMotion = slides.length > 1 || (videoDeviceAllowed() && slides.some(slide => safeVideo(slide.dataset?.komiHeroVideo)));
+    // Hover and focus briefly hold the timer. On the home carousel the
+    // button represents the explicit preference and stays stable on approach.
+    const buttonPaused = isStillSlider(slider) ? restricted || state.userPaused : paused;
     for (const button of slider.querySelectorAll('[data-komi-hero-toggle]')) {
       button.hidden = !hasMotion;
       button.disabled = restricted;
-      button.setAttribute('aria-pressed',String(paused));
-      button.setAttribute('aria-label',paused ? 'Продолжить слайдер' : 'Приостановить слайдер');
-      button.title = paused ? 'Продолжить слайдер' : 'Приостановить слайдер';
-      for (const icon of button.querySelectorAll('[data-komi-hero-pause-icon]')) icon.toggleAttribute('hidden',paused);
-      for (const icon of button.querySelectorAll('[data-komi-hero-play-icon]')) icon.toggleAttribute('hidden',!paused);
+      button.setAttribute('aria-pressed',String(buttonPaused));
+      button.setAttribute('aria-label',buttonPaused ? 'Продолжить слайдер' : 'Приостановить слайдер');
+      button.title = buttonPaused ? 'Продолжить слайдер' : 'Приостановить слайдер';
+      for (const icon of button.querySelectorAll('[data-komi-hero-pause-icon]')) icon.toggleAttribute('hidden',buttonPaused);
+      for (const icon of button.querySelectorAll('[data-komi-hero-play-icon]')) icon.toggleAttribute('hidden',!buttonPaused);
     }
     return paused;
   }
@@ -402,6 +406,7 @@
     for (const [key,field,validate] of [
       ['still','komiHeroStill',safeStill], ['banner','komiHeroBanner',safeStill], ['video','komiHeroVideo',safeVideo]
     ]) {
+      if (key === 'video' && isStillSlider(sliderFor(slide))) continue;
       if (!Object.prototype.hasOwnProperty.call(item || {},key)) continue;
       const value = validate(item[key]);
       if (value) slide.dataset[field] = value;
@@ -459,7 +464,8 @@
       let video = slide.querySelector('video.komi-hero-video');
       const url = safeVideo(slide.dataset.komiHeroVideo);
       const record = video && videoRecords.get(video);
-      const stillOnly = !videoDeviceAllowed() || reducedMotion.matches || constrainedConnection();
+      const stillOnly = isStillSlider(sliderFor(slide)) ||
+        !videoDeviceAllowed() || reducedMotion.matches || constrainedConnection();
       // pause() alone can leave an active network download behind. Drop the
       // source for inactive slides and newly restricted devices/preferences.
       if (video && (record?.url !== url || stillOnly || !slide.classList.contains('active'))) {
@@ -575,7 +581,7 @@
     if (!button || !slider || button.disabled) return;
     const state = mountSlider(slider);
     if (!state) return;
-    if (isPaused(slider)) {
+    if (isStillSlider(slider) ? state.userPaused : isPaused(slider)) {
       state.userPaused = false;
       state.resumeFocus = true;
       state.ignoreHover = finePointer.matches && matches(slider,':hover');
@@ -615,7 +621,7 @@
   document.addEventListener('pointermove', event => {
     if (!finePointer.matches || reducedMotion.matches || constrainedConnection() || document.hidden) return;
     const slider = event.target?.closest?.('#heroSlider');
-    if (!slider?.closest?.('.komi-home-hero') || typeof root.requestAnimationFrame !== 'function') return;
+    if (!slider?.closest?.('.komi-home-hero') || isStillSlider(slider) || typeof root.requestAnimationFrame !== 'function') return;
     const state = mountSlider(slider);
     if (state?.userPaused || state?.visible === false) return;
     pointerPosition = {slider,x:event.clientX,y:event.clientY};

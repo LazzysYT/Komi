@@ -2134,7 +2134,7 @@ async function komiLoadCatalogPages() {
                         resumeReady: Boolean(currentUser?.authUserId &&
                             komiHomeCatalogReady && komiResumeReadyUid === currentUser.authUserId),
                         resumePreview:komiResumePreview,
-                        currentSlideIndex, renderCard, year:komiAnimeYear,
+                        currentSlideIndex, renderCard, year:komiAnimeYear, playable:komiCatalogPlayable,
                         type:komiCatalogType, artwork:animeArtwork,
                         posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
                         describe:cleanAnimeDescriptionText,
@@ -2187,7 +2187,7 @@ async function komiLoadCatalogPages() {
                         nextHero.komiHomeHeroRender = retainHero && nextHero === previousHero
                             ? previousRender : {signature, markup:heroMarkup};
                     }
-                    window.KomiHomeDiscovery.afterRender(container);
+                    window.KomiHomeDiscovery.afterRender(container, komiLoadHomeReleaseStill);
                     if (!nextHero || nextHero !== previousHero || (adoptedBootHero && bootHeroWasPending)) startHeroAutoSlide();
                     return;
                 }
@@ -2677,8 +2677,6 @@ async function komiLoadCatalogPages() {
                     }
                 }
             });
-            const counter = slider.querySelector('[data-komi-slide-current]');
-            if (counter) counter.textContent = String(currentSlideIndex + 1).padStart(2, '0');
             // HD artwork for mobile is needed only when its slide becomes visible.
             window.KomiHeroArt?.scan?.();
             dots.forEach((dot, idx) => {
@@ -6155,6 +6153,20 @@ async function komiLoadCatalogPages() {
 
         // Cache only active title details; card payloads never include playback URLs.
         const komiDetailsPending = new Map();
+        async function komiLoadHomeReleaseStill(card) {
+            if (!_supabase || document.hidden) return '';
+            const id = card.dataset.komiAnimeId;
+            const anime = animeList.find(item => String(item.id) === id) ||
+                komiHomePreviewCatalog?.find(item => String(item.id) === id);
+            if (!anime) return '';
+            const route = new URL(card.href);
+            const details = await ensureKomiAnimeDetails({...anime});
+            const [entry] = window.KomiHomeReleases.selectRecent([details]);
+            if (entry && entry.number === Number(route.searchParams.get('episode')) &&
+                (!route.searchParams.has('season') || entry.season === Number(route.searchParams.get('season'))))
+                return entry.still;
+            return '';
+        }
         let komiPrefetchTimer = 0;
         let komiPrefetchBusy = false;
         let komiPrefetchTimes = [];
