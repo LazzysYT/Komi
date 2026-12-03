@@ -334,13 +334,16 @@ async function checkNotifications(page) {
 
    // Home genre links open the existing catalog with the chosen filter.
    // Precise year, sort, category and advanced controls belong to that catalog.
-   await page.evaluate(() => {
-     // All HTTPS endpoints are stubbed here. The fixture is the complete catalog.
+   await page.evaluate(async () => {
+     // Complete the stubbed startup first so its failure state cannot
+     // overwrite the complete catalog fixture injected for navigation tests.
+     await initialCatalogPromise;
      loadDataFromCloud=async()=>{};
      animeList=[
        {id:'101',title:'Сериал 2026',originalTitle:'Series 2026',poster:'',genres:['Экшен'],year:'2026',type:'Сериал',shikiRating:8.4,episodeCount:2},
        {id:'102',title:'Фильм 2025',poster:'',genres:['Драма'],year:'2025',type:'Фильм',shikiRating:8.8,episodeCount:1}
      ];
+     catalogInitialLoadFailed=false;
      catalogInitialLoadComplete=true;komiCatalogSearchReady=true;komiHomeCatalogReady=true;
      catalogFilterGenre='Все';catalogFilterYear='Все';catalogFilterType='Все';
      catalogSearchQuery='';catalogSort='popular';catalogCollection='all';catalogCategory='all';
