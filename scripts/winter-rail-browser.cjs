@@ -78,6 +78,11 @@ function routeOffline(route) {
       const snow = page.locator('.komi-winter-snow');
       const jump = page.getByRole('link', { name: 'Зимняя подборка', exact: true });
       await jump.waitFor();
+      await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.includes('/komi-winter.css')));
+      const winterPaint=await page.locator('#winter-picks > .komi-home-heading').evaluate(el=>getComputedStyle(el).backgroundImage);
+      assert.match(winterPaint,/linear-gradient\(105deg/);
+      assert.match(winterPaint,/rgb\(19, 22, 31\)/,'Winter panel uses the shared graphite surface');
+
       const searchBox = await page.locator('.search-bar').boundingBox();
       const jumpBox = await jump.boundingBox();
       assert.ok(searchBox.x + searchBox.width <= jumpBox.x + 1, `${width}px: search and winter shortcut do not overlap`);

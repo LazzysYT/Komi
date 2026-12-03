@@ -73,3 +73,92 @@ body:has(#watchPartyModal.active) #sideFriendsBtn{visibility:hidden!important;po
  #watchPartyModal #partyChat button{min-width:78px;font-size:12px}
  #watchPartyModal #partyChat textarea{padding-inline:8px}
 }
+
+/* Cinema uses the same graphite surfaces and coral actions as the home hero. */
+body.komi-media-hub #watchPartyModal {
+  --pt-text: var(--komi-ink);
+  --pt-muted: var(--komi-muted);
+  --pt-line: var(--komi-line);
+}
+body.komi-media-hub #watchPartyModal #watchPartyModalContent {
+  color: var(--pt-text);
+  background: var(--komi-bg) !important;
+  border-color: var(--komi-divider) !important;
+}
+#watchPartyModal :is(.komi-party-lobby-head,.komi-party-room-header) {
+  position: static !important;
+  padding: clamp(14px, 2.6vw, 23px);
+  border: 0 !important;
+  border-radius: 16px;
+  background: var(--komi-panel) !important;
+}
+.komi-winter #watchPartyModal :is(.komi-party-lobby-head,.komi-party-room-header) {
+  background: linear-gradient(108deg, color-mix(in srgb,var(--komi-accent) 15%,var(--komi-panel)),var(--komi-panel) 67%) !important;
+}
+#watchPartyModal :is(.komi-party-lobby-head .komi-party-lobby-kicker,.komi-party-kicker) {
+  color: var(--komi-accent-hover) !important;
+}
+#watchPartyModal .komi-party-kicker { flex-wrap: wrap; }
+#watchPartyModal .komi-party-role {
+  background: var(--komi-hover) !important;
+  border-color: var(--pt-line) !important;
+  color: var(--pt-text) !important;
+}
+#watchPartyModal :is(.komi-party-lobby-card,.komi-party-source-panel,.komi-party-social-panel,.komi-party-queue-panel) {
+  border-color: var(--komi-divider) !important;
+  background: var(--komi-card) !important;
+}
+#watchPartyModal :is(.komi-party-lobby-card input:not([type=checkbox]),.komi-party-lobby-card select,#partyEpisode,#partyDubbing,#partyChat textarea,#partyInvite input,#partyChatBox) {
+  background: var(--komi-bg) !important;
+  border-color: var(--pt-line) !important;
+  color: var(--pt-text) !important;
+}
+#watchPartyModal :is(.komi-party-lobby-card input,#partyChat textarea,#partyInvite input)::placeholder {
+  color: var(--pt-muted);
+  opacity: 1;
+}
+#watchPartyModal .komi-party-lobby-private input { accent-color: var(--komi-accent); }
+#watchPartyModal #partyChatBox > :is(.komi-party-chat-message,.komi-party-chat-reaction) {
+  background: var(--komi-panel) !important;
+  border-color: var(--komi-divider) !important;
+}
+#watchPartyModal :is(.komi-party-panel-heading,.komi-party-invites) { border-color: var(--komi-divider); }
+#watchPartyModal :is(.komi-party-lobby-room,.party-react-btn,.komi-party-fullscreen-btn,.komi-party-room-header .modal-close,#partyRefreshRooms,#partyChatLatest) {
+  background: var(--komi-panel) !important;
+  border-color: var(--pt-line) !important;
+  color: var(--pt-text) !important;
+}
+#watchPartyModal :is(.komi-party-lobby-room,.party-react-btn,.komi-party-fullscreen-btn,.komi-party-room-header .modal-close,#partyRefreshRooms,#partyChatLatest):hover {
+  background: var(--komi-hover) !important;
+}
+body.komi-media-hub #watchPartyModal :is(#partyCreateForm button[type=submit],.komi-party-lobby-join,#partyChat button[type=submit],#partyInvite button,.komi-party-friend-invite) {
+  background: var(--komi-accent) !important;
+  color: var(--komi-accent-ink) !important;
+  border-color: var(--komi-accent) !important;
+  box-shadow: none !important;
+}
+body.komi-media-hub #watchPartyModal :is(#partyCreateForm button[type=submit],#partyChat button[type=submit],#partyInvite button,.komi-party-friend-invite):not(:disabled):hover,
+body.komi-media-hub #watchPartyModal .komi-party-lobby-room:hover .komi-party-lobby-join {
+  background: var(--komi-accent-hover) !important;
+}
+body.komi-media-hub #watchPartyModal :is(#partyCreateForm button[type=submit],#partyChat button[type=submit],#partyInvite button,.komi-party-friend-invite):disabled {
+  background: var(--komi-panel) !important;
+  color: var(--pt-muted) !important;
+  border-color: var(--komi-divider) !important;
+  cursor: not-allowed;
+  opacity: 1;
+}
+#watchPartyModal #partyCreateForm { margin: 0; }
+#watchPartyModal #partyCreateForm button[type=submit] { justify-self: start; min-inline-size: 168px; border-radius: 12px !important; }
+body.komi-media-hub #watchPartyModal :is(input, select, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--komi-ink) !important;
+  outline-offset: 2px;
+}
+
+@media(max-width:600px) {
+  #watchPartyModal #partyCreateForm button[type=submit] { justify-self: stretch; width: 100% !important; min-inline-size: 0; }
+}
+
+#watchPartyModal :is(.komi-party-reaction-title,.komi-party-room-header p,.komi-party-invites > p,.komi-party-panel-heading small) {
+  color: var(--pt-muted);
+}

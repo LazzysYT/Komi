@@ -663,8 +663,8 @@ async function checkNotifications(page) {
        hasCommunity:!!document.querySelector('#sideFriendsBtn[aria-controls="komiFriendsDrawer"]')
      };
    });
-   assert.ok(['rgb(5, 5, 5)','rgb(20, 20, 23)'].includes(shell.logoBackground),
-     'The compact emblem retains its monochrome dark tile at every width');
+   assert.equal(shell.logoBackground,'rgb(19, 22, 31)',
+     'The compact emblem uses the shared graphite card at every width');
    assert.equal(shell.logoInk,'rgb(255, 255, 255)','Media hub sidebar emblem has white K');
    assert.ok(shell.hasOverlay && shell.hasSearch && shell.hasCommunity,'New hub shell must expose search and community controls');
 
@@ -717,9 +717,9 @@ async function checkNotifications(page) {
    assert.ok(cinema.titleGap>=-2 && cinema.titleGap<=48,JSON.stringify(cinema));
    // On narrow screens episodes intentionally move into a mobile Bottom Sheet.
    assert.ok(width>1050 ? cinema.sidebarBesideVideo : (cinema.sidebarHidden || cinema.sidebarAfterVideo),JSON.stringify(cinema));
-   assert.equal(cinema.color,'rgb(255, 255, 255)');
-   assert.ok(cinema.background==='rgb(36, 36, 39)' || cinema.background==='rgb(36, 36, 41)' || cinema.background==='rgb(32, 32, 36)' || cinema.background==='rgb(32, 32, 34)' || cinema.background==='rgb(19, 19, 22)' || (cinema.background==='rgba(255, 69, 79, 0.1)' && cinema.border==='rgb(255, 69, 79)'),JSON.stringify(cinema));
-   assert.ok(cinema.before!=='none'||cinema.border==='rgb(204, 204, 208)','Active episode must have a visible outline');
+   assert.equal(cinema.color,'rgb(244, 245, 248)');
+   assert.equal(cinema.border,'rgb(244, 63, 94)','Active episode keeps a visible coral outline');
+   assert.match(cinema.background,/^color\(srgb /,'Active episode has a tinted dark surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
    assert.equal(await page.locator('.komi-cinema-topbar').count(),1);

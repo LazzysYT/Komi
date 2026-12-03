@@ -1789,3 +1789,19 @@
 .komi-mikai-frame-area iframe {display:block;width:100%;aspect-ratio:16/9;border:0;background:#09090b;border-radius:12px}
 
 .komi-mikai-backups:not([hidden]) {display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+
+/* Brand the controls around the video, not the video or provider iframe. */
+#watchModal #watchModalContent .komi-cinema-v7 :is(.komi-player-support,.komi-player-heading) .komi-watch-navbtn.primary:not(:disabled) {
+  background: var(--komi-accent) !important;
+  border-color: var(--komi-accent) !important;
+  color: var(--komi-accent-ink) !important;
+}
+#watchModal #watchModalContent .komi-cinema-v7 :is(.komi-player-support,.komi-player-heading) .komi-watch-navbtn.primary:not(:disabled):hover {
+  background: var(--komi-accent-hover) !important;
+}
+#watchModal #watchModalContent .komi-episode-list .komi-episode-number.active {
+  background: color-mix(in srgb, var(--komi-accent) 12%, var(--komi-card)) !important;
+  border-color: var(--komi-accent) !important;
+  color: var(--komi-ink) !important;
+}
+#watchModal #watchModalContent .komi-cinema-progress { accent-color: var(--komi-accent); }

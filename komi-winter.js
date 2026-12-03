@@ -9,7 +9,7 @@
   document.documentElement.classList.add('komi-winter');
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/komi-winter.css?v=20261201-winter-picks';
+  stylesheet.href = '/komi-winter.css?v=20261203-winter-coral';
   stylesheet.addEventListener('load', mountWinter, { once: true });
   document.head.append(stylesheet);
 
