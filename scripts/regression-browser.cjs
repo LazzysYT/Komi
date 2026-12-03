@@ -197,10 +197,10 @@ async function checkNotifications(page) {
      await direct.close();
    }
    const favicon=await page.locator('link[rel="icon"]').getAttribute('href');
-   assert.equal(favicon,'/icon.svg','Favicon must resolve from nested pages');
+   assert.equal(favicon,'/komi-brand-red.svg','Favicon must resolve from nested pages');
    const faviconResponse=await page.request.get(new URL(favicon,page.url()).href);
    assert.equal(faviconResponse.status(),200);
-   assert.ok((await faviconResponse.text()).includes('<svg'),'Favicon should serve valid SVG');
+   assert.match(await faviconResponse.text(),/<path[^>]+fill="#f43f5e"/,'The browser icon has a coral K');
    assert.equal(await page.locator('#rouletteImage').getAttribute('src'),'/anime-artwork.svg');
    assert.equal(await page.locator('#rouletteImage').getAttribute('alt'),'Обложка случайного аниме');
    await page.waitForFunction(()=>document.getElementById('authModal').hasAttribute('inert'));
@@ -665,7 +665,7 @@ async function checkNotifications(page) {
    });
    assert.equal(shell.logoBackground,'rgb(19, 22, 31)',
      'The compact emblem uses the shared graphite card at every width');
-   assert.equal(shell.logoInk,'rgb(255, 255, 255)','Media hub sidebar emblem has white K');
+   assert.equal(shell.logoInk,'rgb(244, 63, 94)','Sidebar emblem and favicon use the same coral K');
    assert.ok(shell.hasOverlay && shell.hasSearch && shell.hasCommunity,'New hub shell must expose search and community controls');
 
    await page.waitForSelector('#animeVideoPlayer');

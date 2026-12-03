@@ -54,19 +54,20 @@ body.komi-media-hub .komi-icon-rail .komi-side-logo {
   width: 46px !important;
   height: 46px !important;
   padding: 0 !important;
-  border: 1px solid rgba(255,255,255,.05) !important;
+  border: 1px solid color-mix(in srgb, var(--komi-accent) 24%, var(--komi-card)) !important;
   border-radius: 14px !important;
-  background: var(--komi-card) !important;
-  color: #FFFFFF !important;
+  background: var(--komi-card) linear-gradient(135deg, #25141d, transparent 75%) !important;
+  color: var(--komi-accent) !important;
+  -webkit-text-fill-color: currentColor !important;
   box-shadow: none !important;
   font: 800 25px/1 Manrope,Inter,sans-serif !important;
   letter-spacing: -.08em;
   cursor: pointer;
   transition: background .18s, transform .18s !important;
 }
-body.komi-media-hub .komi-icon-rail .komi-side-logo:hover {
+body.komi-media-hub .komi-icon-rail .komi-side-logo:is(:hover, :focus-visible) {
   background: var(--komi-panel) !important;
-  transform: scale(1.05) !important;
+  color: var(--komi-accent-hover) !important;
 }
 
 body.komi-media-hub .komi-icon-rail .komi-side-links {
