@@ -197,10 +197,15 @@ async function checkNotifications(page) {
      await direct.close();
    }
    const favicon=await page.locator('link[rel="icon"]').getAttribute('href');
-   assert.equal(favicon,'/komi-brand-red.svg','Favicon must resolve from nested pages');
+   assert.equal(favicon,'/komi-brand-red.png','Favicon must resolve from nested pages');
+   assert.equal(await page.locator('link[rel="icon"]').getAttribute('sizes'),'128x128');
    const faviconResponse=await page.request.get(new URL(favicon,page.url()).href);
    assert.equal(faviconResponse.status(),200);
-   assert.match(await faviconResponse.text(),/<path[^>]+fill="#f43f5e"/,'The browser icon has a coral K');
+   assert.match(faviconResponse.headers()['content-type'],/^image\/png/);
+   const png=await faviconResponse.body();
+   assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   assert.equal(png.readUInt32BE(16),128);
+   assert.equal(png.readUInt32BE(20),128);
    assert.equal(await page.locator('#rouletteImage').getAttribute('src'),'/anime-artwork.svg');
    assert.equal(await page.locator('#rouletteImage').getAttribute('alt'),'Обложка случайного аниме');
    await page.waitForFunction(()=>document.getElementById('authModal').hasAttribute('inert'));
