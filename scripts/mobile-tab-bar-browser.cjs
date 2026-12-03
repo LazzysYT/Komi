@@ -120,6 +120,7 @@ async function assertCanonicalRoute(page,pathname,view){
       }else{
         assert.equal(state.moreVisible,true,'Desktop retains the shared header menu');
         await trigger.click();
+        await menu.locator('dialog').waitFor({state:'visible'});
         assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),3);
         assert.equal(state.navCount,0);
         const calendar=menu.getByRole('link',{name:'Календарь серий',exact:true});

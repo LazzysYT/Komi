@@ -1563,27 +1563,17 @@
  }
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > .komi-watch-source label{left:15px}
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > #komiPlayerHelp{border-radius:999px!important}
- #watchModal #watchModalContent .komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-player-support > .komi-watch-source{display:none!important}
  #watchModal #watchModalContent .komi-cinema-v7 .komi-v4-surface:not(.komi-v4-external) .komi-v4-source-trigger{
   border-radius:999px;border:1px solid #ffffff26;background:#161619f2;font-size:clamp(13px,1vw,17px);
  }
 }
 #watchModal .komi-cinema-v7 .komi-cinema-bigplay svg{width:57%;height:57%;pointer-events:none}
 @media(min-width:1051px){
- #watchModal #watchModalContent .komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-player-support{display:none!important}
  #watchModal #watchModalContent .komi-cinema-v7 > .komi-watch-quick-actions > #komiPlayerHelp{
   display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
  }
  #watchModal #watchModalContent .komi-cinema-v7 .komi-v4-source-trigger:disabled{
   opacity:1;color:#efeff2;cursor:default;
- }
-}
-@media(min-width:1051px){
- #watchModal #watchModalContent .komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):not(:has(> #komiPlayerRecovery:not([hidden]))) > .komi-watch-quick-actions{
-  grid-row:3!important;
- }
- #watchModal #watchModalContent .komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):not(:has(> #komiPlayerRecovery:not([hidden]))) > #komiAnimeComments{
-  grid-row:4!important;
  }
 }
 
@@ -1715,25 +1705,16 @@
   #watchModal #watchModalContent .komi-cinema-v7 > .komi-watch-quick-actions > .komi-cinema-party {flex:1 0 100%}
 }
 
-/* Native desktop playback has no visible source dock. Keep compact rows above
-   discussion; absorb surplus sidebar height below the controls. */
+/* Native desktop playback uses the same source dock as external playback. */
 @media(min-width:1051px){
  #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)){
-  grid-template-rows:max-content max-content max-content minmax(min-content,1fr)!important;
+  grid-template-rows:max-content max-content max-content max-content minmax(min-content,1fr)!important;
   align-content:start!important;
  }
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-quick-actions{grid-row:3!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > #komiAnimeComments{grid-row:4!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:1 / span 4!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])){
-  grid-template-rows:max-content max-content max-content max-content minmax(min-content,1fr)!important;
- }
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > #komiPlayerRecovery:not([hidden]){grid-row:3!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])) > .komi-watch-quick-actions{grid-row:4!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])) > #komiAnimeComments{grid-row:5!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])) > .komi-watch-sidebar{grid-row:1 / span 5!important}
- #watchModal.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:5!important}
- #watchModal.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)):has(> #komiPlayerRecovery:not([hidden])) > .komi-watch-sidebar{grid-row:6!important}
+ #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-quick-actions{grid-row:4!important}
+ #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > #komiAnimeComments{grid-row:5!important}
+ #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:1 / span 5!important}
+ #watchModal.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:6!important}
 }
 
 /* Two native, keyboard-operable fields share the watch controls' matte treatment.

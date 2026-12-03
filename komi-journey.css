@@ -184,8 +184,6 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .ko
 #watchModal #watchModalContent .komi-cinema-v7 > :is(.player-wrapper,.komi-watch-main > .player-wrapper),
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-watch-main > .player-wrapper { grid-row: 2 !important; position: relative; }
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-player-support { grid-row: 3 !important; background: var(--journey-panel); }
-#watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7 > .komi-watch-quick-actions { grid-row: 4 !important; }
-#watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7 > #komiAnimeComments { grid-row: 5 !important; }
 #watchModal #watchModalContent .komi-cinema-v7 .player-wrapper > #komiPlayerRecovery:not([hidden]) {
   position: absolute;
   z-index: 25;
