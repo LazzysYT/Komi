@@ -6656,7 +6656,7 @@ async function komiLoadCatalogPages() {
             `;
             presentWatch();
             const watchPlayerSelect = document.getElementById('komiWatchPlayerSelect');
-            watchPlayerSelect?.addEventListener('change', event => {
+            document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
                 const group = playbackGroups.find(item => item.key === event.target.value);
                 if (!group || group === activePlayer) return;
                 const voice = sourceIntent || (audioLanguage ? '' : selectedSource);
