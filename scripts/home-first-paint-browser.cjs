@@ -109,7 +109,7 @@ const make=(id,year,score)=>({
     assert.equal(frame.id,dailyLead,'The daily lead must survive partial and complete catalog loads');
     assert.equal(frame.title,title,'The title must hydrate from the matching catalog row');
     assert.equal(frame.image,dailyArtwork,'The decoded artwork must match the daily lead');
-    assert.equal(frame.link,'/anime/'+dailyLead+'#player','The watch link must match the title and artwork');
+    assert.equal(frame.link,'/anime/'+dailyLead,'The details link must match the title and artwork when playback is unconfirmed');
   };
   const assertFooterBelowFirstViewport=async label=>{
     const original=page.viewportSize();
@@ -356,7 +356,7 @@ const make=(id,year,score)=>({
         assert.match(paint.progress,/linear-gradient.*rgb\(244, 63, 94\).*color\(srgb/);
       }else assert.equal(paint.fill,'rgb(244, 63, 94)');
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
-      assert.equal(await page.locator('[data-komi-slide-current]').textContent(),String(index+1).padStart(2,'0'));
+      assert.equal(await dot.getAttribute('aria-label'),'Показать слайд '+(index+1));
     }
     for(const size of [{width:1280,height:800},{width:390,height:844}]){
       await page.setViewportSize(size);
@@ -368,7 +368,7 @@ const make=(id,year,score)=>({
     await page.keyboard.press('Tab');
     await heroDots.first().focus();
     assert.equal(await heroDots.first().evaluate(el=>el.matches(':focus-visible')),true);
-    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(244, 245, 248)');
+    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(244, 63, 94)');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await assertMarker(0,true);
     await page.emulateMedia({reducedMotion:'reduce'});
@@ -384,14 +384,14 @@ const make=(id,year,score)=>({
     await page.evaluate(()=>window.scrollTo(0,0));
     appMain=deferred();
     await openWithAppHeld(true);
-    const nativeBoot=await captureBootPreview('Native watch');
+    const nativeBoot=await captureBootPreview('Native details');
     await nativeBoot.image.dispose();
     await Promise.all([
-      page.waitForURL(url=>url.pathname===watchPath&&url.hash==='#player',{waitUntil:'domcontentloaded',timeout:10000}),
+      page.waitForURL(url=>url.pathname===watchPath&&!url.hash,{waitUntil:'domcontentloaded',timeout:10000}),
       activeHero.locator('.komi-hub-play').click()
     ]);
     assert.equal(await page.locator('h1').textContent(),'Native watch navigation');
     assert.equal(errors.length,0,'No page exceptions: '+errors.join('; '));
-    console.log('PASS '+width+'px early, cold and cached reload: daily title/art/watch route paired, decoded image node retained, native watch link works before app-main, public footer stays below desktop/mobile first viewport');
+    console.log('PASS '+width+'px early, cold and cached reload: daily title/art/details route paired, decoded image node retained, native details link works before app-main, public footer stays below desktop/mobile first viewport');
   }finally{closing=true;appMain.resolve();releaseSecond();await context.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

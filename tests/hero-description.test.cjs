@@ -58,10 +58,10 @@ test('the actual first-paint seed renders five complete editorial summaries and 
     assert.ok(text.length <= description.HERO_LIMIT);
     assert.ok(text.endsWith('.'));
     assert.doesNotMatch(text,/\[(?:\/?character|\/?c)| \./);
-    assert.match(slide,/<div class="hero-meta"><span>★ [\d.]+<\/span> · <span>2026<\/span><\/div>/);
+    assert.match(slide,/<div class="hero-meta">★ [\d.]+ · 2026 · (?:tv|ona)<\/div>/);
   });
   assert.match(hero,/data-komi-promo="brand-loop"/);
-  assert.match(hero,/data-komi-slide-current>01<\/strong><span>\/ 06/);
+  assert.match(hero,/class="hero-dot active" aria-label="Показать слайд 1"/);
 });
 
 test('hero content is escaped once after cleaning, and missing years add no orphan separator', () => {
@@ -72,7 +72,7 @@ test('hero content is escaped once after cleaning, and missing years add no orph
     poster:'https://example.org/1.jpg',desc:'[b]Tom &amp; Jerry[/b] «История».',episodeCount:1}],
     currentUser:null,currentSlideIndex:0,year:()=>'',type:()=>'',artwork:a=>a.poster,renderCard:()=>'',genres:()=>''});
   assert.match(html,/<p class="komi-hub-description">Tom &amp; Jerry «История»\.<\/p>/);
-  assert.match(html,/<div class="hero-meta"><span>★ 9\.0<\/span><\/div>/);
+  assert.match(html,/<div class="hero-meta">★ 9\.0<\/div>/);
   assert.doesNotMatch(html,/Tom &amp;amp;/);
 });
 

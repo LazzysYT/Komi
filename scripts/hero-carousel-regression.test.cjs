@@ -42,7 +42,7 @@ test('discovery renders one visible slide and one selected indicator', () => {
   assert.equal((heroMarkup.match(/class="hero-dot active"/g)||[]).length, 1);
   assert.equal((heroMarkup.match(/class="hero-dot(?: active)?"/g)||[]).length, 4);
   assert.equal((heroMarkup.match(/aria-pressed="true"/g)||[]).length, 1);
-  assert.match(heroMarkup, /data-komi-slide-current>02<\/strong><span>\/ 04/);
+  assert.match(heroMarkup, /class="hero-dot active" aria-label="Показать слайд 2"/);
   assert.match(heroMarkup, /data-komi-onclick="changeSlide\(-1\)"/);
   assert.match(heroMarkup, /data-komi-onclick="changeSlide\(1\)"/);
   assert.match(heroMarkup, /data-komi-onclick="setSlide\(1\)"/);

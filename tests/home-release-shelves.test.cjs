@@ -65,6 +65,19 @@ test('an ambiguous number is passed to the player for explicit season selection'
     '/anime/42?season=2&episode=8#player');
   assert.deepEqual(selectRecent([card({episodes,lastEpisodeSeason:3})]), []);
 });
+test('recent cards only use the image from the exact playable season and episode', () => {
+  const episodes = [
+    {season:1,number:8,preview:'https://media.test/s1.jpg',sources:{Source:'https://media.test/s1.m3u8'}},
+    {season:2,number:8,preview:'javascript:alert(1)',thumbnail:'https://media.test/s2.jpg',sources:{Source:'https://media.test/s2.m3u8'}}
+  ];
+  const context = {core, now, artwork:()=>'https://media.test/portrait.jpg'};
+  const withSeason = releases.renderRecent({...context,animeList:[card({episodes,lastEpisodeSeason:2})]});
+  assert.match(withSeason,/data-komi-release-art="https:\/\/media.test\/s2.jpg"/);
+  assert.match(withSeason,/href="\/anime\/42\?season=2&amp;episode=8#player"/);
+  assert.match(withSeason,/data-komi-lazy-src="https:\/\/media.test\/portrait.jpg"/);
+  assert.doesNotMatch(withSeason,/Смотреть серию|s1\.jpg|javascript:/);
+  assert.equal(selectRecent([card({episodes})])[0].still, '');
+});
 
 test('recent sorting is descending, deduplicated and bounded', () => {
   const result = releases.selectRecent([card({id:'41',lastEpisodeAddedAt:ago(8)}),
