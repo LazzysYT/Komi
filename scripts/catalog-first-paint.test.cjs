@@ -12,7 +12,7 @@ const first=Array.from({length:48},(_,i)=>({
   shikimori_id:i+1,data:{title:'Anime '+(i+1),poster:'',episodeCount:2},updated_at:'2026-11-10T00:00:00Z'
 }));
 
-function fixture(secondValue){
+function fixture(secondValue, retryRows=[]){
  let resolveSecond;
  const second=secondValue===undefined?
    new Promise(resolve=>{resolveSecond=resolve;}):
@@ -27,7 +27,7 @@ function fixture(secondValue){
        const query={
          select(){return this;},gt(column,id){assert.equal(column,'shikimori_id');cursors.push(id);return this;},order(){return this;},
          limit(n){calls.push(n);return this;},
-         abortSignal(signal){signals.push(signal);return calls.length===1?Promise.resolve({data:first,error:null}):calls.length===2?second:Promise.resolve({data:[],error:null});}
+         abortSignal(signal){signals.push(signal);return calls.length===1?Promise.resolve({data:first,error:null}):calls.length===2?second:Promise.resolve({data:calls.length===3?retryRows:[],error:null});}
        };
        return query;
       }
@@ -80,7 +80,8 @@ function fireTimer(x, ms) {
 }
 
 test('failed later page preserves the SEO hero and reuses the same cursor',async()=>{
- const x=fixture({data:null,error:{message:'later page offline'},status:503});
+ const recovered={shikimori_id:49,data:{title:'Recovered title',komiVerifiedDubMask:2},updated_at:'2026-11-10'};
+ const x=fixture({data:null,error:{message:'later page offline'},status:503},[recovered]);
  const pending=x.run();
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(x.context.catalogInitialLoadComplete,true);
@@ -90,9 +91,10 @@ test('failed later page preserves the SEO hero and reuses the same cursor',async
  assert.deepEqual(x.searchRefreshes,[false]);
  fireTimer(x,2000);
  await pending;
- assert.deepEqual(x.cursors,[0,48,48]);
- assert.equal(x.context.animeList.length,48);
- assert.deepEqual(x.renders,[{loaded:true,count:48,ready:true}]);
+ assert.deepEqual(x.cursors,[0,48,48,49]);
+ assert.deepEqual(Array.from(x.context.animeList,row=>row.id),Array.from({length:49},(_,i)=>String(i+1)));
+ assert.equal(x.context.animeList.at(-1).komiVerifiedDubMask,2);
+ assert.deepEqual(x.renders,[{loaded:true,count:49,ready:true}]);
  assert.deepEqual(x.searchRefreshes,[false,true]);
  assert.equal(x.context.catalogInitialLoadFailed,false);
 });
