@@ -370,7 +370,7 @@ async function komiLoadCatalogFirstScreen() {
 }
 async function komiFetchCatalogPage(lastId, pageSize) {
     const controller = new AbortController();
-    let timer;
+    let requestTimer;
     try {
         const request = _supabase
             .from('komi_catalog_cards').select('shikimori_id,data,updated_at')
@@ -380,14 +380,14 @@ async function komiFetchCatalogPage(lastId, pageSize) {
         return await Promise.race([
             request,
             new Promise((_, reject) => {
-                timer = setTimeout(() => {
+                requestTimer = setTimeout(() => {
                     reject(new Error('Превышено время ожидания каталога'));
                     controller.abort();
                 }, 12000);
             })
         ]);
     } finally {
-        clearTimeout(timer);
+        clearTimeout(requestTimer);
     }
 }
 async function komiLoadCatalogPages() {
