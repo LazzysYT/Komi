@@ -391,10 +391,10 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
     border: 0 !important;
     border-top: 1px solid rgba(255,255,255,.12) !important;
     border-radius: 0 !important;
-    background: rgba(9,9,11,.97) !important;
+    background: var(--komi-bg) !important;
     box-shadow: 0 -6px 24px rgba(0,0,0,.35) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     z-index: 1100 !important;
   }
   body.komi-media-hub aside.komi-side-nav.komi-icon-rail

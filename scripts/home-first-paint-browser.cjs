@@ -353,8 +353,8 @@ const make=(id,year,score)=>({
       assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
       assert.equal(paint.height,'3px');
       if(withMotion){
-        assert.match(paint.progress,/linear-gradient.*rgb\(255, 69, 79\).*rgb\(214, 59, 73\)/);
-      }else assert.equal(paint.fill,'rgb(255, 69, 79)');
+        assert.match(paint.progress,/linear-gradient.*rgb\(244, 63, 94\).*color\(srgb/);
+      }else assert.equal(paint.fill,'rgb(244, 63, 94)');
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
       assert.equal(await page.locator('[data-komi-slide-current]').textContent(),String(index+1).padStart(2,'0'));
     }
@@ -368,7 +368,7 @@ const make=(id,year,score)=>({
     await page.keyboard.press('Tab');
     await heroDots.first().focus();
     assert.equal(await heroDots.first().evaluate(el=>el.matches(':focus-visible')),true);
-    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(233, 237, 246)');
+    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(244, 245, 248)');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await assertMarker(0,true);
     await page.emulateMedia({reducedMotion:'reduce'});

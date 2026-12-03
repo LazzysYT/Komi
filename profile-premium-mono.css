@@ -3,9 +3,9 @@
  * Existing Supabase selectors, event bindings and catalog styles are unchanged.
  */
 #profile.komi-profile-premium-mono{
-  --pr-bg:#090909;--pr-surface:#161616;--pr-surface-2:#1B1B1B;
-  --pr-panel:#0F0F0F;--pr-accent:#F2F2F2;--pr-accent-soft:rgba(243,243,243,.12);
-  --pr-ink:#F9F9F9;--pr-muted:#ABABAB;--pr-border:rgba(255,255,255,.07);
+  --pr-bg:var(--komi-bg);--pr-surface:var(--komi-card);--pr-surface-2:var(--komi-panel);
+  --pr-panel:var(--komi-bg);--pr-accent:#F2F2F2;--pr-accent-soft:rgba(243,243,243,.12);
+  --pr-ink:var(--komi-ink);--pr-muted:var(--komi-muted);--pr-border:var(--komi-divider);
   --pr-curve:cubic-bezier(.16,1,.3,1);
   position:relative;width:100%;max-width:1400px!important;min-width:0;overflow:visible;
   margin:0 auto;padding:0 0 28px!important;display:block!important;
@@ -530,9 +530,9 @@
    Intent: black/white only; photos and saved posters remain in their original colors.
    Important: no layout/visual change to other KomiAnime pages. */
 #profile.komi-profile-premium-mono{
-  --pr-bg:#080808;--pr-surface:#171717;--pr-surface-2:#1d1d1d;
-  --pr-panel:#101010;--pr-accent:#F3F3F3;--pr-accent-soft:rgba(255,255,255,.08);
-  --pr-ink:#f7f7f7;--pr-muted:#b5b5b5;--pr-border:rgba(255,255,255,.09);
+  --pr-bg:var(--komi-bg);--pr-surface:var(--komi-card);--pr-surface-2:var(--komi-panel);
+  --pr-panel:var(--komi-bg);--pr-accent:#F3F3F3;--pr-accent-soft:rgba(255,255,255,.08);
+  --pr-ink:var(--komi-ink);--pr-muted:var(--komi-muted);--pr-border:var(--komi-divider);
   color:#f7f7f7;
 }
 /* Centered showcase header: icon, nickname and controls without a huge empty right wing */
@@ -898,19 +898,19 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
 
 /* 2026-11-19 — precise monochrome Bento/profile activity refresh */
 #profile.komi-profile-premium-mono {
-  --pr-bg:#09090B;--pr-surface:#131316;--pr-surface-2:#131316;
-  --pr-panel:#09090B;--pr-accent:#FFFFFF;--pr-accent-soft:rgba(255,255,255,.08);
-  --pr-ink:#FFFFFF;--pr-muted:#8E8E93;--pr-border:rgba(255,255,255,.08);
+  --pr-bg:var(--komi-bg);--pr-surface:var(--komi-card);--pr-surface-2:var(--komi-panel);
+  --pr-panel:var(--komi-bg);--pr-accent:#FFFFFF;--pr-accent-soft:rgba(255,255,255,.08);
+  --pr-ink:var(--komi-ink);--pr-muted:var(--komi-muted);--pr-border:var(--komi-divider);
   background:#09090B;color:#FFFFFF;
 }
 #profile.komi-profile-premium-mono :is(.profile-widget,.profile-settings-box,.profile-stats-grid .profile-stat-card) {
-  background:#131316!important;border:1px solid rgba(255,255,255,.08)!important;
+  background:var(--komi-card)!important;border:1px solid rgba(255,255,255,.08)!important;
   box-shadow:none!important;
 }
 #profile.komi-profile-premium-mono .profile-xp-capsule.komi-level-progress {
   display:flex!important;flex-direction:row;align-items:center;gap:12px;
   margin:5px 0 0!important;padding:8px 12px;border-radius:999px;
-  background:#131316!important;border:1px solid rgba(255,255,255,.08);
+  background:var(--komi-card)!important;border:1px solid rgba(255,255,255,.08);
   width:min(100%,430px);min-width:0!important;max-width:430px!important;
   text-align:left!important;color:#fff;
 }
@@ -937,7 +937,7 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
 }
 #profile.komi-profile-premium-mono :is(.profile-activity-card,.profile-daily-quests) {
   margin:12px 0 0;min-width:0;padding:18px;border-radius:19px;
-  background:#131316;border:1px solid rgba(255,255,255,.08);
+  background:var(--komi-card);border:1px solid rgba(255,255,255,.08);
   color:#fff;
 }
 #profile.komi-profile-premium-mono :is(.profile-activity-heading,.profile-daily-heading){
@@ -1123,8 +1123,8 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
 
 /* Komi Premium 2026-11-22 — scoped header, music capsule and six-slot Bento. */
 #profile.komi-profile-premium-mono {
-  --pr-bg:#09090B;--pr-panel:#09090B;--pr-surface:#131316;--pr-accent:#FFFFFF;
-  --pr-border:rgba(255,255,255,.10);
+  --pr-bg:var(--komi-bg);--pr-panel:var(--komi-bg);--pr-surface:var(--komi-card);--pr-accent:#FFFFFF;
+  --pr-border:var(--komi-divider);
 }
 #profile.komi-profile-premium-mono .profile-header-card {
   background:#09090B!important;
@@ -1167,7 +1167,7 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
 }
 #profile.komi-profile-premium-mono .profile-avatar-inner {
   display:block;width:96px;height:96px;overflow:hidden;border-radius:50%;
-  background:#131316;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+  background:var(--komi-card);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
 }
 #profile.komi-profile-premium-mono .profile-avatar-inner .profile-avatar-box {
   display:block;width:100%!important;height:100%!important;max-width:100%!important;
@@ -1271,7 +1271,7 @@ background:radial-gradient(ellipse at 90% 0,#c3a46721,transparent 65%),#111114;c
 }
 #profile.komi-profile-premium-mono .profile-xp-multiplier.is-premium {
   border:1px solid #FFFFFF!important;color:#FFFFFF!important;
-  background:#131316!important;
+  background:var(--komi-card)!important;
 }
 @keyframes komi-premium-equalizer {
   0%{transform:scaleY(.3);opacity:.64}
