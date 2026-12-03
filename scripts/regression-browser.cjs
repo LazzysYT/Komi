@@ -250,7 +250,7 @@ async function checkNotifications(page) {
          search.value='Проверенный';
          renderFriendsDrawer();
          const searched=[...list.querySelectorAll('.komi-friends-person')].some(el=>el.textContent.includes('Проверенный друг'));
-         return {...before,pending:pending?.textContent.includes('Ожидание'),searched};
+         return {...before,pending:pending?.textContent.includes('Заявка отправлена') && !pending.querySelector('.komi-friends-add'),searched};
        } finally {
          names.forEach((name,i)=>{if(originals[i]===undefined)delete userProfiles[name];else userProfiles[name]=originals[i]});
          komiCommunityState=origCommunityState;
@@ -341,7 +341,7 @@ async function checkNotifications(page) {
        {id:'101',title:'Сериал 2026',originalTitle:'Series 2026',poster:'',genres:['Экшен'],year:'2026',type:'Сериал',shikiRating:8.4,episodeCount:2},
        {id:'102',title:'Фильм 2025',poster:'',genres:['Драма'],year:'2025',type:'Фильм',shikiRating:8.8,episodeCount:1}
      ];
-     catalogInitialLoadComplete=true;komiCatalogSearchReady=true;komiHomeCatalogReady=true;
+     catalogInitialLoadComplete=true;catalogInitialLoadFailed=false;komiCatalogSearchReady=true;komiHomeCatalogReady=true;
      catalogFilterGenre='Все';catalogFilterYear='Все';catalogFilterType='Все';
      catalogSearchQuery='';catalogSort='popular';catalogCollection='all';catalogCategory='all';
      komiShowAdvancedFilters=false;
@@ -364,9 +364,10 @@ async function checkNotifications(page) {
      'Selecting a mood must filter using the existing catalog records');
    assert.equal(new URL(page.url()).searchParams.get('genre'),'Экшен',
      'Mood filter must persist in the catalog URL');
-   assert.equal(await page.locator('.komi-catalog-selected-genre button').count(),1,
+   const genreChip=page.locator('#catalog [data-komi-chip-genre="Экшен"]');
+   assert.equal(await genreChip.getAttribute('aria-pressed'),'true',
      'Selected mood must show a clearable chip');
-   await page.locator('.komi-catalog-selected-genre button').click();
+   await genreChip.click();
    await page.waitForFunction(()=>catalogFilterGenre==='Все');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),2,
      'Clearing the genre must restore both catalog records');
@@ -381,7 +382,7 @@ async function checkNotifications(page) {
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
-       focused:shell.borderTopColor==='rgb(229, 229, 229)',
+       focused:shell.borderTopColor==='rgb(244, 63, 94)',
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
        fieldInside:field.left>=glass.left&&field.right<=glass.right+1,
        clearSeparated:clearStyle.display==='none'||(right.left>=field.right+6&&right.right<=glass.right+1&&getComputedStyle(clearIcon).position==='static'&&Math.abs(clearIcon.getBoundingClientRect().left+clearIcon.getBoundingClientRect().width/2-right.left-right.width/2)<=2),
@@ -556,6 +557,79 @@ async function checkNotifications(page) {
    });
    assert.match(await page.locator('.hero-slide.active .komi-hub-title-text').textContent(), /<img data-komi-injected/);
    assert.equal(await page.locator('[data-komi-injected]').count(), 0);
+   const quickTrigger=page.locator('#komiQuickAccessTrigger');
+   const quickDialog=page.locator('#komiQuickAccess');
+   await quickTrigger.click();
+   await quickDialog.waitFor();
+   const uiPolish = await page.evaluate(() => {
+     const details = document.querySelector('.komi-hub-tools-menu');
+     const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
+       const rect = link.getBoundingClientRect();
+       return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
+                width: rect.width, height: rect.height };
+     });
+     const desktop = document.querySelector('#komiSoundToggle');
+     const initial = desktop.getAttribute('aria-pressed');
+     desktop.click();
+     const muted = desktop.getAttribute('aria-pressed');
+     const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
+     const stored = localStorage.getItem('komi.ui.sound.enabled');
+     desktop.click();
+     const restored = desktop.getAttribute('aria-pressed');
+     return {socials, initial, muted, soundButtons, stored, restored};
+   });
+   await quickDialog.getByRole('button',{name:'Закрыть',exact:true}).click();
+   assert.deepEqual(uiPolish.socials.map(x=>x.label), ['Telegram', 'TikTok']);
+   assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.height >= 44),
+             'Social accounts must have separate, readable targets '+JSON.stringify(uiPolish));
+   assert.ok(Math.abs(uiPolish.socials[1].top - uiPolish.socials[0].top) < 1 &&
+             uiPolish.socials[1].left >= uiPolish.socials[0].right + 2,
+             'Telegram and TikTok must share a row without overlap');
+   assert.equal(uiPolish.initial, 'true');
+   assert.equal(uiPolish.muted, 'false');
+   assert.equal(uiPolish.soundButtons, 1);
+   assert.equal(uiPolish.stored, 'off');
+   assert.equal(uiPolish.restored, 'true');
+
+   if (width === 1440) {
+     await quickTrigger.click();
+     await quickDialog.waitFor();
+     const nicknameLayout = await page.evaluate(() => {
+       const technical = 'google_307c6306cdcb490d908646046af07c61';
+       const savedUser = currentUser;
+       const savedProfile = userProfiles[technical];
+       try {
+         currentUser = {username:technical, authUserId:'nickname-browser-test'};
+         userProfiles[technical] = {displayName:'НикKomi', avatar:''};
+         renderHeaderUser();
+         const label = document.querySelector('#userHeaderArea .komi-header-username');
+         const logout = document.querySelector('#userHeaderArea .user-pill > button');
+         return {
+           label:label?.textContent,
+           title:label?.title,
+           logout:logout?.textContent,
+           logoutWhiteSpace:getComputedStyle(logout).whiteSpace,
+           labelWhiteSpace:getComputedStyle(label).whiteSpace,
+           internalIdExposed:document.querySelector('#userHeaderArea')?.textContent.includes(technical)
+         };
+       } finally {
+         currentUser = savedUser;
+         if (savedProfile === undefined) delete userProfiles[technical];
+         else userProfiles[technical] = savedProfile;
+         renderHeaderUser();
+       }
+     });
+     await quickDialog.getByRole('button',{name:'Закрыть',exact:true}).click();
+     assert.equal(nicknameLayout.label, 'НикKomi');
+     assert.equal(nicknameLayout.title, 'НикKomi');
+     assert.equal(nicknameLayout.logout, 'Выйти');
+     assert.equal(nicknameLayout.logoutWhiteSpace, 'nowrap');
+     assert.equal(nicknameLayout.labelWhiteSpace, 'nowrap');
+     assert.equal(nicknameLayout.internalIdExposed, false);
+   }
+
+
+
    await page.evaluate(()=>{
      localStorage.setItem('komi_source_1','Embed');
      return openWatchModal('1');
@@ -590,77 +664,6 @@ async function checkNotifications(page) {
      'The compact emblem retains its monochrome dark tile at every width');
    assert.equal(shell.logoInk,'rgb(255, 255, 255)','Media hub sidebar emblem has white K');
    assert.ok(shell.hasOverlay && shell.hasSearch && shell.hasCommunity,'New hub shell must expose search and community controls');
-
-   const uiPolish = await page.evaluate(() => {
-     const details = document.querySelector('.komi-hub-tools-menu');
-     details.querySelector('summary').click();
-     const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
-       const rect = link.getBoundingClientRect();
-       return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
-                width: rect.width, display: getComputedStyle(link).display };
-     });
-     details.querySelector('[data-komi-quick-close]').click();
-     const desktop = document.querySelector('#komiSoundToggle');
-     const initial = desktop.getAttribute('aria-pressed');
-     desktop.click();
-     const muted = desktop.getAttribute('aria-pressed');
-     const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
-     const stored = localStorage.getItem('komi.ui.sound.enabled');
-     desktop.click();
-     const restored = desktop.getAttribute('aria-pressed');
-     return {socials, initial, muted, soundButtons, stored, restored};
-   });
-   assert.deepEqual(uiPolish.socials.map(x=>x.label), ['Telegram', 'TikTok']);
-   assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.display === 'flex'),
-             'Social accounts must have separate, readable targets');
-   assert.ok(Math.abs(uiPolish.socials[1].top - uiPolish.socials[0].top) < 1 &&
-             uiPolish.socials[1].left >= uiPolish.socials[0].right + 2,
-             'Telegram and TikTok must share a row without overlap');
-   assert.equal(uiPolish.initial, 'true');
-   assert.equal(uiPolish.muted, 'false');
-   assert.equal(uiPolish.soundButtons, 1);
-   assert.equal(uiPolish.stored, 'off');
-   assert.equal(uiPolish.restored, 'true');
-
-   if (width === 1440) {
-     const nicknameLayout = await page.evaluate(() => {
-       const technical = 'google_307c6306cdcb490d908646046af07c61';
-       const savedUser = currentUser;
-       const savedProfile = userProfiles[technical];
-       const details = document.querySelector('.komi-hub-tools-menu');
-       const wasOpen = details.querySelector('dialog').open;
-       try {
-         currentUser = {username:technical, authUserId:'nickname-browser-test'};
-         userProfiles[technical] = {displayName:'НикKomi', avatar:''};
-         if (!wasOpen) details.querySelector('summary').click();
-         renderHeaderUser();
-         const label = document.querySelector('#userHeaderArea .komi-header-username');
-         const logout = document.querySelector('#userHeaderArea .user-pill > button');
-         return {
-           label:label?.textContent,
-           title:label?.title,
-           logout:logout?.textContent,
-           logoutWhiteSpace:getComputedStyle(logout).whiteSpace,
-           labelWhiteSpace:getComputedStyle(label).whiteSpace,
-           internalIdExposed:document.querySelector('#userHeaderArea')?.textContent.includes(technical)
-         };
-       } finally {
-         currentUser = savedUser;
-         if (savedProfile === undefined) delete userProfiles[technical];
-         else userProfiles[technical] = savedProfile;
-         if (!wasOpen) details.querySelector('[data-komi-quick-close]').click();
-         renderHeaderUser();
-       }
-     });
-     assert.equal(nicknameLayout.label, 'НикKomi');
-     assert.equal(nicknameLayout.title, 'НикKomi');
-     assert.equal(nicknameLayout.logout, 'Выйти');
-     assert.equal(nicknameLayout.logoutWhiteSpace, 'nowrap');
-     assert.equal(nicknameLayout.labelWhiteSpace, 'nowrap');
-     assert.equal(nicknameLayout.internalIdExposed, false);
-   }
-
-
 
    await page.waitForSelector('#animeVideoPlayer');
    // Measure healthy playback before deliberately inducing the recovery state.
