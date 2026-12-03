@@ -176,7 +176,7 @@
   function paintEpisodeCaption(button) {
     const caption = button.querySelector('.komi-list-label small');
     if (!caption) return;
-    const status = button.classList.contains('active') ? 'Сейчас смотришь' : button.classList.contains('komi-episode-watched') ? 'Просмотрена' : '';
+    const status = button.classList.contains('active') ? 'Выбрана' : button.classList.contains('komi-episode-watched') ? 'Просмотрена' : '';
     caption.textContent = [button.dataset.episodeDuration, status]
         .filter(Boolean).join(' · ');
     caption.hidden = !caption.textContent;
@@ -301,7 +301,7 @@
         episodeButton.setAttribute('aria-label',[
           (episodeButton.dataset.supplementalLabel ? 'Дополнительный выпуск ' : 'Серия ') + label,
           episodeButton.dataset.supplementalLabel,
-          episodeButton.classList.contains('active') ? 'Сейчас смотришь' : ''
+          episodeButton.classList.contains('active') ? 'Выбрана' : ''
         ].filter(Boolean).join('. '));
       }
     });
@@ -333,11 +333,11 @@
     const title = context.title || 'KomiAnime';
     try {
       if (navigator.share) { await navigator.share({title, url}); return; }
-      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setStatus(context,'Ссылка на аниме скопирована.'); return; }
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setStatus(context,'Ссылка на серию скопирована.'); return; }
     } catch (error) {
       if (error?.name === 'AbortError') return;
     }
-    setStatus(context,'Ссылка на аниме: ' + url);
+    setStatus(context,'Ссылка на серию: ' + url);
   }
   function createWatchRail() {
     const rail = document.createElement('nav');
@@ -444,7 +444,7 @@
       }
     });
     top.append(drawer, search);
-    const share = button('↗ Поделиться', 'komi-cinema-share', 'Поделиться ссылкой на это аниме');
+    const share = button('↗ Поделиться', 'komi-cinema-share', 'Поделиться ссылкой на серию');
     share.addEventListener('click', () => void shareAnime(context));
     controls.append(share);
     const expanded = content.querySelector('.komi-watch-expand');

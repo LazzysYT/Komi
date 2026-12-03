@@ -802,12 +802,12 @@ async function checkNotifications(page) {
      return {recoveryTop:recovery.top,actionsBottom:actions.bottom};
    });
    assert.ok(recoveryLayout.recoveryTop<recoveryLayout.actionsBottom,JSON.stringify(recoveryLayout));
-   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Повторить',exact:true}).click();
+   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Перезагрузить плеер',exact:true}).click();
    await page.waitForFunction(()=>!window.komiFailedTestVideo.isConnected && !!document.getElementById('animeVideoPlayer'));
    assert.equal(await page.locator('#komiWatchSourceSelect').inputValue(),'Direct');
    assert.equal(await page.evaluate(()=>getKomiProgress('1').time),42);
    await page.evaluate(()=>document.getElementById('animeVideoPlayer').dispatchEvent(new Event('error')));
-   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Другой источник',exact:true}).click();
+   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Сменить источник',exact:true}).click();
    const providerFrame = page.locator('#watchModal .player-wrapper iframe');
    await providerFrame.waitFor();
    assert.equal(await playback.count(),0);

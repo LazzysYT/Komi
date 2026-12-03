@@ -319,11 +319,17 @@ body.komi-media-hub .komi-icon-rail #sidebarAvatarIcon > svg {
   stroke: none !important;
 }
 
-/* Desktop: replace the star/list shortcut with Partners in the central
-   rail, but keep the live avatar/profile button at the bottom. */
+.komi-rail-text { display:none!important; }
 @media (min-width: 768px) {
-  body.komi-media-hub .komi-icon-rail .komi-side-links > #sideListsBtn {
-    display: none !important;
+  body.komi-media-hub .komi-icon-rail .komi-side-links > :is(#sideCatalogBtn,#sideListsBtn,#sideScheduleLink) {
+    display:flex!important; flex-direction:column; gap:2px; min-width:58px!important;
+    min-height:46px; justify-content:center; text-decoration:none;
+  }
+  body.komi-media-hub .komi-icon-rail .komi-side-links > :is(#sideCatalogBtn,#sideListsBtn,#sideScheduleLink) > .komi-rail-text {
+    display:block!important; font:600 9px/1.2 Inter,sans-serif; white-space:nowrap;
+  }
+  body.komi-media-hub .komi-icon-rail .komi-side-links > #sidePartnersBtn {
+    order:1;
   }
   body.komi-media-hub .komi-icon-rail .komi-side-links > #sidePartnersBtn {
     display: flex !important;
@@ -331,6 +337,9 @@ body.komi-media-hub .komi-icon-rail #sidebarAvatarIcon > svg {
   body.komi-media-hub .komi-icon-rail .komi-side-bottom > .komi-side-account {
     display: flex !important;
   }
+}
+@media (max-width:767px) {
+  body.komi-media-hub .komi-icon-rail .komi-side-links > #sideScheduleLink { display:none!important; }
 }
 
 /* App controls the badge's inline display; CSS only turns the count into a dot. */

@@ -5,7 +5,7 @@
   if (!rail) return;
 
   const indicator = rail.querySelector('.komi-rail-indicator');
-  const buttons = [...rail.querySelectorAll('.komi-side-button[data-komi-click]')];
+  const buttons = [...rail.querySelectorAll('.komi-side-button[data-komi-click], #sideScheduleLink')];
   const main = document.getElementById('mainContainer');
   const mobile = window.matchMedia('(max-width: 767px)');
   let frame = 0;
@@ -26,12 +26,10 @@
     if (view === 'shop' || hash === '#shop') return rail.querySelector('#sideShopBtn');
     if (view === 'collection' || hash === '#collection') return mobile.matches ? null : rail.querySelector('#sideCollectionBtn');
     if (view === 'catalog' || hash === '#catalog') return rail.querySelector('#sideCatalogBtn');
+    if (view === 'schedule') return mobile.matches ? null : rail.querySelector('#sideScheduleLink');
     if (view === 'partners' || hash === '#partners') return mobile.matches
       ? null : rail.querySelector('#sidePartnersBtn');
-    // Lists stay reachable through Profile on desktop; mobile keeps its own Lists tab.
-    if (isLists) return mobile.matches
-      ? rail.querySelector('#sideListsBtn')
-      : rail.querySelector('.komi-side-account');
+    if (isLists) return rail.querySelector('#sideListsBtn');
     if (isProfile) return rail.querySelector('.komi-side-account');
     if (view === 'home' || (!view && !hash)) return rail.querySelector('#sideHomeBtn');
     return null; // Other pages/modal states do not invent a selected destination.

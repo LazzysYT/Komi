@@ -656,6 +656,13 @@
   border-radius:12px!important;font-size:13px!important;resize:vertical;color:#eee!important;
 }
 #watchModal .komi-comments-input:focus {border-color:#727272!important}
+#watchModal .komi-watch-next-translation,
+#watchModal .komi-watch-provider-access { margin:6px 0; color:#c8c8cc; font-size:.85rem; line-height:1.45; }
+#watchModal .komi-watch-playback-notes { grid-column:1; min-width:0; }
+#watchModal .komi-watch-next-translation { color:#ffd99b; }
+#watchModal .komi-watch-provider-access { display:flex; flex-wrap:wrap; gap:6px 12px; }
+#watchModal .komi-watch-provider-access a { color:#ededf0; text-decoration:underline; text-underline-offset:3px; }
+#watchModal .komi-mobile-source-group { margin:8px 0 1px; color:#c8c8cc; font-size:.85rem; }
 #watchModal .komi-comments-actions {padding:0!important;display:flex!important;justify-content:flex-end!important}
 #watchModal .komi-comments-actions button[type="submit"] {
   background:#f5f5f5!important;color:#111!important;border-color:#f5f5f5!important;border-radius:12px!important;min-height:42px!important;

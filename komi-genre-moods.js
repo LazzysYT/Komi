@@ -85,11 +85,17 @@
   const moodAliases = new Map(MOODS.map(([name, , aliases]) => [norm(name),new Set(aliases.map(norm))]));
   const isekaiLabels = moodAliases.get('исэкай');
   const normalizedGenres = new WeakMap();
+  function canonicalName(value) {
+    const key = norm(value);
+    if (isekaiLabels.has(key)) return 'Исэкай';
+    if (moodAliases.get('ужасы').has(key)) return 'Ужасы';
+    return String(value || '').trim();
+  }
 
   function matches(anime, genre) {
     if (!genre || genre === 'Все') return true;
     if (!anime || typeof anime!=='object') return false;
-    const key = norm(genre);
+    const key = norm(canonicalName(genre));
     const isIsekai = isekaiLabels.has(key);
     if (isIsekai) {
       // Public card IDs are normalized to Shikimori IDs in the catalogue loader.
@@ -125,7 +131,7 @@
 
   function render({ animeList = [], genre = 'Все', availableGenres = [], artwork, deferImages = false, navigation = false }) {
     const items = Array.isArray(animeList) ? animeList : [];
-    const genres = [...new Set([...availableGenres, ...MOODS.map(item => item[0])])];
+    const genres = [...new Set([...availableGenres, ...MOODS.map(item => item[0])].map(canonicalName))];
     const cards = MOODS.map(([name, description], index) => {
       // Once a genre thumbnail is chosen, never rescan 8,000+ anime on
       // every view switch, notification update or text filter redraw.
@@ -208,5 +214,5 @@
       '</div>';
   }
 
-  root.KomiGenreMoods = Object.freeze({render, toolbar, matches});
+  root.KomiGenreMoods = Object.freeze({render, toolbar, matches, canonicalName});
 })(window);

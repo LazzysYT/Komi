@@ -258,6 +258,11 @@
       Number.isSafeInteger(index) && index >= 0 && Number.isSafeInteger(season) && season > 0 &&
       (!Number.isFinite(duration) || duration <= 0 || time < duration - 5);
   }
+  function canReturn(progress) {
+    return unfinished(progress) ||
+      (progress?.time === 0 && progress.duration === 0 && Number(progress.updated) > 0 &&
+        Number.isInteger(progress.index) && progress.index >= 0 && Number.isInteger(progress.season) && progress.season >= 1);
+  }
   function recentProgress(context, animeList) {
     if (!context.currentUser?.authUserId) return [];
     // During initial hydration the 150-card public preview cannot resolve the
@@ -265,11 +270,11 @@
     // never a misleading partial row which reorders a moment later.
     if (!context.resumeReady)
       return Array.isArray(context.resumePreview)
-        ? context.resumePreview.filter(item => id(item?.anime) && unfinished(item?.p)).slice(0, 8) : [];
+        ? context.resumePreview.filter(item => id(item?.anime) && canReturn(item?.p)).slice(0, 8) : [];
     const prefix = context.currentUser.username + '_';
     const lookup = new Map(animeList.map(anime => [String(anime.id), anime]));
     return Object.entries(context.progress || {})
-      .filter(([key, progress]) => key.startsWith(prefix) && unfinished(progress))
+      .filter(([key, progress]) => key.startsWith(prefix) && canReturn(progress))
       .sort((a, b) => Number(b[1].updated) - Number(a[1].updated)).slice(0, 16)
       .map(([key, p]) => ({anime: lookup.get(key.slice(prefix.length)), p}))
       .filter(({anime}) => id(anime)).slice(0, 8);
@@ -308,7 +313,7 @@
           '<span class="komi-home-progress-art">' + artworkImage(preview ? {banner: preview} : anime, context, index < 3 ? 'eager' : 'lazy') +
           '<span class="komi-home-progress-track" aria-hidden="true"><span style="width:' + percent.toFixed(2) + '%"></span></span></span>' +
           '<span class="komi-home-progress-details"><strong>' + escape(anime.title) + '</strong>' +
-          '<small>Сезон ' + season + ' · Серия ' + number + ' · ' + elapsedTime(position) +
+          '<small>Сезон ' + season + ' · Серия ' + number + (position > 0 ? ' · ' + elapsedTime(position) : ' · К серии') +
           '</small></span></button>';
       }).join('') + '</div></section>';
   }
@@ -375,7 +380,7 @@
         '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
     };
     const makeRecentShelf = () => root.KomiHomeReleases?.renderRecent(context) || '';
-    if (context.freezePublic && context.publicReady && !retainedRecentMarkup) {
+    if (context.freezePublic && context.publicReady && (context.scheduleReady || !retainedRecentMarkup)) {
       retainedRecentMarkup = (cachedPublicHome.recentMarkup ??= makeRecentShelf());
     }
     // Give the live rail its real slot before the catalogue finishes. Render
