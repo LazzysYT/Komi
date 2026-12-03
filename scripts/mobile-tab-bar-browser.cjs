@@ -130,8 +130,8 @@ async function assertCanonicalRoute(page,pathname,view){
       await trigger.tap();
       const menu=page.locator('.komi-hub-tools-panel');
       const rect=await menu.boundingBox();
-      const dock=await page.locator('.komi-side-nav').boundingBox();
-      assert.ok(rect.y>=0&&rect.y+rect.height<=dock.y,'Menu must fit above the dock');
+      assert.ok(rect.y>=0&&rect.y+rect.height<=viewport.height,'The modal menu fits within the viewport');
+      assert.equal(await page.locator('#komiQuickAccess').evaluate(dialog=>dialog.matches(':modal')),true);
       const scrollBefore=await page.evaluate(()=>scrollY);
       const session=await page.context().newCDPSession(page);
       const x=rect.x+rect.width/2,y=rect.y+rect.height-15;

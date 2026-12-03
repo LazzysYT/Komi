@@ -435,17 +435,19 @@ async function checkNotifications(page) {
      await page.locator('.komi-mobile-sheet-apply').click();
      await panel.waitFor({state:'hidden'});
    };
+   const moreFilters=page.locator('#komiCatalogMoreFilters');
+   const desktopCategory=async value=>{
+     if (await moreFilters.getAttribute('aria-expanded')==='false') await moreFilters.click();
+     await page.locator('#komiCatalogCategory').selectOption(value);
+   };
    if(width<=767){
-     for(const selector of ['.komi-catalog-tools','.komi-catalog-category-pills','.komi-moods'])
-       assert.equal(await page.locator('#catalog '+selector).isVisible(),false,'Mobile catalog has one filter entry');
+     assert.equal(await page.locator('#catalog .komi-catalog-basic').isVisible(),false);
+     assert.equal(await page.locator('#catalog .komi-catalog-quick-chips').isVisible(),true);
      const search=await catalogSearch.locator('..').boundingBox();
      const button=await page.locator('.komi-mobile-filter-trigger').boundingBox();
      assert.ok(search&&button&&search.x+search.width<=button.x+1&&Math.abs(search.y-button.y)<=3,'Search and filters share one row');
      await mobileFilters({'Год':'2026'});
-   }else{
-     await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
-     await page.locator('#catalog [data-komi-quick-year="2026"]').click();
-   }
+   }else await page.locator('#komiCatalogYear').selectOption('2026');
    await page.waitForFunction(()=>currentView==='catalog' && catalogFilterYear==='2026');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('year'),'2026');
@@ -458,31 +460,26 @@ async function checkNotifications(page) {
 
    if(width<=767)await mobileFilters({'Сортировка':'rating'});
    else{
-     await page.locator('#catalog .komi-tool-menu').first().locator('summary').click();
-     await page.locator('#catalog [data-komi-quick-sort="rating"]').focus();
+     const sort=page.locator('#komiCatalogSort');
+     await sort.focus();
      await page.evaluate(()=>render());
-     assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),'');
-     assert.equal(await page.locator('#catalog [data-komi-quick-sort="rating"]').evaluate(el=>el===document.activeElement),true);
-     await page.locator('#catalog [data-komi-quick-sort="rating"]').click();
+     assert.equal(await sort.evaluate(el=>el===document.activeElement),true);
+     await sort.selectOption('rating');
    }
    await page.waitForFunction(()=>currentView==='catalog' && catalogSort==='rating');
    assert.equal(await page.evaluate(()=>catalogFilterYear),'2026',
      'Sorting must preserve the previously chosen year');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('sort'),'rating');
-   if(width>767)assert.equal(await page.locator('#catalog .komi-tool-menu').first().getAttribute('open'),null,'Selecting an option closes its menu');
 
    if(width<=767)await mobileFilters({'Доступность':'movies'});
-   else await page.locator('#catalog [data-komi-category="movies"]').click();
+   else await desktopCategory('movies');
    await page.waitForFunction(()=>currentView==='catalog' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),0,
      'Catalog category must combine with the chosen year rather than discard it');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-empty').isVisible(),true);
    if(width<=767)await mobileFilters({'Год':'Все'});
-   else{
-     await page.locator('#catalog .komi-tool-menu').nth(1).locator('summary').click();
-     await page.locator('#catalog [data-komi-quick-year="Все"]').click();
-   }
+   else await page.locator('#komiCatalogYear').selectOption('Все');
    await page.waitForFunction(()=>catalogFilterYear==='Все' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.match(await page.locator('#komiCatalogGrid .komi-catalog-card').textContent(),/Фильм 2025/);
@@ -497,7 +494,7 @@ async function checkNotifications(page) {
        'Phone sheet exposes '+name);
      await page.locator('.komi-mobile-sheet-apply').click();
    } else {
-     await page.locator('#catalog [data-komi-more-filters="catalog"]').click();
+     if (await moreFilters.getAttribute('aria-expanded')==='false') await moreFilters.click();
      assert.equal(await page.locator('#komiCatalogAdvanced').isVisible(),true,
        'All filters must reveal the real catalog filter panel');
    }
@@ -513,7 +510,7 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.match(await page.locator('#komiCatalogGrid').textContent(),/Анонс 2099/);
    if(width<=767)await mobileFilters({'Доступность':'watchable'});
-   else await page.locator('#catalog [data-komi-category="watchable"]').click();
+   else await desktopCategory('watchable');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),2);
    assert.doesNotMatch(await page.locator('#komiCatalogGrid').textContent(),/Анонс 2099/);
    assert.equal(new URL(page.url()).pathname,'/catalog');
@@ -596,13 +593,13 @@ async function checkNotifications(page) {
 
    const uiPolish = await page.evaluate(() => {
      const details = document.querySelector('.komi-hub-tools-menu');
-     details.open = true;
+     details.querySelector('summary').click();
      const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
        const rect = link.getBoundingClientRect();
        return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
                 width: rect.width, display: getComputedStyle(link).display };
      });
-     details.open = false;
+     details.querySelector('[data-komi-quick-close]').click();
      const desktop = document.querySelector('#komiSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
      desktop.click();
@@ -631,11 +628,11 @@ async function checkNotifications(page) {
        const savedUser = currentUser;
        const savedProfile = userProfiles[technical];
        const details = document.querySelector('.komi-hub-tools-menu');
-       const wasOpen = details.open;
+       const wasOpen = details.querySelector('dialog').open;
        try {
          currentUser = {username:technical, authUserId:'nickname-browser-test'};
          userProfiles[technical] = {displayName:'НикKomi', avatar:''};
-         details.open = true;
+         if (!wasOpen) details.querySelector('summary').click();
          renderHeaderUser();
          const label = document.querySelector('#userHeaderArea .komi-header-username');
          const logout = document.querySelector('#userHeaderArea .user-pill > button');
@@ -651,7 +648,7 @@ async function checkNotifications(page) {
          currentUser = savedUser;
          if (savedProfile === undefined) delete userProfiles[technical];
          else userProfiles[technical] = savedProfile;
-         details.open = wasOpen;
+         if (!wasOpen) details.querySelector('[data-komi-quick-close]').click();
          renderHeaderUser();
        }
      });

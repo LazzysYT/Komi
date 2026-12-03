@@ -4,10 +4,13 @@ const read=f=>fs.readFileSync(require('node:path').join(__dirname,'..',f),'utf8'
 const part=(s,a,b)=>{const start=s.indexOf(a),end=s.indexOf(b,start+1);assert.ok(start>=0&&end>start,'extract '+a);return s.slice(start,end);};
 const app=read('app-main.js');
 test('partial catalog has no final count; playable and announcements are separate',()=>{
- const ctx=vm.createContext({KomiPlayerCore:require('../player-core'),catalogInitialLoadFailed:false,komiHomeCatalogReady:false,komiAnimeYear:a=>a.year,catalogDubLanguage:''});
+ const ctx=vm.createContext({KomiPlayerCore:require('../player-core'),catalogInitialLoadFailed:false,komiHomeCatalogReady:false,komiCatalogFirstCards:null,komiAnimeYear:a=>a.year,catalogDubLanguage:''});
  vm.runInContext(part(app,'function komiCatalogCountText','function komiCatalogEmptyMarkup'),ctx);
  vm.runInContext(part(app,'function komiCatalogPlayable','function komiCatalogFiltered'),ctx);
  assert.equal(ctx.komiCatalogCountText(48),'Загружаем каталог…');
+ ctx.komiCatalogFirstCards=[{id:'42'}];
+ ctx.komiCatalogIsDefaultBrowse=()=>true;
+ assert.equal(ctx.komiCatalogCountText(48),'Первая страница · загружаем каталог…');
  ctx.komiHomeCatalogReady=true;
  assert.match(ctx.komiCatalogCountText(9096),/Найдено: 9/);
  assert.equal(ctx.komiCatalogPlayable({syncStatus:'no_match',episodeCount:0}),false);
