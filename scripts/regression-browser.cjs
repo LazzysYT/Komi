@@ -552,7 +552,7 @@ async function checkNotifications(page) {
      const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
        const rect = link.getBoundingClientRect();
        return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
-                width: rect.width, height: rect.height };
+                width: link.offsetWidth, height: link.offsetHeight };
      });
      const desktop = document.querySelector('#komiSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');

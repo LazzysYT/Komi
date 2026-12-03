@@ -134,12 +134,16 @@ body.komi-media-hub .komi-hub-overlay #searchDropdown.active { background: var(-
 .komi-journey-account { grid-column: 5; grid-row: 1; }
 body.komi-media-hub .komi-quick-dialog[open] {
   --browse-drawer-entry: 12px;
+  --journey-menu-height: calc(100dvh - 80px);
   inset: 68px var(--journey-inset) auto auto;
-  max-height: calc(100dvh - 80px);
-  overflow: auto;
+  max-height: var(--journey-menu-height);
+  overflow: hidden;
   overscroll-behavior: contain;
 }
-body.komi-media-hub .komi-quick-dialog > .komi-hub-tools-panel { max-height: none !important; }
+body.komi-media-hub .komi-quick-dialog > .komi-hub-tools-panel {
+  max-height: var(--journey-menu-height) !important;
+  overflow-y: auto !important;
+}
 .komi-hub-tools-panel > .komi-tools-row { min-height: 44px; }
 body.komi-media-hub #komiQuickAccess .komi-hub-tools-panel .komi-tools-mobile-section:not([hidden]) { display: flex !important; }
 body.komi-media-hub .komi-hub-tools-panel #userHeaderArea:empty { display: none; }
@@ -285,8 +289,8 @@ body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-t
   body.komi-media-hub #mainAppLayoutContainer:has(#komiFullCatalogTitle) .komi-hub-overlay .search-container:not(:focus-within) { display: none !important; }
   .komi-journey-account { grid-column: 3; }
   body.komi-media-hub .komi-quick-dialog[open] {
+    --journey-menu-height: calc(100dvh - 94px - env(safe-area-inset-bottom));
     inset: auto 10px max(80px, calc(70px + env(safe-area-inset-bottom))) auto;
-    max-height: calc(100dvh - 94px - env(safe-area-inset-bottom));
   }
   .komi-winter body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer #winter-picks) .komi-hub-overlay .komi-winter-jump:not([hidden]) { grid-column: 2; }
   body.komi-media-hub:has(#komiJourneyAccount) .komi-icon-rail {
