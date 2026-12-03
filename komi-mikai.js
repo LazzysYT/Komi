@@ -5,7 +5,7 @@
     const integer = n=>Number.isSafeInteger(n) && n>0;
     const node=(tag,text='')=>{const item=document.createElement(tag);item.textContent=text;return item;};
     async function request(url) {
-        const r=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(7000)});
+        const r=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(url.includes('&watchEpisode=') ? 10000 : 7000)});
         if(!r.ok)throw Error('Mikai unavailable');
         return r.json();
     }

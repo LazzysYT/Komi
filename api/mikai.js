@@ -64,10 +64,10 @@ async function fetchTitle(id, approved) {
     const url = BASE+'mal:'+id+'/player'+(approved.size ? '' : '?episodes=false');
     const response = await fetch(url, {
         headers:{Accept:'application/json','User-Agent':'KomiAnime/1.0 (+https://komianime.online)'},
-        redirect:'error',signal:AbortSignal.timeout(5500)
+        redirect:'error',signal:AbortSignal.timeout(approved.has('ashdi') ? 8500 : 5500)
     });
     if (response.status === 404) { await discardBody(response); return null; }
-    if (!response.ok) { await discardBody(response); throw Error('Mikai unavailable'); }
+    if (!response.ok) { await discardBody(response); throw Object.assign(Error('Mikai unavailable'),{status:response.status}); }
     return normalize(await readBoundedJson(response, approved.size ? 4*1024*1024 : 256*1024), id, approved);
 }
 function getTitle(id, approved) {
@@ -112,7 +112,12 @@ async function handler(req,res) {
                 return [{kind:r.kind,team:r.team,url:candidate.url}];
             });
             return reply(res,200,{tracks,url:data?.url || ''});
-        } catch { return reply(res,503,{error:'mikai_unavailable'}); }
+        } catch (error) {
+            // Keep the response generic; this preview diagnostic logs no URLs or payloads.
+            console.warn('MIKAI_ASHDI_WATCH', Number.isInteger(error?.status) ? 'HTTP_'+error.status :
+                error?.name === 'TimeoutError' ? 'TIMEOUT' : error instanceof TypeError ? 'FETCH_ERROR' : 'INVALID_PAYLOAD');
+            return reply(res,503,{error:'mikai_unavailable'});
+        }
     }
     try {
         const data = await getTitle(Number(id),approved);
