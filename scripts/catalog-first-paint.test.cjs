@@ -17,7 +17,7 @@ function fixture(secondValue){
  const second=secondValue===undefined?
    new Promise(resolve=>{resolveSecond=resolve;}):
    Promise.resolve(secondValue);
- const renders=[],errors=[],timers=new Map(),calls=[],signals=[],searchRefreshes=[];
+ const renders=[],errors=[],timers=new Map(),calls=[],cursors=[],signals=[],searchRefreshes=[];
  let nextTimer=1;
  const context=vm.createContext({
    _supabase:{
@@ -25,7 +25,7 @@ function fixture(secondValue){
        if(table==='animes')return {select(){return this;},in(){return Promise.resolve({data:[],error:null});}};
        if(table!=='komi_catalog_cards')throw Error('unexpected table '+table);
        const query={
-         select(){return this;},gt(){return this;},order(){return this;},
+         select(){return this;},gt(column,id){assert.equal(column,'shikimori_id');cursors.push(id);return this;},order(){return this;},
          limit(n){calls.push(n);return this;},
          abortSignal(signal){signals.push(signal);return calls.length===1?Promise.resolve({data:first,error:null}):calls.length===2?second:Promise.resolve({data:[],error:null});}
        };
@@ -48,7 +48,7 @@ function fixture(secondValue){
    Date,Error
  });
  vm.runInContext(source,context);
- return {context,renders,calls,timers,signals,errors,searchRefreshes,resolveSecond,run:()=>vm.runInContext('loadDataFromCloud()',context)};
+ return {context,renders,calls,cursors,timers,signals,errors,searchRefreshes,resolveSecond,run:()=>vm.runInContext('loadDataFromCloud()',context)};
 }
 
 test('the first 48 IDs load for catalog/search but never render a temporary home hero',async()=>{
@@ -72,28 +72,46 @@ test('the first 48 IDs load for catalog/search but never render a temporary home
  assert.deepEqual(x.searchRefreshes,[false,true]);
 });
 
-test('failed later page preserves partial data while SEO first paint stays stable during retry',async()=>{
- const x=fixture({data:null,error:{message:'later page offline'}});
- await x.run();
+function fireTimer(x, ms) {
+ const entry=[...x.timers].find(([,timer])=>timer.ms===ms);
+ assert.ok(entry,'Missing scheduled timer '+ms);
+ x.timers.delete(entry[0]);
+ entry[1].fn();
+}
+
+test('failed later page preserves the SEO hero and reuses the same cursor',async()=>{
+ const x=fixture({data:null,error:{message:'later page offline'},status:503});
+ const pending=x.run();
+ await new Promise(resolve=>setImmediate(resolve));
  assert.equal(x.context.catalogInitialLoadComplete,true);
  assert.equal(x.context.animeList.length,48);
- assert.ok(x.renders.every(result=>result.loaded && !result.ready));
- assert.deepEqual(x.searchRefreshes,[false,false]);
- assert.deepEqual([...x.timers.values()].map(t=>t.ms),[2000]);
+ assert.deepEqual(x.cursors,[0,48]);
+ assert.deepEqual(x.renders,[]);
+ assert.deepEqual(x.searchRefreshes,[false]);
+ fireTimer(x,2000);
+ await pending;
+ assert.deepEqual(x.cursors,[0,48,48]);
+ assert.equal(x.context.animeList.length,48);
+ assert.deepEqual(x.renders,[{loaded:true,count:48,ready:true}]);
+ assert.deepEqual(x.searchRefreshes,[false,true]);
+ assert.equal(x.context.catalogInitialLoadFailed,false);
 });
 
-
-test('a stalled catalog page aborts after 12 seconds, retains the first page and retries',async()=>{
+test('a stalled catalog page aborts at 12 seconds and retries its cursor without flashing the hero',async()=>{
  const x=fixture();
  const pending=x.run();
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(x.context.animeList.length,48);
- const deadline=[...x.timers.values()].find(t=>t.ms===12000);
- assert.ok(deadline,'Every page needs a deadline');
- deadline.fn();
- await pending;
+ fireTimer(x,12000);
+ await new Promise(resolve=>setImmediate(resolve));
  assert.equal(x.signals[1].aborted,true);
  assert.equal(x.context.animeList.length,48);
  assert.equal(x.context.komiHomeCatalogReady,false);
- assert.deepEqual([...x.timers.values()].map(t=>t.ms),[2000]);
+ assert.deepEqual(x.renders,[]);
+ fireTimer(x,2000);
+ await pending;
+ assert.deepEqual(x.cursors,[0,48,48]);
+ assert.equal(x.signals[2].aborted,false);
+ assert.equal(x.context.komiHomeCatalogReady,true);
+ assert.deepEqual(x.renders,[{loaded:true,count:48,ready:true}]);
 });
