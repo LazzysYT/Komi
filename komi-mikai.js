@@ -6,7 +6,14 @@
     const node=(tag,text='')=>{const item=document.createElement(tag);item.textContent=text;return item;};
     async function request(url) {
         const r=await fetch(url,{credentials:'same-origin',signal:AbortSignal.timeout(url.includes('&watchEpisode=') ? 10000 : 7000)});
-        if(!r.ok)throw Error('Mikai unavailable');
+        if(!r.ok){
+            if (r.status===503 && url.includes('&watchEpisode=')) {
+                const failure=await r.json().catch(()=>null);
+                if (failure?.error==='mikai_unavailable' && failure.allowPublicLookup===true)
+                    return {publicLookup:true};
+            }
+            throw Error('Mikai unavailable');
+        }
         return r.json();
     }
     function available(id, entries=memo, url=address(id)) {
@@ -164,20 +171,73 @@
         }
         details.addEventListener('toggle',()=>{if(details.open){void load();fetchBackupOnce();}});
     }
-    async function ashdiTracks(animeId, episode) {
-        if (!integer(animeId) || !integer(episode) || episode>100000) return [];
-        const data = await available(animeId+':'+episode, watchMemo, address(animeId)+'&watchEpisode='+episode);
+    async function publicAshdiLookup(animeId,episode){
+        try {
+            const response=await fetch('https://api.mikai.me/public/v1/anime/mal:'+animeId+'/player',{
+                method:'GET',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(6000)
+            });
+            if (!response.ok || !response.body) return [];
+            const reader=response.body.getReader(),chunks=[];
+            const limit=4*1024*1024;
+            let size=0,complete=false;
+            try {
+                for (;;) {
+                    const part=await reader.read();
+                    if (part.done) {complete=true;break;}
+                    size+=part.value.byteLength;
+                    if(size>limit)return [];
+                    chunks.push(part.value);
+                }
+            } finally {
+                if(!complete)void reader.cancel().catch(()=>{});
+                reader.releaseLock();
+            }
+            const bytes=new Uint8Array(size);let offset=0;
+            for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+            const payload=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+            const anime=payload?.result?.anime, releases=payload?.result?.releases;
+            if (payload?.ok!==true || payload.result.licensed!==false || anime?.isAdult===true ||
+                anime?.ids?.mal!==animeId || !integer(anime.ids.mikai) || !Array.isArray(releases)) return [];
+            const slug=/^[a-z0-9-]{1,180}$/.test(anime.ids.slug||'')?'-'+anime.ids.slug:'';
+            return cleanAshdi({
+                url:'https://mikai.me/anime/'+anime.ids.mikai+slug,
+                tracks:releases.slice(0,80).flatMap(release=>{
+                    if(!Array.isArray(release?.episodes)||!Array.isArray(release.teams))return [];
+                    const ep=release.episodes.slice(0,2000).find(item=>item?.number===episode);
+                    if(!Array.isArray(ep?.sources))return [];
+                    const source=ep.sources.slice(0,16).find(s=>s?.provider==='ashdi');
+                    const team=release.teams.slice(0,8).map(t=>t?.name).filter(t=>typeof t==='string').join(' + ');
+                    return source?[{kind:release.kind,team,url:source.embedUrl}]:[];
+                })
+            });
+        } catch {return [];}
+    }
+    function cleanAshdi(data) {
         const credit=external(data.url);
         if (!credit || !Array.isArray(data.tracks)) return [];
         return data.tracks.slice(0,80).flatMap(t=>{
-            if (!['voice','sub'].includes(t?.kind) || typeof t.team!=='string' || !t.team.trim() || typeof t.url!=='string') return [];
+            if (!['voice','sub'].includes(t?.kind) || typeof t.team!=='string' || typeof t.url!=='string' || t.url.length>1600) return [];
+            const team=t.team.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,'').trim().slice(0,160);
+            if (!team)return [];
             try {
                 const url=new URL(t.url);
                 if (url.origin!=='https://ashdi.vip' || url.username || url.password ||
                     !/^\/(?:vod|serial)\/[1-9]\d*\/?$/.test(url.pathname)) return [];
-                return [{kind:t.kind,team:t.team,url:url.href,credit}];
+                return [{kind:t.kind,team,url:url.href,credit}];
             } catch {return [];}
         });
+    }
+    async function ashdiTracks(animeId, episode) {
+        if (!integer(animeId) || !integer(episode) || episode>100000) return [];
+        const data=await available(animeId+':'+episode,watchMemo,address(animeId)+'&watchEpisode='+episode);
+        if(!data.publicLookup)return cleanAshdi(data);
+        const key=animeId+':'+episode, cached=watchMemo.get(key);
+        if (cached?.lookup)return cached.lookup;
+        const lookup=publicAshdiLookup(animeId,episode);
+        if(cached)cached.lookup=lookup;
+        const tracks=await lookup;
+        if(!tracks.length && watchMemo.get(key)===cached)watchMemo.delete(key);
+        return tracks;
     }
     const watchMemo=new Map();
     root.KomiMikai={mount,ashdiTracks};

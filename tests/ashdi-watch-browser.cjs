@@ -8,13 +8,25 @@ const root=path.resolve(__dirname,'..'), origin='https://komianime.online';
   for (const width of [390,1440]) {
    const p=await b.newPage({viewport:{width,height:900}});
    p.setDefaultTimeout(9000);
-   let requests=[], iframeCalls=0, releaseResponse;
+   let requests=[], directCalls=0, iframeCalls=0, releaseResponse;
    let gate=new Promise(resolve=>{releaseResponse=resolve;});
    await p.route('**/*',async route=>{
     const u=new URL(route.request().url());
     if(u.origin==='https://ashdi.vip'){
      iframeCalls++;
      return route.fulfill({contentType:'text/html',body:'<h1>ASHDI fixture</h1>'});
+    }
+    if(u.origin==='https://api.mikai.me'){
+     directCalls++;
+     assert.equal(u.pathname,'/public/v1/anime/mal:40930/player');
+     assert.equal(route.request().headers().authorization,undefined);
+     return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{ok:true,result:{
+      licensed:false,anime:{ids:{mal:40930,mikai:7530,slug:'azur'}},
+      releases:['voice','sub'].map(kind=>({kind,teams:[{name:'Anime Classic'}],episodes:[
+       {number:8,sources:[{provider:'ashdi',embedUrl:'https://ashdi.vip/vod/8'}]},
+       {number:9,sources:[{provider:'ashdi',embedUrl:'https://ashdi.vip/vod/'+(kind==='voice'?307694:288150)}]}
+      ]}))
+     }}});
     }
     if(u.origin!==origin) {
      if(u.hostname==='kodikplayer.com') return route.fulfill({body:'Kodik test'});
@@ -24,6 +36,7 @@ const root=path.resolve(__dirname,'..'), origin='https://komianime.online';
     if(u.pathname==='/api/mikai' && u.searchParams.has('watchEpisode')){
      const id=u.searchParams.get('id'), ep=u.searchParams.get('watchEpisode');
      requests.push([id,ep]);await gate;
+     if(width===390 && ep==='9')return route.fulfill({status:503,json:{error:'mikai_unavailable',allowPublicLookup:true}});
      return route.fulfill({json:{url:'https://mikai.me/anime/7530-azur',tracks:ep==='9'?[
       {kind:'voice',team:'Anime Classic',url:'https://ashdi.vip/vod/307694'},
       {kind:'sub',team:'Anime Classic',url:'https://ashdi.vip/vod/288150'},
@@ -74,6 +87,7 @@ const root=path.resolve(__dirname,'..'), origin='https://komianime.online';
    await p.evaluate(()=>openWatchModal('9999',2,0));
    assert.equal(await picker.locator('option[value=ashdi]').count(),0,'do not guess flattened episode numbers across seasons');
    assert.deepEqual(requests,[['40930','9'],['40930','10']]);
+   assert.equal(directCalls,width===390?1:0,'reuse the exact lookup and never call it when not approved');
    await p.close();
   }
  } finally {await b.close();}

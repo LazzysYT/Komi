@@ -113,3 +113,20 @@ test('watch picker exposes only the exact ASHDI episode on explicit configuratio
         else process.env.KOMI_MIKAI_APPROVED_EMBEDS=oldEnv;
     }
 });
+
+test('ASHDI browser lookup is allowed only for approved upstream failures, not blocked requests',async()=>{
+    const previous=global.fetch,old=process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+    process.env.KOMI_MIKAI_APPROVED_EMBEDS='ashdi';
+    try{
+        for(const [id,status,fallback] of [['57101',502,true],['57102',403,false],['57103',429,false]]){
+            global.fetch=async()=>new Response(null,{status});
+            const r=await invoke({id,watchEpisode:'9'});
+            assert.equal(r.statusCode,503);
+            assert.equal(r.body.allowPublicLookup===true,fallback);
+        }
+    }finally{
+        global.fetch=previous;
+        if(old===undefined)delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+        else process.env.KOMI_MIKAI_APPROVED_EMBEDS=old;
+    }
+});

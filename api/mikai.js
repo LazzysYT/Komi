@@ -64,7 +64,7 @@ async function fetchTitle(id, approved) {
     const url = BASE+'mal:'+id+'/player'+(approved.size ? '' : '?episodes=false');
     const response = await fetch(url, {
         headers:{Accept:'application/json','User-Agent':'KomiAnime/1.0 (+https://komianime.online)'},
-        redirect:'error',signal:AbortSignal.timeout(approved.has('ashdi') ? 8500 : 5500)
+        redirect:'error',signal:AbortSignal.timeout(5500)
     });
     if (response.status === 404) { await discardBody(response); return null; }
     if (!response.ok) { await discardBody(response); throw Object.assign(Error('Mikai unavailable'),{status:response.status}); }
@@ -113,10 +113,15 @@ async function handler(req,res) {
             });
             return reply(res,200,{tracks,url:data?.url || ''});
         } catch (error) {
-            // Keep the response generic; this preview diagnostic logs no URLs or payloads.
-            console.warn('MIKAI_ASHDI_WATCH', Number.isInteger(error?.status) ? 'HTTP_'+error.status :
-                error?.name === 'TimeoutError' ? 'TIMEOUT' : error instanceof TypeError ? 'FETCH_ERROR' : 'INVALID_PAYLOAD');
-            return reply(res,503,{error:'mikai_unavailable'});
+            const upstream = Number.isInteger(error?.status) ? 'HTTP_'+error.status :
+                error?.name === 'TimeoutError' ? 'TIMEOUT' :
+                error instanceof TypeError ? 'FETCH_ERROR' : 'INVALID_PAYLOAD';
+            console.warn('MIKAI_ASHDI_WATCH', upstream);
+            if (process.env.VERCEL_ENV === 'preview') res.setHeader('X-Komi-ASHDI-Status',upstream);
+            // The public Mikai API also allows ordinary browser requests. Only
+            // signal this fallback after the provider's configuration check.
+            return reply(res,503,{error:'mikai_unavailable',
+                ...(Number.isInteger(error?.status) && error.status < 500 ? {} : {allowPublicLookup:true})});
         }
     }
     try {
