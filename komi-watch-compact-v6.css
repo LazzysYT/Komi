@@ -1713,8 +1713,6 @@
  }
  #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-quick-actions{grid-row:4!important}
  #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > #komiAnimeComments{grid-row:5!important}
- #watchModal #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:1 / span 5!important}
- #watchModal.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7:has(.komi-v4-surface:not(.komi-v4-external)) > .komi-watch-sidebar{grid-row:6!important}
 }
 
 /* Two native, keyboard-operable fields share the watch controls' matte treatment.

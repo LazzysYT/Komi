@@ -13,6 +13,9 @@ body.komi-media-hub {
   --journey-inset: clamp(20px, 4vw, 68px);
 }
 body.komi-media-hub:has(.komi-home-storefront, .komi-boot-hero, .komi-catalog-v6, .komi-journey-library) {
+  background: var(--journey-bg);
+}
+body.komi-media-hub #mainContainer:has(.komi-home-storefront, .komi-boot-hero, .komi-catalog-v6, .komi-journey-library) {
   --komi-bg: var(--journey-bg);
   --komi-panel: var(--journey-panel);
   --komi-card: var(--journey-panel);
@@ -181,9 +184,14 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .ko
 #watchModal #watchModalContent .komi-cinema-v7 .komi-player-heading p { margin: 0; }
 #watchModal #watchModalContent .komi-cinema-v7 .komi-current-watch-source { display: none; }
 .komi-watch-title-back { flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--journey-border); border-radius: 9px; color: var(--journey-text); text-decoration: none; font-size: 28px; }
-#watchModal #watchModalContent .komi-cinema-v7 > :is(.player-wrapper,.komi-watch-main > .player-wrapper),
+#watchModal #watchModalContent .komi-cinema-v7 > .player-wrapper,
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-watch-main > .player-wrapper { grid-row: 2 !important; position: relative; }
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-player-support { grid-row: 3 !important; background: var(--journey-panel); }
+@media (min-width: 1051px) {
+  #watchModal:not(.komi-episodes-collapsed) #watchModalContent .komi-watch-stage.komi-cinema-v7 > .komi-watch-sidebar {
+    grid-row: 2 / -1 !important;
+  }
+}
 #watchModal #watchModalContent .komi-cinema-v7 .player-wrapper > #komiPlayerRecovery:not([hidden]) {
   position: absolute;
   z-index: 25;

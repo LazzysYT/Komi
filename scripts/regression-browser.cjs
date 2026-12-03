@@ -381,7 +381,7 @@ async function checkNotifications(page) {
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
-       focused:shell.borderTopColor==='rgb(244, 63, 94)',
+       focused:shell.borderTopColor==='rgb(201, 180, 255)',
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
        fieldInside:field.left>=glass.left&&field.right<=glass.right+1,
        clearSeparated:clearStyle.display==='none'||(right.left>=field.right+6&&right.right<=glass.right+1&&getComputedStyle(clearIcon).position==='static'&&Math.abs(clearIcon.getBoundingClientRect().left+clearIcon.getBoundingClientRect().width/2-right.left-right.width/2)<=2),
@@ -682,9 +682,12 @@ async function checkNotifications(page) {
      const radius=parseFloat(getComputedStyle(modal).borderTopLeftRadius);
      return { width:rect.width,height:rect.height,radius,stageDisplay:getComputedStyle(stage).display,
        supportHidden,supportWidth:support.width,supportHeight:support.height,
-        supportGap:support.top-(innerWidth>1050?heading.bottom:player.bottom),titleGap:innerWidth>1050?heading.top-player.bottom:player.top-heading.bottom, nextInDock:!!stage.querySelector((innerWidth>1050?".komi-player-heading":".komi-player-support")+" .komi-watch-navbtn.primary"),
+       supportGap:support.top-player.bottom,
+       titleGap:player.top-heading.bottom,
+       nextInDock:!!dock.querySelector('.komi-watch-navbtn.primary'),
        sidebarHidden,sidebarAfterVideo:sidebar.top>=player.bottom,
        sidebarBesideVideo:sidebar.left>=player.right && Math.abs(sidebar.top-player.top)<3,
+       sidebarPosition:[sidebar.left,sidebar.top], playerPosition:[player.right,player.top],
        color:active.color,border:active.borderColor,
        background:active.backgroundColor,before:getComputedStyle(episode,'::before').content,
        after:getComputedStyle(episode,'::after').content };
@@ -701,7 +704,7 @@ async function checkNotifications(page) {
    // On narrow screens episodes intentionally move into a mobile Bottom Sheet.
    assert.ok(width>1050 ? cinema.sidebarBesideVideo : (cinema.sidebarHidden || cinema.sidebarAfterVideo),JSON.stringify(cinema));
    assert.equal(cinema.color,'rgb(244, 245, 248)');
-   assert.equal(cinema.border,'rgb(244, 63, 94)','Active episode keeps a visible coral outline');
+   assert.equal(cinema.border,'rgb(201, 180, 255)','Active episode keeps a visible outline');
    assert.match(cinema.background,/^color\(srgb /,'Active episode has a tinted dark surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
