@@ -68,7 +68,7 @@ const root = path.join(__dirname, '..');
         assert.equal(await list.locator('li').count(), 8);
         assert.equal(await list.locator('.kw-eyebrow').nth(2).innerText(), 'Фильм');
         assert.equal(await list.locator('.kw-eyebrow').nth(3).innerText(), '3 сезон');
-        assert.equal(await list.getByText('Сейчас смотришь', { exact: true }).count(), 1);
+        assert.equal(await list.getByText('Выбрана', { exact: true }).count(), 1);
         assert.equal(await list.locator('[aria-current=step]').count(), 1);
         assert.equal(await list.evaluate(el => getComputedStyle(el).overflowY), 'visible');
         assert.equal(await list.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);

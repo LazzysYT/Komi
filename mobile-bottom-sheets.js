@@ -131,12 +131,21 @@
         if (!select) return;
         await leaveFullscreen();
         if (!watchReady() || !select.isConnected) return;
-        const view = open('source', player ? 'Плеер' : 'Озвучка', origin, 'watch');
+        const view = open('source', player ? 'Плеер' : 'Перевод', origin, 'watch');
         if (!view) return;
         const list = document.createElement('div');
         list.className = 'komi-mobile-sheet-options';
+        let currentGroup = '';
         for (const option of select.options) {
             if (option.disabled) continue;
+            const group = option.parentElement?.label || '';
+            if (group && group !== currentGroup) {
+                const heading = document.createElement('h3');
+                heading.className = 'komi-mobile-source-group';
+                heading.textContent = group;
+                list.append(heading);
+                currentGroup = group;
+            }
             const item = button(option.textContent, 'komi-mobile-sheet-option');
             item.setAttribute('aria-pressed', String(option.value === select.value));
             item.addEventListener('click', () => {
@@ -151,7 +160,7 @@
         }
         if (!list.children.length) {
             const empty = document.createElement('p');
-            empty.textContent = player ? 'Плееры для этой серии пока недоступны.' : 'Озвучки для этого плеера пока недоступны.';
+            empty.textContent = player ? 'Плееры для этой серии пока недоступны.' : 'Перевод для этого плеера пока недоступен.';
             view.body.append(empty);
         } else view.body.append(list);
         const originalAdFree = document.getElementById('komiAdFreeOnlyToggle');
@@ -357,7 +366,7 @@
             if (content.querySelector('#komiWatchPlayerSelect'))
                 dock.append(button('Плеер','komi-mobile-watch-player'));
             if (content.querySelector('#komiWatchSourceSelect'))
-                dock.append(button('Озвучка','komi-mobile-watch-source'));
+                dock.append(button('Перевод','komi-mobile-watch-source'));
             for(const item of dock.children) {
                 item.setAttribute('aria-haspopup','dialog');
                 item.setAttribute('aria-controls','komiMobileSheet');

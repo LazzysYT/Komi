@@ -485,7 +485,7 @@
         label.textContent = episode ? 'Сезон ' + scope.season + ', серия ' + scope.episodeNumber : 'Об аниме';
         label.hidden = !episode;
         const note = section.querySelector('.komi-comments-thread-note');
-        note.textContent = 'Чтобы скрыть спойлер, заключи текст в ||двойные черты||.';
+        note.textContent = 'Выдели текст и нажми «Спойлер», чтобы скрыть его.';
         for (const button of section.querySelectorAll('[data-comment-thread]'))
             button.setAttribute('aria-pressed', String(button.dataset.commentThread === (episode ? 'episode' : 'general')));
         if (field) {
@@ -563,7 +563,23 @@
         const note = element('small', '', 'Имя берётся из твоего профиля Komi.');
         const send = element('button', '', 'Отправить');
         send.type = 'submit';
-        actions.append(note, send);
+        const spoiler = element('button', 'btn-secondary', 'Спойлер');
+        spoiler.type = 'button';
+        spoiler.addEventListener('click', () => {
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const text = input.value.slice(start, end);
+            if (input.value.length + 4 > input.maxLength) {
+                statusMessage(section, 'Для оформления спойлера освободи четыре символа.');
+                input.focus();
+                return;
+            }
+            input.setRangeText('||' + text + '||', start, end);
+            input.focus();
+            input.setSelectionRange(start + 2, end + 2);
+            input.dispatchEvent(new Event('input', {bubbles:true}));
+        });
+        actions.append(note, spoiler, send);
         form.append(input, actions);
         form.addEventListener('submit', event => void addComment(event, view));
         const login = element('button', 'btn-secondary komi-comments-login', 'Войти, чтобы написать комментарий');

@@ -136,7 +136,8 @@
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
       '<p class="komi-home-subtitle">Серии, которые уже можно посмотреть</p></div>' +
-      '<a class="komi-home-all" href="/schedule">Календарь серий</a></div>' +
+      '<div class="komi-home-release-actions"><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated">Все свежие серии</a>' +
+      '<a class="komi-home-all" href="/schedule">Календарь серий</a></div></div>' +
       rail + '</section>';
   }
   function renderUpcoming(context = {}) {
@@ -180,7 +181,8 @@
 
   function renderScheduleShell() {
     return '<section class="komi-schedule" aria-labelledby="komiScheduleTitle"><header class="komi-schedule-header">' +
-      '<div><h1 id="komiScheduleTitle">Календарь серий</h1><p>Ближайшие эфиры по местному времени. Озвучка может появиться позже.</p></div>' +
+      '<div><h1 id="komiScheduleTitle">Календарь серий</h1><p>Ближайшие эфиры по местному времени' +
+      '<span data-schedule-time-zone></span>. Озвучка может появиться позже.</p></div>' +
       '<div class="komi-schedule-actions"><a href="#komiScheduleRecent">Доступные серии</a>' +
       '<button type="button" data-schedule-refresh hidden>Обновить</button></div></header>' +
       '<div class="komi-schedule-columns"><section aria-labelledby="komiScheduleAirings">' +
@@ -213,6 +215,9 @@
     if (!state) {
       const days = shell.querySelector('.komi-schedule-days');
       const refresh = shell.querySelector('[data-schedule-refresh]');
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const zoneLabel = shell.querySelector('[data-schedule-time-zone]');
+      if (timeZone && zoneLabel) zoneLabel.textContent = ' (' + timeZone + ')';
       state = {days, refresh, selected:'', week:'', status:shell.querySelector('[data-schedule-status]'),
         airings:shell.querySelector('[data-schedule-airings]'), recent:shell.querySelector('[data-schedule-recent]')};
       days.addEventListener('click', event => {

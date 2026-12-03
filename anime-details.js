@@ -1,5 +1,71 @@
 const animeExtrasCache = new Map();
 const animeArtworkFallback = '/anime-artwork.svg';
+const komiAniListRelationFields = 'id idMal type format seasonYear title { native romaji } bannerImage coverImage { large extraLarge }';
+
+function loadKomiAniListTitle(key, byMal = false) {
+    const cacheKey = (byMal ? 'mal:' : 'ani:') + key;
+    if (!animeExtrasCache.has(cacheKey)) {
+        const fields = komiAniListRelationFields;
+        const request = fetch('https://graphql.anilist.co', {
+            method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+            body:JSON.stringify({variables:{id:key},query:'query ($id:Int!) { Media('+(byMal?'idMal':'id')+
+                ':$id,type:ANIME) { '+fields+' relations { edges { relationType(version:2) node { '+fields+' } } } } }'}),
+            signal:AbortSignal.timeout(9000)
+        }).then(async response => {
+            if (!response.ok) throw Error('AniList '+response.status);
+            const data = await response.json();
+            if (!data.data?.Media) throw Error('No media');
+            return data.data.Media;
+        }).catch(error => { animeExtrasCache.delete(cacheKey); throw error; });
+        animeExtrasCache.set(cacheKey,request);
+    }
+    return animeExtrasCache.get(cacheKey);
+}
+
+function mountKomiSeoRelations(id, disclosure) {
+    if (!disclosure) return;
+    const status = disclosure.querySelector('[role="status"]');
+    const list = disclosure.querySelector('ul');
+    const relationNames = {PREQUEL:'Предыдущая часть', SEQUEL:'Продолжение', SIDE_STORY:'Дополнительная история',
+        PARENT:'Основная история', SPIN_OFF:'Спин-офф'};
+    let pending = false, loaded = false;
+    disclosure.addEventListener('toggle', async () => {
+        if (!disclosure.open || pending || loaded) return;
+        pending = true;
+        status.textContent = 'Ищем связанные части…';
+        try {
+            const media = await loadKomiAniListTitle(id,true);
+            const entries = (media.relations?.edges || []).filter(({relationType,node}) =>
+                Object.hasOwn(relationNames,relationType) && node?.type === 'ANIME' && Number.isSafeInteger(node.id) && node.id > 0)
+                .sort((a,b)=>(a.node.seasonYear || 9999) - (b.node.seasonYear || 9999)).slice(0,10);
+            const links = await Promise.all(entries.map(async ({node,relationType}) => {
+                const localId = Number(node.idMal);
+                let href = 'https://anilist.co/anime/' + node.id;
+                if (Number.isSafeInteger(localId) && localId > 0) {
+                    const path = '/anime/' + localId;
+                    try {
+                        const result = await fetch(path,{method:'HEAD',signal:AbortSignal.timeout(2500)});
+                        if (result.ok) href = path;
+                    } catch {}
+                }
+                const item = document.createElement('li');
+                const link = document.createElement('a');
+                link.href = href;
+                const title = node.title?.romaji || node.title?.native || 'Связанное аниме';
+                link.textContent = [relationNames[relationType],title,node.seasonYear].filter(Boolean).join(' · ');
+                if (href.startsWith('https:')) link.textContent += ' · AniList';
+                item.append(link);
+                return item;
+            }));
+            list.replaceChildren(...links);
+            list.hidden = !links.length;
+            status.textContent = links.length ? 'Связи по данным AniList.' : 'Связанные части не найдены.';
+            loaded = true;
+        } catch {
+            status.textContent = 'Связанные части временно недоступны. Закрой и открой раздел, чтобы повторить.';
+        } finally { pending = false; }
+    });
+}
 
 function animeArtwork(anime) {
     const original = komiSafeUrl(anime?.banner || anime?.poster) || animeArtworkFallback;
@@ -195,7 +261,7 @@ async function renderAnimeExtras(anime, seasons = []) {
         copy.append(make('span',label,'kw-eyebrow'));
         if(name)copy.append(make('strong',name,'kw-name'));
         if(subtitle)copy.append(make('span',subtitle,'kw-meta'));
-        if(current)copy.append(make('span','Сейчас смотришь','kw-current'));
+        if(current)copy.append(make('span','Выбрана','kw-current'));
         el.append(frame,copy);
         if(!current&&(href||action)) {
             const arrow=make('span',external?'↗':'›','kw-arrow');
@@ -211,22 +277,9 @@ async function renderAnimeExtras(anime, seasons = []) {
     localCards(row);
     setCount(localSeasons.length);
     if (!Number.isSafeInteger(id) || id < 1) { section.hidden=!localSeasons.length; return; }
-    const fields = 'id idMal type format seasonYear title { native romaji } bannerImage coverImage { large extraLarge }';
-    async function load(key, byMal=false) {
-        const cacheKey=(byMal?'mal:':'ani:')+key;
-        if (!animeExtrasCache.has(cacheKey)) {
-            const request=fetch('https://graphql.anilist.co',{
-                method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-                body:JSON.stringify({variables:{id:key},query:'query ($id:Int!) { Media('+(byMal?'idMal':'id')+':$id,type:ANIME) { '+fields+' relations { edges { relationType(version:2) node { '+fields+' } } } } }'}),
-                signal:AbortSignal.timeout(9000)
-            }).then(async response=>{if(!response.ok)throw Error('AniList '+response.status);const data=await response.json();if(!data.data?.Media)throw Error('No media');return data.data.Media;}).catch(error=>{animeExtrasCache.delete(cacheKey);throw error;});
-            animeExtrasCache.set(cacheKey,request);
-        }
-        return animeExtrasCache.get(cacheKey);
-    }
     status.textContent='Ищем связанные сезоны и фильмы…';
     try {
-        const base=await load(id,true);
+        const base=await loadKomiAniListTitle(id,true);
         if(!section.isConnected)return;
         const artwork=komiSafeUrl(base.bannerImage)||(!komiSafeUrl(anime.poster)&&komiSafeUrl(base.coverImage?.extraLarge));
         if(artwork&&banner)banner.src=typeof komiCachedPosterUrl==='function'?komiCachedPosterUrl(artwork,1280):artwork;
@@ -235,7 +288,7 @@ async function renderAnimeExtras(anime, seasons = []) {
         while(queue.length && visited.size<12 && section.isConnected){
             const item=queue.shift();if(visited.has(item.id))continue;visited.add(item.id);
             let detail;
-            try {detail=item.id===base.id?base:await load(item.id);}catch{incomplete=true;continue;}
+            try {detail=item.id===base.id?base:await loadKomiAniListTitle(item.id);}catch{incomplete=true;continue;}
             nodes.set(detail.id,detail);
             for(const edge of detail.relations?.edges||[]){
                 const n=edge.node;if(n?.type!=='ANIME')continue;

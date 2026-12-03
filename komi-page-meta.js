@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const origin = 'https://komianime.online';
+  const defaultImage = origin + '/assets/hero/komi-promo-first-frame.webp';
   const pages = {
     home: {
       path: '/',
@@ -35,6 +36,25 @@
     if (!doc || !root.location) return;
     const page = metadata(view, root.location.pathname, root.location.search);
     if (!page) return;
+    apply(doc, page);
+    if (view !== 'catalog' || root.location.search) doc.getElementById('komi-catalog-schema')?.remove();
+  }
+  function watchMetadata({id, title, description, poster, season, episode}) {
+    const canonical = origin + '/anime/' + encodeURIComponent(String(id));
+    const episodeTitle = episode ? ' — серия ' + episode : '';
+    const copy = String(description || '').replace(/\s+/gu, ' ').trim();
+    const excerpt = copy.length <= 155 ? copy : (copy.slice(0, 154).replace(/\s+\S*$/u, '') + '…');
+    return {
+      title: title + episodeTitle + ' — KomiAnime',
+      description: excerpt || 'Серии и описание аниме «' + title + '» на KomiAnime.',
+      canonical,
+      shareUrl: episode ? canonical + '?' + new URLSearchParams({season, episode}) + '#player' : canonical,
+      image: poster ? new URL(poster, origin).href : defaultImage,
+      imageAlt: 'Постер аниме «' + title + '»',
+      robots: 'index, follow, max-image-preview:large'
+    };
+  }
+  function apply(doc, page) {
     doc.title = page.title;
     const set = (selector, attribute, value) => {
       const element = doc.querySelector(selector);
@@ -45,12 +65,26 @@
     set('meta[name="robots"]', 'content', page.robots);
     set('meta[property="og:title"]', 'content', page.title);
     set('meta[property="og:description"]', 'content', page.description);
-    set('meta[property="og:url"]', 'content', page.canonical);
+    set('meta[property="og:url"]', 'content', page.shareUrl || page.canonical);
     set('meta[name="twitter:title"]', 'content', page.title);
     set('meta[name="twitter:description"]', 'content', page.description);
-    if (view !== 'catalog' || root.location.search) doc.getElementById('komi-catalog-schema')?.remove();
+    const image = page.image || defaultImage;
+    const imageAlt = page.imageAlt || 'KomiAnime';
+    set('meta[property="og:image"]', 'content', image);
+    set('meta[property="og:image:secure_url"]', 'content', image);
+    set('meta[property="og:image:alt"]', 'content', imageAlt);
+    set('meta[name="twitter:image"]', 'content', image);
+    set('meta[name="twitter:image:alt"]', 'content', imageAlt);
+    for (const [name, size] of [['width','1280'],['height','720']]) {
+      const field = doc.querySelector('meta[property="og:image:' + name + '"]');
+      if (page.image) field?.removeAttribute('content');
+      else field?.setAttribute('content', size);
+    }
   }
-  const api = {metadata, sync};
+  function syncWatch(data) {
+    if (root.document) apply(root.document, watchMetadata(data));
+  }
+  const api = {metadata, sync, syncWatch, watchMetadata};
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.KomiPageMeta = api;
 })(typeof window === 'object' ? window : {});

@@ -97,8 +97,15 @@ function routeOffline(route) {
         await drawer.getByRole('button', { name: 'Закрыть' }).click();
         assert.equal(await menu.evaluate(element => document.activeElement === element), true);
       } else {
-        assert.equal(await communityLabel.isVisible(), width >= 1440);
-        if (width < 1440) assert.ok((await friendsButton.boundingBox()).width <= 48);
+        assert.equal(await communityLabel.isVisible(), false, 'Use the compact Community control on the home page');
+        assert.ok((await friendsButton.boundingBox()).width <= 48);
+        await page.getByRole('button', {name:'Сообщество',exact:true}).waitFor();
+        if (width >= 1440) {
+          const releases = await page.locator('.komi-home-updated .komi-home-release-rail').boundingBox();
+          const community = await friendsButton.boundingBox();
+          assert.ok(releases && releases.x + releases.width <= community.x + 1,
+            'The floating Community control stays clear of the fresh releases');
+        }
       }
 
       if (width === 1274) {
