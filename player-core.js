@@ -220,12 +220,15 @@
             chosen = eligible.find(item => item.name === options.requestedSource);
         }
         const audioLanguage = playbackAudioLanguage(options.preferredAudioLanguage);
-        // Choose a confirmed voice, not subtitles or a provider of unknown language.
-        // Only the existing eligible set is considered; preference cannot disable ad-free mode.
+        // Only the existing eligible set is considered; language cannot disable ad-free mode.
         if (!chosen && audioLanguage) {
-            const matching = eligible.filter(item => matchesPlaybackAudio(item.name, audioLanguage));
-            chosen = matching.find(item => approved.includes(item)) ||
-                matching.find(item => ['video','hls'].includes(item.kind)) || matching[0];
+            const preferred = items => items.find(item => approved.includes(item)) ||
+                items.find(item => ['video','hls'].includes(item.kind)) || items[0];
+            chosen = preferred(eligible.filter(item => matchesPlaybackAudio(item.name, audioLanguage)));
+            if (!chosen && audioLanguage === 'UKR') chosen = preferred(eligible.filter(item => {
+                const track = playbackTrack(item.name);
+                return track.language === 'UKR' && track.subtitles;
+            }));
         }
         // Otherwise always prefer a licensed ad-free option, even over a
         // previously saved external iframe or non-approved direct file.
@@ -369,6 +372,10 @@
         return (voices.find(voice => voice.name === voiceName) ||
             (voiceName && voices.find(voice => playbackVoiceIdentity(voice.name) === playbackVoiceIdentity(voiceName))) ||
             voices.find(voice => matchesPlaybackAudio(voice.name, preferredAudioLanguage)) ||
+            (preferredAudioLanguage === 'UKR' && voices.find(voice => {
+                const track = playbackTrack(voice.name);
+                return track.language === 'UKR' && track.subtitles;
+            })) ||
             voices[0])?.name || '';
     }
 
