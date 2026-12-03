@@ -18,6 +18,8 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    await page.goto(entry,{waitUntil:'domcontentloaded'});
    const shop=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await shop.waitFor({timeout:20000});
+   assert.equal(await page.locator('.komi-hub-overlay').evaluate(node=>getComputedStyle(node).position),'relative',
+     'The site header must not cover the storefront tools when scrolling');
    const cards=shop.locator('.sv3-item');
    const available=await page.evaluate(()=>{
     const c=window.KomiShopCatalog;
