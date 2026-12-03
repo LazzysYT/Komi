@@ -73,8 +73,20 @@ body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-list 
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-list:is(:hover,[aria-pressed="true"]) {
   background: #2A3040 !important;
 }
-body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active {
-  background: var(--browse-accent) !important;
+/* Keep the button transparent, with a red marker at every timer value. */
+body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active::before {
+  background: #FF454F !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active::before {
+    background: linear-gradient(90deg,
+      #FF454F var(--komi-hero-progress,0%),
+      #D63B49 var(--komi-hero-progress,0%)) !important;
+  }
+}
+/* Keyboard navigation remains visible without a red ring. */
+body.komi-media-hub #mainContainer .komi-home-hero .hero-dot:focus-visible {
+  outline-color: #E9EDF6 !important;
 }
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-card,.komi-home-progress-card,.komi-discovery-poster),
 body.komi-media-hub #mainContainer .komi-catalog-card .komi-discovery-poster {
