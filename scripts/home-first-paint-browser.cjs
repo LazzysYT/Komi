@@ -132,7 +132,9 @@ const make=(id,year,score)=>({
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         const footer=await page.locator('body > .komi-public-footer').evaluate(node=>{
           const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
-          return {top:rect.top,height:rect.height,viewport:innerHeight,
+          // A sticky header can leave a scroll offset after a viewport resize.
+          // Measure its position in the document, not the scrolled viewport.
+          return {top:rect.top+scrollY,height:rect.height,viewport:innerHeight,
             visible:!node.hidden&&style.display!=='none'&&style.visibility!=='hidden',
             links:[...node.querySelectorAll('a')].map(link=>link.getAttribute('href'))};
         });
