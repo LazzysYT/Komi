@@ -73,8 +73,16 @@ body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-list 
 body.komi-media-hub #mainContainer .komi-home-hero .hero-buttons .komi-hub-list:is(:hover,[aria-pressed="true"]) {
   background: #2A3040 !important;
 }
-body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active {
+/* The full button is a hit target; paint only the 3px indicator. */
+body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active::before {
   background: var(--browse-accent) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.komi-media-hub #mainContainer .komi-home-hero .hero-dot.active::before {
+    background: linear-gradient(90deg,
+      var(--browse-accent) var(--komi-hero-progress,0%),
+      rgba(255,255,255,.5) var(--komi-hero-progress,0%)) !important;
+  }
 }
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-card,.komi-home-progress-card,.komi-discovery-poster),
 body.komi-media-hub #mainContainer .komi-catalog-card .komi-discovery-poster {

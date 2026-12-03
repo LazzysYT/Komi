@@ -336,6 +336,39 @@ const make=(id,year,score)=>({
     await cachedCover.dispose();
     await cachedBoot.image.dispose();
 
+    // The tab-stop surface must stay transparent; only the thin marker
+    // is painted. Check manual selection and controls on wide/narrow layouts.
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const originalViewport=page.viewportSize();
+    const heroDots=page.locator('#heroSlider .hero-dot');
+    async function assertMarker(index,withMotion=false) {
+      const dot=heroDots.nth(index);
+      await page.waitForFunction(i=>document.querySelectorAll('#heroSlider .hero-dot')[i]
+        ?.getAttribute('aria-pressed')==='true',index);
+      const paint=await dot.evaluate(el=>{
+        const marker=getComputedStyle(el,'::before');
+        return {hitTarget:getComputedStyle(el).backgroundColor,height:marker.height,
+          fill:marker.backgroundColor,progress:marker.backgroundImage};
+      });
+      assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
+      assert.equal(paint.height,'3px');
+      if(withMotion)assert.match(paint.progress,/linear-gradient.*rgb\(244, 63, 94\)/);
+      else assert.equal(paint.fill,'rgb(244, 63, 94)');
+      assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
+      assert.equal(await page.locator('[data-komi-slide-current]').textContent(),String(index+1).padStart(2,'0'));
+    }
+    for(const size of [{width:1280,height:800},{width:390,height:844}]){
+      await page.setViewportSize(size);
+      await heroDots.nth(1).click();
+      await assertMarker(1);
+      await page.locator('#heroSlider .hero-arrow-prev').click();
+      await assertMarker(0);
+    }
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await assertMarker(0,true);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.setViewportSize(originalViewport);
+
     // Exercise the pre-app anchor itself after the retention assertions. A
     // deterministic local destination proves native navigation without opening
     // a live provider or relying on an SPA handler that is deliberately held.
