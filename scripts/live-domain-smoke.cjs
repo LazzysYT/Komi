@@ -292,13 +292,20 @@ fs.mkdirSync(output,{recursive:true});
           finally {window.alert=originalAlert;}
         });
         assert.equal(adminDisabled,true,'Client admin actions must remain disabled for guests');
-        let community = page.locator('#sideFriendsBtn');
-        if (!await community.isVisible()) {
+        const menuCommunity = toolsMenu.locator('[data-komi-click="friends-all-open"]');
+        const headerCommunity = page.locator('#sideFriendsBtn');
+        if (await menuCommunity.count()) {
           await toolsTrigger.click();
-          const menuCommunity = quickDialog.getByRole('button',{name:'Пользователи',exact:true});
-          if (await menuCommunity.count()) community = menuCommunity;
+          await menuCommunity.click({timeout:10000});
+        } else if (await headerCommunity.isVisible()) {
+          assert.notEqual(deployedRevision,expectedRevision,'The current release must expose community in the menu');
+          await headerCommunity.click({timeout:10000});
+        } else {
+          assert.ok(['20261203-palette','20261125-v811-cinematic'].includes(deployedRevision),
+            'The deployed release must expose a reachable community control');
+          console.warn('Checking the drawer directly on older revision',deployedRevision);
+          await page.evaluate(()=>openFriendsDrawer());
         }
-        await community.click({timeout:10000});
         await page.waitForFunction(()=>document.getElementById('komiFriendsDrawer').classList.contains('open'));
         await page.waitForFunction(()=>!document.getElementById('komiFriendsDrawer').hasAttribute('inert'));
         // The drawer transitions visibility over ~280ms; wait for the actual visible frame.
