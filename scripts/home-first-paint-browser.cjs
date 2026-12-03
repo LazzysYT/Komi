@@ -92,6 +92,19 @@ const make=(id,year,score)=>({
     await route.fulfill({status:200,contentType:'application/json',body:'[]'});
   });
   const activeHero=page.locator('#mainContainer .komi-home-hero .hero-slide.active');
+  // CSS filters operate on the whole rendered subtree, not just the node
+  // where the image sits. A filter:none override on img cannot fix that.
+  const assertColorArtwork=async(locator,label)=>{
+    const applied=await locator.evaluate(image=>{
+      const grayscale=[];
+      for(let node=image;node;node=node.parentElement) {
+        const filter=getComputedStyle(node).filter;
+        if(/grayscale\(/i.test(filter)) grayscale.push(node.tagName+': '+filter);
+      }
+      return grayscale;
+    });
+    assert.deepEqual(applied,[],label+' must retain the source colors');
+  };
   const readActiveHero=async()=>{
     await activeHero.waitFor({timeout:10000});
     await page.waitForFunction(()=>{
@@ -162,6 +175,7 @@ const make=(id,year,score)=>({
     assertDailyPair(frame,dailySeedTitle);
     const image=await activeHero.locator('.komi-hub-hero-art').elementHandle();
     assert.ok(image,'The early lead image must be retained for identity checks');
+    await assertColorArtwork(image,label+' hero');
     return {frame,image};
   };
   const assertAdoptedImage=async(image,label)=>{
@@ -241,6 +255,7 @@ const make=(id,year,score)=>({
     dailyLead,{timeout:20000});
     const release=page.locator('.komi-home-updated:not([data-komi-fresh-placeholder])');
     await release.waitFor();
+    await assertColorArtwork(release.locator('.komi-home-release-poster').first(),'Fresh release poster');
     const liveRailHeight=await release.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
     assert.ok(Math.abs(liveRailHeight-reservedRailHeight)<=2,JSON.stringify({reservedRailHeight,liveRailHeight}));
     assert.equal(await release.locator('.komi-home-release-card').first().getAttribute('href'),'/anime/49?season=2&episode=7#player');
@@ -301,6 +316,7 @@ const make=(id,year,score)=>({
     await rail.scrollIntoViewIfNeeded();
     const featuredCover=rail.locator('.komi-discovery-card img').first();
     await featuredCover.waitFor();
+    await assertColorArtwork(featuredCover,'Recommendation poster');
     const rating=rail.locator('.komi-discovery-copy .komi-a11y-text').first();
     assert.equal(await rating.evaluate(node=>node.offsetParent===node.parentElement),true,
       'The accessible rating must be positioned inside its own card');

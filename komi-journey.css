@@ -31,19 +31,44 @@ body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-st
   --home-inset: var(--journey-inset);
   --home-feature-height: clamp(355px,48vh,440px);
 }
-body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay,
-body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) > .komi-hub-overlay {
-  position: relative !important;
-  inset: auto !important;
+body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
+  --journey-header-height: 64px;
+  position: sticky !important;
+  inset: 0 auto auto !important;
   display: grid !important;
   grid-template-columns: auto auto minmax(0,1fr) auto auto auto;
   align-items: center;
   gap: 11px;
-  min-height: 64px !important;
+  min-height: var(--journey-header-height) !important;
   padding: 8px var(--journey-inset) !important;
   background: transparent !important;
-  border-bottom: 1px solid var(--journey-border) !important;
+  border: 0 !important;
+  isolation: isolate;
   pointer-events: auto;
+}
+/* A single translucent layer keeps labels legible even over white artwork.
+   Do not filter the header itself: its search and menu keep their own layering. */
+body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgb(8 8 8 / .68);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  /* Only the featured art extends under the header, not a list or a form. */
+  body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer :is(.komi-home-hero,.komi-boot-hero,.komi-seo-spotlight)) > .komi-hub-overlay {
+    margin-block-end: calc(-1 * var(--journey-header-height)) !important;
+  }
+}
+@media (forced-colors: active) {
+  body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay::before {
+    background: Canvas;
+    backdrop-filter: none;
+  }
 }
 .komi-journey-brand {
   position: relative;
@@ -130,7 +155,7 @@ body.komi-media-hub .komi-hub-overlay .search-bar:focus-within { border-color: v
 .komi-journey-clear:hover,.komi-journey-close:hover { color: var(--journey-text); background: #ffffff10; }
 .komi-journey-close { border-color: var(--journey-border); background: var(--journey-panel); }
 .search-bar:has(.komi-journey-clear:not([hidden])) .komi-search-shortcut { display: none !important; }
-body.komi-media-hub .komi-hub-overlay #searchDropdown.active { background: var(--journey-panel) !important; border-color: var(--journey-border) !important; }
+body.komi-media-hub .komi-hub-overlay #searchDropdown.active { background: var(--komi-floating, #121212) !important; border-color: var(--journey-border) !important; }
 .komi-journey-account { grid-column: 5; grid-row: 1; }
 body.komi-media-hub .komi-quick-dialog[open] {
   --browse-drawer-entry: 12px;
@@ -276,15 +301,17 @@ body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-t
 @media (max-width: 767px) {
   body.komi-media-hub { --journey-inset: 14px; }
   body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) { --home-feature-height: clamp(350px,46svh,396px); }
-  body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay,
-  body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) > .komi-hub-overlay {
-    grid-template-columns: minmax(0,1fr) auto auto;
+  body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
+    grid-template-columns: minmax(0,1fr) auto auto auto !important;
     gap: 7px;
     padding-block: 5px 8px !important;
   }
   .komi-journey-nav { display: none; }
-  body.komi-media-hub .komi-hub-overlay .komi-hub-tools { grid-column: 3; grid-row: 1; position: absolute; right: 0; top: 0; }
-  body.komi-media-hub .komi-hub-overlay .komi-hub-tools summary { display: none !important; }
+  body.komi-media-hub .komi-hub-overlay .komi-journey-brand { min-width: 0; font-size: clamp(15px, 5vw, 21px); }
+  body.komi-media-hub .komi-hub-overlay .komi-journey-brand img { flex: 0 0 34px; }
+  body.komi-media-hub .komi-hub-overlay .komi-journey-brand > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay > .komi-hub-tools { grid-area: 1 / 4 !important; position: relative; }
+  body.komi-media-hub .komi-hub-overlay .komi-hub-tools summary { display: grid !important; }
   body.komi-media-hub .komi-hub-overlay .search-container { grid-column: 1/-1; grid-row: 2; justify-self: stretch; max-width: none !important; }
   body.komi-media-hub #mainAppLayoutContainer:has(#komiFullCatalogTitle) .komi-hub-overlay .search-container:not(:focus-within) { display: none !important; }
   .komi-journey-account { grid-column: 3; }

@@ -24,9 +24,18 @@ async function assertCanonicalRoute(page,pathname,view){
       const mobile=width<=767;
       const trigger=mobile ? page.locator('#sideMenuBtn') : menu.locator('summary');
       await trigger.waitFor({state:'visible'});
-      await page.waitForFunction(() => getComputedStyle(document.documentElement).filter === 'grayscale(1)');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).filter), 'none',
+        'The page root must not desaturate anime artwork');
       const header = page.locator('.komi-hub-overlay');
       assert.equal(await header.evaluate(node=>getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
+      assert.equal(await header.evaluate(node=>getComputedStyle(node).position), 'sticky');
+      const topMenu = header.locator('#komiQuickAccessTrigger');
+      await topMenu.focus();
+      await page.keyboard.press('Enter');
+      await menu.locator('dialog').waitFor({state:'visible'});
+      await page.keyboard.press('Escape');
+      await menu.locator('dialog').waitFor({state:'hidden'});
+      assert.equal(await topMenu.evaluate(el=>document.activeElement===el),true);
       assert.equal(await header.locator('.komi-journey-brand img').getAttribute('src'), '/icon.svg');
       assert.equal(await page.locator('.komi-icon-rail .komi-side-account').isVisible(), false);
       const state=await page.evaluate(()=>{
@@ -81,7 +90,7 @@ async function assertCanonicalRoute(page,pathname,view){
         });
         assert.equal(state.navCount,4,'Guest navigation exposes four tabs at '+width+': '+JSON.stringify(state));
         assert.deepEqual(state.labels,['Главная','Каталог','Моё','Меню']);
-        assert.equal(state.moreVisible,false);
+        assert.equal(state.moreVisible,true,'Mobile header exposes the same main menu');
         assert.ok(state.railWidth<=width+2,'Mobile bar overflows the viewport');
         assert.ok(state.railTop>650,'Mobile navigation must stay at the bottom of the screen');
         assert.equal(await page.getByRole('button',{name:'Войти',exact:true}).count(),1);

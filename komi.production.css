@@ -19,13 +19,9 @@
   background: var(--komi-bg);
 }
 
-/* Illustrations and older cosmetic styles share the same monochrome finish.
-   The cinema chrome is styled separately so the source video keeps its colors. */
-html:not(:has(#watchModal.active, #watchPartyModal.active, video:fullscreen, iframe:fullscreen)) {
-  filter: grayscale(1);
-}
-
 @layer komi-glass {
+  /* Use the neutral palette for interface elements, not a compositing filter
+     on page, dialog or artwork containers. Posters keep their source colors. */
   :where(.komi-icon-rail .komi-side-account) {
     display: none !important;
   }
@@ -74,13 +70,9 @@ html:not(:has(#watchModal.active, #watchPartyModal.active, video:fullscreen, ifr
     background: rgb(0 0 0 / .88) !important;
   }
 
-  dialog:modal {
-    filter: grayscale(1);
-  }
-
   dialog::backdrop {
     background: var(--komi-scrim) !important;
-    backdrop-filter: blur(4px) grayscale(1);
+    backdrop-filter: blur(4px);
   }
 
   :where(.komi-hub-overlay, .info-header, .komi-journey-detail > header) {
@@ -104,11 +96,11 @@ html:not(:has(#watchModal.active, #watchPartyModal.active, video:fullscreen, ifr
   }
 
   :where(#watchModal, #watchPartyModal) :is(.komi-cinema-topbar, .komi-player-heading,
-    .komi-player-support, .komi-watch-quick-actions, .komi-watch-sidebar,
+    .komi-player-support, .komi-watch-quick-actions,
     .komi-watch-rail, #komiPlayerRecovery, .komi-native-hud, .komi-playback-settings,
-    .komi-v4-pending, .komi-cinema-source-gate, #komiAnimeComments, .komi-journey-related,
+    .komi-v4-pending, .komi-cinema-source-gate, #komiAnimeComments,
     .komi-party-lobby-grid, .komi-party-lobby-head, .komi-party-room-header,
-    .komi-party-social-panel, .komi-party-source-panel, .komi-party-queue-panel) {
+    .komi-party-social-panel, .komi-party-source-panel) {
     filter: grayscale(1);
   }
 

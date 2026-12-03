@@ -12,9 +12,9 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     const url='https://komi-test.example/';
     await page.route('**/*',route=>route.request().url()===url?route.fulfill({body:html,contentType:'text/html'}):route.abort());
     await page.goto(url);
-    await page.addStyleTag({content:read('komi.production.css')+read('komi-hero-senku.css')+read('komi-icon-rail.css')+read('button-animations.css')+read('komi-browse.css')});
+    await page.addStyleTag({content:read('komi.production.css')+read('komi-hero-senku.css')+read('komi-icon-rail.css')+read('button-animations.css')+read('komi-browse.css')+read('komi-journey.css')});
     await page.evaluate(()=>{
-     window.randomAnimeWithAnimation=()=>{window.randomCalls=(window.randomCalls||0)+1;};
+     window.openFriendsDrawer=()=>{}; window.setFriendsDrawerTab=tab=>{window.friendsTab=tab;};
     });
     await page.addScriptTag({content:read('komi-ui-sound.js')});
     await page.addScriptTag({content:read('static-ui-events.js')});
@@ -32,9 +32,9 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.ok(geometry.every(r=>r.height>=44&&r.width>=105));
     assert.equal(await panel.locator('#adminPanelBtn,#addAnimeBtn').count(),0);
     assert.equal(await panel.locator('#komiHeaderAniCoin').isVisible(),false);
-    assert.equal(await panel.locator('.komi-tools-mobile-section:visible').count(),width<768?3:0);
-    await panel.locator('[data-komi-click="random"]').click();
-    assert.equal(await page.evaluate(()=>window.randomCalls),1);
+    assert.equal(await panel.locator('.komi-tools-mobile-section:visible').count(),3);
+    await panel.locator('[data-komi-click="friends-all-open"]').click();
+    assert.equal(await page.evaluate(()=>window.friendsTab),'all');
     await panel.waitFor({state:'hidden'});
     await trigger.click();
     const dialog=details.locator('dialog');
