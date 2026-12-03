@@ -21,11 +21,11 @@ async function assertCanonicalRoute(page,pathname,view){
       await page.waitForFunction(()=>!!document.querySelector('link[href^="/komi-genre-moods.css?"]')?.sheet);
       await page.waitForFunction(()=>typeof openAuthModal==='function' && typeof navigate==='function');
       const menu=page.locator('.komi-hub-tools-menu');
-      const trigger=menu.locator('summary');
-      await trigger.waitFor({state:'attached'});
       const mobile=width<=767;
+      const trigger=mobile ? page.locator('#sideMenuBtn') : menu.locator('summary');
+      await trigger.waitFor({state:'visible'});
       const state=await page.evaluate(()=>{
-        const visible=el=>!!el&&getComputedStyle(el).display!=='none'&&el.getClientRects().length>0;
+        const visible=el=>!!el&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'&&el.getClientRects().length>0;
         const rail=document.querySelector('.komi-side-nav');
         const children=[...rail.querySelectorAll('.komi-side-button')].filter(visible);
         const extra=document.querySelector('.komi-hub-tools-menu > summary');
@@ -41,11 +41,10 @@ async function assertCanonicalRoute(page,pathname,view){
       });
       assert.equal(await page.locator('#sideListsBtn, .komi-rail-text').count(),0,
         'There must be no sidebar lists shortcut or permanent captions');
-      assert.equal(await page.locator('#sideScheduleLink').isVisible(),!mobile,
-        'The standalone calendar shortcut is desktop-only');
+      assert.equal(await page.locator('#sideScheduleLink').isVisible(),false);
       if(mobile){
         const geometry=await page.evaluate(()=>{
-          const selectors=['#sideHomeBtn','#sideCatalogBtn','.komi-side-bottom > .komi-side-account'];
+          const selectors=['#sideHomeBtn','#sideCatalogBtn','#sideMineBtn','#sideMenuBtn'];
           return selectors.map(selector=>{
             const el=document.querySelector('.komi-side-nav '+selector);
             const rect=el.getBoundingClientRect();
@@ -75,12 +74,13 @@ async function assertCanonicalRoute(page,pathname,view){
           document.body.classList.remove('komi-authenticated');
           document.getElementById('notifBellBtn').style.removeProperty('display');
         });
-        assert.equal(state.navCount,3,'Guest navigation exposes three core tabs at '+width+': '+JSON.stringify(state));
-        assert.deepEqual(state.labels,['Главная','Каталог','Войти']);
-        assert.equal(state.moreVisible,true);
+        assert.equal(state.navCount,4,'Guest navigation exposes four tabs at '+width+': '+JSON.stringify(state));
+        assert.deepEqual(state.labels,['Главная','Каталог','Моё','Меню']);
+        assert.equal(state.moreVisible,false);
         assert.ok(state.railWidth<=width+2,'Mobile bar overflows the viewport');
         assert.ok(state.railTop>650,'Mobile navigation must stay at the bottom of the screen');
-        await page.locator('.komi-side-bottom > .komi-side-account').click();
+        assert.equal(await page.getByRole('button',{name:'Войти',exact:true}).count(),1);
+        await page.locator('#komiJourneyAccount').click();
         await page.locator('#authModal.active').waitFor({state:'visible'});
         assert.equal(await page.locator('#loginFormContainer').isVisible(),true);
         await page.locator('#authModal .modal-close').click();
@@ -112,23 +112,18 @@ async function assertCanonicalRoute(page,pathname,view){
         assert.equal(await menu.evaluate(el=>el.open),false);
         await page.locator('#sideCatalogBtn').click();
         await assertCanonicalRoute(page,'/catalog','catalog');
+        await page.locator('#sideMineBtn').click();
+        await page.locator('.komi-journey-library h1').waitFor();
+        assert.equal(new URL(page.url()).hash,'#mine');
         await page.locator('#sideHomeBtn').click();
         await assertCanonicalRoute(page,'/','home');
       }else{
         assert.equal(state.moreVisible,true,'Desktop retains the shared header menu');
         await trigger.click();
-        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),0);
-        assert.ok(state.navCount>=7,'Desktop hub rail retains all core controls; community stays in its own overlay button');
-        await page.keyboard.press('Escape');
-        assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
-        const calendar=page.getByRole('link',{name:'Календарь серий',exact:true}).and(page.locator('#sideScheduleLink'));
+        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),3);
+        assert.equal(state.navCount,0);
+        const calendar=menu.getByRole('link',{name:'Календарь серий',exact:true});
         assert.equal(await calendar.getAttribute('href'),'/schedule');
-        const icon=await calendar.locator('svg path').evaluate(path=>({
-          rule:getComputedStyle(path).fillRule,fill:getComputedStyle(path).fill,
-          length:path.getTotalLength(),shapes:path.parentElement.children.length
-        }));
-        assert.equal(icon.rule,'evenodd','Calendar uses a filled icon with visible cutouts');
-        assert.ok(icon.fill!=='none'&&icon.length>100&&icon.shapes===1);
         // The local CI file server does not implement Vercel's /schedule rewrite.
         await page.route(new URL('/schedule',base).href,route=>route.fulfill({
           path:path.join(__dirname,'../index.html'),contentType:'text/html'
@@ -137,6 +132,8 @@ async function assertCanonicalRoute(page,pathname,view){
         await calendar.press('Enter');
         await page.waitForURL('**/schedule');
         await assertCanonicalRoute(page,'/schedule','schedule');
+        await page.locator('.komi-journey-nav [data-komi-route="catalog"]').click();
+        await assertCanonicalRoute(page,'/catalog','catalog');
       }
       assert.equal(errors.length,0,'Unexpected page error at '+width+': '+errors.join('; '));
       console.log('PASS mobile navigation '+width,JSON.stringify(state));
@@ -145,7 +142,7 @@ async function assertCanonicalRoute(page,pathname,view){
     for(const viewport of [{width:667,height:375},{width:568,height:320}]){
       const page=await browser.newPage({viewport,hasTouch:true,isMobile:true,deviceScaleFactor:1,reducedMotion:'reduce'});
       await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-      const trigger=page.locator('.komi-hub-tools-menu > summary');
+      const trigger=page.locator('#sideMenuBtn');
       await trigger.tap();
       await page.locator('.komi-hub-tools-panel [data-komi-click="collection"]').tap();
       await assertCanonicalRoute(page,'/collection','collection');

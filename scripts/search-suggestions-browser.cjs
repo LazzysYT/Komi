@@ -67,8 +67,8 @@ const assert=require('node:assert/strict');
    assert.equal(item.posterSrc,'/anime-artwork.svg');
    assert.equal(item.fakeImageNodes,0);
   }
-  assert.equal(result.popularSelected,result.maliciousId);
-  assert.equal(result.instantSelected,result.maliciousId);
+  assert.equal(result.popularSelected,null,'Invalid title IDs cannot open a title page');
+  assert.equal(result.instantSelected,null,'Invalid title IDs cannot open a title page');
   assert.deepEqual(result.emptyState,{open:false,children:0});
   assert.equal(result.injected,0);
   assert.equal(result.viewAfterTyping,'home','Typing in header must not replace the homepage');

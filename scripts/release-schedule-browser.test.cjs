@@ -114,7 +114,7 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.match(await next.innerText(), /Ближайший из известных эфиров/);
       assert.equal(await next.getByRole('link', {name:/Вечерний эфир/}).getAttribute('href'), '/anime/41');
       assert.equal(await shell.getByRole('button',{name:/3 декабря/}).getAttribute('aria-pressed'),'true');
-      await page.locator('#sideHomeBtn').click();
+      await page.locator('.komi-journey-brand').click();
       await page.waitForURL(site + '/');
       const fresh = page.locator('.komi-home-updated [data-komi-anime-id="43"] img');
       await page.locator('.komi-home-updated [data-komi-anime-id="43"]').scrollIntoViewIfNeeded();

@@ -89,10 +89,10 @@ test('public preview explains external playback only when no licensed ad-free so
       if (expected) {
         assert.match(res.body,/Возможна реклама/);
         assert.match(res.body,/позицию просмотра/);
-        assert.match(res.body,/>Открыть плеер</);
+        assert.match(res.body,/>Смотреть</);
       }
       assert.doesNotMatch(res.body,/private_test_marker|cdn\.example|<iframe/i);
-      assert.match(res.body,/href="https:\/\/komianime\.online\/anime\/52991#player"/);
+      assert.match(res.body,/href="\/anime\/52991#player"/);
     }
   } finally { global.fetch=prev; }
 });

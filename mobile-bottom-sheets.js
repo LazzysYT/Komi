@@ -131,7 +131,7 @@
         if (!select) return;
         await leaveFullscreen();
         if (!watchReady() || !select.isConnected) return;
-        const view = open('source', player ? 'Плеер' : 'Перевод', origin, 'watch');
+        const view = open('source', player ? 'Плеер' : 'Озвучка и субтитры', origin, 'watch');
         if (!view) return;
         const list = document.createElement('div');
         list.className = 'komi-mobile-sheet-options';
@@ -369,7 +369,7 @@
             if (content.querySelector('#komiWatchPlayerSelect'))
                 dock.append(button('Плеер','komi-mobile-watch-player'));
             if (content.querySelector('#komiWatchSourceSelect'))
-                dock.append(button('Перевод','komi-mobile-watch-source'));
+                dock.append(button('Озвучка','komi-mobile-watch-source'));
             for(const item of dock.children) {
                 item.setAttribute('aria-haspopup','dialog');
                 item.setAttribute('aria-controls','komiMobileSheet');

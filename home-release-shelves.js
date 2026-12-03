@@ -207,7 +207,7 @@
       '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
-      '<div class="komi-home-heading"><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
+      '<div class="komi-home-heading"><h2 id="komiHomeRecentTitle">Новые серии</h2>' +
       '<div class="komi-home-release-actions"><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated" aria-label="Все свежие серии">Все серии</a>' +
       '<a class="komi-home-all" href="/schedule" aria-label="Календарь серий">Календарь</a></div>' +
       (entries.length && context.railControls ? context.railControls('home-recent-rail', 'Прокрутка свежих серий') : '') + '</div>' +

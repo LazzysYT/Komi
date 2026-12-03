@@ -412,23 +412,10 @@ async function checkNotifications(page) {
    assert.equal(new URL(page.url()).searchParams.has('q'),false);
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
-     const menu=page.locator('.komi-side-nav.komi-icon-rail');
-     const item=page.locator('#sideCatalogBtn');
-     const label=item.locator('.komi-rail-tooltip');
-     await page.mouse.move(width-5,5);
-     assert.ok(Math.abs((await menu.boundingBox()).width-72)<=1,'Desktop navigation stays 72px wide');
-     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sideCatalogBtn .komi-rail-tooltip')).visibility==='hidden');
-     await item.hover();
-     await page.waitForFunction(()=>{
-       const rail=document.querySelector('.komi-side-nav.komi-icon-rail');
-       const tooltip=document.querySelector('#sideCatalogBtn .komi-rail-tooltip');
-       const style=getComputedStyle(tooltip);
-       return style.visibility==='visible' && Number(style.opacity)>.98 &&
-         tooltip.getBoundingClientRect().left>=rail.getBoundingClientRect().right-1;
-     });
-     assert.ok((await label.boundingBox()).x >= (await menu.boundingBox()).width-1,'Tooltip opens outside the rail');
-     await page.mouse.move(width-5,5);
-     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sideCatalogBtn .komi-rail-tooltip')).visibility==='hidden');
+     const top=page.locator('.komi-journey-nav');
+     assert.deepEqual(await top.locator('a').allTextContents(),['Каталог','Моё']);
+     assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
+     assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
 
    const mobileFilters=async values=>{
@@ -560,7 +547,7 @@ async function checkNotifications(page) {
    });
    assert.match(await page.locator('.hero-slide.active .komi-hub-title-text').textContent(), /<img data-komi-injected/);
    assert.equal(await page.locator('[data-komi-injected]').count(), 0);
-   const quickTrigger=page.locator('#komiQuickAccessTrigger');
+   const quickTrigger=page.locator(width<=767?'#sideMenuBtn':'#komiQuickAccessTrigger');
    const quickDialog=page.locator('#komiQuickAccess');
    await quickTrigger.click();
    await quickDialog.waitFor();
@@ -805,12 +792,12 @@ async function checkNotifications(page) {
      return {recoveryTop:recovery.top,actionsBottom:actions.bottom};
    });
    assert.ok(recoveryLayout.recoveryTop<recoveryLayout.actionsBottom,JSON.stringify(recoveryLayout));
-   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Перезагрузить плеер',exact:true}).click();
+   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Повторить',exact:true}).click();
    await page.waitForFunction(()=>!window.komiFailedTestVideo.isConnected && !!document.getElementById('animeVideoPlayer'));
    assert.equal(await page.locator('#komiWatchSourceSelect').inputValue(),'Direct');
    assert.equal(await page.evaluate(()=>getKomiProgress('1').time),42);
    await page.evaluate(()=>document.getElementById('animeVideoPlayer').dispatchEvent(new Event('error')));
-   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Сменить источник',exact:true}).click();
+   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Сменить озвучку',exact:true}).click();
    const providerFrame = page.locator('#watchModal .player-wrapper iframe');
    await providerFrame.waitFor();
    assert.equal(await playback.count(),0);

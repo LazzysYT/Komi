@@ -27,7 +27,7 @@ test('the shared modal closes and restores keyboard focus',()=>{
   assert.match(handlers,/quickAccess\.showModal\(\)/);
   assert.match(handlers,/quickAccess\.addEventListener\('cancel'/);
   assert.match(handlers,/quickAccess\.close\(\)/);
-  assert.match(handlers,/trigger\.focus\(\{preventScroll:true\}\)/);
+  assert.match(handlers,/opener\.focus\(\{preventScroll:true\}\)/);
   assert.match(script,/setAttribute\('aria-current', 'page'\)/);
   assert.doesNotMatch(script,/innerHTML\s*=/);
 });

@@ -72,8 +72,8 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await p.locator('.komi-cinema-v7 .player-wrapper').getByRole('group',{name:'Управление видео'}).count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   const help=dock.getByRole('button',{name:'Видео не работает?',exact:true});await help.click();
-  const recovery=p.locator('#komiPlayerRecovery');await recovery.getByRole('button',{name:'Сменить источник',exact:true}).waitFor();
-  assert.equal(await recovery.getByRole('button',{name:'Перезагрузить плеер',exact:true}).evaluate(x=>x===document.activeElement),true);
+  const recovery=p.locator('#komiPlayerRecovery');await recovery.getByRole('button',{name:'Сменить озвучку',exact:true}).waitFor();
+  assert.equal(await recovery.getByRole('button',{name:'Повторить',exact:true}).evaluate(x=>x===document.activeElement),true);
   if(width===390){
    await recovery.getByText('Сообщить о проблеме',{exact:true}).click();
    const report=recovery.getByRole('textbox',{name:'Дополните сообщение перед отправкой'});
@@ -109,10 +109,10 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   await search.fill('65');assert.equal(await sidebar.locator('.komi-cinema-extra-divider').isVisible(),true);
   if(width<=767){
    await p.keyboard.press('Escape');
-   await dock.getByRole('button',{name:'Перевод: AniLibria',exact:true}).click();
+   await dock.getByRole('button',{name:'Озвучка: AniLibria',exact:true}).click();
    await p.getByRole('dialog').getByRole('button',{name:'Субтитры',exact:true}).click();
   }
-  else await dock.getByRole('combobox',{name:'Перевод',exact:true}).selectOption('Субтитры');
+  else await dock.getByRole('combobox',{name:'Озвучка',exact:true}).selectOption('Субтитры');
   assert.match(await frame.getAttribute('src'),/sub=1/);
   assert.ok(Math.abs((await frame.evaluate(layout)).h-player.h)<=1);
   await next.click();

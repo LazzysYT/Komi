@@ -35,14 +35,13 @@
     }
 
     stage.classList.add('komi-cinema-v7');
-    const label = create('span','komi-cinema-kicker','Кинозал Komi');
-    heading.firstElementChild?.prepend(label);
     const navigation = controls.querySelector('.komi-episode-navigation') || heading.querySelector('.komi-episode-navigation');
     if (navigation) {
       navigation.querySelectorAll('.komi-watch-navbtn').forEach((btn, index) => {
+        const text = btn.textContent.trim();
         btn.replaceChildren(create('span','komi-cinema-nav-glyph',index ? '›' : '‹'));
         btn.firstChild.setAttribute('aria-hidden','true');
-        if (index) btn.prepend(create('span','komi-cinema-next-text','Следующая'));
+        if (index) btn.prepend(create('span','komi-cinema-next-text',text));
         btn.title = index ? 'Следующая серия' : 'Предыдущая серия';
       });
     }
@@ -91,7 +90,7 @@
       const episodes = create('button','komi-mobile-watch-episodes','Серии');
       mobileDock.append(episodes);
       if (source?.querySelector('#komiWatchPlayerSelect')) mobileDock.append(create('button','komi-mobile-watch-player','Плеер'));
-      if (source) mobileDock.append(create('button','komi-mobile-watch-source','Перевод'));
+      if (source) mobileDock.append(create('button','komi-mobile-watch-source','Озвучка'));
       for (const btn of mobileDock.children) { btn.type='button'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-controls','komiMobileSheet'); }
     }
     if (mobileDock) {
@@ -99,7 +98,7 @@
       if (source) mobileDock.prepend(source);
       for (const [key,caption,selector] of [
         ['player','Плеер','#komiWatchPlayerSelect'],
-        ['source','Перевод','#komiWatchSourceSelect']
+        ['source','Озвучка','#komiWatchSourceSelect']
       ]) {
         const trigger = mobileDock.querySelector('.komi-mobile-watch-' + key);
         const selected = source?.querySelector(selector)?.selectedOptions[0]?.textContent.trim();
@@ -125,7 +124,7 @@
           else target.append(control);
           if (control.contains(focused)) focused?.focus({preventScroll:true});
         };
-        move(navigation, wide?.matches ? heading : mobileDock);
+        move(navigation, mobileDock);
         move(help, wide?.matches && context.video ? actions : mobileDock);
       };
       placeControls();
@@ -162,7 +161,7 @@
     if (recovery) {
       // Keep source recovery accessible when the overflow menu is closed.
       recovery.classList.remove('komi-recovery-in-menu');
-      if (recovery.parentElement !== stage) stage.append(recovery);
+      wrapper.append(recovery);
     }
     const views = sidebar.querySelector('.komi-episode-view-toggle');
     if (views) sidebar.querySelector('.komi-episode-number-grid')?.before(views);

@@ -11,12 +11,17 @@
     const entries = [
       [document.getElementById('sideHomeBtn'), view === 'home'],
       [document.getElementById('sideCatalogBtn'), view === 'catalog'],
+      [document.getElementById('sideMineBtn'), view === 'mine'],
       [document.querySelector('.komi-side-nav .komi-side-account'), view === 'profile']
     ];
     for (const [button, selected] of entries) {
       if (!button) continue;
       if (selected) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
+    }
+    for (const link of document.querySelectorAll('.komi-journey-nav [data-komi-route]')) {
+      if (link.dataset.komiRoute === view) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
     }
   }
   const main = document.getElementById('mainContainer');

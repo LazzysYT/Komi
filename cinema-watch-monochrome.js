@@ -40,7 +40,6 @@
     if (navigation) {
       const buttons = navigation.querySelectorAll('.komi-watch-navbtn');
       if (buttons[0]) buttons[0].textContent = '‹ Пред';
-      if (buttons[1]) buttons[1].textContent = 'След ›';
       right.append(navigation);
     }
     const party = find('.komi-cinema-party');

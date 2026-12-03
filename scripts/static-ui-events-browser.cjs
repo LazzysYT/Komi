@@ -35,9 +35,9 @@ async function assertCanonicalRoute(page,pathname,view){
     !!document.querySelector('#sideCatalogBtn[data-komi-click]') &&
     !!document.querySelector('#sideHomeBtn[data-komi-click]') &&
     !!document.querySelector('#sideFriendsBtn[data-komi-click]'),null,{timeout:15000});
-  await page.locator('#sideCatalogBtn').click();
+  await page.locator('.komi-journey-nav [data-komi-route="catalog"]').click();
   await assertCanonicalRoute(page,'/catalog','catalog');
-  await page.locator('#sideHomeBtn').click();
+  await page.locator('.komi-journey-brand').click();
   await assertCanonicalRoute(page,'/','home');
   // Simulate clicking the server-delivered first-paint link before Home Discovery
   // replaces it; JS navigation should open full controls, not just scroll a hash.
@@ -56,9 +56,10 @@ async function assertCanonicalRoute(page,pathname,view){
   const catalogSearch=await page.locator('#komiCatalogSearchInput').count();
   if(catalogSearch) assert.equal(await page.evaluate(()=>document.activeElement?.id),'komiCatalogSearchInput');
   await page.evaluate(()=>document.getElementById('komiStaticQuickFilterLinkFixture').remove());
-  await page.locator('#sideHomeBtn').click();
+  await page.locator('.komi-journey-brand').click();
   await assertCanonicalRoute(page,'/','home');
-  await page.locator('#sideFriendsBtn').click();
+  await page.locator('#komiQuickAccessTrigger').click();
+  await page.locator('[data-komi-click="friends-all-open"]').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),true);
   assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false,
     'Anonymous visitors should not see the personal friends tab');
@@ -66,8 +67,8 @@ async function assertCanonicalRoute(page,pathname,view){
   assert.equal(await page.locator('#komiFriendsAllTab').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('.komi-friends-close').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),false);
-  assert.equal(await page.locator('.komi-side-account').getAttribute('aria-label'),'Войти');
-  await page.locator('.komi-side-account').click();
+  assert.equal(await page.locator('#komiJourneyAccount').innerText(),'Войти');
+  await page.locator('#komiJourneyAccount').click();
   assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('#tabRegisterBtn').click();
   assert.equal(await page.locator('#registerFormContainer').isVisible(),true);
