@@ -18,7 +18,7 @@ const profileRevision=html.match(/<meta name="komi-profile-revision" content="([
 assert.match(profileRevision,/^\d{8}-profile-[\w-]+$/);
 const collectionRevision=html.match(/<meta name="komi-collection-revision" content="([^"]+)"/)?.[1];
 assert.match(collectionRevision,/^\d{8}-collection-[\w-]+$/);
-assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1],revision+'-'+profileRevision.replace(/^\d{8}-/,'')+'-'+collectionRevision.replace(/^\d{8}-/,'')+'-home-polish');
+assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1],revision+'-home-polish-'+profileRevision.replace(/^\d{8}-/,'')+'-'+collectionRevision.replace(/^\d{8}-/,''));
 assert.equal(html.match(/profile-premium\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/profile-studio\.css\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/komi-community\.js\?v=([^"]+)/)?.[1],profileRevision+'-guest-menu');
