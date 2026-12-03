@@ -33,8 +33,8 @@ body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-st
 }
 body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
   --journey-header-height: 64px;
-  position: sticky !important;
-  inset: 0 auto auto !important;
+  position: relative !important;
+  inset: auto !important;
   display: grid !important;
   grid-template-columns: auto auto minmax(0,1fr) auto auto auto;
   align-items: center;
@@ -45,6 +45,11 @@ body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-
   border: 0 !important;
   isolation: isolate;
   pointer-events: auto;
+}
+/* The storefront, watch panels and other routes already have local controls that can stick. */
+body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer :is(.komi-home-hero,.komi-boot-hero,.komi-seo-spotlight)) > header.komi-hub-overlay[aria-label] {
+  position: sticky !important;
+  inset: 0 auto auto !important;
 }
 /* A single translucent layer keeps labels legible even over white artwork.
    Do not filter the header itself: its search and menu keep their own layering. */
