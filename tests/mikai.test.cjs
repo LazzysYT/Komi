@@ -72,3 +72,44 @@ test('endpoint rejects malformed requests, reports temporary errors without cach
         else process.env.KOMI_MIKAI_APPROVED_EMBEDS=oldEnv;
     }
 });
+
+test('watch picker exposes only the exact ASHDI episode on explicit configuration', async()=>{
+    const previous=global.fetch;
+    const oldEnv=process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+    let calls=0;
+    global.fetch=async()=>{
+        calls++;
+        return Response.json(payload(57572,{releases:[
+            {id:'team:voice',kind:'voice',teams:[{name:'Anime Classic'}],episodesCount:2,episodes:[
+                {number:7,sources:[{provider:'ashdi',embedUrl:'https://ashdi.vip/vod/12345'},
+                    {provider:'moon',embedUrl:'https://moonanime.art/iframe/test'}]},
+                {number:8,sources:[{provider:'ashdi',embedUrl:'https://ashdi.vip.example/vod/12346'}]}
+            ]},
+            {id:'team:sub',kind:'sub',teams:[{name:'Anime Classic'}],episodesCount:1,episodes:[
+                {number:7,sources:[{provider:'ashdi',embedUrl:'https://ashdi.vip/serial/12345?season=1&episode=7'}]}
+            ]},
+            {id:'unsafe:sub',kind:'sub',teams:[{name:'Invalid'}],episodesCount:1,episodes:[
+                {number:7,sources:[{provider:'ashdi',embedUrl:'https://ashdi.vip/unrelated'}]}
+            ]}
+        ]}));
+    };
+    try {
+        delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+        assert.deepEqual((await invoke({id:'57572',watchEpisode:'7'})).body,{tracks:[]});
+        assert.equal(calls,0);
+        process.env.KOMI_MIKAI_APPROVED_EMBEDS='ashdi,moon';
+        assert.equal((await invoke({id:'57572',watchEpisode:'7.5'})).statusCode,400);
+        const result=await invoke({id:'57572',watchEpisode:'7'});
+        assert.equal(result.headers['Cache-Control'],'no-store');
+        assert.deepEqual(result.body.tracks,[
+            {kind:'voice',team:'Anime Classic',url:'https://ashdi.vip/vod/12345'},
+            {kind:'sub',team:'Anime Classic',url:'https://ashdi.vip/serial/12345?season=1&episode=7'}
+        ]);
+        assert.deepEqual((await invoke({id:'57572',watchEpisode:'8'})).body.tracks,[]);
+        assert.equal(calls,1);
+    } finally {
+        global.fetch=previous;
+        if(oldEnv===undefined)delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+        else process.env.KOMI_MIKAI_APPROVED_EMBEDS=oldEnv;
+    }
+});

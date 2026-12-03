@@ -6358,11 +6358,38 @@ async function komiLoadCatalogPages() {
                 animeId: anime.id, season: activeSeason, number: displayNumber
             });
             const removedUnavailableSource = Object.keys(sources).length < Object.keys(currentEp.sources).length;
+            const mikaiId = Number(anime.malId || anime.mal_id || anime.shikimoriId || anime.id);
+            // Mikai episode numbers are flat. Never guess between local seasons or extras.
+            const mikaiEpisode = seasonNumbers.length === 1 && activeSeason === 1 &&
+                !komiWatchEpisodePresentation(anime.id,activeSeason,currentSeasonEpisodes).supplemental[activeIndex]
+                ? KomiPlayerCore.episodeNumber(currentEp) : null;
+            let ashdiCredit = '';
+            const appendAshdi = tracks => {
+                for (const {kind,team,url,credit} of tracks || []) {
+                    const stem = 'UKR'+(kind === 'sub' ? ' SUB' : '')+' · '+team+' (Плеер Ashdi)';
+                    let label=stem, copy=2;
+                    while (sources[label] && sources[label]!==url) label=stem+' ('+copy++ +')';
+                    sources[label] = url;
+                    ashdiCredit = credit;
+                }
+            };
+            const readAshdi = () => mikaiEpisode && window.KomiMikai?.ashdiTracks
+                ? window.KomiMikai.ashdiTracks(mikaiId,mikaiEpisode).catch(()=>[]) : Promise.resolve([]);
             // Revalidate explicit consent after resolving the current episode.
             if (watchOptions?.allowExternalEpisode === displayNumber && Number(selectedSeason) === activeSeason)
                 setKomiAdFreeOnly(anime.id, activeSeason, activeIndex, false);
             const hasApproved = Object.entries(sources).some(([name, url]) => KomiPlayerCore.verifiedAdFree(name, url));
             const adFreeOnly = komiAdFreeOnly(anime.id, activeSeason, activeIndex, hasApproved);
+            // Only an explicit or continuing ASHDI selection waits for its sources.
+            // Existing players still mount immediately on the first visit.
+            if (!adFreeOnly && preferredPlayerKey === 'ashdi' && mikaiEpisode) {
+                const pending=document.getElementById('watchModalContent');
+                showWatchPending(pending, 'Подбираем ASHDI для серии…');
+                presentWatch();
+                const tracks=await readAshdi();
+                if (requestToken!==komiDetailOpenToken || !document.getElementById('watchModal').classList.contains('active')) return;
+                appendAshdi(tracks);
+            }
             let preferredSource = sourceRequest;
             if (preferredSource === null) {
                 preferredSource = window.KomiSourcePrefs?.preferredFor(anime.id, Object.keys(sources), accountId)?.name || null;
@@ -6468,7 +6495,7 @@ async function komiLoadCatalogPages() {
                     '<strong id="komiSourceGateTitle">Для этой серии пока нет доступного плеера</strong><p>Можно выбрать другую серию.</p>' + (!adFreeOnly ? '<button type="button" id="komiRetryUnavailableSource" class="btn-secondary">Повторить загрузку</button>' : '')) + '</div>';
             const hasPrevious = activeIndex > 0;
             const hasNext = activeIndex + 1 < currentSeasonEpisodes.length;
-            const nextLabel = hasNext ? (() => {
+            const nextLabel = hasNext && activePlayer?.key !== 'ashdi' ? (() => {
                 const episode = currentSeasonEpisodes[activeIndex+1];
                 const nextSources = KomiPlayerCore.watchEpisodeSources(episode.sources, {
                     animeId:anime.id, season:activeSeason, number:KomiPlayerCore.episodeNumber(episode)
@@ -6530,7 +6557,8 @@ async function komiLoadCatalogPages() {
                             <div class="komi-player-heading">
                                 <div><h1 tabindex="-1">${escapeFriendHtml(anime.title)}</h1>
                                     <p>${'Сезон ' + activeSeason + ' · '}${currentEpisodeLabel}<span class="komi-current-duration"></span></p>
-                                    ${activeSourceLabel ? '<p id="komiCurrentWatchSource" class="komi-current-watch-source">' + escapeFriendHtml(activeSourceLabel) + '</p>' : ''}
+                                    ${activeSourceLabel ? '<p id="komiCurrentWatchSource" class="komi-current-watch-source">' + escapeFriendHtml(activeSourceLabel) +
+                                        (activePlayer?.key==='ashdi' && ashdiCredit ? ' · <a href="' + escapeFriendHtml(ashdiCredit) + '" target="_blank" rel="noopener noreferrer">Источник: Mikai ↗</a>' : '') + '</p>' : ''}
                                 </div>
                                 <div class="komi-episode-navigation" role="group" aria-label="Навигация по сериям">
                                     <button type="button" class="komi-watch-navbtn" id="komiPrevEpisode" aria-label="Предыдущая серия" ${hasPrevious?'':'disabled'}>Предыдущая</button>
@@ -6627,7 +6655,8 @@ async function komiLoadCatalogPages() {
                 </div>
             `;
             presentWatch();
-            document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
+            const watchPlayerSelect = document.getElementById('komiWatchPlayerSelect');
+            watchPlayerSelect?.addEventListener('change', event => {
                 const group = playbackGroups.find(item => item.key === event.target.value);
                 if (!group || group === activePlayer) return;
                 const voice = sourceIntent || (audioLanguage ? '' : selectedSource);
@@ -6635,6 +6664,18 @@ async function komiLoadCatalogPages() {
                 if (choice) return openWatchModal(anime.id, activeSeason, activeIndex, choice, null,
                     {playerKey:group.key, voiceIntent:voice});
             });
+            if (watchPlayerSelect && !adFreeOnly && mikaiEpisode && !playbackGroups.some(group=>group.key==='ashdi')) {
+                void readAshdi().then(tracks=>{
+                    if (!tracks.length || requestToken!==komiDetailOpenToken || !watchPlayerSelect.isConnected) return;
+                    appendAshdi(tracks);
+                    const group=KomiPlayerCore.playbackGroups(sources,Object.keys(sources)).find(item=>item.key==='ashdi');
+                    if (!group) return;
+                    playbackGroups.push(group);
+                    const option=document.createElement('option');
+                    option.value=group.key;option.textContent=group.displayLabel;
+                    watchPlayerSelect.append(option);watchPlayerSelect.disabled=false;
+                });
+            }
             document.getElementById('komiWatchSourceSelect')?.addEventListener('change', event => {
                 const selected = event.target.value;
                 if (selected !== selectedSource && activePlayer?.voices.some(voice => voice.name === selected))

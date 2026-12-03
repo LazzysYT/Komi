@@ -164,5 +164,21 @@
         }
         details.addEventListener('toggle',()=>{if(details.open){void load();fetchBackupOnce();}});
     }
-    root.KomiMikai={mount};
+    async function ashdiTracks(animeId, episode) {
+        if (!integer(animeId) || !integer(episode) || episode>100000) return [];
+        const data = await available(animeId+':'+episode, watchMemo, address(animeId)+'&watchEpisode='+episode);
+        const credit=external(data.url);
+        if (!credit || !Array.isArray(data.tracks)) return [];
+        return data.tracks.slice(0,80).flatMap(t=>{
+            if (!['voice','sub'].includes(t?.kind) || typeof t.team!=='string' || !t.team.trim() || typeof t.url!=='string') return [];
+            try {
+                const url=new URL(t.url);
+                if (url.origin!=='https://ashdi.vip' || url.username || url.password ||
+                    !/^\/(?:vod|serial)\/[1-9]\d*\/?$/.test(url.pathname)) return [];
+                return [{kind:t.kind,team:t.team,url:url.href,credit}];
+            } catch {return [];}
+        });
+    }
+    const watchMemo=new Map();
+    root.KomiMikai={mount,ashdiTracks};
 })(window);

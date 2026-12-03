@@ -93,12 +93,27 @@ function reply(res, code, data, cache = 'no-store') {
 }
 async function handler(req,res) {
     if (req.method!=='GET') { res.setHeader('Allow','GET'); return reply(res,405,{error:'method_not_allowed'}); }
-    const {id,release,episode} = req.query || {};
+    const {id,release,episode,watchEpisode} = req.query || {};
     const single = typeof id === 'string' && /^[1-9][0-9]{0,8}$/.test(id) && validId(Number(id));
     const selected = typeof release === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(release) &&
         typeof episode === 'string' && /^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/.test(episode) && validEpisode(Number(episode));
     if (!single || ((release!==undefined || episode!==undefined) && !selected)) return reply(res,400,{error:'invalid_parameters'});
     const approved = configuration();
+    if (watchEpisode !== undefined) {
+        if (release !== undefined || episode !== undefined || typeof watchEpisode !== 'string' ||
+            !/^[1-9][0-9]{0,5}$/.test(watchEpisode) || !validEpisode(Number(watchEpisode)))
+            return reply(res,400,{error:'invalid_parameters'});
+        if (!approved.has('ashdi')) return reply(res,200,{tracks:[]});
+        try {
+            const data = await getTitle(Number(id),approved);
+            const tracks = (data?.releases || []).flatMap(r => {
+                const candidate = r.episodes[Number(watchEpisode)]?.find(s => s.provider === 'Ashdi');
+                if (!candidate || !/^\/(?:vod|serial)\/[1-9]\d*\/?$/.test(new URL(candidate.url).pathname)) return [];
+                return [{kind:r.kind,team:r.team,url:candidate.url}];
+            });
+            return reply(res,200,{tracks,url:data?.url || ''});
+        } catch { return reply(res,503,{error:'mikai_unavailable'}); }
+    }
     try {
         const data = await getTitle(Number(id),approved);
         if (selected) {

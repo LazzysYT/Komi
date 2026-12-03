@@ -338,7 +338,7 @@
             if (!url) continue;
             const host = new URL(url).hostname.replace(/^www\./i,'');
             const explicit = String(name).match(/\s*\(Плеер\s+(CVH|Kodik|AniVibe|Alloha|Aksor|MoonAnime|Fenix|Ashdi|Tortuga)\)/iu)?.[1]?.toLowerCase();
-            const known = {cvh:'CVH',kodik:'Kodik',anivibe:'AniVibe',alloha:'Alloha',aksor:'Aksor',moonanime:'MoonAnime',fenix:'Fenix',ashdi:'Ashdi',tortuga:'Tortuga'};
+            const known = {cvh:'CVH',kodik:'Kodik',anivibe:'AniVibe',alloha:'Alloha',aksor:'Aksor',moonanime:'MoonAnime',fenix:'Fenix',ashdi:'ASHDI',tortuga:'Tortuga'};
             const key = kind !== 'embed' ? 'komi' : explicit ||
                 (/^(?:[^.]+\.)*anivibe\.pro$/i.test(host) ? 'anivibe' :
                  /^(?:[^.]+\.)*kodik(?:player|db|cdn)?\.(?:com|info|cc|biz|net)$/i.test(host) ? 'kodik' :
@@ -360,7 +360,8 @@
         }
         return [...groups.values()].map(group=>{
             const badges=[...new Set(group.voices.map(playbackLanguageBadge).filter(Boolean))];
-            return {...group,displayLabel:group.label+(badges.length ? ' · '+badges.join(' / ') : '')};
+            const displayBadges=group.key==='ashdi'?badges.map(b=>b.replace(/^UKR/u,'UA')):badges;
+            return {...group,displayLabel:group.label+(displayBadges.length ? ' · '+displayBadges.join(' / ') : '')};
         });
     }
     function playbackGroupSource(group, voiceName, preferredAudioLanguage) {
