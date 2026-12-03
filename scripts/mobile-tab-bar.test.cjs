@@ -22,10 +22,12 @@ test('primary tabs and the shared header menu preserve section access',()=>{
   assert.match(css,/@media \(max-width:767px\)/);
   assert.match(css,/env\(safe-area-inset-bottom/);
 });
-test('the shared disclosure closes and restores keyboard focus',()=>{
-  assert.match(handlers,/event\.key !== 'Escape'/);
-  assert.match(handlers,/toolsMenu\.open = false/);
-  assert.match(handlers,/trigger\?\.focus\(/);
+test('the shared modal closes and restores keyboard focus',()=>{
+  assert.match(html,/<dialog id="komiQuickAccess"/);
+  assert.match(handlers,/quickAccess\.showModal\(\)/);
+  assert.match(handlers,/quickAccess\.addEventListener\('cancel'/);
+  assert.match(handlers,/quickAccess\.close\(\)/);
+  assert.match(handlers,/trigger\.focus\(\{preventScroll:true\}\)/);
   assert.match(script,/setAttribute\('aria-current', 'page'\)/);
   assert.doesNotMatch(script,/innerHTML\s*=/);
 });

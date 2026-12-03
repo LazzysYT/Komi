@@ -4,77 +4,52 @@ const path = require('node:path');
 const BASE = process.env.KOMI_TEST_URL || 'https://komi-six.vercel.app/';
 const output = path.resolve('browser-test-results');
 fs.mkdirSync(output, { recursive: true });
-function measureGenreLayout({ selector, withTools }) {
-  const section = document.querySelector(selector);
+function measureHomeGenres() {
+  const section = document.querySelector('.komi-home-discovery .komi-home-genres-section');
   const moods = section?.querySelector('.komi-moods');
   const cards = [...(moods?.querySelectorAll('.komi-mood-card') || [])];
-  const heading = section?.querySelector(':scope > .komi-catalog-head-row');
-  const pills = section?.querySelector(':scope > .komi-catalog-category-pills');
-  if (!section || !moods || cards.length !== 8 || (withTools && (!heading || !pills))) {
-    return { ok:false, issue:'Expected eight genre cards and route-specific catalog rows', cards:cards.length };
-  }
+  if (!moods || cards.length !== 8) return { ok:false, cards:cards.length };
   const sectionBox = section.getBoundingClientRect();
   const moodsBox = moods.getBoundingClientRect();
   const boxes = cards.map(card => card.getBoundingClientRect());
   const columns = innerWidth >= 1024 ? 4 : 2;
-  // Width:100% fills the parent's content box, not its padded border box.
-  const sectionStyle = getComputedStyle(section);
-  const pixels = property => parseFloat(sectionStyle.getPropertyValue(property)) || 0;
-  const contentLeft = sectionBox.left + pixels('border-left-width') + pixels('padding-left');
-  const contentRight = sectionBox.right - pixels('border-right-width') - pixels('padding-right');
-  const contentWidth = contentRight - contentLeft;
-  const fullWidth = contentWidth > 0 && moodsBox.width >= contentWidth * 0.95;
-  const alignedEdges = Math.abs(moodsBox.left - contentLeft) <= 2 && Math.abs(moodsBox.right - contentRight) <= 2;
-  const wideCards = boxes.every(box => box.width >= sectionBox.width / columns * 0.7);
-  const sameRow = boxes.slice(0, columns).every(box => Math.abs(box.top - boxes[0].top) <= 3);
-  const secondRow = boxes[columns].top >= boxes[0].bottom - 3;
-  const headingBox = heading?.getBoundingClientRect();
-  const pillsBox = pills?.getBoundingClientRect();
-  const belowGenres = !withTools || headingBox.top >= Math.max(...boxes.map(box => box.bottom)) - 3;
-  const pillsBelow = !withTools || pillsBox.top >= headingBox.bottom - 3;
-  const routeControls = withTools ? ['all','watchable','announced','ongoing','series','movies','top100'].every(key=>pills.querySelector('[data-komi-category="'+key+'"]')) && pills.querySelectorAll('[data-komi-category]').length===7
-    : cards.every(card => card.tagName === 'A' && new URL(card.href).pathname === '/catalog' &&
-        new URL(card.href).searchParams.get('genre') === card.dataset.komiMoodGenre) &&
-      !document.querySelector('.komi-home-storefront .komi-catalog-tools, #komiCatalogGrid');
-  const horizontalOverflow = document.documentElement.scrollWidth > innerWidth + 2;
-  if (withTools) {
-    const search = section.querySelector(':scope > .komi-catalog-search');
-    const grid = moods.querySelector('.komi-moods-grid');
-    const searchBox = search?.getBoundingClientRect();
-    if(innerWidth<=767){
-      const button=section.querySelector('.komi-mobile-filter-trigger');
-      const box=button?.getBoundingClientRect();
-      const hidden=node=>!!node&&getComputedStyle(node).display==='none';
-      const oneEntry=hidden(moods)&&hidden(pills)&&(!section.querySelector('.komi-catalog-tools')||hidden(section.querySelector('.komi-catalog-tools')))&&!!box&&box.width>0&&box.height>=44;
-      const oneRow=!!searchBox&&!!box&&searchBox.right<=box.left+1&&Math.abs(searchBox.top-box.top)<=3;
-      const count=document.getElementById('komiCatalogCount');
-      const extra=document.getElementById('komiCatalogHeadingCount');
-      const oneCount=!!count&&count.getBoundingClientRect().height>0&&!!extra&&getComputedStyle(extra).display==='none';
-      return {ok:oneEntry&&oneRow&&oneCount&&routeControls&&!horizontalOverflow,oneEntry,oneRow,oneCount,routeControls,horizontalOverflow};
-    }
-    const searchFirst = !!searchBox && headingBox.bottom <= searchBox.top + 3 && searchBox.bottom <= pillsBox.top + 3;
-    if (innerWidth < 768) {
-      const filter = heading.querySelector('.komi-mobile-filter-trigger');
-      const filterBox = filter?.getBoundingClientRect();
-      const sheetEntry = !!filterBox && filterBox.height >= 44 && filterBox.left >= headingBox.left && filterBox.right <= headingBox.right + 2;
-      const inlineControlsHidden = !moods.getClientRects().length && !heading.querySelector('.komi-catalog-tools')?.getClientRects().length;
-      const posterTop = document.querySelector('#komiCatalogGrid .komi-catalog-card')?.getBoundingClientRect().top;
-      const postersFollowCategories = posterTop >= pillsBox.bottom - 3 && posterTop - headingBox.top < 300;
-      return {ok:sheetEntry && inlineControlsHidden && searchFirst && postersFollowCategories && routeControls && !horizontalOverflow,
-        sheetEntry,inlineControlsHidden,searchFirst,postersFollowCategories,routeControls,horizontalOverflow};
-    }
-    const compactTargets = boxes.every(box => box.height >= 44 && box.height <= 64 && box.width >= 44);
-    const singleRow = boxes.every(box => Math.abs(box.top - boxes[0].top) <= 3);
-    const scrollable = !!grid && getComputedStyle(grid).overflowX === 'auto' && grid.clientWidth <= contentWidth + 2;
-    const genreActions = cards.every(card => card.tagName === 'BUTTON' && card.dataset.komiMoodGenre);
-    return {ok:fullWidth && alignedEdges && searchFirst && pillsBox.bottom <= moodsBox.top + 3 && compactTargets && singleRow && scrollable &&
-      genreActions && routeControls && !horizontalOverflow,
-      cards:cards.length,fullWidth,alignedEdges,searchFirst,compactTargets,singleRow,scrollable,genreActions,routeControls,horizontalOverflow};
-  }
-  return {ok:fullWidth && alignedEdges && wideCards && sameRow && secondRow && belowGenres && pillsBelow && routeControls && !horizontalOverflow,
-    cards:cards.length,columns,fullWidth,alignedEdges,wideCards,sameRow,secondRow,belowGenres,pillsBelow,routeControls,horizontalOverflow,
-    firstCardWidth:Math.round(boxes[0].width),sectionWidth:Math.round(sectionBox.width),
-    contentWidth:Math.round(contentWidth),moodsWidth:Math.round(moodsBox.width)};
+  const style = getComputedStyle(section);
+  const px = name => parseFloat(style.getPropertyValue(name)) || 0;
+  const left = sectionBox.left + px('border-left-width') + px('padding-left');
+  const right = sectionBox.right - px('border-right-width') - px('padding-right');
+  const alignedEdges = Math.abs(moodsBox.left - left) <= 2 && Math.abs(moodsBox.right - right) <= 2;
+  const wideCards = boxes.every(box => box.width >= sectionBox.width / columns * .7);
+  const sameRow = boxes.slice(0,columns).every(box => Math.abs(box.top-boxes[0].top)<=3);
+  const secondRow = boxes[columns].top >= boxes[0].bottom-3;
+  const routeLinks = cards.every(card => card.tagName==='A' && new URL(card.href).pathname==='/catalog' &&
+    new URL(card.href).searchParams.get('genre')===card.dataset.komiMoodGenre);
+  const noCatalogControls = !document.querySelector('.komi-home-storefront .komi-catalog-tools, #komiCatalogGrid');
+  const noOverflow = document.documentElement.scrollWidth<=innerWidth+2;
+  return {ok:alignedEdges&&wideCards&&sameRow&&secondRow&&routeLinks&&noCatalogControls&&noOverflow,
+    alignedEdges,wideCards,sameRow,secondRow,routeLinks,noCatalogControls,noOverflow};
+}
+function measureCatalogLayout() {
+  const catalog=document.getElementById('catalog');
+  const rect=selector=>document.querySelector(selector)?.getBoundingClientRect();
+  const header=rect('.komi-hub-overlay');
+  const heading=rect('#komiFullCatalogTitle');
+  const search=rect('#catalog .komi-catalog-search');
+  const chips=rect('#catalog .komi-catalog-quick-chips');
+  const sheet=rect('#komiCatalogMobileFilters');
+  const basic=rect('#catalog .komi-catalog-basic');
+  const card=rect('#komiCatalogGrid .komi-catalog-card');
+  const desktop=innerWidth>=768;
+  const headingFits=heading.top>=header.bottom-2 && heading.bottom<=search.top+2;
+  const controlsFit=desktop
+    ? !!basic?.height && !sheet?.height && chips.bottom<=basic.top+3
+    : !!sheet?.height && sheet.height>=44 && !basic?.height && search.right<=sheet.left+1;
+  const visibleChips=chips.height>0 && search.bottom<=chips.top+3 &&
+    catalog.querySelectorAll('.komi-catalog-quick-chips button').length>=4;
+  const compactGrid=!!card && card.top>=chips.bottom-3 && card.top<innerHeight/2;
+  const oneCount=document.querySelectorAll('#komiCatalogCount').length===1;
+  const noOverflow=document.documentElement.scrollWidth<=innerWidth+2;
+  return {ok:headingFits&&controlsFit&&visibleChips&&compactGrid&&oneCount&&noOverflow,
+    headingFits,controlsFit,visibleChips,compactGrid,oneCount,noOverflow};
 }
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.KOMI_CHROME ? {executablePath:process.env.KOMI_CHROME} : {}) });
@@ -99,16 +74,11 @@ function measureGenreLayout({ selector, withTools }) {
         loginForm: !!document.querySelector('#loginFormContainer'),
         registrationForm: !!document.querySelector('#registerFormContainer'),
       }));
-      // Home genres span their own section; the catalog keeps its separate
-      // heading, tools and category rows. Check both against legacy grid drift.
       await page.locator('.komi-home-discovery .komi-home-genres-section').scrollIntoViewIfNeeded();
-      const genreLayout = await page.evaluate(measureGenreLayout, {
-        selector:'.komi-home-discovery .komi-home-genres-section', withTools:false
-      });
+      const genreLayout = await page.evaluate(measureHomeGenres);
       await page.evaluate(() => navigate('catalog'));
-      await page.waitForSelector('#catalog.komi-catalog-v5 .komi-catalog-category-pills',{state:'attached'});
-      await page.locator('#catalog.komi-catalog-v5').scrollIntoViewIfNeeded();
-      const catalogLayout = await page.evaluate(measureGenreLayout, {selector:'#catalog.komi-catalog-v5',withTools:true});
+      await page.waitForSelector('#komiCatalogGrid .komi-catalog-card');
+      const catalogLayout = await page.evaluate(measureCatalogLayout);
       await page.evaluate(() => navigate('home'));
       await page.waitForSelector('.komi-home-discovery .komi-home-genres-section .komi-mood-card');
       const result = { width, status: response?.status(), ...state, genreLayout, catalogLayout, errors };

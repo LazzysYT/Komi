@@ -73,24 +73,34 @@
   }
   for (const type of ['click','input','submit','focus','error'])
     document.addEventListener(type, event=>delegate(type,event), type==='focus'||type==='error');
-  const toolsMenu = document.querySelector('.komi-hub-tools-menu');
-  if (toolsMenu) {
-    const trigger = toolsMenu.querySelector('summary');
-    toolsMenu.querySelector('.komi-hub-tools-panel')?.addEventListener('click', event => {
-      if (!event.target.closest('[data-komi-click], .komi-tools-premium')) return;
-      toolsMenu.open = false;
-      trigger?.focus({preventScroll:true});
-    });
-    document.addEventListener('pointerdown', event => {
-      if (toolsMenu.open && !toolsMenu.contains(event.target)) toolsMenu.open = false;
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !toolsMenu.open ||
-          !toolsMenu.contains(document.activeElement)) return;
+  const quickAccess = document.getElementById('komiQuickAccess');
+  if (quickAccess) {
+    const menu = quickAccess.closest('details');
+    const trigger = document.getElementById('komiQuickAccessTrigger');
+    function closeQuickAccess() {
+      if (!quickAccess.open) return;
+      quickAccess.close();
+      menu.open = false;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus({preventScroll:true});
+    }
+    trigger.addEventListener('click', event => {
       event.preventDefault();
-      toolsMenu.open = false;
-      trigger?.focus({preventScroll:true});
+      if (quickAccess.open) return;
+      menu.open = true;
+      quickAccess.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
     });
+    quickAccess.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeQuickAccess();
+    });
+    quickAccess.addEventListener('click', event => {
+      if (event.target === quickAccess || event.target.closest('[data-komi-quick-close]')) closeQuickAccess();
+    });
+    quickAccess.addEventListener('click', event => {
+      if (event.target.closest('[data-komi-click],[data-komi-onclick],[data-community-launch],.komi-tools-premium')) closeQuickAccess();
+    }, true);
   }
   // An image may have failed before this script attached the capturing error listener.
   for (const image of document.querySelectorAll('img[data-komi-error="poster-error"]')) {

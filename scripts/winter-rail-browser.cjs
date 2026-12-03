@@ -85,34 +85,21 @@ function routeOffline(route) {
         `${width}px: the winter shortcut is in the header and has a full hit area`);
 
       const friendsButton = page.locator('#sideFriendsBtn');
-      const communityLabel = friendsButton.getByText('Сообщество');
-      if (width < 768) {
-        assert.equal(await friendsButton.isVisible(), false, 'Community does not cover mobile content');
-        const menu = page.locator('.komi-hub-tools-menu > summary');
-        await menu.click();
-        await communityLabel.waitFor();
-        await friendsButton.click();
-        const drawer = page.locator('#komiFriendsDrawer');
-        await drawer.getByText('Аккаунтов онлайн: 5').waitFor();
-        await drawer.getByRole('button', { name: 'Закрыть' }).click();
-        assert.equal(await menu.evaluate(element => document.activeElement === element), true);
-      } else {
-        assert.equal(await communityLabel.isVisible(), false, 'Use the compact Community control on the home page');
-        assert.ok((await friendsButton.boundingBox()).width <= 48);
-        await page.getByRole('button', {name:'Сообщество',exact:true}).waitFor();
-        if (width >= 1440) {
-          const releases = await page.locator('.komi-home-updated .komi-home-release-rail').boundingBox();
-          const community = await friendsButton.boundingBox();
-          assert.ok(releases && releases.x + releases.width <= community.x + 1,
-            'The floating Community control stays clear of the fresh releases');
-        }
-      }
-
+      await friendsButton.waitFor();
+      const community = await friendsButton.boundingBox();
+      const header = await page.locator('.komi-hub-overlay').boundingBox();
+      assert.ok(community.width>=44 && community.height>=44 && community.x>=header.x &&
+        community.x+community.width<=header.x+header.width+1 &&
+        community.y>=header.y && community.y+community.height<=header.y+header.height+1,
+        'The community control stays within the header and has a usable hit area');
+      assert.ok(searchBox.x+searchBox.width<=community.x+1 || community.x+community.width<=searchBox.x+1,
+        'Community and search do not overlap');
+      await friendsButton.click();
+      const drawer = page.locator('#komiFriendsDrawer');
+      await drawer.getByText('Аккаунтов онлайн: 5').waitFor();
+      await drawer.getByRole('button', { name: 'Закрыть' }).click();
+      assert.equal(await friendsButton.evaluate(element => document.activeElement === element), true);
       if (width === 1274) {
-        const rail = await page.locator('.komi-side-nav').boundingBox();
-        const community = await friendsButton.boundingBox();
-        assert.ok(community.x >= rail.x && community.x + community.width <= rail.x + rail.width,
-          'Compact desktop community belongs to the rail and stays clear of the cards');
         await jump.press('Enter');
         await page.waitForURL('**/#winter-picks');
         const weekly = page.getByRole('link', { name: /Аниме на снежный вечер Торадора!/ });

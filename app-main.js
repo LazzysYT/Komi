@@ -513,6 +513,9 @@ async function komiLoadCatalogPages() {
             const valid = Number.isSafeInteger(count) && count >= 1;
             const text = valid ? 'Аккаунтов онлайн: ' + count : '';
             label.textContent = text;
+            const number = document.getElementById('onlineCountValue');
+            if (number) number.textContent = valid ? count.toLocaleString('ru-RU') : '';
+            if (counter) counter.title = text;
             if (counter) counter.hidden = !valid;
             if (drawerCount) {
                 drawerCount.textContent = text;
@@ -560,33 +563,9 @@ async function komiLoadCatalogPages() {
         updateOnlinePresence();
 
 
-        // Keep the community action in the mobile menu and in the desktop rail.
-        const mobileCommunityLayout = window.matchMedia('(max-width: 767px)');
-        const compactCommunityLayout = window.matchMedia('(768px <= width < 1440px)');
-        const communityButton = document.getElementById('sideFriendsBtn');
-        const communityRail = document.querySelector('.komi-side-links');
-        const communityMenu = document.getElementById('komiToolsSections');
-        const communityBackdrop = document.getElementById('komiFriendsBackdrop');
-        function communityTrigger() {
-            return mobileCommunityLayout.matches ? communityMenu?.closest('details')?.querySelector('summary') : communityButton;
-        }
-        function placeCommunityButton() {
-            if (!communityButton || !communityRail || !communityMenu || !communityBackdrop) return;
-            const mobile = mobileCommunityLayout.matches;
-            communityButton.classList.toggle('komi-tools-row', mobile);
-            const parent = mobile ? communityMenu.parentElement : compactCommunityLayout.matches ? communityRail : communityBackdrop.parentElement;
-            if (communityButton.parentElement === parent) return;
-            const wasFocused = document.activeElement === communityButton;
-            if (mobile) communityMenu.after(communityButton);
-            else if (parent === communityRail) communityRail.append(communityButton);
-            else communityBackdrop.before(communityButton);
-            if (wasFocused) communityTrigger()?.focus({preventScroll:true});
-        }
-        placeCommunityButton();
-        mobileCommunityLayout.addEventListener('change', placeCommunityButton);
-        compactCommunityLayout.addEventListener('change', placeCommunityButton);
-
+        // Community drawer: keep directory reads and actions scoped to the active account.
         let komiFriendsTab = 'all';
+        const komiFriendRequestsInFlight = new Set();
         function escapeFriendHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
@@ -611,7 +590,7 @@ async function komiLoadCatalogPages() {
         function closeFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
             if (drawer?.contains(document.activeElement)) {
-                communityTrigger()?.focus({preventScroll:true});
+                document.getElementById('sideFriendsBtn')?.focus({preventScroll:true});
             }
             drawer?.classList.remove('open');
             drawer?.setAttribute('inert', '');
@@ -628,9 +607,19 @@ async function komiLoadCatalogPages() {
             openProfile(name);
         }
         async function requestCommunityFriend(name) {
-            await sendFriendRequest(name);
-            await loadKomiCommunityProfiles();
+            const uid = currentUser?.authUserId;
+            if (!uid || !komiCommunityVerifiedNames.has(name) ||
+                (protectedFriendSent.owner === uid && protectedFriendSent.names.has(name))) return;
+            const key = uid + ':' + name;
+            if (komiFriendRequestsInFlight.has(key)) return;
+            komiFriendRequestsInFlight.add(key);
             renderFriendsDrawer();
+            try {
+                await sendFriendRequest(name);
+            } finally {
+                komiFriendRequestsInFlight.delete(key);
+                if (currentUser?.authUserId === uid) renderFriendsDrawer();
+            }
         }
         let komiCommunityVerifiedNames = new Set();
         let komiCommunityState = { owner:null, status:'idle', request:null };
@@ -664,7 +653,7 @@ async function komiLoadCatalogPages() {
                         timeout = setTimeout(() => request.controller.abort(), 8000);
                     });
                     const { data, error } = await Promise.race([
-                        _supabase.from('komi_profiles').select('username,display_name,avatar_url')
+                        _supabase.from('komi_profiles').select('username,display_name,avatar_url,bio')
                             .limit(1000).abortSignal(request.controller.signal),
                         cancelled
                     ]);
@@ -678,6 +667,7 @@ async function komiLoadCatalogPages() {
                         if (!userProfiles[profile.username]) userProfiles[profile.username] = {};
                         userProfiles[profile.username].avatar = komiSafeAvatarUrl(profile.avatar_url);
                         userProfiles[profile.username].displayName = profile.display_name?.trim() || profile.username;
+                        userProfiles[profile.username].communityStatus = typeof profile.bio === 'string' ? profile.bio.trim() : '';
                     }
                     komiCommunityState.status = 'ready';
                 } catch {
@@ -709,8 +699,12 @@ async function komiLoadCatalogPages() {
                 list.innerHTML = '<div class="komi-friends-empty"><strong>Сообщество KomiAnime</strong><p>Войдите, чтобы видеть друзей и участников сообщества.</p><button type="button" class="btn-glow" data-komi-click="friends-login">Войти</button></div>';
                 return;
             }
-            document.getElementById('komiFriendsAllTab')?.classList.toggle('active', komiFriendsTab === 'all');
-            document.getElementById('komiFriendsMyTab')?.classList.toggle('active', komiFriendsTab === 'friends');
+            for (const [id, tab] of [['komiFriendsAllTab','all'], ['komiFriendsMyTab','friends']]) {
+                const selected = komiFriendsTab === tab;
+                const button = document.getElementById(id);
+                button?.classList.toggle('active', selected);
+                button?.setAttribute('aria-pressed', String(selected));
+            }
             const query = (document.getElementById('komiFriendsSearch')?.value || '').trim().toLocaleLowerCase();
             const me = currentUser?.username;
             const friends = me ? friendsFor(me) : [];
@@ -745,7 +739,19 @@ async function komiLoadCatalogPages() {
                 const isFriend = friends.includes(name);
                 const isPending = pendingNames.has(name);
                 const canRequest = Boolean(currentUser?.authUserId && komiCommunityVerifiedNames.has(name) && name !== me);
-                return '<div class="komi-friends-person"><button class="komi-friends-identity"'+(isFriend?' data-kpe-friend':'')+' data-komi-onclick="openCommunityProfile(window.komiFriendNames['+index+'])"><img src="'+avatar+'" alt="" loading="lazy" data-komi-friend-avatar="'+escapeFriendHtml(profile.publicAvatarUserId?'':name)+'" data-komi-friend-avatar-id="'+escapeFriendHtml(profile.publicAvatarUserId||'')+'" data-komi-friend-avatar-placeholder><span><strong data-komi-premium-username="'+escapeFriendHtml(name)+'">'+safeName+'</strong><small>'+(isFriend?'✓ В друзьях':isPending?' Заявка отправлена':(canRequest?'Участник Komi':'Старый профиль · без привязки'))+'</small></span></button>'+(isFriend?'<span class="komi-friends-added">✓</span>':isPending?'<span class="komi-friends-pending">Ожидание</span>' : canRequest ? '<button class="komi-friends-add" data-komi-onclick="requestCommunityFriend(window.komiFriendNames['+index+'])" title="Добавить в друзья">＋</button>' : '<span class="komi-friends-unavailable" title="Для заявок нужен аккаунт Supabase у обоих пользователей">Недоступно</span>')+'</div>';
+                const sending = komiFriendRequestsInFlight.has(uid + ':' + name);
+                const status = profile.communityStatus;
+                const relation = isFriend ? '✓ В друзьях' : isPending ? 'Заявка отправлена' :
+                    sending ? 'Отправляем заявку…' : canRequest ? 'Участник Komi' : 'Старый профиль · без привязки';
+                const action = isFriend || isPending || sending
+                    ? '<span class="komi-friends-action komi-friends-indicator" aria-hidden="true"><span>' + (isFriend ? '✓' : '…') + '</span></span>'
+                    : canRequest ? '<button type="button" class="komi-friends-action komi-friends-add" data-komi-onclick="requestCommunityFriend(window.komiFriendNames[' + index + '])" aria-label="Добавить в друзья: ' + safeName + '"><span aria-hidden="true">+</span></button>' : '';
+                return '<div class="komi-friends-person"><button type="button" class="komi-friends-identity"' + (isFriend ? ' data-kpe-friend' : '') +
+                    ' data-komi-onclick="openCommunityProfile(window.komiFriendNames[' + index + '])"><img src="' + avatar + '" alt="" loading="lazy" data-komi-friend-avatar="' +
+                    escapeFriendHtml(profile.publicAvatarUserId ? '' : name) + '" data-komi-friend-avatar-id="' + escapeFriendHtml(profile.publicAvatarUserId || '') +
+                    '" data-komi-friend-avatar-placeholder><span class="komi-friends-copy"><strong data-komi-premium-username="' + escapeFriendHtml(name) + '">' + safeName +
+                    '</strong><small>' + relation + '</small>' + (status ? '<span class="komi-friends-status-badge">' + escapeFriendHtml(status) + '</span>' : '') +
+                    '</span></button>' + action + '</div>';
             }).join('');
             window.komiFriendNames = unique;
             void window.KomiProfileExtras?.decorateFriends(list);
@@ -1149,6 +1155,12 @@ async function komiLoadCatalogPages() {
                 (recent.length ? '<section class="komi-feature-section"><div class="section-header"><h2 class="section-title">Свежие серии</h2><button class="section-see-all" data-komi-onclick="openKomiCollection(\'recent\')">Все обновления</button></div><div class="anime-grid">'+recent.map(a=>renderCard(a)).join('')+'</div></section>' : '');
         }
         document.addEventListener('click', event => {
+            const chip = event.target.closest?.('[data-komi-chip-genre]');
+            if (chip) {
+                const genre = chip.dataset.komiChipGenre;
+                komiChooseCatalogGenre(catalogFilterGenre === genre ? 'Все' : genre);
+                return;
+            }
             const button = event.target.closest('[data-komi-genre]');
             if (!button) return;
             if(currentView!=='catalog')catalogDubLanguage='';
@@ -1250,8 +1262,8 @@ async function komiLoadCatalogPages() {
                     komiShowAdvancedFilters = !komiShowAdvancedFilters;
                     const panel = document.getElementById('komiCatalogAdvanced');
                     if (panel) panel.hidden = !komiShowAdvancedFilters;
+                    expand.setAttribute('aria-expanded', String(komiShowAdvancedFilters));
                 }
-                if (komiShowAdvancedFilters) komiSmoothToCatalog('komiCatalogAdvanced');
                 return;
             }
         });
@@ -1634,7 +1646,8 @@ async function komiLoadCatalogPages() {
         }
         function komiCatalogCountText(count) {
             if(catalogInitialLoadFailed)return 'Каталог загружен не полностью';
-            if(!komiHomeCatalogReady)return 'Загружаем каталог…';
+            if(!komiHomeCatalogReady) return komiCatalogFirstCards && komiCatalogIsDefaultBrowse()
+                ? 'Первая страница · загружаем каталог…' : 'Загружаем каталог…';
             if(catalogDubLanguage&&!komiCatalogDubCoverage().ready)return 'Проверяем озвучку…';
             if(catalogDubLanguage&&!(komiCatalogDubCoverage().available&komiDubMasks[catalogDubLanguage]))return 'Озвучка пока не подтверждена';
             return 'Найдено: '+count.toLocaleString('ru-RU');
@@ -1697,12 +1710,10 @@ async function komiLoadCatalogPages() {
                 window.komiObserveCatalogPosters?.(grid);
             }
             if(count)count.textContent=komiCatalogCountText(filtered.length);
-            const headingCount = document.getElementById('komiCatalogHeadingCount');
-            if (headingCount) headingCount.textContent = komiCatalogCountText(filtered.length);
             const clear = document.getElementById('komiCatalogClearSearch');
             if (clear) clear.hidden = !catalogSearchQuery;
             const searchStatus = document.getElementById('komiCatalogSearchStatus');
-            if (searchStatus) searchStatus.textContent = 'Русское или оригинальное название';
+            if (searchStatus) searchStatus.textContent = catalogSearchQuery ? komiCatalogSearchProgress() : '';
             if(more){
                 more.style.display=komiHomeCatalogReady&&!catalogInitialLoadFailed&&filtered.length>catalogVisibleCount?'flex':'none';
                 more.innerHTML=filtered.length>catalogVisibleCount?'<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · '+Math.min(catalogVisibleCount,filtered.length)+' из '+filtered.length+'</button>':'';
@@ -1740,6 +1751,7 @@ async function komiLoadCatalogPages() {
         }
 
         function navigate(view) {
+            const openingCatalog = view === 'catalog' && currentView !== 'catalog';
             // Explicit navigation must not wait for hero image decoding (up to 1.4s).
             if (view === 'home' && currentView !== 'home') komiStartupHomeCommitted = true;
             if (currentView === 'catalog') {
@@ -1757,6 +1769,7 @@ async function komiLoadCatalogPages() {
                 history.pushState(null, '', target);
             document.documentElement.dataset.komiShopRoute = String(view === 'shop');
             render(); // render() already refreshes the header.
+            if (openingCatalog) window.scrollTo({top:0,behavior:'instant'});
         }
 
         function openProfile(username) {
@@ -2283,7 +2296,7 @@ async function komiLoadCatalogPages() {
                     if (!catalogInitialLoadFailed && !location.search &&
                         container.querySelector('[data-komi-ssr-catalog]')) return;
                     container.innerHTML = catalogInitialLoadFailed
-                      ? '<section class="komi-catalog-empty" role="status"><h1>Не удалось загрузить каталог</h1><button class="komi-catalog-clear" data-komi-onclick="loadDataFromCloud()">Повторить загрузку</button></section>'
+                      ? '<section id="catalog" class="komi-catalog-empty" role="status"><h1>Не удалось загрузить каталог</h1><button class="komi-catalog-clear" data-komi-onclick="loadDataFromCloud()">Повторить загрузку</button></section>'
                       : komiCatalogLoadingMarkup();
                     return;
                 }
@@ -2299,25 +2312,19 @@ async function komiLoadCatalogPages() {
                     const index=saved?.anchor?filtered.findIndex(item=>String(item.id)===saved.anchor):-1;
                     if(index>=0)catalogVisibleCount=Math.max(catalogVisibleCount,Math.ceil((index+1)/komiCatalogPageSize())*komiCatalogPageSize());
                 }
-                const selectedConditions=[komiDubLabels[catalogDubLanguage]||'',catalogFilterYear!=='Все'?catalogFilterYear:'',catalogFilterType!=='Все'?catalogFilterType:'',
-                    {watchable:'Можно смотреть',announced:'Анонсы',ongoing:'Онгоинги',series:'Сериалы',movies:'Фильмы',top100:'Топ 100'}[catalogCategory],
-                    {updated:'Новые серии',rating:'По рейтингу',year:'Сначала новые',alphabet:'По алфавиту'}[catalogSort],komiHideWatched?'Без просмотренного':''].filter(Boolean);
-                const quickGenreNames = Array.from(new Set([
-                    ...['Драма','Комедия','Приключения','Фэнтези','Романтика','Повседневность','Экшен','Детектив']
-                        .filter(g => availableGenresList.includes(g)),
-                    ...availableGenresList
-                ])).slice(0,11);
-                if (catalogFilterGenre !== 'Все' && !quickGenreNames.includes(catalogFilterGenre))
-                    quickGenreNames.push(catalogFilterGenre);
-                const menuSelector = '#catalog details.komi-tool-menu, #catalog details.komi-moods-all';
-                const menuKey = node => node.matches('.komi-moods-all') ? 'genre' :
-                    node.querySelector('[data-komi-quick-sort]') ? 'sort' : 'year';
-                const oldMenus = [...container.querySelectorAll(menuSelector)];
-                const openMenus = new Set(oldMenus.filter(node=>node.open).map(menuKey));
-                const oldMenuFocus = document.activeElement?.closest(menuSelector);
-                const focusedMenu = oldMenuFocus ? menuKey(oldMenuFocus) : null;
-                const focusedOption = focusedMenu && document.activeElement?.matches('button') ?
-                    ['komiQuickSort','komiQuickYear','komiMoodGenre'].map(key=>[key,document.activeElement.dataset[key]]).find(([,value])=>value!==undefined) : null;
+                const categories = [['all','Всё'],['watchable','Можно смотреть'],['announced','Анонсы'],['ongoing','Онгоинги'],['series','Сериалы'],['movies','Фильмы'],['top100','Топ 100']];
+                const quickCategories = categories.filter(([key]) => ['all','ongoing','announced',catalogCategory].includes(key));
+                const quickGenres = ['Экшен','Романтика','Фэнтези','Комедия'].filter(genre => availableGenresList.includes(genre));
+                if (catalogFilterGenre !== 'Все' && !quickGenres.includes(catalogFilterGenre)) quickGenres.push(catalogFilterGenre);
+                const advancedCount = Number(!!catalogDubLanguage) + Number(catalogFilterType !== 'Все') +
+                    Number(komiHideWatched) + Number(['watchable','series','movies','top100'].includes(catalogCategory));
+                const filterCount = Number(catalogFilterGenre !== 'Все') + Number(catalogFilterYear !== 'Все') +
+                    Number(catalogSort !== 'popular') + Number(['announced','ongoing'].includes(catalogCategory)) + advancedCount;
+                const activeControl = document.activeElement?.closest('#catalog :is(button,select,input)');
+                const activeControlId = activeControl?.id;
+                const activeCategory = activeControl?.dataset.komiCategory;
+                const activeGenre = activeControl?.dataset.komiChipGenre;
+                const chipsScroll = container.querySelector('.komi-catalog-quick-chips')?.scrollLeft || 0;
                 const searchPreviouslyFocused = document.activeElement?.id === 'komiCatalogSearchInput';
                 const previousSearchCaret = searchPreviouslyFocused
                     ? document.activeElement.selectionStart : null;
@@ -2330,31 +2337,23 @@ async function komiLoadCatalogPages() {
                 const focusedCardId = oldGrid?.contains(activeCard) && activeCard.matches('a.komi-discovery-card')
                     ? activeCard.closest('[data-komi-anime-id]')?.dataset.komiAnimeId : null;
                 const catalogMarkup = `
-                    <section class="komi-hub-catalog-toolbar komi-catalog-v5" id="catalog" aria-labelledby="komiFullCatalogTitle">
-                        <div class="komi-catalog-head-row">
-                            <div class="komi-catalog-heading"><h1 id="komiFullCatalogTitle">Каталог аниме</h1>
-                              <span class="komi-catalog-number" id="komiCatalogHeadingCount" hidden>${komiCatalogCountText(filtered.length)}</span></div>
-                            ${catalogReady?window.KomiGenreMoods.toolbar({years, year:catalogFilterYear, sort:catalogSort, scope:'catalog'}):''}
-                        </div>
+                    <section class="komi-hub-catalog-toolbar komi-catalog-v6" id="catalog" aria-labelledby="komiFullCatalogTitle">
+                        <h1 id="komiFullCatalogTitle">Каталог аниме</h1>
                         <div class="komi-catalog-search">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg>
                           <input id="komiCatalogSearchInput" type="search" value="${escapeFriendHtml(catalogSearchQuery)}" placeholder="Название аниме" aria-label="Поиск аниме" aria-describedby="komiCatalogSearchStatus" data-komi-oninput="komiUpdateCatalogQuery(this.value)" autocomplete="off" spellcheck="false" maxlength="120">
                           <button type="button" id="komiCatalogClearSearch" class="komi-catalog-search-clear" aria-label="Очистить поиск" ${catalogSearchQuery?'':'hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
                         </div>
-                        <div class="komi-catalog-search-feedback" id="komiCatalogSearchStatus" role="status" aria-live="polite">Русское или оригинальное название</div>
-                        <div class="komi-catalog-category-pills" role="group" aria-label="Категории каталога">
-                          ${[['all','Всё'],['watchable','Можно смотреть'],['announced','Анонсы'],['ongoing','Онгоинги'],['series','Сериалы'],['movies','Фильмы'],['top100','Топ 100']].map(([key,label]) => `<button type="button" data-komi-category="${key}" data-komi-onclick="komiChooseCatalogCategory(this.dataset.komiCategory)" aria-pressed="${catalogCategory===key}">${label}</button>`).join('')}
+                        <div class="komi-a11y-text" id="komiCatalogSearchStatus" role="status">${catalogSearchQuery ? komiCatalogSearchProgress() : ''}</div>
+                        <button type="button" id="komiCatalogMobileFilters" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" ${catalogReady?'':'disabled'}>Фильтры${filterCount ? ' · ' + filterCount : ''}</button>
+                        <div class="komi-catalog-quick-chips" role="group" aria-label="Быстрые фильтры">
+                            ${quickCategories.map(([key,label]) => `<button type="button" data-komi-category="${key}" data-komi-onclick="komiChooseCatalogCategory(this.dataset.komiCategory)" aria-pressed="${catalogCategory === key}">${label}</button>`).join('')}
+                            ${quickGenres.map(genre => `<button type="button" data-komi-chip-genre="${escapeFriendHtml(genre)}" aria-pressed="${catalogFilterGenre === genre}">${escapeFriendHtml(genre)}</button>`).join('')}
                         </div>
-                        ${window.KomiGenreMoods.render({animeList, genre:catalogFilterGenre, availableGenres:availableGenresList, artwork:animeArtwork})}
-                        <div class="komi-catalog-advanced" id="komiCatalogAdvanced" ${komiShowAdvancedFilters?'':'hidden'}>
-                          <div class="catalog-filters-box" role="group" aria-label="Дополнительные фильтры">
+                        <div class="komi-catalog-basic" role="group" aria-label="Фильтры каталога">
                             <div class="form-group"><label for="komiCatalogGenre">Жанр</label>
                               <select id="komiCatalogGenre" class="form-control" data-komi-advanced-filter="genre">
                                 ${genres.map(g => `<option value="${escapeFriendHtml(g)}" ${catalogFilterGenre===g?'selected':''}>${g === 'Все' ? 'Все жанры' : escapeFriendHtml(g)}</option>`).join('')}
-                              </select></div>
-                            <div class="form-group"><label for="komiCatalogType">Тип</label>
-                              <select id="komiCatalogType" class="form-control" data-komi-advanced-filter="type">
-                                ${types.map(t => `<option value="${t}" ${catalogFilterType===t?'selected':''}>${t === 'Все' ? 'Любой тип' : t}</option>`).join('')}
                               </select></div>
                             <div class="form-group"><label for="komiCatalogYear">Год</label>
                               <select id="komiCatalogYear" class="form-control" data-komi-advanced-filter="year" ${catalogReady?'':'disabled'}>
@@ -2364,21 +2363,27 @@ async function komiLoadCatalogPages() {
                               <select id="komiCatalogSort" class="form-control" data-komi-advanced-filter="sort">
                                 ${[['popular','Сначала доступные'],['updated','Новые серии'],['rating','По рейтингу'],['year','Сначала новые'],['alphabet','По алфавиту']].map(([value,label])=>`<option value="${value}" ${catalogSort===value?'selected':''}>${label}</option>`).join('')}
                               </select></div>
+                            <button type="button" id="komiCatalogMoreFilters" data-komi-more-filters aria-controls="komiCatalogAdvanced" aria-expanded="${komiShowAdvancedFilters}">Ещё фильтры${advancedCount ? ' · ' + advancedCount : ''}</button>
+                        </div>
+                        <div class="komi-catalog-advanced" id="komiCatalogAdvanced" ${komiShowAdvancedFilters?'':'hidden'}>
+                          <div class="catalog-filters-box" role="group" aria-label="Дополнительные фильтры">
                             <div class="form-group"><label for="komiCatalogAudio">Язык озвучки</label>
                               <select id="komiCatalogAudio" class="form-control" data-komi-advanced-filter="audio" aria-describedby="komiCatalogAudioHelp" ${dubCoverage.ready&&(dubCoverage.available||catalogDubLanguage)?'':'disabled'}>
                                 <option value="">Любая озвучка</option>
                                 ${Object.entries(komiDubLabels).map(([key,label])=>'<option value="'+key+'"'+(key===catalogDubLanguage?' selected':'')+(dubCoverage.available&komiDubMasks[key]?'':' disabled')+'>'+label+(dubCoverage.ready&&!(dubCoverage.available&komiDubMasks[key])?' · не подтверждена':'')+'</option>').join('')}
                               </select><small id="komiCatalogAudioHelp">${komiCatalogDubStatus(dubCoverage)}</small></div>
-                            <div class="form-group"><label for="komiCatalogCategory">Доступность</label><select id="komiCatalogCategory" class="form-control" data-komi-advanced-filter="category">${[['all','Всё'],['watchable','Можно смотреть'],['announced','Анонсы'],['ongoing','Онгоинги'],['series','Сериалы'],['movies','Фильмы'],['top100','Топ 100']].map(([key,label])=>'<option value="'+key+'"'+(catalogCategory===key?' selected':'')+'>'+label+'</option>').join('')}</select></div>
+                            <div class="form-group"><label for="komiCatalogCategory">Доступность</label><select id="komiCatalogCategory" class="form-control" data-komi-advanced-filter="category">${categories.map(([key,label])=>'<option value="'+key+'"'+(catalogCategory===key?' selected':'')+'>'+label+'</option>').join('')}</select></div>
+                            <div class="form-group"><label for="komiCatalogType">Тип</label>
+                              <select id="komiCatalogType" class="form-control" data-komi-advanced-filter="type">
+                                ${types.map(t => `<option value="${t}" ${catalogFilterType===t?'selected':''}>${t === 'Все' ? 'Любой тип' : t}</option>`).join('')}
+                              </select></div>
                           </div>
                           <label class="komi-catalog-hide-switch" for="komiHideWatched"><input id="komiHideWatched" type="checkbox" ${komiHideWatched?'checked':''} data-komi-onchange="komiToggleHiddenWatched(this.checked)"><span>Скрыть просмотренное и брошенное</span></label>
-                          <button type="button" class="komi-catalog-clear" data-komi-onclick="komiResetCatalogFilters()">Сбросить все фильтры</button>
+                          <button type="button" id="komiCatalogResetFilters" class="komi-catalog-clear" data-komi-onclick="komiResetCatalogFilters()">Сбросить все фильтры</button>
                         </div>
-                        <button type="button" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" title="Настроить фильтры на телефоне" ${catalogReady?'':'disabled'}>☷ Фильтры</button>
                     </section>
-                    <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status" aria-live="polite">${komiCatalogCountText(filtered.length)}</span>
-                      ${hasFirstPage && catalogInitialLoadFailed ? '<button type="button" class="komi-catalog-clear" data-komi-onclick="loadDataFromCloud()">Повторить загрузку</button>' : ''}
-                      ${(catalogFilterGenre!=='Все'||selectedConditions.length)?'<div class="komi-catalog-active-conditions">'+(catalogFilterGenre!=='Все'?'<div class="komi-catalog-selected-genre"><button type="button" data-komi-mood-genre="Все" aria-label="Сбросить жанр '+escapeFriendHtml(catalogFilterGenre)+'">'+escapeFriendHtml(catalogFilterGenre)+' ×</button></div>':'')+selectedConditions.map(x=>'<span>'+escapeFriendHtml(x)+'</span>').join('')+'</div>':''}</div>
+                    <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status">${komiCatalogCountText(filtered.length)}</span>
+                      ${hasFirstPage && catalogInitialLoadFailed ? '<button type="button" class="komi-catalog-clear" data-komi-onclick="loadDataFromCloud()">Повторить загрузку</button>' : ''}</div>
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid"${komiCatalogGridIsPending()?' aria-busy="true"':''}>
                       ${keepOrderedSeed ? '' : filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
                     </div>
@@ -2392,6 +2397,7 @@ async function komiLoadCatalogPages() {
                     const next = document.createElement('template');
                     next.innerHTML = catalogMarkup;
                     orderedSeed.id = 'komiCatalogGrid';
+                    if (komiCatalogGridIsPending()) orderedSeed.setAttribute('aria-busy', 'true');
                     const nextNodes = [...next.content.childNodes];
                     const divider = nextNodes.indexOf(next.content.querySelector('#komiCatalogGrid'));
                     for (const child of [...container.childNodes]) if (child!==orderedSeed) child.remove();
@@ -2415,16 +2421,17 @@ async function komiLoadCatalogPages() {
                 komiPrioritizeCatalogLead(container.querySelector('#komiCatalogGrid'));
                 window.komiObserveCatalogPosters?.(container);
                 komiWarmNextCatalogPosters(document.getElementById('komiCatalogMore'),filtered);
-                // Live catalog hydration may render while a visitor is
-                // choosing an option. Restore the exact menu and its focus.
-                for (const menu of container.querySelectorAll(menuSelector)) {
-                    const key = menuKey(menu);
-                    menu.open = openMenus.has(key);
-                    if (focusedMenu === key && !komiCatalogFocusPending) {
-                        const target = menu.open && focusedOption ?
-                            [...menu.querySelectorAll('button')].find(button=>button.dataset[focusedOption[0]]===focusedOption[1]) : null;
-                        (target || menu.querySelector('summary'))?.focus({preventScroll:true});
-                    }
+                // Keep controls and the scrollable shortcut row stable through rerenders.
+                const chips = container.querySelector('.komi-catalog-quick-chips');
+                if (chips) chips.scrollLeft = chipsScroll;
+                if (!searchPreviouslyFocused && !komiCatalogFocusPending) {
+                    const nextControl = activeControlId ? document.getElementById(activeControlId) :
+                        [...(chips?.children || [])].find(button =>
+                            activeCategory ? button.dataset.komiCategory === activeCategory :
+                            activeGenre && button.dataset.komiChipGenre === activeGenre);
+                    if (nextControl?.getClientRects().length) nextControl.focus({preventScroll:true});
+                    else if (activeGenre || activeCategory)
+                        chips?.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
                 }
                 const catalogField = document.getElementById('komiCatalogSearchInput');
                 const clearCatalogSearch = () => {
@@ -4218,6 +4225,11 @@ async function komiLoadCatalogPages() {
                 const { error } = await _supabase.from('komi_friend_requests')
                     .insert({ sender_id: sender, receiver_id: target.user_id });
                 if (error) throw error;
+                if (currentUser?.authUserId === sender) {
+                    if (protectedFriendSent.owner !== sender) protectedFriendSent = {owner:sender,names:new Set()};
+                    protectedFriendSent.names.add(targetUsername);
+                    renderFriendsDrawer();
+                }
                 await loadProtectedFriends().catch(e => console.warn('Обновление заявок:', e.message));
                 if (currentUser?.authUserId === sender) alert('Заявка отправлена.');
             } catch (error) {

@@ -64,7 +64,7 @@ test('verified dub filter composes on desktop/mobile, never shows provisional ca
    assert.match(await page.locator('.komi-catalog-empty').textContent(),/ещё не все тайтлы/);
    await load(page,fixture);
    assert.deepEqual(await ids(page),['91002','91003']);
-   assert.match(await page.locator('.komi-catalog-active-conditions').textContent(),/Українська озвучка/);
+   assert.equal(await page.locator('#komiCatalogAudio').inputValue(),'uk');
    if(mobile){
     await page.locator('.komi-mobile-filter-trigger').click();
     const sheet=page.locator('#komiMobileSheet');

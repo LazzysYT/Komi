@@ -239,7 +239,8 @@ fs.mkdirSync(output,{recursive:true});
         },null,{timeout:12000});
         assert.ok((await page.locator('#rouletteImage').getAttribute('src')).endsWith('anime-artwork.svg'));
         const toolsMenu=page.locator('details.komi-hub-tools-menu');
-        const toolsSummary=toolsMenu.locator('summary[aria-label="Разделы и аккаунт"]');
+        const toolsSummary=toolsMenu.locator('summary');
+        const quickDialog=toolsMenu.locator('#komiQuickAccess');
         const toolsPanel=toolsMenu.locator('.komi-hub-tools-panel');
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),false,
           'Supplementary navigation must start collapsed');
@@ -271,7 +272,11 @@ fs.mkdirSync(output,{recursive:true});
           assert.equal(link.svgVisibility,'visible','Social SVG itself must not be CSS-hidden');
           assert.ok(link.pathArea>10,'Social SVG should contain drawable path geometry');
         }
-        await toolsSummary.click();
+        if (await quickDialog.count()) {
+          assert.equal(await quickDialog.evaluate(dialog=>dialog.matches(':modal')),true);
+          await page.keyboard.press('Escape');
+          assert.equal(await toolsSummary.evaluate(summary=>summary===document.activeElement),true);
+        } else await toolsSummary.click();
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),false);
         await toolsPanel.waitFor({state:'hidden'});
         const adminDisabled=await page.evaluate(async()=>{
@@ -300,7 +305,7 @@ fs.mkdirSync(output,{recursive:true});
         assert.equal(drawer.visible,'visible');
         assert.equal(drawer.hasSearch,true);
         assert.equal(drawer.readable,true,'An opened community drawer must contain readable content');
-        assert.equal(await page.locator('#komiFriendsDrawer').getAttribute('aria-hidden'),'false',
+        assert.notEqual(await page.locator('#komiFriendsDrawer').getAttribute('aria-hidden'),'true',
           'Visible friends drawer must not be hidden from assistive technologies');
         await page.locator('#komiFriendsSearch').fill('CI-AUTOTEST');
         if(homeContract!=='legacy'){

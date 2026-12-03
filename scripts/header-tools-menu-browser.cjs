@@ -12,7 +12,7 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     const url='https://komi-test.example/';
     await page.route('**/*',route=>route.request().url()===url?route.fulfill({body:html,contentType:'text/html'}):route.abort());
     await page.goto(url);
-    await page.addStyleTag({content:read('komi.production.css')+read('komi-hero-senku.css')+read('komi-icon-rail.css')+read('button-animations.css')});
+    await page.addStyleTag({content:read('komi.production.css')+read('komi-hero-senku.css')+read('komi-icon-rail.css')+read('button-animations.css')+read('komi-browse.css')});
     await page.evaluate(()=>{
      window.randomAnimeWithAnimation=()=>{window.randomCalls=(window.randomCalls||0)+1;};
     });
@@ -37,6 +37,8 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.equal(await page.evaluate(()=>window.randomCalls),1);
     await panel.waitFor({state:'hidden'});
     await trigger.click();
+    const dialog=details.locator('dialog');
+    assert.equal(await dialog.evaluate(el=>el.matches(':modal')),true);
     const sound=panel.locator('#komiSoundToggle');
     await sound.click();
     assert.equal(await sound.getAttribute('aria-pressed'),'false');
@@ -64,11 +66,8 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     await panel.waitFor({state:'hidden'});
     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
     await trigger.click();
-    if(reduced)assert.equal(await panel.evaluate(el=>getComputedStyle(el).animationName),'none');
-    else if(await page.evaluate(()=>CSS.supports('selector(details::details-content)'))){
-     assert.match(await panel.evaluate(el=>getComputedStyle(el).transitionProperty),/opacity/);
-    }
-    await page.mouse.click(width-2,height-2);
+    assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),reduced?'none':'komi-quick-in');
+    await page.mouse.click(width-2,3);
     await panel.waitFor({state:'hidden'});
    }finally{await page.close();}
   }

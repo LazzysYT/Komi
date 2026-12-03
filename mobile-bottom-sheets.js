@@ -273,7 +273,10 @@
             };
             const applied = typeof root.komiApplyMobileFilters === 'function' &&
                 root.komiApplyMobileFilters(snapshot);
-            if (applied) close(false);
+            if (applied) {
+                close(false);
+                document.getElementById('komiCatalogMobileFilters')?.focus({preventScroll:true});
+            }
         });
         view.body.append(form);
         view.footer.append(reset,apply);
