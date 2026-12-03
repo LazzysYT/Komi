@@ -570,6 +570,7 @@ async function komiLoadCatalogPages() {
 
         // Community drawer: keep directory reads and actions scoped to the active account.
         let komiFriendsTab = 'all';
+        let komiFriendsDrawerOpener = null;
         const komiFriendRequestsInFlight = new Set();
         function escapeFriendHtml(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -583,6 +584,7 @@ async function komiLoadCatalogPages() {
         function openFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
             if (!drawer) return;
+            if (!drawer.classList.contains('open')) komiFriendsDrawerOpener = document.activeElement;
             drawer.removeAttribute('inert');
             drawer.removeAttribute('aria-hidden');
             drawer.classList.add('open');
@@ -595,8 +597,9 @@ async function komiLoadCatalogPages() {
         function closeFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
             if (drawer?.contains(document.activeElement)) {
-                document.getElementById('sideFriendsBtn')?.focus({preventScroll:true});
+                komiFriendsDrawerOpener?.focus({preventScroll:true});
             }
+            komiFriendsDrawerOpener = null;
             drawer?.classList.remove('open');
             drawer?.setAttribute('inert', '');
             drawer?.setAttribute('aria-hidden', 'true');

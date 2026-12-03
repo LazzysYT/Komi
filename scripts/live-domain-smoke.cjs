@@ -29,7 +29,7 @@ fs.mkdirSync(output,{recursive:true});
         assert.match(deployedRevision,/^\d{8}-[\w-]+$/,'Production must declare its exact UI revision');
         // PR checks visit the currently deployed release, which may still be
         // the baseline. Each known revision keeps its own strict DOM contract.
-        const homeContract=deployedRevision===expectedRevision?'storefront':
+        const homeContract=[expectedRevision,'20261203-palette'].includes(deployedRevision)?'storefront':
           deployedRevision==='20261125-v811-cinematic'?'legacy':'shared';
         if(width===1440) {
           const enforced=(response.headers()['content-security-policy']||'');
@@ -240,13 +240,15 @@ fs.mkdirSync(output,{recursive:true});
         assert.ok((await page.locator('#rouletteImage').getAttribute('src')).endsWith('anime-artwork.svg'));
         const toolsMenu=page.locator('details.komi-hub-tools-menu');
         const toolsSummary=toolsMenu.locator('summary');
+        const dockMenu=page.locator('#sideMenuBtn');
+        const toolsTrigger=await dockMenu.isVisible()?dockMenu:toolsSummary;
         const quickDialog=toolsMenu.locator('#komiQuickAccess');
         const toolsPanel=toolsMenu.locator('.komi-hub-tools-panel');
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),false,
           'Supplementary navigation must start collapsed');
         assert.equal(await toolsPanel.isVisible(),false,
           'A closed disclosure must not expose duplicate navigation or social controls');
-        await toolsSummary.click();
+        await toolsTrigger.click();
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),true);
         await toolsPanel.waitFor({state:'visible',timeout:5000});
         assert.equal(await toolsPanel.isVisible(),true,
@@ -275,8 +277,8 @@ fs.mkdirSync(output,{recursive:true});
         if (await quickDialog.count()) {
           assert.equal(await quickDialog.evaluate(dialog=>dialog.matches(':modal')),true);
           await page.keyboard.press('Escape');
-          assert.equal(await toolsSummary.evaluate(summary=>summary===document.activeElement),true);
-        } else await toolsSummary.click();
+          assert.equal(await toolsTrigger.evaluate(trigger=>trigger===document.activeElement),true);
+        } else await toolsTrigger.click();
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),false);
         await toolsPanel.waitFor({state:'hidden'});
         const adminDisabled=await page.evaluate(async()=>{
@@ -290,8 +292,12 @@ fs.mkdirSync(output,{recursive:true});
           finally {window.alert=originalAlert;}
         });
         assert.equal(adminDisabled,true,'Client admin actions must remain disabled for guests');
-        const community = page.locator('#sideFriendsBtn');
-        if (!await community.isVisible()) await page.locator('.komi-hub-tools-menu > summary').click();
+        let community = page.locator('#sideFriendsBtn');
+        if (!await community.isVisible()) {
+          await toolsTrigger.click();
+          const menuCommunity = quickDialog.getByRole('button',{name:'Пользователи',exact:true});
+          if (await menuCommunity.count()) community = menuCommunity;
+        }
         await community.click({timeout:10000});
         await page.waitForFunction(()=>document.getElementById('komiFriendsDrawer').classList.contains('open'));
         await page.waitForFunction(()=>!document.getElementById('komiFriendsDrawer').hasAttribute('inert'));

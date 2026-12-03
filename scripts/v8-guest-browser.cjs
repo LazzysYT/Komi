@@ -18,9 +18,8 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765/';
       assert.equal(await page.locator(selector).isVisible(),false,'Guest control visible: '+selector+' at '+width);
     }
     assert.equal(await page.locator('#addAnimeBtn,#adminPanelBtn,#adminModal,#addModal').count(),0);
-    const profile=page.locator('.komi-side-account');
-    assert.equal(await profile.getAttribute('aria-label'),'Войти');
-    assert.equal(await profile.locator('svg').count(),1);
+    const profile=page.getByRole('button',{name:'Войти',exact:true});
+    assert.equal(await profile.count(),1);
     await profile.click();
     assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
     await page.evaluate(()=>closeAuthModal());
