@@ -183,12 +183,12 @@ test('confirmed languages appear next to players and stay separate from subtitle
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
 });
 
-test('a prefixed subtitle label does not pass the preferred-audio filter',()=>{
+test('a prefixed subtitle label stays distinct from audio but is a Ukrainian fallback',()=>{
     const {playbackTrack,selectPlaybackSource}=require('../player-core.js');
     assert.deepEqual(playbackTrack('UKR · Субтитри'),{language:'UKR',subtitles:true,prefix:'UKR · '});
     assert.equal(playbackTrack('RUS · Субтитры').subtitles,true);
     const sources={'RUS · Дубляж':'https://test.example/rus','UKR · Субтитри':'https://test.example/sub'};
-    assert.equal(selectPlaybackSource(sources,{preferredAudioLanguage:'UKR'}).name,'RUS · Дубляж');
+    assert.equal(selectPlaybackSource(sources,{preferredAudioLanguage:'UKR'}).name,'UKR · Субтитри');
 });
 test('preferred language chooses eligible confirmed audio, falls back safely and never overrides explicit selection',()=>{
  const {selectPlaybackSource}=require('../player-core');
@@ -204,6 +204,8 @@ test('preferred language chooses eligible confirmed audio, falls back safely and
  assert.equal(name({preferredAudioLanguage:'RUS',requestedSource:'UKR · Українська студія'}),'UKR · Українська студія');
  assert.equal(name({preferredAudioLanguage:'ZXX'}),'Неизвестная дорожка');
  delete choices['UKR · Українська студія'];
+ assert.equal(name({preferredAudioLanguage:'UKR'}),'UKR SUB · Субтитри');
+ delete choices['UKR SUB · Субтитри'];
  assert.equal(name({preferredAudioLanguage:'UKR'}),'Неизвестная дорожка');
  choices['Без рекламы · RUS · Студия']='https://test.example/approved.mp4';
  choices['UKR · Українська студія']='https://test.example/uk';

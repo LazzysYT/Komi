@@ -12,6 +12,8 @@ test('registration language reaches the account and direct episode playback, inc
   await p.route('**/*',r=>{
    const u=new URL(r.request().url()),f=u.pathname.slice(1);
    if(u.hostname==='media.test')return r.fulfill({contentType:'text/html',body:'<!doctype html><p>Local test media</p>'});
+   if(u.pathname==='/api/mikai' && u.searchParams.get('id')==='91001' && u.searchParams.get('watchEpisode')==='2')
+    return r.fulfill({json:{url:'https://mikai.me/anime/1-fixture',tracks:[{kind:'sub',team:'Тестова команда',url:'https://ashdi.vip/vod/2'}]}});
    if(u.origin!==origin||u.pathname.startsWith('/api/'))return r.fulfill({contentType:'application/json',body:'{}'});
    if(!f||/^anime\/\d+$/.test(f))return r.fulfill({path:path.join(root,'index.html')});
    const target=path.join(root,f);
@@ -30,7 +32,7 @@ test('registration language reaches the account and direct episode playback, inc
    },from:()=>nil,rpc:()=>nil};
    openAuthModal('login');
   });
-  const language=p.getByRole('combobox',{name:'Язык озвучки по умолчанию',exact:true});
+  const language=p.getByRole('combobox',{name:'Язык плееров',exact:true});
   assert.equal(await language.count(),0,'login does not present a registration-only field');
   await p.getByRole('button',{name:'Зарегистрироваться',exact:true}).click();
   assert.equal(await language.inputValue(),'');
@@ -51,7 +53,6 @@ test('registration language reaches the account and direct episode playback, inc
    await restoreGoogleSession();
    const sources=n=>({
     'RUS · Русская студия':'https://media.test/watch?ru='+n,
-    'UKR SUB · Субтитры':'https://media.test/watch?sub='+n,
     ...(n===2?{}:{'UKR · Українська студія':'https://media.test/watch?ua='+n})
    });
    const make=id=>({id,shikimoriId:Number(id),title:'Тестовый тайтл '+id,komiDetailsLoaded:true,episodeCount:4,
@@ -70,7 +71,8 @@ test('registration language reaches the account and direct episode playback, inc
    assert.ok(await activeSource.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
   };
   await assertFrame('ua=1');await assertActiveLanguage('UA');
-  await next.click();await assertFrame('ru=2');await assertActiveLanguage('RU');
+  await next.click();await assertFrame('/vod/2');
+  assert.match(await activeSource.innerText(),/ASHDI · Субтитры Тестова команда · UA/);
   await next.click();await assertFrame('ua=3');await assertActiveLanguage('UA');
   const voice=p.locator('#komiWatchSourceSelect');
   if(width<768){
@@ -83,6 +85,16 @@ test('registration language reaches the account and direct episode playback, inc
   await assertFrame('ua=1');
   await p.evaluate(()=>{closeWatchModal();openAudioFixture('91001');});
   await assertFrame('ru=1');
+  await p.evaluate(()=>{closeWatchModal();openProfile();});
+  await p.getByRole('button',{name:'Редактировать',exact:true}).click();
+  const profileLanguage=p.locator('#komiProfileAudioLanguage');
+  assert.equal(await profileLanguage.inputValue(),'UKR');
+  await profileLanguage.selectOption('RUS');
+  await p.getByRole('button',{name:'Сохранить язык'}).click();
+  await p.locator('[data-komi-account-audio-status]').getByText('Язык озвучки сохранён.').waitFor();
+  assert.equal(await p.evaluate(()=>authAudioGet().user.user_metadata.preferred_audio_language),'RUS');
+  await p.evaluate(()=>openAudioFixture('91002'));
+  await assertFrame('ru=1');await assertActiveLanguage('RU');
   assert.deepEqual(unexpected,[]);
   if(process.env.KOMI_AUTH_AUDIO_SHOTS){
    await p.evaluate(()=>{closeWatchModal();openAuthModal('register');});

@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Regression tests
-        run: node tests/navigation-player-v72.test.cjs
+        run: node --test tests/navigation-player-v72.test.cjs tests/mikai.test.cjs
       - name: Install QA tools
         run: |
           npm install --prefix "$RUNNER_TEMP/komi-qa" --ignore-scripts --no-save playwright@1.65.1
@@ -32,6 +32,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/komi-qa/node_modules"
           export KOMI_QA_VIDEO="$RUNNER_TEMP/komi-qa.mp4"
           node tests/browser-smoke-v73.cjs
+          node tests/ashdi-watch-browser.cjs
   lighthouse:
     runs-on: ubuntu-latest
     timeout-minutes: 15
