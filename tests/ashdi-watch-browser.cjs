@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..'), origin='https://komianime.online';
 (async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined,args:['--no-sandbox']});
  try {
-  for (const width of [390,1440]) {
+  for (const [width,mode] of [[390,'fallback'],[390,'public'],[1440,'server']]) {
    const p=await b.newPage({viewport:{width,height:900}});
    p.setDefaultTimeout(9000);
    let requests=[], directCalls=0, iframeCalls=0, releaseResponse;
@@ -36,7 +36,8 @@ const root=path.resolve(__dirname,'..'), origin='https://komianime.online';
     if(u.pathname==='/api/mikai' && u.searchParams.has('watchEpisode')){
      const id=u.searchParams.get('id'), ep=u.searchParams.get('watchEpisode');
      requests.push([id,ep]);await gate;
-     if(width===390 && ep==='9')return route.fulfill({status:503,json:{error:'mikai_unavailable',allowPublicLookup:true}});
+     if(mode==='fallback' && ep==='9')return route.fulfill({status:503,json:{error:'mikai_unavailable',allowPublicLookup:true}});
+     if(mode==='public' && ep==='9')return route.fulfill({json:{publicLookup:true}});
      return route.fulfill({json:{url:'https://mikai.me/anime/7530-azur',tracks:ep==='9'?[
       {kind:'voice',team:'Anime Classic',url:'https://ashdi.vip/vod/307694'},
       {kind:'sub',team:'Anime Classic',url:'https://ashdi.vip/vod/288150'},
@@ -87,7 +88,7 @@ const root=path.resolve(__dirname,'..'), origin='https://komianime.online';
    await p.evaluate(()=>openWatchModal('9999',2,0));
    assert.equal(await picker.locator('option[value=ashdi]').count(),0,'do not guess flattened episode numbers across seasons');
    assert.deepEqual(requests,[['40930','9'],['40930','10']]);
-   assert.equal(directCalls,width===390?1:0,'reuse the exact lookup and never call it when not approved');
+   assert.equal(directCalls,mode==='server'?0:1,'reuse the exact lookup and never call it when not approved');
    await p.close();
   }
  } finally {await b.close();}

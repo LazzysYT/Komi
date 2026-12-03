@@ -130,3 +130,23 @@ test('ASHDI browser lookup is allowed only for approved upstream failures, not b
         else process.env.KOMI_MIKAI_APPROVED_EMBEDS=old;
     }
 });
+
+test('Public browser mode is deliberate and still requires enabling the ASHDI provider',async()=>{
+    const old=process.env.KOMI_MIKAI_ASHDI_CLIENT_LOOKUP, oldProviders=process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+    const previous=global.fetch;
+    process.env.KOMI_MIKAI_ASHDI_CLIENT_LOOKUP='true';
+    global.fetch=async()=>{assert.fail('ASHDI browser mode made an upstream server request');};
+    try {
+        delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+        assert.deepEqual((await invoke({id:'40930',watchEpisode:'9'})).body,{tracks:[]});
+        process.env.KOMI_MIKAI_APPROVED_EMBEDS='ashdi';
+        assert.deepEqual((await invoke({id:'40930',watchEpisode:'9'})).body,{publicLookup:true});
+        assert.deepEqual((await invoke({id:'40930',watchEpisode:'0'})).body,{error:'invalid_parameters'});
+    } finally {
+        global.fetch=previous;
+        if(old===undefined)delete process.env.KOMI_MIKAI_ASHDI_CLIENT_LOOKUP;
+        else process.env.KOMI_MIKAI_ASHDI_CLIENT_LOOKUP=old;
+        if(oldProviders===undefined)delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+        else process.env.KOMI_MIKAI_APPROVED_EMBEDS=oldProviders;
+    }
+});

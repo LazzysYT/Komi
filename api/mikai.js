@@ -99,11 +99,15 @@ async function handler(req,res) {
         typeof episode === 'string' && /^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/.test(episode) && validEpisode(Number(episode));
     if (!single || ((release!==undefined || episode!==undefined) && !selected)) return reply(res,400,{error:'invalid_parameters'});
     const approved = configuration();
+    const clientLookup = process.env.KOMI_MIKAI_ASHDI_CLIENT_LOOKUP === 'true';
     if (watchEpisode !== undefined) {
         if (release !== undefined || episode !== undefined || typeof watchEpisode !== 'string' ||
             !/^[1-9][0-9]{0,5}$/.test(watchEpisode) || !validEpisode(Number(watchEpisode)))
             return reply(res,400,{error:'invalid_parameters'});
         if (!approved.has('ashdi')) return reply(res,200,{tracks:[]});
+        // This mode deliberately uses Mikai's supported public browser API
+        // as the primary data path, not as a reaction to a blocked request.
+        if (clientLookup) return reply(res,200,{publicLookup:true});
         try {
             const data = await getTitle(Number(id),approved);
             const tracks = (data?.releases || []).flatMap(r => {
@@ -124,6 +128,7 @@ async function handler(req,res) {
                 ...(Number.isInteger(error?.status) && error.status < 500 ? {} : {allowPublicLookup:true})});
         }
     }
+    if(clientLookup)approved.delete('ashdi');
     try {
         const data = await getTitle(Number(id),approved);
         if (selected) {
