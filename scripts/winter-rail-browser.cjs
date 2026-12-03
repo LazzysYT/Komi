@@ -36,21 +36,26 @@ function routeOffline(route) {
       const brand = await page.evaluate(() => {
         const root = document.documentElement;
         const logo = document.querySelector('.komi-journey-brand');
-        const rect = () => logo.querySelector('img').getBoundingClientRect().toJSON();
+        const measure = () => ({
+          logo: logo.querySelector('img').getBoundingClientRect().toJSON(),
+          mainTop: document.getElementById('mainContainer').getBoundingClientRect().top
+        });
         root.classList.remove('komi-winter');
-        const plain = rect();
+        const plain = measure();
         root.classList.add('komi-winter');
         const cap = getComputedStyle(logo, '::after');
         return {
-          plain, winter: rect(), cap: cap.backgroundImage, pointerEvents: cap.pointerEvents,
+          plain, winter: measure(), cap: cap.backgroundImage, pointerEvents: cap.pointerEvents,
           capVisible: parseFloat(cap.height) > 0
         };
       });
-      assert.equal(brand.winter.width, brand.plain.width);
-      assert.equal(brand.winter.height, brand.plain.height);
-      assert.ok(brand.winter.width > 0 && brand.capVisible && brand.cap.startsWith('url("data:image/svg+xml,'));
+      assert.equal(brand.winter.logo.width, brand.plain.logo.width);
+      assert.equal(brand.winter.logo.height, brand.plain.logo.height);
+      assert.equal(brand.winter.mainTop, brand.plain.mainTop, 'The seasonal shortcut must not push down the home banner');
+      assert.ok(brand.winter.logo.width > 0 && brand.capVisible && brand.cap.startsWith('url("data:image/svg+xml,'));
       assert.equal(brand.pointerEvents, 'none');
       assert.equal(await page.getByRole('button', { name: 'Войти', exact: true }).count(), 1);
+      assert.equal(await page.locator('#sideFriendsBtn').isVisible(), false);
       const snow = page.locator('.komi-winter-snow');
       const jump = page.getByRole('link', { name: 'Зимняя подборка', exact: true });
       await jump.waitFor();

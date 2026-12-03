@@ -664,6 +664,10 @@ async function checkNotifications(page) {
    assert.equal(await settings.getAttribute('open'),'');
    await page.keyboard.press('Escape');
    assert.equal(await settings.getAttribute('open'),null);
+   await page.waitForFunction(() => {
+     const episode = document.querySelector('#watchModal .komi-episode-number.active');
+     return episode && getComputedStyle(episode).borderColor === 'rgb(201, 180, 255)';
+   });
    const cinema = await page.evaluate(() => {
      const modal=document.getElementById('watchModalContent');
      const stage=document.querySelector('#watchModal .komi-watch-stage');
