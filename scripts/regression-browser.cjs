@@ -689,7 +689,9 @@ async function checkNotifications(page) {
        sidebarBesideVideo:sidebar.left>=player.right && Math.abs(sidebar.top-player.top)<3,
        sidebarPosition:[sidebar.left,sidebar.top], playerPosition:[player.right,player.top],
        color:active.color,border:active.borderColor,
-       background:active.backgroundColor,before:getComputedStyle(episode,'::before').content,
+       background:active.backgroundColor,
+       inactiveBackground:getComputedStyle(stage.querySelector('.komi-episode-number:not(.active)')).backgroundColor,
+       before:getComputedStyle(episode,'::before').content,
        after:getComputedStyle(episode,'::after').content };
    });
    assert.ok(cinema.width >= width * .99, 'Cinema modal should use the full viewport width');
@@ -705,7 +707,8 @@ async function checkNotifications(page) {
    assert.ok(width>1050 ? cinema.sidebarBesideVideo : (cinema.sidebarHidden || cinema.sidebarAfterVideo),JSON.stringify(cinema));
    assert.equal(cinema.color,'rgb(244, 245, 248)');
    assert.equal(cinema.border,'rgb(201, 180, 255)','Active episode keeps a visible outline');
-   assert.match(cinema.background,/^color\(srgb /,'Active episode has a tinted dark surface');
+   assert.match(cinema.background,/^(?:color\(srgb |oklab\()/,'Active episode has a tinted dark surface');
+   assert.notEqual(cinema.background,cinema.inactiveBackground,'Active episode has a distinct surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
    assert.equal(await page.locator('.komi-cinema-topbar').count(),1);
