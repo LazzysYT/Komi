@@ -6370,12 +6370,15 @@ async function komiLoadCatalogPages(attempt = 0) {
             // still prevents its URL from reaching the player until consent.
             const preferredExternal = eligiblePlayback.strictBlocked && preferredPlayerKey
                 ? KomiPlayerCore.playbackGroups(sources, Object.keys(sources)).find(group => group.key === preferredPlayerKey) : null;
-            const groupSource = KomiPlayerCore.playbackGroupSource(preferredPlayer || preferredExternal, intendedVoice, audioLanguage);
+            const requestedPlayer = preferredPlayer || preferredExternal;
+            const groupSource = KomiPlayerCore.playbackGroupSource(requestedPlayer, intendedVoice, audioLanguage);
+            const sameVoiceOnPlayer = intendedVoice && requestedPlayer?.voices.find(voice =>
+                KomiPlayerCore.playbackVoiceIdentity(voice.name) === KomiPlayerCore.playbackVoiceIdentity(intendedVoice));
             const matchingVoice = window.KomiSourcePrefs?.match?.(intendedVoice, eligiblePlayback.availableNames) ||
                 window.KomiSourcePrefs?.match?.(intendedVoice, Object.keys(sources));
             const matchedSourceRequest = watchOptions?.playerKey
                 ? groupSource || matchingVoice || sourceRequest
-                : matchingVoice || groupSource || sourceRequest;
+                : sameVoiceOnPlayer?.name || matchingVoice || groupSource || sourceRequest;
             const sourcePlan = KomiPlayerCore.selectPlaybackSource(sources, {
                 // A remembered studio is a preference, not a new explicit click.
                 // Keep a usable direct stream ahead of a previously saved iframe.

@@ -72,8 +72,8 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await p.locator('.komi-cinema-v7 .player-wrapper').getByRole('group',{name:'Управление видео'}).count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   const help=dock.getByRole('button',{name:'Видео не работает?',exact:true});await help.click();
-  const recovery=p.locator('#komiPlayerRecovery');await recovery.getByRole('button',{name:'Другой источник',exact:true}).waitFor();
-  assert.equal(await recovery.getByRole('button',{name:'Повторить',exact:true}).evaluate(x=>x===document.activeElement),true);
+  const recovery=p.locator('#komiPlayerRecovery');await recovery.getByRole('button',{name:'Сменить источник',exact:true}).waitFor();
+  assert.equal(await recovery.getByRole('button',{name:'Перезагрузить плеер',exact:true}).evaluate(x=>x===document.activeElement),true);
   if(width===390){
    await recovery.getByText('Сообщить о проблеме',{exact:true}).click();
    const report=recovery.getByRole('textbox',{name:'Дополните сообщение перед отправкой'});
@@ -109,10 +109,10 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   await search.fill('65');assert.equal(await sidebar.locator('.komi-cinema-extra-divider').isVisible(),true);
   if(width<=767){
    await p.keyboard.press('Escape');
-   await dock.getByRole('button',{name:'Озвучка: AniLibria',exact:true}).click();
+   await dock.getByRole('button',{name:'Перевод: AniLibria',exact:true}).click();
    await p.getByRole('dialog').getByRole('button',{name:'Субтитры',exact:true}).click();
   }
-  else await dock.getByRole('combobox',{name:'Озвучка',exact:true}).selectOption('Субтитры');
+  else await dock.getByRole('combobox',{name:'Перевод',exact:true}).selectOption('Субтитры');
   assert.match(await frame.getAttribute('src'),/sub=1/);
   assert.ok(Math.abs((await frame.evaluate(layout)).h-player.h)<=1);
   await next.click();
@@ -149,7 +149,8 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const general=comments.getByRole('button',{name:'Об аниме',exact:true});
   const input=comments.getByRole('textbox',{name:'Текст комментария'});
   const bounds=await shelf.evaluate(layout);
-  for(const button of [list,favorite,party,overflow,share]){
+  const primaryControls = width > 767 ? [list,favorite,party,overflow,share] : [list,favorite,overflow];
+  for(const button of primaryControls){
    assert.equal(await button.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'999px');
    const box=await button.evaluate(layout);
    assert.ok(box.h>=44&&box.w>=44&&box.left>=bounds.left-1&&box.right<=bounds.right+1,JSON.stringify({width,bounds,box}));
@@ -162,6 +163,10 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   assert.equal(await shelf.locator('.komi-status-picker').getAttribute('open'),null);
   await overflow.click();
   assert.equal(await shelf.locator('.komi-deck-more').getAttribute('open'),'');
+  if (width <= 767) {
+   assert.equal(await shelf.locator('.komi-deck-menu .komi-cinema-share').isVisible(),true);
+   assert.equal(await shelf.locator('.komi-deck-menu').getByRole('button',{name:'Смотреть вместе',exact:true}).isVisible(),true);
+  }
   await p.keyboard.press('Escape');
   assert.equal(await shelf.locator('.komi-deck-more').getAttribute('open'),null);
   const login=comments.getByRole('button',{name:'Войти, чтобы написать комментарий'});
@@ -213,8 +218,8 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    assert.equal(await p.evaluate(()=>localStorage.getItem('komi_source_61967')),'Озвучка AniLibria');
    await next.click();
    assert.equal(await allow.count(),0,'the next ordinary episode also needs no extra click');
-   assert.match(await frame.getAttribute('src'),/cvhsub=2/);
-   assert.equal(await playerChoice.inputValue(),'cvh');
+   assert.match(await frame.getAttribute('src'),/ep=2/,'keep the studio on another player when necessary');
+   assert.equal(await voice.inputValue(),'Озвучка AniLibria');
    await next.click();
    assert.match(await frame.getAttribute('src'),/cvh=3/);
    assert.equal(await voice.inputValue(),cvhVoice,'restore intended track when it becomes available');

@@ -179,7 +179,7 @@
       glyph.setAttribute('stroke-width','2'); glyph.setAttribute('stroke-linejoin','round');
       glyph.setAttribute('stroke-linecap','round'); glyph.setAttribute('fill','none');
       arrow.append(glyph); share.replaceChildren(arrow);
-      share.title = 'Поделиться серией'; (menu || actions).append(share);
+      share.title = 'Поделиться серией'; actions.append(share);
     }
 
     // Move only remaining original actions; keep their own registered listeners.
@@ -193,11 +193,18 @@
     }
     more.querySelector('summary')?.setAttribute('title', 'Дополнительно');
     if (more.parentElement !== actions) actions.append(more);
-    if (party) {
+    if (party || share) {
       const phone = root.matchMedia?.('(max-width:767px)');
-      const placeParty = () => (phone?.matches && menu ? menu : actions).append(party);
-      placeParty();
-      phone?.addEventListener?.('change', placeParty, context.abort?.signal ? {signal:context.abort.signal} : undefined);
+      const placeSecondaryActions = () => {
+        const target = phone?.matches && menu ? menu : actions;
+        if (share) {
+          if (target === actions) more.before(share);
+          else target.append(share);
+        }
+        if (party) target.append(party);
+      };
+      placeSecondaryActions();
+      phone?.addEventListener?.('change', placeSecondaryActions, context.abort?.signal ? {signal:context.abort.signal} : undefined);
     }
     const feedback = controls.querySelector('.komi-cinema-action-status');
     if (feedback) actions.append(feedback);

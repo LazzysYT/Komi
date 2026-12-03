@@ -15,7 +15,7 @@ test('registration language reaches the account and direct episode playback, inc
    if(u.origin!==origin||u.pathname.startsWith('/api/'))return r.fulfill({contentType:'application/json',body:'{}'});
    if(!f||/^anime\/\d+$/.test(f))return r.fulfill({path:path.join(root,'index.html')});
    const target=path.join(root,f);
-   return target.startsWith(root+'/')&&fs.existsSync(target)&&fs.statSync(target).isFile()?r.fulfill({path:target}):r.abort();
+   return target.startsWith(root+path.sep)&&fs.existsSync(target)&&fs.statSync(target).isFile()?r.fulfill({path:target}):r.abort();
   });
   await p.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>typeof openAuthModal==='function'&&typeof window.KomiAuthCaptcha?.run==='function');
@@ -66,7 +66,7 @@ test('registration language reaches the account and direct episode playback, inc
   const assertFrame=token=>p.waitForFunction(t=>document.querySelector('#watchModal iframe')?.src.endsWith(t),token);
   const activeSource=p.locator('#komiCurrentWatchSource');
   const assertActiveLanguage=async language=>{
-   assert.match(await activeSource.innerText(),new RegExp('Озвучка: '+language+'$'));
+   assert.match(await activeSource.innerText(),new RegExp('Озвучка .+ · '+language+'$'));
    assert.ok(await activeSource.evaluate(n=>n.getBoundingClientRect().right<=innerWidth+1));
   };
   await assertFrame('ua=1');await assertActiveLanguage('UA');
@@ -74,8 +74,8 @@ test('registration language reaches the account and direct episode playback, inc
   await next.click();await assertFrame('ua=3');await assertActiveLanguage('UA');
   const voice=p.locator('#komiWatchSourceSelect');
   if(width<768){
-   await p.getByRole('button',{name:/^Озвучка:/}).click();
-   await p.getByRole('dialog',{name:'Озвучка',exact:true}).getByRole('button',{name:'Русская студия · RUS',exact:true}).click();
+   await p.getByRole('button',{name:/^Перевод:/}).click();
+   await p.getByRole('dialog',{name:'Перевод',exact:true}).getByRole('button',{name:'Русская студия · RUS',exact:true}).click();
   } else await voice.selectOption('RUS · Русская студия');
   await assertFrame('ru=3');
   await next.click();await assertFrame('ru=4');
