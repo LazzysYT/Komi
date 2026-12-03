@@ -121,9 +121,9 @@ test('hero metadata uses a small public projection, not full episode payloads', 
     AbortController, setTimeout:() => 1, clearTimeout:() => {}, cleanAnimeDescriptionText:value => value});
   const source = app.slice(app.indexOf('window.komiFetchHeroMetadata ='), app.indexOf('function startHeroAutoSlide()'));
   vm.runInContext(source, context);
-  const item = await context.window.komiFetchHeroMetadata('61316');
+  const item = await context.window.komiFetchHeroMetadata('5114');
   assert.equal(item.description, 'Tom & Jerry');
-  assert.equal(filteredId, 61316);
+  assert.equal(filteredId, 5114);
   assert.equal(signal.aborted, false);
   assert.doesNotMatch(projection, /episodes|\*/);
   assert.match(projection, /banner:data->>banner_url,video:data->>banner_video_url/);

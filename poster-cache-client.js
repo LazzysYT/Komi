@@ -40,7 +40,7 @@
     return checked ? '/api/poster?src=' + encodeURIComponent(checked) : String(raw || '');
   }
   const catalogPosterPlaceholder = '/anime-artwork.svg';
-  const catalogPosterSelector = 'img[data-komi-catalog-poster]';
+  const catalogPosterSelector = 'img[data-komi-catalog-poster],img[data-komi-release-poster]:not([data-komi-lazy-src])';
   const catalogPosterStates = new WeakMap();
   const catalogPosterHedgeMs = 1500;
   const catalogPosterDeadlineMs = 8500;
@@ -220,6 +220,7 @@
       }
       next++;
       const attempt = new root.Image();
+      if (img.fetchPriority === 'low') attempt.fetchPriority = 'low';
       attempt.referrerPolicy = img.referrerPolicy;
       attempt.decoding = img.decoding;
       const onLoad = () => finish(attempt);
@@ -321,6 +322,7 @@
     root.komiCachedPosterUrl = cachedPosterUrl;
     root.komiValidatePosterSource = validatePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
+    root.komiActivateVisiblePoster = activateCatalogPoster;
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
     // This deferred local helper runs before the third-party auth SDK. SSR
