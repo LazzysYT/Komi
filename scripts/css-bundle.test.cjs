@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const {sources,buildCSS}=require('./build-css.cjs');
+const normalizeNewlines = value => value.replace(/\r\n/g,'\n');
 test('generated bundle leads the explicit, versioned mobile override cascade',()=>{
   const head=fs.readFileSync(path.join(root,'index.html'),'utf8').split('</head>')[0];
   const local=[...head.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="(\/[^"]+)"/g)]
@@ -12,7 +13,7 @@ test('generated bundle leads the explicit, versioned mobile override cascade',()
   const expected=['/komi.production.css','/komi-pill-system.css'];
   if (head.includes('href="/komi-icon-rail.css')) expected.push('/komi-icon-rail.css');
    expected.push('/komi-collection.css','/komi-shop-v5.css','/komi-living-profile.css','/komi-shop-v6-goods.css','/komi-shop-profile-editions.css');
-  expected.push('/button-animations.css','/komi-genre-moods.css','/komi-watch-compact-v6.css','/komi-hero-senku.css','/profile-studio.css','/komi-profile-display-v17.css','/komi-comment-design-v17.css','/public-info.css','/komi-guest-audit.css','/komi-party-menu.css');
+  expected.push('/button-animations.css','/komi-genre-moods.css','/komi-watch-compact-v6.css','/komi-hero-senku.css','/profile-studio.css','/komi-profile-display-v17.css','/komi-comment-design-v17.css','/public-info.css','/komi-guest-audit.css','/komi-party-menu.css','/komi-browse.css');
   assert.deepEqual(local,expected,'Last-loaded mobile layers must preserve deliberate cascade order');
   assert.equal(new Set(local).size,local.length,'Stylesheets must not be loaded twice');
   for(const filename of expected) assert.ok(fs.existsSync(path.join(root,filename.slice(1))),filename+' missing');
@@ -37,7 +38,7 @@ test('generated CSS maintains source order and matches committed artifact',()=>{
   ];
   assert.deepEqual(sources,expected);
   const saved=fs.readFileSync(path.join(root,'komi.bundle.css'),'utf8');
-  assert.equal(saved,buildCSS(),'CSS source changed without rebuilding the bundle');
+  assert.equal(normalizeNewlines(saved),normalizeNewlines(buildCSS()),'CSS source changed without rebuilding the bundle');
   let prev=-1;
   for(const file of sources){
     const idx=saved.indexOf('/* --- '+file+' --- */');
@@ -54,7 +55,7 @@ test('single production CSS keeps original cascading order and matches all sourc
  const result=fs.readFileSync(path.join(root,'komi.production.css'),'utf8');
  assert.equal(builder.sources.length,14);
  assert.equal(builder.sources.at(-1),'header-tools-menu.css');
- assert.equal(result,builder.buildCSS());
+ assert.equal(normalizeNewlines(result),normalizeNewlines(builder.buildCSS()));
  let last=-1;
  for(const name of builder.sources){
    const at=result.indexOf('/* --- '+name+' --- */');
