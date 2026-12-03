@@ -75,7 +75,10 @@ test('Monthly promo discount never silently continues or charges a different tot
  const revision=home.match(/<meta name="komi-ui-revision" content="([^"]+)"/)?.[1];
  assert.match(revision,/^\d{8}-[\w-]+$/);
  assert.equal(home.match(/komi\.production\.css\?v=([^"]+)/)?.[1],revision);
- assert.match(read('premium.html'),/komi-checkout\.css\?v=20261122e/);
+ const premium=read('premium.html');
+ const paletteRevision=premium.match(/href="\/komi-theme\.css\?v=([^"]+)"/)?.[1];
+ assert.match(paletteRevision,/^\d{8}-[\w-]+$/);
+ assert.equal(premium.match(/href="\/komi-checkout\.css\?v=([^"]+)"/)?.[1],paletteRevision);
 });
 
 test('Lava promo uses hosted provider checkout; local discount never fakes payment amount',()=>{

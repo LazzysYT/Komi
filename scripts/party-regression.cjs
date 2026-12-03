@@ -250,10 +250,30 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   hostPage.on('pageerror',error=>submitErrors.push(error.message));
   await hostPage.evaluate(()=>openWatchPartyHub());
   await hostPage.locator('#partyCreateForm').waitFor({timeout:8000});
+  const createButton=hostPage.getByRole('button',{name:'Создать комнату',exact:true});
+  async function assertPartyPalette() {
+    await hostPage.waitForFunction(()=>getComputedStyle(document.querySelector('#partyCreateForm button[type=submit]')).backgroundColor==='rgb(244, 63, 94)');
+    const paint=await createButton.evaluate(button=>{
+      const read=(node,field)=>getComputedStyle(node)[field];
+      const container=document.getElementById('watchPartyModalContent');
+      const form=document.getElementById('partyCreateForm');
+      const list=document.querySelector('.komi-party-lobby-grid > section');
+      return { action:read(button,'backgroundColor'), ink:read(button,'color'),
+        surface:read(container,'backgroundColor'), card:read(form,'backgroundColor'),
+        aligned:Math.abs(form.getBoundingClientRect().top-list.getBoundingClientRect().top)<1,
+        wide:window.innerWidth>600 };
+    });
+    assert.equal(paint.action,'rgb(244, 63, 94)');
+    assert.equal(paint.ink,'rgb(11, 13, 18)');
+    assert.equal(paint.surface,'rgb(11, 13, 18)');
+    assert.equal(paint.card,'rgb(19, 22, 31)');
+    if(paint.wide) assert.ok(paint.aligned,'The two lobby panels start in the same row');
+  }
   assert.ok(await hostPage.getByText('Как работает синхронизация',{exact:true}).isVisible());
   await hostPage.locator('#partyAnimeSearch').fill('несуществующее');
   assert.equal(await hostPage.getByRole('button',{name:'Создать комнату',exact:true}).isEnabled(),false);
   assert.equal(await hostPage.locator('#partyAnimePick').isEnabled(),false);
+  await hostPage.waitForFunction(()=>getComputedStyle(document.querySelector('#partyCreateForm button[type=submit]')).backgroundColor==='rgb(26, 30, 41)');
   await hostPage.locator('#partyAnimeSearch').fill('тест');
   await hostPage.locator('#partyRoomName').fill('Сохранённое название');
   await hostPage.locator('#partyCreateForm input[type="checkbox"]').check();
@@ -261,11 +281,14 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   assert.equal(await hostPage.locator('#partyRoomName').inputValue(),'Сохранённое название');
   assert.equal(await hostPage.locator('#partyCreateForm input[type="checkbox"]').isChecked(),true);
   assert.equal(await hostPage.locator('#partyAnimePick').inputValue(),'1');
+  await hostPage.mouse.move(0,0);
+  await assertPartyPalette();
   await hostPage.screenshot({path:path.join(output,'cinema-party-lobby-desktop.png')});
   await hostPage.setViewportSize({width:390,height:844});
   const compact=await hostPage.locator('#watchPartyModalContent').evaluate(x=>({w:x.clientWidth,scroll:x.scrollWidth}));
   assert.ok(compact.scroll<=compact.w+1,JSON.stringify(compact));
   assert.equal(await hostPage.locator('.komi-side-nav').isVisible(),false);
+  await assertPartyPalette();
   await hostPage.screenshot({path:path.join(output,'cinema-party-lobby-mobile.png')});
   await hostPage.evaluate(()=>{
     const form=document.getElementById('partyCreateForm');
