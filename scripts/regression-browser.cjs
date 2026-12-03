@@ -116,13 +116,9 @@ async function checkNotifications(page) {
    };
  });
  try {
-   if (await page.evaluate(()=>matchMedia('(max-width:767px)').matches)) {
-     await page.locator('.komi-hub-tools-menu > summary').click();
-     await page.locator('#komiHeaderNotifications').click();
-   } else {
-     await page.locator('.komi-side-button[title="Уведомления"], #notifBellBtn')
-       .filter({visible:true}).first().click();
-   }
+   const menuTrigger=page.viewportSize().width<=767?'#sideMenuBtn':'#komiQuickAccessTrigger';
+   await page.locator(menuTrigger).click();
+   await page.locator('#komiHeaderNotifications').click();
    const list = page.locator('#notifListContainer');
    await list.getByText('Сообщение <img src=x>', { exact:false }).waitFor();
    assert.equal(await list.locator('img').count(), 0);
@@ -784,7 +780,7 @@ async function checkNotifications(page) {
    assert.equal(state.time,42);assert.equal(state.duration,100);
    assert.equal(state.index,1,'Progress on the old second row still belongs to the combined first episode');
    await page.locator('#komiPlayerRecovery').getByText(
-     'Не удалось загрузить видео. Повторите загрузку или выберите другой источник.',{exact:true}).waitFor();
+     'Не удалось загрузить серию',{exact:true}).waitFor();
    assert.equal(await playback.getByRole('slider',{name:'Позиция видео'}).isDisabled(),true);
    const recoveryLayout = await page.evaluate(()=>{
      const recovery=document.querySelector('#komiPlayerRecovery').getBoundingClientRect();

@@ -60,7 +60,7 @@ test('actual SSR catalog and title handlers render the split with no episode fet
     assert.equal(res.statusCode,200); assert.equal(calls.length,2);
     assert.match(res.body,/<p>Доступно серий: 64\. Дополнительных выпусков: 4\.<\/p>/);
     assert.doesNotMatch(res.body,/Доступно серий: 68/);
-    assert.match(res.body,/Открыть плеер/);
+    assert.match(res.body,/>Смотреть<\/a>/);
     res=response(); await anime({method:'GET',query:{id:'20'}},res);
     assert.match(res.body,/<p>Фильм доступен\.<\/p>/);
     res=response(); await anime({method:'GET',query:{id:'23'}},res);

@@ -124,14 +124,16 @@ test('bounded recommendations equal the previous stable sort for ties, invalid d
   assert.deepEqual(rows.map(anime=>anime.id),original,'ranking must not reorder the shared catalog');
  }
 });
-test('owner progress remains available internally but renders no home rail',()=>{
+test('only the active owner’s unfinished progress renders in the home rail',()=>{
  const f=fixture(); f.context.currentUser={username:'owner',authUserId:'uid-a'};
  const p={season:2,index:3,time:143,duration:1440,updated:200};
  f.context.progress={owner_1:p,owner_2:{...p,time:0,updated:500},owner_3:{...p,time:1438,updated:600},owner_4:{...p,time:0,duration:0,updated:600},other_5:p};
  const items=f.scope.KomiHomeDiscovery.recentProgress(f.context,f.animeList);
  assert.deepEqual(Array.from(items,x=>x.anime.id),['4','1']);assert.equal(items[1].p,p);
  const html=f.render();
- assert.doesNotMatch(html,/komi-home-continue|komi-home-progress-card|resumeKomiAnime/);
+ assert.match(html,/Продолжить просмотр/);
+ assert.match(html,/resumeKomiAnime\('1'\)/);
+ assert.doesNotMatch(html,/resumeKomiAnime\('[235]'\)/);
  assert.doesNotMatch(html,/Убрать|Удалить прогресс/);
 });
 test('cached owner snapshot applies same unfinished boundary before limiting',()=>{
@@ -151,10 +153,10 @@ test('discovery cards are native detail links with rating-only overlay and metad
  assert.doesNotMatch(card,/<button|komi-card-status|data-komi-quick|Watch Party|role="button"|onerror="alert/);
  assert.equal(f.scope.renderCard({...anime,id:'bad"id'},{variant:'discovery'}),'');
 });
-test('anime hero slides retain watch/list actions and only active artwork has priority',()=>{
+test('anime hero slides offer watching and details and only active artwork has priority',()=>{
  const f=fixture(),html=f.render();
  const hero=html.slice(html.indexOf('<section class="komi-home-hero"'),html.indexOf('</section>')+10);
- assert.doesNotMatch(hero,/komi-hub-info|komi-hub-genres|>Аниме<|12 эп\./);
+ assert.doesNotMatch(hero,/komi-hub-genres|>Аниме<|12 эп\./);
  const articles=hero.match(/<article\b[\s\S]*?<\/article>/g)||[];
  const animeSlides=articles.filter(article=>article.includes('data-komi-anime-id='));
  assert.equal(animeSlides.length,5);
@@ -162,7 +164,7 @@ test('anime hero slides retain watch/list actions and only active artwork has pr
   const row=article.match(/<div class="hero-buttons">[\s\S]*?<\/div>/)?.[0]||'';
   assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,2);
   assert.match(row,/\/anime\/[1-9]\d*#player/);
-  assert.match(row,/toggleHeroAnimeList/);
+  assert.match(row,/<a class="komi-hub-info" href="\/anime\/[1-9]\d*"><span>Подробнее<\/span>/);
  }
  assert.equal((hero.match(/fetchpriority="high"/g)||[]).length,1);
  assert.equal((hero.match(/data-komi-hero-deferred-src/g)||[]).length,articles.length-1);
@@ -172,7 +174,7 @@ test('an announcement with no confirmed playback opens the title details',()=>{
  Object.assign(f.animeList[0],{syncStatus:'unmatched',status:'announced'});
  const lead=f.render().match(/<article\b[^>]*data-komi-anime-id="1"[\s\S]*?<\/article>/)?.[0];
  assert.match(lead,/8\.6 · 2026 · Анонс/);
- assert.match(lead,/<a class="komi-hub-play" href="\/anime\/1">[\s\S]*?<span>Подробнее<\/span>/);
+ assert.match(lead,/<a class="komi-hub-info" href="\/anime\/1"><span>Подробнее<\/span>/);
  assert.doesNotMatch(lead,/#player|Смотреть/);
 });
 test('one honest brand slide follows the anime selection and defers its poster until selected',()=>{

@@ -100,6 +100,7 @@ function fixture(initialIndex = 0, cachedPreview = false) {
       set innerHTML(markup) {this.content = parse(markup);}})},
     currentUser:null, currentSlideIndex:initialIndex, komiHomeCatalogReady:false,
     komiHomeHasSavedPreview:cachedPreview, catalogInitialLoadFailed:false,
+    komiSessionResolved:true, komiGuestProgress:{},
     komiCatalogRevision:1, komiEpisodeProgress:{}, userAnimeStatuses:{},
     komiExternalCalendar:new Map(), komiCalendarLoading:false, komiCalendarError:'',
     availableGenresList:[], KomiGenreMoods:{render:() => ''},
@@ -205,7 +206,7 @@ test('changed title, route or media replaces the old hero and starts its timer',
   }
 });
 
-test('account changes do not retain another owner’s hero or bookmark state', () => {
+test('account changes update the hero owner without embedding bookmark state', () => {
   const f = fixture(), old = f.container.querySelector('.komi-home-hero');
   f.scope.currentUser = {authUserId:'owner-2', username:'viewer'};
   f.scope.userAnimeStatuses = {viewer:{[f.scope.komiHomePreviewCatalog[0].id]:'watching'}};
@@ -213,7 +214,7 @@ test('account changes do not retain another owner’s hero or bookmark state', (
   const next = f.container.querySelector('.komi-home-hero');
   assert.notEqual(next, old);
   assert.equal(next.dataset.komiOwner, 'owner-2');
-  assert.equal(next.querySelector('.hero-slide').dataset.komiHeroSaved, 'true');
+  assert.equal(next.querySelector('.hero-slide').dataset.komiHeroSaved, undefined);
   assert.equal(f.timerStarts, 2);
 });
 

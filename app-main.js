@@ -5780,8 +5780,8 @@ async function komiLoadCatalogPages() {
         async function resumeKomiAnime(animeId) {
             const id = String(animeId);
             const uid = currentUser?.authUserId;
-            const preferred = window.KomiSourcePrefs?.titleChoice(id,uid) || null;
-            if (!uid) return openWatchModal(id,null,0,preferred);
+            const preferred = globalThis.KomiSourcePrefs?.titleChoice?.(id,uid) || '';
+            if (!uid) return preferred ? openWatchModal(id,null,0,preferred) : openWatchModal(id);
             const username = currentUser.username;
             const sameOwner = () => currentUser?.authUserId === uid && currentUser?.username === username;
             try {
@@ -5816,7 +5816,7 @@ async function komiLoadCatalogPages() {
                 if (sameOwner()) komiStatusFeedback('Не удалось восстановить просмотр. Проверьте соединение и попробуйте снова.');
                 return;
             }
-            return openWatchModal(id,null,0,preferred);
+            return preferred ? openWatchModal(id,null,0,preferred) : openWatchModal(id);
         }
         function saveKomiEpisode(animeId, season, index, time=0, duration=0, episodeNumber=0) {
             if (!currentUser) {
@@ -6637,6 +6637,14 @@ async function komiLoadCatalogPages() {
             
             const customFolders = currentUser ? (userCustomFolders[currentUser.username] || {}) : {};
             const screenshots = (anime.screenshots && anime.screenshots.length > 0) ? anime.screenshots : [anime.poster, anime.poster, anime.poster, anime.poster];
+            const related = [];
+            const commonGenres = new Set(Array.isArray(anime.genres) ? anime.genres : []);
+            if (commonGenres.size) for (const title of animeList) {
+                if (String(title.id) !== String(anime.id) && title.poster &&
+                    Array.isArray(title.genres) && title.genres.some(genre => commonGenres.has(genre)))
+                    related.push(title);
+                if (related.length === 4) break;
+            }
 
             document.getElementById('watchModalContent').innerHTML = `
                 <button class="komi-watch-expand" data-komi-onclick="toggleKomiWatchFullscreen()" title="Полный экран">⛶ <span>На весь экран</span></button>
@@ -6671,7 +6679,7 @@ async function komiLoadCatalogPages() {
                                 </div>
                                 <div class="komi-episode-navigation" role="group" aria-label="Навигация по сериям">
                                     <button type="button" class="komi-watch-navbtn" id="komiPrevEpisode" aria-label="Предыдущая серия" ${hasPrevious?'':'disabled'}>Предыдущая</button>
-                                    <button type="button" class="komi-watch-navbtn primary" id="komiNextEpisode" aria-label="${nextNumber ? 'Следующая серия, серия ' + nextNumber : 'Следующая серия'}" ${nextLabel?'aria-describedby="komiNextTranslation"':''} ${hasNext?'':'disabled'}>${nextNumber ? 'Серия ' + nextNumber : 'Следующая'}</button>
+                                    <button type="button" class="komi-watch-navbtn primary" id="komiNextEpisode" aria-label="Следующая серия" ${nextNumber?'aria-description="Серия '+nextNumber+'"':''} ${nextLabel?'aria-describedby="komiNextTranslation"':''} ${hasNext?'':'disabled'}>${nextNumber ? 'Серия ' + nextNumber : 'Следующая'}</button>
                                 </div>
                             </div>
                             <div class="komi-watch-controls">
@@ -6743,6 +6751,8 @@ async function komiLoadCatalogPages() {
                             </div>
                         </aside>
                     </div>
+                    ${related.length ? '<section class="komi-journey-related" aria-label="Похожее"><h2>Похожее</h2><div>' +
+                        related.map(title => renderCard(title,{variant:'discovery'})).join('') + '</div></section>' : ''}
                     <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; background:var(--bg-input); padding:6px 10px; border-radius:8px;">
                         <span style="font-size:11px; color:var(--text-muted);">Статус:</span>
                         ${['Просмотрено', 'В планах', 'Смотрю', 'Отложено', 'Брошено'].map(st => `

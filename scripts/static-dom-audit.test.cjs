@@ -54,7 +54,7 @@ test('admin UI is absent from guest HTML and mounted after checked RPC', () => {
 
 test('guest navigation and community have readable first-paint fallback before auth hydration', () => {
   const markup = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-  assert.match(markup, /id="userHeaderArea"><button[^>]+data-komi-onclick="playSound\(\); openAuthModal\('login'\)"/);
+  assert.match(markup, /<button[^>]+id="komiJourneyAccount"[^>]+data-komi-click="profile">Войти<\/button>/);
   assert.match(markup, /id="komiFriendsDrawerList"[^>]*aria-live="polite"/);
   assert.match(markup, /Войдите, чтобы видеть друзей и участников сообщества/);
   assert.match(markup, /data-komi-click="friends-login"/);

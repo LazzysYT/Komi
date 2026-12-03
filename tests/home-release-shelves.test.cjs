@@ -122,7 +122,7 @@ test('release markup escapes catalogue content and defers posters', () => {
   assert.ok(html.includes('data-komi-lazy-src="https://media.test/poster.jpg"'));
   assert.ok(!html.includes(' src="/anime-artwork.svg"'), 'do not fetch a placeholder before a real poster');
   assert.ok(html.includes('href="/anime/42?episode=8#player"'));
-  assert.ok(html.includes('Свежие серии'));
+  assert.ok(html.includes('Новые серии'));
   assert.ok(!html.includes('<img src=x'));
 });
 
