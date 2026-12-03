@@ -24,13 +24,14 @@ function watchFixture(episodes, options = {}) {
     const classes = new Set(); const attributes = new Map(); const listeners = new Map();
     for (const attr of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) attributes.set(attr[1], decode(attr[2]));
     const item = {
-      id, isConnected: true, value: '', hidden: /\bhidden\b/.test(attrs), textContent: '', dataset: {},
+      id, isConnected: true, value: '', hidden: /\bhidden\b/.test(attrs), disabled: /\bdisabled\b/.test(attrs), textContent: '', dataset: {},
       classList: { contains: value => classes.has(value), add: value => classes.add(value), remove: value => classes.delete(value) },
       addEventListener: (type, callback) => listeners.set(type, callback),
       fire: type => listeners.get(type)?.(),
       setAttribute: (key, value) => attributes.set(key, String(value)),
       getAttribute: key => attributes.get(key) ?? null,
       removeAttribute: key => attributes.delete(key),
+      toggleAttribute: (key, enabled) => enabled ? attributes.set(key,'') : attributes.delete(key),
       focus() { this.focused = true; }, scrollIntoView() { this.scrolled = true; },
       querySelector: () => null, querySelectorAll: () => []
     };
@@ -55,7 +56,7 @@ function watchFixture(episodes, options = {}) {
   });
   content.replaceChildren = () => { content.innerHTML = ''; };
   const context = vm.createContext({
-    URL, URLSearchParams, console,
+    URL, URLSearchParams, console, setTimeout: () => 1, clearTimeout() {},
     document: {
       getElementById: id => elements.get(id) || null,
       querySelector: selector => selector === 'link[data-komi-deferred-style="watch"]' ? watchStyle
@@ -87,7 +88,7 @@ function watchFixture(episodes, options = {}) {
     KomiMobileSheets: { ensureWatchDock() {} },
     komiMountFollowButton: async () => {},
     changePlayerSource() {}, playSound() {}, createWatchPartyFromAnime() {}, komiFindEpisode() {},
-    saveProgress() {}, disposeKomiMedia() {}
+    currentView:'home', render() {}, saveProgress() {}, disposeKomiMedia() {}
   });
   context.window = context;
   vm.runInContext(read('player-source-preferences.js'), context);
@@ -454,7 +455,7 @@ test('episode 2 does not mount a broken iframe if there is no supported alternat
   assert.equal(f.selected,undefined);
   assert.equal(f.bindings.at(-1)[3],'');
   assert.equal(f.frame,null);
-  assert.match(f.markup,/Для этой серии пока нет доступного плеера/);
+  assert.match(f.markup,/Не удалось загрузить серию/);
   assert.equal(f.storage.size,0);
 });
 

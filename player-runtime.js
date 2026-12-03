@@ -70,6 +70,7 @@ async function attachKomiMedia(video, raw, onError) {
 }
 function disposeKomiMedia(video) {
     if (!video) return;
+    video.komiStopLoadWatch?.();
     video.komiWatchStatsDispose?.();
     video.komiControls?.dispose();
     video.komiMediaToken = null;
@@ -82,10 +83,10 @@ function disposeKomiMedia(video) {
     video.querySelectorAll('source').forEach(source => source.remove());
     video.load();
 }
-function bindKomiPlayer(animeId, season, index, raw, progressIndex = index, playNative = false, completionIndex = progressIndex) {
+function bindKomiPlayer(animeId, season, index, raw, progressIndex = index, playNative = false, completionIndex = progressIndex, episodeNumber = index + 1) {
     const video = document.getElementById('animeVideoPlayer');
     if (!video) return;
-    Object.assign(video.dataset, {animeId: String(animeId), season: String(season), episode: String(progressIndex), owner: currentUser?.authUserId || currentUser?.username || '', completionIndex: String(completionIndex)});
+    Object.assign(video.dataset, {animeId: String(animeId), season: String(season), episode: String(progressIndex), owner: currentUser?.authUserId || currentUser?.username || '', completionIndex: String(completionIndex), episodeNumber:String(episodeNumber)});
     window.KomiWatchStats?.bind?.(video);
     video.addEventListener('loadedmetadata', () => {
         video.komiMediaFailed = false;
@@ -116,11 +117,35 @@ function bindKomiPlayer(animeId, season, index, raw, progressIndex = index, play
             catch (error) { handleBlocked(error); }
         }, {once:true});
     }
+    let loadTimer;
+    const stopLoadWatch = () => { clearTimeout(loadTimer); };
+    video.komiStopLoadWatch = stopLoadWatch;
     const showError = () => {
+        stopLoadWatch();
+        if (!video.isConnected || !video.komiMediaToken) return;
         showKomiPlayerError(video);
         video.komiControls?.showError();
     };
+    const waitForMedia = () => {
+        stopLoadWatch();
+        loadTimer = setTimeout(() => {
+            if (video.isConnected && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) showError();
+        }, 12000);
+    };
+    video.addEventListener('waiting', waitForMedia);
+    for (const event of ['canplay','playing','pause','ended']) video.addEventListener(event, stopLoadWatch);
+    video.addEventListener('playing', () => {
+        if (video.error) return;
+        video.komiMediaFailed = false;
+        const recovery = video.closest('.player-wrapper')?.querySelector('#komiPlayerRecovery[data-load-error]');
+        if (recovery) {
+            recovery.hidden = true;
+            recovery.removeAttribute('data-load-error');
+            document.getElementById('komiPlayerHelp')?.setAttribute('aria-expanded','false');
+        }
+    });
     video.addEventListener('error', showError);
+    waitForMedia();
     attachKomiMedia(video, raw, showError);
 }
 document.addEventListener('visibilitychange', () => {

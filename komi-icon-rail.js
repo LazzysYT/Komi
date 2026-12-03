@@ -23,6 +23,7 @@
     if (view === 'shop' || hash === '#shop') return rail.querySelector('#sideShopBtn');
     if (view === 'collection' || hash === '#collection') return mobile.matches ? null : rail.querySelector('#sideCollectionBtn');
     if (view === 'catalog' || hash === '#catalog') return rail.querySelector('#sideCatalogBtn');
+    if (view === 'mine') return rail.querySelector('#sideMineBtn');
     if (view === 'schedule') return mobile.matches ? null : rail.querySelector('#sideScheduleLink');
     if (view === 'partners' || hash === '#partners') return mobile.matches
       ? null : rail.querySelector('#sidePartnersBtn');

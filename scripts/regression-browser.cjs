@@ -116,13 +116,9 @@ async function checkNotifications(page) {
    };
  });
  try {
-   if (await page.evaluate(()=>matchMedia('(max-width:767px)').matches)) {
-     await page.locator('.komi-hub-tools-menu > summary').click();
-     await page.locator('#komiHeaderNotifications').click();
-   } else {
-     await page.locator('.komi-side-button[title="Уведомления"], #notifBellBtn')
-       .filter({visible:true}).first().click();
-   }
+   const menuTrigger=page.viewportSize().width<=767?'#sideMenuBtn':'#komiQuickAccessTrigger';
+   await page.locator(menuTrigger).click();
+   await page.locator('#komiHeaderNotifications').click();
    const list = page.locator('#notifListContainer');
    await list.getByText('Сообщение <img src=x>', { exact:false }).waitFor();
    assert.equal(await list.locator('img').count(), 0);
@@ -385,7 +381,7 @@ async function checkNotifications(page) {
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
-       focused:shell.borderTopColor==='rgb(244, 63, 94)',
+       focused:shell.borderTopColor==='rgb(201, 180, 255)',
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
        fieldInside:field.left>=glass.left&&field.right<=glass.right+1,
        clearSeparated:clearStyle.display==='none'||(right.left>=field.right+6&&right.right<=glass.right+1&&getComputedStyle(clearIcon).position==='static'&&Math.abs(clearIcon.getBoundingClientRect().left+clearIcon.getBoundingClientRect().width/2-right.left-right.width/2)<=2),
@@ -412,23 +408,10 @@ async function checkNotifications(page) {
    assert.equal(new URL(page.url()).searchParams.has('q'),false);
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
-     const menu=page.locator('.komi-side-nav.komi-icon-rail');
-     const item=page.locator('#sideCatalogBtn');
-     const label=item.locator('.komi-rail-tooltip');
-     await page.mouse.move(width-5,5);
-     assert.ok(Math.abs((await menu.boundingBox()).width-72)<=1,'Desktop navigation stays 72px wide');
-     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sideCatalogBtn .komi-rail-tooltip')).visibility==='hidden');
-     await item.hover();
-     await page.waitForFunction(()=>{
-       const rail=document.querySelector('.komi-side-nav.komi-icon-rail');
-       const tooltip=document.querySelector('#sideCatalogBtn .komi-rail-tooltip');
-       const style=getComputedStyle(tooltip);
-       return style.visibility==='visible' && Number(style.opacity)>.98 &&
-         tooltip.getBoundingClientRect().left>=rail.getBoundingClientRect().right-1;
-     });
-     assert.ok((await label.boundingBox()).x >= (await menu.boundingBox()).width-1,'Tooltip opens outside the rail');
-     await page.mouse.move(width-5,5);
-     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#sideCatalogBtn .komi-rail-tooltip')).visibility==='hidden');
+     const top=page.locator('.komi-journey-nav');
+     assert.deepEqual(await top.locator('a').allTextContents(),['Каталог','Моё']);
+     assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
+     assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
 
    const mobileFilters=async values=>{
@@ -560,7 +543,7 @@ async function checkNotifications(page) {
    });
    assert.match(await page.locator('.hero-slide.active .komi-hub-title-text').textContent(), /<img data-komi-injected/);
    assert.equal(await page.locator('[data-komi-injected]').count(), 0);
-   const quickTrigger=page.locator('#komiQuickAccessTrigger');
+   const quickTrigger=page.locator(width<=767?'#sideMenuBtn':'#komiQuickAccessTrigger');
    const quickDialog=page.locator('#komiQuickAccess');
    await quickTrigger.click();
    await quickDialog.waitFor();
@@ -681,6 +664,10 @@ async function checkNotifications(page) {
    assert.equal(await settings.getAttribute('open'),'');
    await page.keyboard.press('Escape');
    assert.equal(await settings.getAttribute('open'),null);
+   await page.waitForFunction(() => {
+     const episode = document.querySelector('#watchModal .komi-episode-number.active');
+     return episode && getComputedStyle(episode).borderColor === 'rgb(201, 180, 255)';
+   });
    const cinema = await page.evaluate(() => {
      const modal=document.getElementById('watchModalContent');
      const stage=document.querySelector('#watchModal .komi-watch-stage');
@@ -699,11 +686,16 @@ async function checkNotifications(page) {
      const radius=parseFloat(getComputedStyle(modal).borderTopLeftRadius);
      return { width:rect.width,height:rect.height,radius,stageDisplay:getComputedStyle(stage).display,
        supportHidden,supportWidth:support.width,supportHeight:support.height,
-        supportGap:support.top-(innerWidth>1050?heading.bottom:player.bottom),titleGap:innerWidth>1050?heading.top-player.bottom:player.top-heading.bottom, nextInDock:!!stage.querySelector((innerWidth>1050?".komi-player-heading":".komi-player-support")+" .komi-watch-navbtn.primary"),
+       supportGap:support.top-player.bottom,
+       titleGap:player.top-heading.bottom,
+       nextInDock:!!dock.querySelector('.komi-watch-navbtn.primary'),
        sidebarHidden,sidebarAfterVideo:sidebar.top>=player.bottom,
        sidebarBesideVideo:sidebar.left>=player.right && Math.abs(sidebar.top-player.top)<3,
+       sidebarPosition:[sidebar.left,sidebar.top], playerPosition:[player.right,player.top],
        color:active.color,border:active.borderColor,
-       background:active.backgroundColor,before:getComputedStyle(episode,'::before').content,
+       background:active.backgroundColor,
+       inactiveBackground:getComputedStyle(stage.querySelector('.komi-episode-number:not(.active)')).backgroundColor,
+       before:getComputedStyle(episode,'::before').content,
        after:getComputedStyle(episode,'::after').content };
    });
    assert.ok(cinema.width >= width * .99, 'Cinema modal should use the full viewport width');
@@ -718,8 +710,9 @@ async function checkNotifications(page) {
    // On narrow screens episodes intentionally move into a mobile Bottom Sheet.
    assert.ok(width>1050 ? cinema.sidebarBesideVideo : (cinema.sidebarHidden || cinema.sidebarAfterVideo),JSON.stringify(cinema));
    assert.equal(cinema.color,'rgb(244, 245, 248)');
-   assert.equal(cinema.border,'rgb(244, 63, 94)','Active episode keeps a visible coral outline');
-   assert.match(cinema.background,/^color\(srgb /,'Active episode has a tinted dark surface');
+   assert.equal(cinema.border,'rgb(201, 180, 255)','Active episode keeps a visible outline');
+   assert.match(cinema.background,/^(?:color\(srgb |oklab\()/,'Active episode has a tinted dark surface');
+   assert.notEqual(cinema.background,cinema.inactiveBackground,'Active episode has a distinct surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
    assert.equal(await page.locator('.komi-cinema-topbar').count(),1);
@@ -797,7 +790,7 @@ async function checkNotifications(page) {
    assert.equal(state.time,42);assert.equal(state.duration,100);
    assert.equal(state.index,1,'Progress on the old second row still belongs to the combined first episode');
    await page.locator('#komiPlayerRecovery').getByText(
-     'Не удалось загрузить видео. Повторите загрузку или выберите другой источник.',{exact:true}).waitFor();
+     'Не удалось загрузить серию',{exact:true}).waitFor();
    assert.equal(await playback.getByRole('slider',{name:'Позиция видео'}).isDisabled(),true);
    const recoveryLayout = await page.evaluate(()=>{
      const recovery=document.querySelector('#komiPlayerRecovery').getBoundingClientRect();
@@ -805,12 +798,12 @@ async function checkNotifications(page) {
      return {recoveryTop:recovery.top,actionsBottom:actions.bottom};
    });
    assert.ok(recoveryLayout.recoveryTop<recoveryLayout.actionsBottom,JSON.stringify(recoveryLayout));
-   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Перезагрузить плеер',exact:true}).click();
+   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Повторить',exact:true}).click();
    await page.waitForFunction(()=>!window.komiFailedTestVideo.isConnected && !!document.getElementById('animeVideoPlayer'));
    assert.equal(await page.locator('#komiWatchSourceSelect').inputValue(),'Direct');
    assert.equal(await page.evaluate(()=>getKomiProgress('1').time),42);
    await page.evaluate(()=>document.getElementById('animeVideoPlayer').dispatchEvent(new Event('error')));
-   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Сменить источник',exact:true}).click();
+   await page.locator('#komiPlayerRecovery').getByRole('button',{name:'Сменить озвучку',exact:true}).click();
    const providerFrame = page.locator('#watchModal .player-wrapper iframe');
    await providerFrame.waitFor();
    assert.equal(await playback.count(),0);

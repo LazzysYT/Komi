@@ -79,7 +79,7 @@ const base='http://127.0.0.1:8765/';
     ),null,{timeout:10000});
     assert.equal(await page.evaluate(()=>window.__injectedHandlerRan),undefined,
       'Inline HTML event attributes must be blocked in enforced CSP');
-    await page.locator('#sideCatalogBtn').click();
+    await page.locator('#sideCatalogBtn:visible,.komi-journey-nav [data-komi-route="catalog"]:visible').click();
     assert.equal(await page.evaluate(()=>currentView),'catalog');
     await page.evaluate(()=>{
       const element=document.createElement('button');

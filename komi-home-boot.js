@@ -259,7 +259,7 @@
     for (const [index,item] of lineup.entries()) {
       const slide = item.slide, active = index === 0;
       const image = slide.querySelector('.komi-hub-hero-art');
-      const link = slide.querySelector('.komi-hub-play');
+      const link = slide.querySelector('.komi-hub-play') || slide.querySelector('.komi-hub-info');
       const href = link?.getAttribute('href'), route = '/anime/' + item.id;
       if (!image || (href !== route && href !== route + '#player')) return;
       const src = daily.artwork(item.id);
@@ -294,7 +294,7 @@
     promo.setAttribute('inert','');
     wrapper.replaceChildren(...lineup.map(item => item.slide),promo);
     for (const button of hero.querySelectorAll('button')) button.disabled = true;
-    // The native title link works before the JS-only list/carousel controls.
+    // Native title links work before the carousel controllers start.
     const home = document.createElement('div');
     home.className = 'komi-home-discovery komi-home-storefront';
     home.dataset.komiBootPreview = '';

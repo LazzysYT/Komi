@@ -170,7 +170,6 @@
     const promoActive = index === slides.length;
     const promoPoster = winter ? '/assets/hero/komi-winter-picks.webp' : '/assets/hero/komi-promo-first-frame.webp';
     const playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8a1 1 0 0 1 1.5-.86l11 7.2a1 1 0 0 1 0 1.72l-11 7.2A1 1 0 0 1 7 19.2V4.8Z"/></svg>';
-    const bookmarkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/></svg>';
 
     return '<section class="komi-home-hero" aria-label="Рекомендуем посмотреть">' +
       '<div class="hero-slider-container" id="heroSlider" data-komi-still-only role="group" aria-roledescription="карусель" aria-label="Подборка KomiAnime">' +
@@ -188,13 +187,11 @@
         const facts = [score(anime) > 0 ? '★ ' + rating(anime) : '', year,
           !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : context.type?.(anime)]
           .filter(Boolean).map(escape);
-        const saved = Boolean(animeId && context.currentUser?.authUserId && context.statuses?.[animeId]);
         const route = '/anime/' + animeId;
         const active = i === index;
         return '<article class="' + (wide ? 'hero-slide komi-hd-wide' : 'hero-slide komi-hd-poster') +
           (active ? ' active' : '') + '"' +
           ' data-komi-anime-id="' + escape(malId) + '"' +
-          ' data-komi-hero-saved="' + (saved ? 'true' : 'false') + '"' +
           (banner ? ' data-komi-hero-banner="' + escape(banner) + '"' : '') +
           (daily ? ' data-komi-daily-art="true"' : '') +
           (still ? ' data-komi-hero-still="' + escape(still) + '"' : '') +
@@ -208,11 +205,8 @@
           (facts.length ? '<div class="hero-meta">' + facts.join(' · ') + '</div>' : '') +
           '<p class="komi-hub-description"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
-          '<a class="komi-hub-play" href="' + route + (playable ? '#player">' + playSvg + '<span>Смотреть' :
-            '">' + heroChevron('right') + '<span>Подробнее') + '</span></a>' +
-          '<button type="button" class="komi-hub-list" aria-pressed="' + (saved ? 'true' : 'false') + '"' +
-          ' data-komi-onclick="toggleHeroAnimeList(\'' + animeId + '\')">' +
-          bookmarkSvg + '<span class="komi-hub-list-label">' + (saved ? '✓ В списке' : 'В список') + '</span></button>' +
+          (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' : '') +
+          '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
           '</div></div></article>';
       }).join('') +
       '<article class="hero-slide komi-hd-wide' + (promoActive ? ' active' : '') + '"' +
@@ -257,21 +251,54 @@
       (progress?.time === 0 && progress.duration === 0 && Number(progress.updated) > 0 &&
         Number.isInteger(progress.index) && progress.index >= 0 && Number.isInteger(progress.season) && progress.season >= 1);
   }
-  function recentProgress(context, animeList) {
-    if (!context.currentUser?.authUserId) return [];
+  function recentProgress(context, animeList, includeCompleted = false) {
+    const lookup = new Map(animeList.map(anime => [String(anime.id), anime]));
+    const eligible = progress => includeCompleted
+      ? progress && Number.isFinite(Number(progress.updated)) && Number(progress.updated) > 0
+      : canReturn(progress);
+    if (!context.currentUser?.authUserId) {
+      if (context.currentUser) return [];
+      return Object.entries(context.guestProgress || {})
+        .filter(([key, p]) => lookup.has(key) && eligible(p))
+        .sort((a,b) => b[1].updated-a[1].updated).slice(0,includeCompleted ? 40 : 8)
+        .map(([key,p]) => ({anime:lookup.get(key),p}));
+    }
     // During initial hydration the 150-card public preview cannot resolve the
     // owner's whole watch list. Show only the last COMPLETE verified snapshot,
     // never a misleading partial row which reorders a moment later.
     if (!context.resumeReady)
       return Array.isArray(context.resumePreview)
-        ? context.resumePreview.filter(item => id(item?.anime) && canReturn(item?.p)).slice(0, 8) : [];
+        ? context.resumePreview.filter(item => id(item?.anime) && eligible(item?.p)).slice(0, 8) : [];
     const prefix = context.currentUser.username + '_';
-    const lookup = new Map(animeList.map(anime => [String(anime.id), anime]));
     return Object.entries(context.progress || {})
-      .filter(([key, progress]) => key.startsWith(prefix) && canReturn(progress))
-      .sort((a, b) => Number(b[1].updated) - Number(a[1].updated)).slice(0, 16)
+      .filter(([key, progress]) => key.startsWith(prefix) && eligible(progress))
+      .sort((a, b) => Number(b[1].updated) - Number(a[1].updated)).slice(0, includeCompleted ? 80 : 16)
       .map(([key, p]) => ({anime: lookup.get(key.slice(prefix.length)), p}))
-      .filter(({anime}) => id(anime)).slice(0, 8);
+      .filter(({anime}) => id(anime)).slice(0, includeCompleted ? 40 : 8);
+  }
+  function renderResume(context, history = false) {
+    const items = recentProgress(context, context.animeList || [], history);
+    if (!items.length) return '';
+    const cards = items.map(({anime,p}) => {
+      const episodes = root.KomiPlayerCore?.seasonEpisodes(anime.episodes,p.season) || [];
+      const episode = episodes.find(item => item.slots.includes(Number(p.index)));
+      const number = root.KomiPlayerCore?.episodeNumber(episode) || Number(p.episodeNumber) || Number(p.index)+1;
+      const image = [episode?.still,anime.screenshots?.[0],anime.banner,anime.poster]
+        .find(url => typeof url === 'string' && /^(?:https:\/\/|\/[^/])/i.test(url)) || '/anime-artwork.svg';
+      const seconds = Math.max(0,Math.floor(Number(p.time)||0));
+      const clock = Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
+      const completed = !unfinished(p) && p.duration > 0;
+      const pct = p.duration > 0 ? Math.min(100,Math.round(100 * seconds/p.duration)) : 0;
+      return '<button type="button" class="komi-journey-resume-card" data-komi-onclick="resumeKomiAnime(\'' + id(anime) + '\')">' +
+        '<span class="komi-journey-resume-art"><img src="' + escape(image) + '" alt="" loading="lazy" decoding="async" data-komi-onerror="komiCardPosterFallback(this)">' +
+        '<span>Серия ' + number + '</span>' + (pct ? '<progress aria-label="Прогресс просмотра" max="100" value="' + pct + '"></progress>' : '') + '</span>' +
+        '<strong>' + escape(anime.title) + '</strong><small>Сезон ' + Number(p.season) + ' · ' +
+        (completed ? 'Просмотрено' : seconds ? 'Продолжить с ' + clock : 'Продолжить') + '</small></button>';
+    });
+    return '<section class="komi-home-shelf komi-feature-section komi-journey-resume">' +
+      '<div class="komi-home-heading"><h2>' + (history ? 'История просмотра' : 'Продолжить просмотр') + '</h2>' +
+      (history ? '' : '<a class="komi-home-all" href="/#mine">История</a>') +
+      '</div><div class="komi-journey-resume-grid">' + cards.join('') + '</div></section>';
   }
 
   // Keep only the twelve visible recommendations, preserving the full sort's
@@ -356,6 +383,7 @@
     return '<div class="komi-home-discovery komi-home-storefront">' +
       '<h1 class="komi-a11y-text">KomiAnime — смотреть аниме онлайн</h1>' +
       hero(lineup, context, winter) +
+      renderResume({...context, animeList}) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, winterShelfActions()) : '') +
@@ -622,5 +650,5 @@
       if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
     }
   }
-  root.KomiHomeDiscovery = {render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,unfinished};
+  root.KomiHomeDiscovery = {render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,renderResume,unfinished};
 })(globalThis);

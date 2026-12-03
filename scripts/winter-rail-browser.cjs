@@ -33,79 +33,60 @@ function routeOffline(route) {
       await page.goto(base, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('html.komi-winter .komi-winter-toggle', { state: 'attached' });
       await page.waitForFunction(() => document.querySelector('link[href^="/komi-genre-moods.css?"]')?.sheet);
-      const cases = await page.evaluate(async () => {
+      const brand = await page.evaluate(() => {
         const root = document.documentElement;
-        const avatar = document.querySelector('.komi-side-account > #sidebarAvatarIcon');
-        const button = avatar.parentElement;
-        const rect = element => {
-          const { x, y, width, height } = element.getBoundingClientRect();
-          return { x, y, width, height };
+        const logo = document.querySelector('.komi-journey-brand');
+        const measure = () => ({
+          logo: logo.querySelector('img').getBoundingClientRect().toJSON(),
+          mainTop: document.getElementById('mainContainer').getBoundingClientRect().top
+        });
+        root.classList.remove('komi-winter');
+        const plain = measure();
+        root.classList.add('komi-winter');
+        const cap = getComputedStyle(logo, '::after');
+        return {
+          plain, winter: measure(), cap: cap.backgroundImage, pointerEvents: cap.pointerEvents,
+          capVisible: parseFloat(cap.height) > 0
         };
-        function measure() {
-          const target = avatar.firstElementChild;
-          root.classList.remove('komi-winter');
-          const plain = { avatar: rect(avatar), media: rect(target), button: rect(button) };
-          root.classList.add('komi-winter');
-          const cap = getComputedStyle(avatar, '::after');
-          const logo = getComputedStyle(document.querySelector('.komi-side-logo'), '::after');
-          return {
-            plain, winter: { avatar: rect(avatar), media: rect(target), button: rect(button) },
-            position: getComputedStyle(avatar).position,
-            cap: cap.backgroundImage, logo: logo.backgroundImage, pointerEvents: cap.pointerEvents,
-            capVisible: parseFloat(cap.height) > 0
-          };
-        }
-        const guest = measure();
-        const image = new Image();
-        image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-        await image.decode();
-        avatar.replaceChildren(image); // Same child swap used by account hydration.
-        return { guest, image: measure() };
       });
-      for (const [kind, state] of Object.entries(cases)) {
-        assert.deepEqual(state.winter, state.plain, `${width}px ${kind}: winter must not move the avatar, image or button`);
-        assert.equal(state.position, 'static');
-        const { avatar, button } = state.winter;
-        assert.ok(avatar.width > 0 && Math.abs(avatar.x + avatar.width / 2 - button.x - button.width / 2) < 1,
-          `${width}px ${kind}: avatar must be horizontally centered in the profile button`);
-        assert.ok(avatar.y >= button.y && avatar.y + avatar.height <= button.y + button.height + 1,
-          `${width}px ${kind}: avatar stays inside the profile button`);
-        assert.ok(state.capVisible && state.cap.startsWith('url("data:image/svg+xml,'),
-          'Layered snow stays visible on the avatar');
-        assert.equal(state.cap, state.logo, 'Avatar and logo share the same winter art');
-        assert.equal(state.pointerEvents, 'none');
-      }
+      assert.equal(brand.winter.logo.width, brand.plain.logo.width);
+      assert.equal(brand.winter.logo.height, brand.plain.logo.height);
+      assert.equal(brand.winter.mainTop, brand.plain.mainTop, 'The seasonal shortcut must not push down the home banner');
+      assert.ok(brand.winter.logo.width > 0 && brand.capVisible && brand.cap.startsWith('url("data:image/svg+xml,'));
+      assert.equal(brand.pointerEvents, 'none');
+      assert.equal(await page.getByRole('button', { name: 'Войти', exact: true }).count(), 1);
+      assert.equal(await page.locator('#sideFriendsBtn').isVisible(), false);
       const snow = page.locator('.komi-winter-snow');
       const jump = page.getByRole('link', { name: 'Зимняя подборка', exact: true });
       await jump.waitFor();
       await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.includes('/komi-winter.css')));
       const winterInset = await page.locator('#winter-picks h2').evaluate(el => {
-        const hero = document.querySelector('.hero-slide.active .komi-home-hero-content');
+        const hero = document.getElementById('heroSlider');
         return Math.abs(el.getBoundingClientRect().left - hero.getBoundingClientRect().left);
       });
-      assert.ok(winterInset <= 1, 'Winter heading shares the hero content inset');
+      assert.ok(winterInset <= 1, 'Winter heading shares the banner frame inset');
 
       const searchBox = await page.locator('.search-bar').boundingBox();
       const jumpBox = await jump.boundingBox();
-      assert.ok(searchBox.x + searchBox.width <= jumpBox.x + 1, `${width}px: search and winter shortcut do not overlap`);
+      assert.ok(searchBox.x + searchBox.width <= jumpBox.x + 1 || jumpBox.y + jumpBox.height <= searchBox.y + 1,
+        `${width}px: search and winter shortcut do not overlap`);
       assert.ok(jumpBox.y + jumpBox.height <= 110 && jumpBox.width >= 44 && jumpBox.height >= 44,
         `${width}px: the winter shortcut is in the header and has a full hit area`);
 
-      const friendsButton = page.locator('#sideFriendsBtn');
+      const menuTrigger = page.locator(width < 768 ? '#sideMenuBtn' : '#komiQuickAccessTrigger');
+      const friendsButton = page.locator('#komiQuickAccess').getByRole('button', { name: 'Пользователи', exact: true });
+      await menuTrigger.click();
       await friendsButton.waitFor();
       const community = await friendsButton.boundingBox();
-      const header = await page.locator('.komi-hub-overlay').boundingBox();
-      assert.ok(community.width>=44 && community.height>=44 && community.x>=header.x &&
-        community.x+community.width<=header.x+header.width+1 &&
-        community.y>=header.y && community.y+community.height<=header.y+header.height+1,
-        'The community control stays within the header and has a usable hit area');
-      assert.ok(searchBox.x+searchBox.width<=community.x+1 || community.x+community.width<=searchBox.x+1,
-        'Community and search do not overlap');
+      const menu = await page.locator('#komiQuickAccess').boundingBox();
+      assert.ok(community.width>=44 && community.height>=44 && community.x>=menu.x &&
+        community.x+community.width<=menu.x+menu.width+1 && community.y>=menu.y,
+        'The community control has a usable hit area in the menu');
       await friendsButton.click();
       const drawer = page.locator('#komiFriendsDrawer');
       await drawer.getByText('Аккаунтов онлайн: 5').waitFor();
       await drawer.getByRole('button', { name: 'Закрыть' }).click();
-      assert.equal(await friendsButton.evaluate(element => document.activeElement === element), true);
+      assert.equal(await menuTrigger.evaluate(element => document.activeElement === element), true);
       if (width === 1274) {
         await jump.press('Enter');
         await page.waitForURL('**/#winter-picks');
@@ -113,11 +94,12 @@ function routeOffline(route) {
         await weekly.waitFor();
         assert.equal(await weekly.getAttribute('href'), '/anime/4224');
         await page.waitForFunction(() => document.activeElement?.id === 'winter-picks');
+        await menuTrigger.click();
         await friendsButton.click();
-        assert.equal(await friendsButton.getAttribute('aria-expanded'), 'true');
+        assert.notEqual(await drawer.getAttribute('aria-hidden'), 'true');
         await page.locator('#komiFriendsDrawer').getByText('Аккаунтов онлайн: 5').waitFor();
         await page.locator('#komiFriendsDrawer').getByRole('button', { name: 'Закрыть' }).click();
-        assert.equal(await friendsButton.getAttribute('aria-expanded'), 'false');
+        assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
       }
       if (width === 320 || width === 390 || width === 1440) {
         const hero = page.locator('.komi-home-hero');
@@ -195,7 +177,7 @@ function routeOffline(route) {
         await snow.waitFor({ state: 'attached' });
         assert.equal(await snow.isVisible(), false, 'Snow preference persists through reload');
       }
-      console.log(`Winter navigation, avatar, snow and community verified at ${width}px`);
+      console.log(`Winter navigation, logo, snow and community verified at ${width}px`);
       await page.close();
     }
     const expired = await browser.newPage();

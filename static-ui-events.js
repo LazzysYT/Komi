@@ -11,6 +11,13 @@
     switch (kind + ':' + action) {
       case 'click:nav-home': return withSound(() => navigate('home'));
       case 'click:nav-catalog': return withSound(() => navigate('catalog'));
+      case 'click:nav-mine': return withSound(() => navigate('mine'));
+      case 'click:remove-genre': return komiChooseCatalogGenre('Все');
+      case 'click:open-my-lists':
+        if (!currentUser) return;
+        openProfile(currentUser.username);
+        profilePageSection = 'anime';
+        return render();
       case 'click:home-quick-filters-all':
         // Preserve the native link for JavaScript-off and modifier-key navigation.
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -27,6 +34,11 @@
       case 'click:collection': return withSound(() => navigate('collection'));
       case 'click:premium': return withSound(() => navigate('premium'));
       case 'click:friends': return withSound(() => toggleFriendsDrawer());
+      case 'click:friends-all-open':
+      case 'click:friends-mine-open':
+        openFriendsDrawer();
+        return setFriendsDrawerTab(action === 'friends-all-open' ? 'all' : 'friends');
+      case 'click:community-chats': return withSound(() => openWatchPartyHub());
       case 'click:partners': return withSound(() => navigate('partners'));
       case 'click:profile': return withSound(() => {
         if (typeof currentUser !== 'undefined' && currentUser) {
@@ -73,24 +85,37 @@
   }
   for (const type of ['click','input','submit','focus','error'])
     document.addEventListener(type, event=>delegate(type,event), type==='focus'||type==='error');
+  document.querySelector('.komi-hub-overlay')?.addEventListener('click', event => {
+    const route = event.target.closest('[data-komi-route]')?.dataset.komiRoute;
+    if (!route || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate(route);
+  });
   const quickAccess = document.getElementById('komiQuickAccess');
   if (quickAccess) {
     const menu = quickAccess.closest('details');
     const trigger = document.getElementById('komiQuickAccessTrigger');
+    const phoneTrigger = document.getElementById('sideMenuBtn');
+    let opener = trigger;
     function closeQuickAccess() {
       if (!quickAccess.open) return;
       quickAccess.close();
       menu.open = false;
       trigger.setAttribute('aria-expanded', 'false');
-      trigger.focus({preventScroll:true});
+      phoneTrigger?.setAttribute('aria-expanded', 'false');
+      opener.focus({preventScroll:true});
     }
-    trigger.addEventListener('click', event => {
+    function openQuickAccess(event) {
       event.preventDefault();
       if (quickAccess.open) return;
+      opener = event.currentTarget;
       menu.open = true;
       quickAccess.showModal();
       trigger.setAttribute('aria-expanded', 'true');
-    });
+      phoneTrigger?.setAttribute('aria-expanded','true');
+    }
+    trigger.addEventListener('click', openQuickAccess);
+    phoneTrigger?.addEventListener('click', openQuickAccess);
     quickAccess.addEventListener('cancel', event => {
       event.preventDefault();
       closeQuickAccess();

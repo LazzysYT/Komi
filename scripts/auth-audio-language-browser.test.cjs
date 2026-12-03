@@ -74,8 +74,8 @@ test('registration language reaches the account and direct episode playback, inc
   await next.click();await assertFrame('ua=3');await assertActiveLanguage('UA');
   const voice=p.locator('#komiWatchSourceSelect');
   if(width<768){
-   await p.getByRole('button',{name:/^Перевод:/}).click();
-   await p.getByRole('dialog',{name:'Перевод',exact:true}).getByRole('button',{name:'Русская студия · RUS',exact:true}).click();
+   await p.getByRole('button',{name:/^Озвучка:/}).click();
+   await p.getByRole('dialog',{name:'Озвучка и субтитры',exact:true}).getByRole('button',{name:'Русская студия · RUS',exact:true}).click();
   } else await voice.selectOption('RUS · Русская студия');
   await assertFrame('ru=3');
   await next.click();await assertFrame('ru=4');

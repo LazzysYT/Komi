@@ -102,7 +102,7 @@ const make=(id,year,score)=>({
       const image=slide.querySelector('.komi-hub-hero-art');
       await image.decode();
       return {id:slide.dataset.komiAnimeId,title:slide.querySelector('.komi-hub-title-text').textContent.trim(),
-        image:image.currentSrc,link:slide.querySelector('.komi-hub-play').getAttribute('href')};
+        image:image.currentSrc,link:(slide.querySelector('.komi-hub-play') || slide.querySelector('.komi-hub-info')).getAttribute('href')};
     });
   };
   const assertDailyPair=(frame,title)=>{
@@ -136,7 +136,7 @@ const make=(id,year,score)=>({
     const state=await boot.evaluate(preview=>{
       const first=window.KomiHeroDaily?.firstImage;
       const image=preview.querySelector('.hero-slide.active .komi-hub-hero-art');
-      const watch=preview.querySelector('.hero-slide.active .komi-hub-play');
+      const watch=preview.querySelector('.hero-slide.active .komi-hub-play') || preview.querySelector('.hero-slide.active .komi-hub-info');
       const buttons=[...preview.querySelectorAll('.komi-home-hero button')];
       return {appStarted:typeof window.render==='function',readyState:document.readyState,
         id:first?.id,src:first?.src,ready:first?.ready,
@@ -353,8 +353,8 @@ const make=(id,year,score)=>({
       assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
       assert.equal(paint.height,'3px');
       if(withMotion){
-        assert.match(paint.progress,/linear-gradient.*rgb\(244, 63, 94\).*color\(srgb/);
-      }else assert.equal(paint.fill,'rgb(244, 63, 94)');
+        assert.match(paint.progress,/linear-gradient.*rgb\(201, 180, 255\).*color\(srgb/);
+      }else assert.equal(paint.fill,'rgb(201, 180, 255)');
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
       assert.equal(await dot.getAttribute('aria-label'),'Показать слайд '+(index+1));
     }
@@ -368,7 +368,7 @@ const make=(id,year,score)=>({
     await page.keyboard.press('Tab');
     await heroDots.first().focus();
     assert.equal(await heroDots.first().evaluate(el=>el.matches(':focus-visible')),true);
-    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(244, 63, 94)');
+    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(201, 180, 255)');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await assertMarker(0,true);
     await page.emulateMedia({reducedMotion:'reduce'});
@@ -388,7 +388,7 @@ const make=(id,year,score)=>({
     await nativeBoot.image.dispose();
     await Promise.all([
       page.waitForURL(url=>url.pathname===watchPath&&!url.hash,{waitUntil:'domcontentloaded',timeout:10000}),
-      activeHero.locator('.komi-hub-play').click()
+      activeHero.locator('.komi-hub-play,.komi-hub-info').first().click()
     ]);
     assert.equal(await page.locator('h1').textContent(),'Native watch navigation');
     assert.equal(errors.length,0,'No page exceptions: '+errors.join('; '));

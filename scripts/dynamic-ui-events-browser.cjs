@@ -115,7 +115,7 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
   });
   assert.deepEqual(coverage.unsupported,[],'Missing legitimate action support: '+coverage.unsupported.join('; '));
   assert.deepEqual(coverage.malicious,[],'An arbitrary JS expression was accepted');
-  await page.locator('#sideCatalogBtn').click();
+  await page.locator('#sideCatalogBtn:visible,.komi-journey-nav [data-komi-route="catalog"]:visible').click();
   assert.equal(await page.evaluate(()=>currentView),'catalog');
   const onscreen=await page.evaluate(()=>{
     const selectors='[data-komi-onclick],[data-komi-oninput],[data-komi-onchange],[data-komi-onkeydown],[data-komi-onerror]';
