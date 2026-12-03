@@ -103,6 +103,13 @@ const assert=require('node:assert/strict');
    assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('search-dropdown-item')),true);
    assert.ok(await dropdown.evaluate(el=>el.scrollTop<100),'Keyboard returns to first result');
    await field.press('Escape');await dropdown.waitFor({state:'hidden'});
+   await field.fill('аниме 2');
+   const close = page.locator('#komiSearchClose');
+   await close.waitFor();
+   await close.press('Escape');
+   await dropdown.waitFor({state:'hidden'});
+   assert.equal(await field.inputValue(),'аниме 2');
+   assert.equal(await field.evaluate(element=>document.activeElement===element),true);
   }
   console.log('PASS safe popular and instant search suggestions, click handling, typo and localized search, and independent desktop/mobile scrolling');
  }finally{await browser.close();}

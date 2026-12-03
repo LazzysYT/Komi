@@ -4409,7 +4409,8 @@ async function komiLoadCatalogPages() {
             const input = document.getElementById('searchInput');
             const dropdown = document.getElementById('searchDropdown');
             const inInput = event.target === input;
-            if (!input || !dropdown || (!inInput && !dropdown.contains(event.target))) return;
+            const inActions = event.target === komiSearchClear || event.target === komiSearchClose;
+            if (!input || !dropdown || (!inInput && !inActions && !dropdown.contains(event.target))) return;
             const expanded = dropdown.classList.contains('active');
             if (event.key === 'Enter' && inInput && !window.KomiHybridSearch?.isUsers(input.value)) {
                 event.preventDefault();

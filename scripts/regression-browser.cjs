@@ -193,10 +193,10 @@ async function checkNotifications(page) {
      await direct.close();
    }
    const favicon=await page.locator('link[rel="icon"]').getAttribute('href');
-   assert.equal(favicon,'/komi-brand-red.svg','Favicon must resolve from nested pages');
+   assert.equal(favicon,'/icon.svg','Monochrome favicon must resolve from nested pages');
    const faviconResponse=await page.request.get(new URL(favicon,page.url()).href);
    assert.equal(faviconResponse.status(),200);
-   assert.match(await faviconResponse.text(),/<path[^>]+fill="#f43f5e"/,'The browser icon has a coral K');
+   assert.match(await faviconResponse.text(),/<path[^>]+fill="#fff"/,'The browser icon has a white K');
    assert.equal(await page.locator('#rouletteImage').getAttribute('src'),'/anime-artwork.svg');
    assert.equal(await page.locator('#rouletteImage').getAttribute('alt'),'Обложка случайного аниме');
    await page.waitForFunction(()=>document.getElementById('authModal').hasAttribute('inert'));
@@ -381,7 +381,7 @@ async function checkNotifications(page) {
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
-       focused:shell.borderTopColor==='rgb(201, 180, 255)',
+       focused:shell.borderTopColor==='rgb(245, 245, 245)',
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
        fieldInside:field.left>=glass.left&&field.right<=glass.right+1,
        clearSeparated:clearStyle.display==='none'||(right.left>=field.right+6&&right.right<=glass.right+1&&getComputedStyle(clearIcon).position==='static'&&Math.abs(clearIcon.getBoundingClientRect().left+clearIcon.getBoundingClientRect().width/2-right.left-right.width/2)<=2),
@@ -552,7 +552,7 @@ async function checkNotifications(page) {
      const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
        const rect = link.getBoundingClientRect();
        return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
-                width: rect.width, height: rect.height };
+                width: link.offsetWidth, height: link.offsetHeight };
      });
      const desktop = document.querySelector('#komiSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
@@ -646,12 +646,14 @@ async function checkNotifications(page) {
        hasCommunity:!!document.querySelector('#sideFriendsBtn[aria-controls="komiFriendsDrawer"]')
      };
    });
-   assert.equal(shell.logoBackground,'rgb(19, 22, 31)',
-     'The compact emblem uses the shared graphite card at every width');
-   assert.equal(shell.logoInk,'rgb(244, 63, 94)','Sidebar emblem and favicon use the same coral K');
+   assert.match(shell.logoBackground,/^rgba\(255, 255, 255, 0\.035\)$/,
+     'The compact emblem uses the translucent card surface');
+   assert.equal(shell.logoInk,'rgb(245, 245, 245)','Sidebar emblem and favicon use a white K');
    assert.ok(shell.hasOverlay && shell.hasSearch && shell.hasCommunity,'New hub shell must expose search and community controls');
 
    await page.waitForSelector('#animeVideoPlayer');
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).filter),'none',
+     'The interface grayscale must not affect source video');
    // Measure healthy playback before deliberately inducing the recovery state.
    await page.waitForFunction(()=>document.querySelector('#animeVideoPlayer')?.readyState>=1);
    assert.equal(await page.locator('#komiPlayerRecovery').isVisible(),false);
@@ -666,7 +668,7 @@ async function checkNotifications(page) {
    assert.equal(await settings.getAttribute('open'),null);
    await page.waitForFunction(() => {
      const episode = document.querySelector('#watchModal .komi-episode-number.active');
-     return episode && getComputedStyle(episode).borderColor === 'rgb(201, 180, 255)';
+     return episode && getComputedStyle(episode).borderColor === 'rgb(245, 245, 245)';
    });
    const cinema = await page.evaluate(() => {
      const modal=document.getElementById('watchModalContent');
@@ -709,8 +711,8 @@ async function checkNotifications(page) {
    assert.ok(cinema.titleGap>=-2 && cinema.titleGap<=48,JSON.stringify(cinema));
    // On narrow screens episodes intentionally move into a mobile Bottom Sheet.
    assert.ok(width>1050 ? cinema.sidebarBesideVideo : (cinema.sidebarHidden || cinema.sidebarAfterVideo),JSON.stringify(cinema));
-   assert.equal(cinema.color,'rgb(244, 245, 248)');
-   assert.equal(cinema.border,'rgb(201, 180, 255)','Active episode keeps a visible outline');
+   assert.equal(cinema.color,'rgb(245, 245, 245)');
+   assert.equal(cinema.border,'rgb(245, 245, 245)','Active episode keeps a visible outline');
    assert.match(cinema.background,/^(?:color\(srgb |oklab\()/,'Active episode has a tinted dark surface');
    assert.notEqual(cinema.background,cinema.inactiveBackground,'Active episode has a distinct surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);

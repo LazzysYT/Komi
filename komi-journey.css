@@ -1,11 +1,11 @@
 /* Shared viewing path for the public shell, library and cinema. */
 :root {
-  --journey-bg: #111116;
-  --journey-panel: #1c1c25;
-  --journey-text: #f5f3fa;
-  --journey-muted: #b9b5c5;
-  --journey-accent: #c9b4ff;
-  --journey-ink: #211735;
+  --journey-bg: #0b0b0b;
+  --journey-panel: rgb(255 255 255 / .065);
+  --journey-text: #f5f5f5;
+  --journey-muted: #b8b8b8;
+  --journey-accent: #f5f5f5;
+  --journey-ink: #0b0b0b;
   --journey-border: #ffffff24;
 }
 body.komi-media-hub {
@@ -23,7 +23,7 @@ body.komi-media-hub #mainContainer:has(.komi-home-storefront, .komi-boot-hero, .
   --komi-muted: var(--journey-muted);
   --komi-accent: var(--journey-accent);
   --komi-accent-ink: var(--journey-ink);
-  --komi-accent-hover: #dacaff;
+  --komi-accent-hover: #fff;
 }
 body.komi-media-hub #mainAppLayoutContainer,
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) {
@@ -36,12 +36,12 @@ body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-st
   position: relative !important;
   inset: auto !important;
   display: grid !important;
-  grid-template-columns: auto auto minmax(160px,1fr) auto auto auto;
+  grid-template-columns: auto auto minmax(0,1fr) auto auto auto;
   align-items: center;
   gap: 11px;
   min-height: 64px !important;
   padding: 8px var(--journey-inset) !important;
-  background: var(--journey-bg) !important;
+  background: transparent !important;
   border-bottom: 1px solid var(--journey-border) !important;
   pointer-events: auto;
 }
@@ -104,6 +104,8 @@ body.komi-media-hub .komi-hub-overlay .search-container {
   grid-row: 1;
   justify-self: end;
   max-width: 410px !important;
+  width: 100%;
+  min-width: 0;
 }
 body.komi-media-hub .komi-hub-overlay .search-bar {
   min-width: 0;
@@ -130,6 +132,18 @@ body.komi-media-hub .komi-hub-overlay .search-bar:focus-within { border-color: v
 .search-bar:has(.komi-journey-clear:not([hidden])) .komi-search-shortcut { display: none !important; }
 body.komi-media-hub .komi-hub-overlay #searchDropdown.active { background: var(--journey-panel) !important; border-color: var(--journey-border) !important; }
 .komi-journey-account { grid-column: 5; grid-row: 1; }
+body.komi-media-hub .komi-quick-dialog[open] {
+  --browse-drawer-entry: 12px;
+  --journey-menu-height: calc(100dvh - 80px);
+  inset: 68px var(--journey-inset) auto auto;
+  max-height: var(--journey-menu-height);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+body.komi-media-hub .komi-quick-dialog > .komi-hub-tools-panel {
+  max-height: var(--journey-menu-height) !important;
+  overflow-y: auto !important;
+}
 .komi-hub-tools-panel > .komi-tools-row { min-height: 44px; }
 body.komi-media-hub #komiQuickAccess .komi-hub-tools-panel .komi-tools-mobile-section:not([hidden]) { display: flex !important; }
 body.komi-media-hub .komi-hub-tools-panel #userHeaderArea:empty { display: none; }
@@ -149,13 +163,13 @@ body.komi-media-hub :is(.komi-hub-overlay,#mainContainer,.komi-icon-rail) :focus
 .komi-journey-catalog-title { display: flex; align-items: center; gap: 10px; justify-content: space-between; grid-column: 1/-1; }
 .komi-journey-catalog-title h1 { margin: 0 !important; font: 800 clamp(25px,3.2vw,44px)/1.12 Manrope,Inter,sans-serif; letter-spacing: -.035em; }
 .komi-journey-active-filters { grid-column: 1/-1; }
-.komi-journey-active-filters button { min-height: 44px; padding: 0 11px; border: 1px solid #c9b4ff6e; border-radius: 9px; background: #c9b4ff13; color: var(--journey-accent); cursor: pointer; }
+.komi-journey-active-filters button { min-height: 44px; padding: 0 11px; border: 1px solid var(--journey-border); border-radius: 9px; background: var(--journey-panel); color: var(--journey-accent); cursor: pointer; }
 .komi-journey-active-filters span { padding-left: 4px; }
 body.komi-media-hub #mainContainer .komi-home-storefront { --home-gap: clamp(19px,2.2vw,34px); }
 body.komi-media-hub #mainContainer .komi-home-hero { margin-top: 14px; padding-inline: var(--journey-inset); }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider { border-radius: 16px !important; border: 1px solid var(--journey-border); }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hub-play {
-  background: var(--journey-accent) !important;
+  background: rgb(245 245 245 / .94) !important;
   color: var(--journey-ink) !important;
   border-color: var(--journey-accent) !important;
 }
@@ -163,11 +177,13 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .ko
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
+  width: auto !important;
+  flex: 0 0 auto;
   min-height: 44px;
   padding: 0 15px;
   border: 1px solid var(--journey-border);
   border-radius: 9px;
-  background: #1c1c25d9;
+  background: var(--journey-panel);
   color: var(--journey-text);
   font-weight: 700;
   text-decoration: none;
@@ -183,12 +199,12 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .ko
 .komi-journey-resume-card small { color: var(--journey-muted); font-size: 12px; }
 .komi-journey-resume-art { position: relative; overflow: hidden; display: block; width: 100%; aspect-ratio: 16/9; margin-bottom: 3px; background: var(--journey-panel); border-radius: 10px; }
 .komi-journey-resume-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.komi-journey-resume-art span { position: absolute; inset: 7px auto auto 7px; padding: 4px 7px; border-radius: 5px; background: #17141deb; color: var(--journey-text); font-size: 12px; font-weight: 700; }
+.komi-journey-resume-art span { position: absolute; inset: 7px auto auto 7px; padding: 4px 7px; border-radius: 5px; background: rgb(15 15 15 / .88); color: var(--journey-text); font-size: 12px; font-weight: 700; }
 .komi-journey-resume-art progress { position: absolute; inset: auto 0 0; width: 100%; height: 4px; border: 0; accent-color: var(--journey-accent); }
 #watchModal #watchModalContent .komi-cinema-v7 {
   --komi-accent: var(--journey-accent);
   --komi-accent-ink: var(--journey-ink);
-  --komi-accent-hover: #dacaff;
+  --komi-accent-hover: #fff;
   --watch-current: var(--journey-accent);
 }
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-player-heading { grid-row: 1 !important; min-height: 54px; }
@@ -221,7 +237,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .ko
   overflow: auto;
   margin: 0 !important;
   padding: 10px;
-  background: #111116ec;
+  background: var(--komi-floating);
   text-align: center;
 }
 #watchModal #komiPlayerRecovery[data-load-error] #komiPlayerStatus { color: var(--journey-text); font-size: clamp(15px,2vw,23px); font-weight: 800; margin: 0; }
@@ -239,12 +255,13 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .ko
   padding: 20px;
   width: min(460px,calc(100% - 28px));
 }
-.komi-journey-list-dialog::backdrop { background: #0c0c14b8; }
+.komi-journey-list-dialog::backdrop { background: var(--komi-scrim); }
 .komi-journey-list-actions { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
 .komi-journey-list-dialog :is(button,a) { min-height: 44px; }
 .komi-journey-list-dialog button[aria-pressed=true] { background: var(--journey-accent); color: var(--journey-ink); }
 body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-text); }
 .komi-journey-detail header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px clamp(8px,3vw,20px); }
+.komi-journey-detail header .komi-journey-brand img { width: 34px; height: 34px; }
 .komi-journey-detail header nav { display: flex; align-items: center; gap: 10px; }
 .komi-journey-detail header nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
 .komi-journey-detail .actions.komi-journey-title-actions { margin: 14px 0 10px; }
@@ -271,11 +288,15 @@ body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-t
   body.komi-media-hub .komi-hub-overlay .search-container { grid-column: 1/-1; grid-row: 2; justify-self: stretch; max-width: none !important; }
   body.komi-media-hub #mainAppLayoutContainer:has(#komiFullCatalogTitle) .komi-hub-overlay .search-container:not(:focus-within) { display: none !important; }
   .komi-journey-account { grid-column: 3; }
+  body.komi-media-hub .komi-quick-dialog[open] {
+    --journey-menu-height: calc(100dvh - 94px - env(safe-area-inset-bottom));
+    inset: auto 10px max(80px, calc(70px + env(safe-area-inset-bottom))) auto;
+  }
   .komi-winter body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer #winter-picks) .komi-hub-overlay .komi-winter-jump:not([hidden]) { grid-column: 2; }
   body.komi-media-hub:has(#komiJourneyAccount) .komi-icon-rail {
     grid-template-columns: repeat(4,minmax(0,1fr)) !important;
   }
-  body.komi-media-hub:has(#komiJourneyAccount) .komi-icon-rail .komi-side-bottom > :is(#notifBellBtn,.komi-side-account) {
+  body.komi-media-hub:has(#komiJourneyAccount) .komi-icon-rail .komi-side-bottom > #notifBellBtn {
     display: none !important;
   }
   body.komi-media-hub .komi-icon-rail :is(#sideMineBtn,#sideMenuBtn) {
@@ -311,7 +332,7 @@ body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-t
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide { padding-bottom: 53px !important; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide > .komi-hub-hero-art { height: 69% !important; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide::before {
-    background: linear-gradient(0deg,var(--journey-bg) 25%,#111116e8 42%,#11111645 67%,transparent 83%) !important;
+    background: linear-gradient(0deg,var(--journey-bg) 25%,rgb(11 11 11 / .91) 42%,rgb(11 11 11 / .27) 67%,transparent 83%) !important;
   }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons { margin-top: 11px !important; }
   .komi-journey-random { padding-inline: 8px; font-size: 12px; }

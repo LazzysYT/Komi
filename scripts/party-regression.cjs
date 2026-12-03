@@ -252,7 +252,7 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   await hostPage.locator('#partyCreateForm').waitFor({timeout:8000});
   const createButton=hostPage.getByRole('button',{name:'Создать комнату',exact:true});
   async function assertPartyPalette() {
-    await hostPage.waitForFunction(()=>getComputedStyle(document.querySelector('#partyCreateForm button[type=submit]')).backgroundColor==='rgb(244, 63, 94)');
+    await hostPage.waitForFunction(()=>getComputedStyle(document.querySelector('#partyCreateForm button[type=submit]')).backgroundColor==='rgb(245, 245, 245)');
     const paint=await createButton.evaluate(button=>{
       const read=(node,field)=>getComputedStyle(node)[field];
       const container=document.getElementById('watchPartyModalContent');
@@ -263,17 +263,17 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
         aligned:Math.abs(form.getBoundingClientRect().top-list.getBoundingClientRect().top)<1,
         wide:window.innerWidth>600 };
     });
-    assert.equal(paint.action,'rgb(244, 63, 94)');
-    assert.equal(paint.ink,'rgb(11, 13, 18)');
-    assert.equal(paint.surface,'rgb(11, 13, 18)');
-    assert.equal(paint.card,'rgb(19, 22, 31)');
+    assert.equal(paint.action,'rgb(245, 245, 245)');
+    assert.equal(paint.ink,'rgb(11, 11, 11)');
+    assert.equal(paint.surface,'rgba(0, 0, 0, 0)');
+    assert.equal(paint.card,'rgba(255, 255, 255, 0.035)');
     if(paint.wide) assert.ok(paint.aligned,'The two lobby panels start in the same row');
   }
   assert.ok(await hostPage.getByText('Как работает синхронизация',{exact:true}).isVisible());
   await hostPage.locator('#partyAnimeSearch').fill('несуществующее');
   assert.equal(await hostPage.getByRole('button',{name:'Создать комнату',exact:true}).isEnabled(),false);
   assert.equal(await hostPage.locator('#partyAnimePick').isEnabled(),false);
-  await hostPage.waitForFunction(()=>getComputedStyle(document.querySelector('#partyCreateForm button[type=submit]')).backgroundColor==='rgb(26, 30, 41)');
+  await hostPage.waitForFunction(()=>/^rgba\(255, 255, 255, 0\.06\d*\)$/.test(getComputedStyle(document.querySelector('#partyCreateForm button[type=submit]')).backgroundColor));
   await hostPage.locator('#partyAnimeSearch').fill('тест');
   await hostPage.locator('#partyRoomName').fill('Сохранённое название');
   await hostPage.locator('#partyCreateForm input[type="checkbox"]').check();

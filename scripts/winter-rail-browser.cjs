@@ -77,11 +77,15 @@ function routeOffline(route) {
       const friendsButton = page.locator('#komiQuickAccess').getByRole('button', { name: 'Пользователи', exact: true });
       await menuTrigger.click();
       await friendsButton.waitFor();
-      const community = await friendsButton.boundingBox();
-      const menu = await page.locator('#komiQuickAccess').boundingBox();
-      assert.ok(community.width>=44 && community.height>=44 && community.x>=menu.x &&
+      const {community, menu, width:targetWidth, height:targetHeight} = await friendsButton.evaluate(button => ({
+        community: button.getBoundingClientRect().toJSON(),
+        menu: button.closest('dialog').getBoundingClientRect().toJSON(),
+        width: button.offsetWidth,
+        height: button.offsetHeight
+      }));
+      assert.ok(targetWidth>=44 && targetHeight>=44 && community.x>=menu.x &&
         community.x+community.width<=menu.x+menu.width+1 && community.y>=menu.y,
-        'The community control has a usable hit area in the menu');
+        'The community control has a usable hit area in the menu: '+JSON.stringify({community,menu}));
       await friendsButton.click();
       const drawer = page.locator('#komiFriendsDrawer');
       await drawer.getByText('Аккаунтов онлайн: 5').waitFor();

@@ -24,6 +24,11 @@ async function assertCanonicalRoute(page,pathname,view){
       const mobile=width<=767;
       const trigger=mobile ? page.locator('#sideMenuBtn') : menu.locator('summary');
       await trigger.waitFor({state:'visible'});
+      await page.waitForFunction(() => getComputedStyle(document.documentElement).filter === 'grayscale(1)');
+      const header = page.locator('.komi-hub-overlay');
+      assert.equal(await header.evaluate(node=>getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
+      assert.equal(await header.locator('.komi-journey-brand img').getAttribute('src'), '/icon.svg');
+      assert.equal(await page.locator('.komi-icon-rail .komi-side-account').isVisible(), false);
       const state=await page.evaluate(()=>{
         const visible=el=>!!el&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'&&el.getClientRects().length>0;
         const rail=document.querySelector('.komi-side-nav');
