@@ -39,7 +39,7 @@ test('header keyboard navigation uses actual focused buttons and returns to sear
  const element=(value='')=>({value,focus(){active=this;},getBoundingClientRect:()=>({top:20,bottom:50})});
  const input=element('аниме'),first=element(),second=element(),all=element();
  const results=[first,second,all],dropdown={classList:{contains:()=>true},contains:n=>results.includes(n),querySelectorAll:()=>results,querySelector:()=>null,getBoundingClientRect:()=>({top:0,bottom:160}),scrollTop:0};
- const c=vm.createContext({document:{getElementById:key=>key==='searchInput'?input:dropdown},window:{},
+ const c=vm.createContext({document:{getElementById:key=>key==='searchInput'?input:dropdown},window:{},komiSearchClear:element(),komiSearchClose:element(),
    closeSearchDropdown(){closed++;},submitKomiHeaderSearch(){submits++;}});
  vm.runInContext(between('app-main.js','function handleKomiHeaderSearchKeys(',"document.querySelector('#searchInput')"),c);
  function press(key,target){let handled=false;c.handleKomiHeaderSearchKeys({key,target,preventDefault(){handled=true;}});return handled;}
