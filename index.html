@@ -7,6 +7,8 @@
          Use the same active/open/hidden state as the existing UI owners. -->
     <style id="komi-initial-visibility">
         .modal-overlay:not(.active),
+        #watchModal[hidden],
+        #mainContainer[hidden],
         #komiFriendsDrawer:not(.open),
         #komiFriendsBackdrop:not(.open),
         .komi-hub-tools-menu:not([open]) > .komi-hub-tools-panel { display: none !important; }

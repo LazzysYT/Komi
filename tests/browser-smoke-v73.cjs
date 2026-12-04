@@ -81,6 +81,7 @@ async function run(){
     await page.goto(origin+'/catalog',{waitUntil:'domcontentloaded'});
     const card=page.locator('.komi-catalog-card[data-komi-anime-id="900001"]').first();
     await card.waitFor({state:'visible',timeout:45000});
+    assert.equal(await page.locator('main:visible').count(),1,'Only the catalog is visible before playback opens');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'catalog horizontal overflow');
     // Exercise the real browser DOM, independent of network or media fixtures.
     const reconcile = await page.evaluate(()=>{

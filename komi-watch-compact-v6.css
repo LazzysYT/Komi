@@ -1776,8 +1776,6 @@
 #watchModal #watchModalContent .komi-cinema-progress { accent-color: var(--komi-accent); }
 
 /* The watch surface shares the site header and the document scroll. */
-#mainContainer[hidden],
-#watchModal.komi-watch-page[hidden] { display: none !important; }
 body.komi-media-hub #mainAppLayoutContainer:has(> .komi-watch-page.active) {
   --hub-rail: 0px;
   padding-inline: 0 !important;
