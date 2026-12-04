@@ -20,20 +20,7 @@
     const sidebar = stage?.querySelector('.komi-watch-sidebar');
     if (!wrapper || !heading || !controls || !sidebar) return;
 
-    const logo = content.querySelector('.komi-watch-rail-logo');
-    if (logo) {
-      logo.textContent = 'K';
-      logo.title = 'KomiAnime — на главную';
-    }
-
     const titleActions = heading.querySelector('.komi-title-actions');
-    const rating = titleActions?.querySelector('.komi-title-rating');
-    const summaryLine = heading.querySelector('p');
-    if (rating && summaryLine) {
-      rating.textContent = ' · Рейтинг ' + rating.textContent.trim();
-      summaryLine.append(rating);
-    }
-
     stage.classList.add('komi-cinema-v7');
     const navigation = controls.querySelector('.komi-episode-navigation') || heading.querySelector('.komi-episode-navigation');
     if (navigation) {
@@ -229,46 +216,6 @@
       divider.setAttribute('role','heading');
       divider.setAttribute('aria-level','4');
       firstExtra.before(divider);
-    }
-
-    // Mirror the verified, account-scoped sidebar avatar as it loads or changes.
-    const account = content.querySelector('.komi-watch-rail-avatar');
-    const sourceAvatar = document.getElementById('sidebarAvatarIcon');
-    function syncAvatar() {
-      if (!account?.isConnected || !sourceAvatar) return;
-      const sourceImage = sourceAvatar.querySelector('img');
-      const destination = account.querySelector('img');
-      if (!sourceImage?.src) {
-        destination?.remove();
-        account.classList.remove('komi-has-avatar');
-        return;
-      }
-      if (destination?.src === sourceImage.src) return;
-      const image = sourceImage.cloneNode(false);
-      image.removeAttribute('id');
-      image.alt = '';
-      image.loading = 'eager';
-      image.addEventListener('error', () => {
-        image.remove();
-        account.classList.remove('komi-has-avatar');
-      }, {once:true});
-      account.replaceChildren(image);
-      account.classList.add('komi-has-avatar');
-    }
-    syncAvatar();
-    if (sourceAvatar && account) {
-      const avatarObserver = new MutationObserver(syncAvatar);
-      avatarObserver.observe(sourceAvatar, {childList:true,subtree:true,attributes:true,attributeFilter:['src']});
-      const closeObserver = new MutationObserver(() => {
-        if (!context.modal.classList.contains('active')) {
-          avatarObserver.disconnect();
-          closeObserver.disconnect();
-        }
-      });
-      closeObserver.observe(context.modal,{attributes:true,attributeFilter:['class']});
-      context.abort?.signal.addEventListener('abort', () => {
-        avatarObserver.disconnect();closeObserver.disconnect();
-      }, {once:true});
     }
 
     const extrasSummary = content.querySelector('.komi-clean-extras > summary');

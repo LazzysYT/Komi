@@ -35,8 +35,7 @@
                 if (!modal.classList.contains('active')) return;
                 if (modal.contains(document.activeElement)) return;
                 const focusables=visibleFocusables(modal);
-                const heading = modal.id === 'watchModal' ? modal.querySelector('.komi-player-heading h1') : null;
-                (heading || focusables[0] || content)?.focus?.({preventScroll:true});
+                (focusables[0] || content)?.focus?.({preventScroll:true});
             });
         }
     }
@@ -67,7 +66,6 @@
     }
     function closeModal(modal) {
         switch (modal.id) {
-            case 'watchModal': if (typeof closeWatchModal==='function') closeWatchModal(); return;
             case 'watchPartyModal': if (typeof leaveWatchPartyRoom==='function') leaveWatchPartyRoom(); return;
             case 'authModal': if (typeof closeAuthModal==='function') closeAuthModal(); return;
             case 'addModal': if (typeof closeAddModal==='function') closeAddModal(); return;
@@ -102,10 +100,20 @@
             return;
         }
         if (event.key === 'Escape') {
+            if (event.defaultPrevented) return;
             const top = overlays.filter(x=>x.classList.contains('active')).at(-1);
             if (top) {event.preventDefault();closeModal(top);return}
             if (drawer?.classList.contains('open') && typeof closeFriendsDrawer==='function') {
                 event.preventDefault();closeFriendsDrawer();
+                return;
+            }
+            const watch = document.getElementById('watchModal');
+            if (watch?.classList.contains('active') && !document.fullscreenElement && !document.querySelector('dialog[open]')) {
+                if (watch.classList.contains('komi-watch-fullscreen')) watch.classList.remove('komi-watch-fullscreen');
+                else if (watch.contains(document.activeElement) || document.activeElement === document.body) {
+                    event.preventDefault();
+                    komiExitWatch();
+                }
             }
             return;
         }

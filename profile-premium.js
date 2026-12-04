@@ -62,7 +62,6 @@
       '<span class="profile-xp-level">Уровень <strong>'+format(level)+'</strong></span>'+
       '<span class="profile-xp-bar"><span>'+format(xp)+' / 500 XP</span><span class="profile-xp-progress-track" style="--komi-xp-percent:'+(xp/5).toFixed(2)+'%"><progress max="500" value="'+xp+'">'+xp+' из 500</progress><span class="komi-display-checkpoints" aria-hidden="true">'+[125,250,375,500].map(point=>'<i'+(xp>=point?' data-reached':'')+'></i>').join('')+'</span></span><small class="profile-xp-remaining">До уровня '+format(level+1)+': '+format(500-xp)+' XP</small></span>'+
       '<span class="profile-xp-multiplier'+(multiplier>1?' is-premium':'')+'">×'+format(multiplier)+'</span></div>'+
-      '<button type="button" class="profile-summary-item" data-profile-jump="anime"><strong>'+format(ctx.titleCount)+'</strong><span>Тайтлов в списках</span></button>'+
       '<div class="profile-summary-item"><strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Серий посмотрено</span></div>'+
       '<div class="profile-summary-item"><strong class="is-missing" data-profile-field="hours" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Время просмотра</span>'+(ctx.canReadMetrics?'<small class="profile-time-note">Точный учёт во встроенном плеере</small><small class="profile-time-note" data-profile-watch-pending role="status" hidden>Ожидает синхронизации</small><button type="button" class="profile-stat-retry" data-profile-stat-retry hidden>Повторить</button>':'')+'</div>'+
       '<button type="button" class="profile-summary-item" data-profile-jump="friends"><strong data-profile-friends-total>'+
@@ -276,10 +275,30 @@
       '<p class="profile-overview-activity-state" data-profile-week-status aria-live="polite"></p><button class="profile-text-button" type="button" data-profile-week-retry hidden>Повторить</button>'+
       '<button type="button" class="profile-shop-link" data-profile-jump="activity">Задания и награды</button></section>';
   }
+  function favoriteShowcase(ctx){
+    var favoriteIds=Object.keys(userFavorites[ctx.username]||{});
+    var premiumShowcase=window.KomiPremium?.isActiveName?.(ctx.username)===true;
+    var favoriteLimit=premiumShowcase?6:3;
+    var favoriteAnime=favoriteIds.map(id=>ctx.profileAnimeById.get(String(id))).filter(Boolean).slice(0,favoriteLimit);
+    if(!favoriteAnime.length&&!ctx.isMe)return '';
+    var favoriteTiles=favoriteAnime.map(anime=>{
+      var poster=posterUrl(anime.poster),id=escapeText(anime.id);
+      return '<a href="/anime/'+encodeURIComponent(anime.id)+'" data-profile-anime="'+id+'" title="'+escapeText(anime.title)+'" aria-label="Открыть '+escapeText(anime.title)+'">'+
+        (poster?'<img loading="lazy" src="'+escapeText(poster)+'" alt="">':'<div class="profile-favorite-missing">K</div>')+
+        '<strong>'+escapeText(anime.title)+'</strong></a>';
+    }).join('');
+    var add=ctx.isMe&&favoriteAnime.length<favoriteLimit
+      ? '<button type="button" class="profile-text-button" data-profile-add-favorite>Добавить аниме</button>':'';
+    var all=favoriteIds.length
+      ? '<button type="button" class="profile-text-button" data-profile-list="Любимые">Все любимые · '+favoriteIds.length+'</button>':'';
+    return '<section class="profile-widget profile-favorites-widget"'+(premiumShowcase?' data-premium-slots="6"':'')+'>'+
+      header('Любимые аниме',all)+
+      (favoriteTiles?'<div class="profile-favorites">'+favoriteTiles+'</div>':'')+add+'</section>';
+  }
   function content(ctx){
     if(ctx.preview){
       if(ctx.section==='achievements')return '<section class="profile-widget">'+header('Достижения')+blank('Личные достижения недоступны в публичном просмотре.')+'</section>';
-      if(ctx.section==='overview')return '<div class="profile-preview-widgets">'+['Списки аниме','Любимые жанры','Топ избранного','Друзья','Достижения'].map(name=>'<section class="profile-widget">'+header(name)+blank('Личные данные недоступны в публичном просмотре.')+'</section>').join('')+'</div>';
+      if(ctx.section==='overview')return '';
       return '';
     }
     var fullCounts=statusNames.reduce((total,key)=>total+number(ctx.statsCounts[key]),0);
@@ -294,9 +313,6 @@
     if(ctx.section==='achievements')return '<div class="profile-enter">'+achievementWidget(ctx.username,ctx.isMe,true)+'</div>';
     if(ctx.section!=='overview')return '';
 
-    var favoriteIds=Object.keys(userFavorites[ctx.username]||{});
-    var premiumShowcase=window.KomiPremium?.isActiveName?.(ctx.username)===true;
-    var favoriteAnime=favoriteIds.map(id=>ctx.profileAnimeById.get(String(id))).filter(Boolean).slice(0,premiumShowcase?6:3);
     var statusColors=['#F1F1F1','#D0D0D0','#A8A8A8','#7F7F7F','#535353'];
     var segmentNames=statusNames.map((name,i)=>[name,number(ctx.statsCounts[name]),statusColors[i]]);
     var distribution=segmentNames.filter(([,count])=>count>0).map(([name,count,color])=>
@@ -308,26 +324,14 @@
       '<span>'+name+'</span><strong>'+format(count)+'</strong><small>'+(fullCounts?Math.round(count/fullCounts*100)+'%':'—')+'</small></button>'
     ).join('');
     var stats='<section class="profile-widget profile-stats-widget">'+header(ctx.isMe?'Мои списки':'Списки аниме',
-      '<button type="button" class="profile-text-button" data-profile-jump="anime">Все списки</button>')+
+      '<button type="button" class="profile-text-button" data-profile-jump="anime">Все списки · '+format(fullCounts)+'</button>')+
       '<div class="profile-distribution" aria-hidden="true">'+
       (fullCounts?distribution:'<span class="profile-distribution-empty"></span>')+'</div>'+
       '<div class="profile-list-shortcuts">'+legend+'</div></section>';
-    var resumeCards=ctx.isMe?watchCards(ctx,2,true):'';
-    var watching=resumeCards?'<section class="profile-widget profile-continue-widget">'+header('Продолжить просмотр',
+    var resumeCards=ctx.isMe&&ctx.canSeeProfileActivity?watchCards(ctx,2,true):'';
+    var watching=resumeCards?'<section class="profile-widget profile-continue-widget">'+header('Недавнее',
       '<button type="button" class="profile-text-button" data-profile-jump="history">Вся история</button>')+
       '<div class="profile-watch-grid">'+resumeCards+'</div></section>':'';
-    var favoriteLimit=premiumShowcase?6:3;
-    var favoriteTiles=favoriteAnime.map(anime=>{
-      var poster=posterUrl(anime.poster),id=escapeText(anime.id);
-      return '<a href="/anime/'+encodeURIComponent(anime.id)+'" data-profile-anime="'+id+'" title="'+escapeText(anime.title)+'" aria-label="Открыть '+escapeText(anime.title)+'">'+
-        (poster?'<img loading="lazy" src="'+escapeText(poster)+'" alt="">':'<div class="profile-favorite-missing">K</div>')+
-        '<strong>'+escapeText(anime.title)+'</strong></a>';
-    }).join('');
-    var favoriteBlanks=ctx.isMe&&favoriteAnime.length<favoriteLimit
-      ? '<button type="button" class="profile-favorite-add" data-profile-add-favorite title="Выбрать аниме в каталоге" aria-label="Добавить аниме в избранное"><span aria-hidden="true">+</span><small>Добавить аниме</small></button>':'';
-    var favourite='<section class="profile-widget profile-favorites-widget"'+(premiumShowcase?' data-premium-slots="6"':'')+'>'+
-      header('Топ избранного','<button type="button" class="profile-text-button" data-profile-list="Любимые">Все любимые · '+favoriteIds.length+'</button>')+
-      (favoriteAnime.length||ctx.isMe?'<div class="profile-favorites">'+favoriteTiles+favoriteBlanks+'</div>':blank('В избранном пока нет аниме.'))+'</section>';
     var friends='<section class="profile-widget profile-friends-widget">'+header('Друзья',ctx.isMe?'<span class="profile-caption">'+ctx.myFriends.length+'</span>':'')+
       '<div class="profile-friends-mini">'+(friendRows(ctx.myFriends)||blank(ctx.isMe?'Список друзей пока пуст.':'Список друзей этого пользователя недоступен.'))+'</div>'+
       '<button type="button" class="profile-shop-link" data-profile-jump="friends">Все друзья</button>'+
@@ -336,8 +340,8 @@
       '<p class="profile-overview-genre-hint">'+(ctx.isMe?'По просмотренным тайтлам и недавним отметкам.':'По тайтлам со статусом «Просмотрено».')+'</p>'+
       '<div class="profile-genres profile-overview-genres" data-profile-overview-genres>'+overviewGenres(ctx.topGenres,ctx.isMe)+'</div></section>';
     return '<div class="profile-bento profile-overview-bento profile-enter">'+
-      '<div class="profile-bento-main">'+watching+'<div class="profile-overview-library">'+stats+genres+'</div>'+favourite+'</div>'+
-      '<aside class="profile-bento-side">'+overviewActivity(ctx)+achievementWidget(ctx.username,ctx.isMe)+friends+'</aside>'+
+      '<div class="profile-bento-main">'+watching+'<div class="profile-overview-library">'+stats+genres+'</div></div>'+
+      '<aside class="profile-bento-side">'+overviewActivity(ctx)+friends+'</aside>'+
       '</div>';
   }
   function syncWallet(){
@@ -365,7 +369,7 @@
     var bio=profile.querySelector('[data-profile-field="bio"]');
     if(bio&&opts.bio!==undefined){bio.textContent=String(opts.bio).slice(0,240);bio.hidden=!bio.textContent.trim();}
     var presence=profile.querySelector('[data-profile-presence]');
-    if(presence&&opts.status!==undefined)presence.textContent=String(opts.status).slice(0,100);
+    if(presence&&opts.status!==undefined){presence.textContent=String(opts.status).slice(0,100);presence.hidden=!presence.textContent.trim();}
   }
   function metrics(username,data){
     if(!data||typeof data!=='object')return;
@@ -541,6 +545,6 @@
   document.addEventListener('pointerout',event=>{
     var tile=event.target?.closest?.('[data-profile-tilt]');if(tile&&!tile.contains(event.relatedTarget))tile.style.transform='';
   });
-  root.KomiProfileUI={guest,navigation,summary,content,appearance,metrics,syncWallet,refreshFriends,genreCounts,paintOverviewGenres,viewingTime};
+  root.KomiProfileUI={guest,navigation,summary,content,favoriteShowcase,appearance,metrics,syncWallet,refreshFriends,genreCounts,paintOverviewGenres,viewingTime};
   root.KomiProfileUI.fullFriendRows=fullFriendRows;
 })(window);

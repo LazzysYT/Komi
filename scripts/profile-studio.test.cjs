@@ -61,8 +61,9 @@ test('guest sees an explicit sign-in choice without exposing a stored profile or
 });
 test('owner overview preserves private resume, settings, music, cover, wallet, favorites and separate activity route',()=>{
  const f=fixture();const h=f.html();
- assert.ok(h.indexOf('Разделы профиля') < h.indexOf('Продолжить просмотр'));
- assert.ok(h.indexOf('Продолжить просмотр')<h.indexOf('Мои списки'));
+ assert.ok(h.indexOf('Разделы профиля') < h.indexOf('Недавнее'));
+ assert.ok(h.indexOf('Любимые аниме')<h.indexOf('Недавнее'));
+ assert.ok(h.indexOf('Недавнее')<h.indexOf('Мои списки'));
  for (const hook of ['profile-settings','data-komi-privacy-panel','data-komi-profile-music','data-profile-share','data-profile-balance','data-profile-resume="1"','data-komi-shop-showcase','data-profile-jump="activity"','data-profile-tab="activity"']) assert.ok(h.includes(hook),hook);
  assert.doesNotMatch(h,/data-profile-resume="2"|data-komi-daily-activity|data-komi-quest-rewards/);
  const tab=f.navigationButtons().find(button=>button.dataset.profileTab==='activity');
@@ -76,7 +77,7 @@ test('shared profile does not gain owner controls even when the previous section
  const f=fixture({owner:true,user:'Друг',section:'activity'});
  assert.equal(f.globals.profilePageSection,'overview');
  assert.doesNotMatch(f.html(),/data-profile-tab="activity"|data-profile-tab="history"|data-komi-daily-activity|data-profile-resume|data-profile-balance|id="profile-settings"/);
- assert.match(f.html(),/data-profile-share/);
+ assert.doesNotMatch(f.html(),/data-profile-share/);
  assert.match(f.html(),/data-profile-party/);
 });
 test('collection, folders, friends, wall, history and achievements retain their entry points',()=>{
@@ -92,7 +93,7 @@ test('profile summary distinguishes unavailable watch totals from a genuine empt
  assert.match(h,/class="profile-summary"/);
  assert.match(h,/data-profile-field="episodes"[^>]*>Загрузка…/);
  assert.match(h,/data-profile-field="hours"[^>]*>Загрузка…/);
- assert.ok(h.indexOf('class="profile-summary"')<h.indexOf('Разделы профиля'));
+ assert.ok(h.indexOf('Разделы профиля')<h.indexOf('class="profile-summary"'));
 });
 test('unverified history is absent from overview and has a loading state in its owner section',()=>{
  assert.doesNotMatch(fixture({resumeReady:false}).html(),/data-profile-resume/);

@@ -498,3 +498,186 @@ body:has(#profile.komi-profile-studio) #sideFriendsBtn{width:44px!important;min-
 .profile-cover[data-kcs-wallpaper=deathnote]{background-image:url("/assets/collection/deluxe-wallpapers/deathnote.webp")}
 .profile-cover[data-kcs-wallpaper=heroacademia]{background-image:url("/assets/collection/deluxe-wallpapers/heroacademia.webp")}
 .profile-cover[data-kcs-wallpaper=sololeveling]{background-image:url("/assets/collection/deluxe-wallpapers/sololeveling.webp")}
+
+/* Put identity and controls on graphite beneath the selected artwork. */
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card {
+  --profile-gutter: clamp(12px, 2vw, 24px);
+  display: grid !important;
+  grid-template-columns: 88px minmax(0, 1fr) minmax(0, max-content);
+  grid-template-areas: "cover cover cover" "avatar identity tools" ". details details";
+  justify-content: stretch !important;
+  align-items: start !important;
+  gap: 12px clamp(12px, 2vw, 24px) !important;
+  min-height: 0 !important;
+  padding: 0 var(--profile-gutter) 16px !important;
+  background: var(--studio-panel) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+  text-align: start !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card::before,
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card::after {
+  content: none !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card .profile-cover {
+  grid-area: cover;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 0;
+  height: clamp(130px, 16vw, 220px) !important;
+  width: calc(100% + 2 * var(--profile-gutter)) !important;
+  max-width: none !important;
+  justify-self: stretch;
+  margin-inline: calc(-1 * var(--profile-gutter));
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-cover :is(img, video) {
+  filter: none !important;
+  opacity: 1;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-cover:not([class*="komi-store-"])::before { content: none; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card .profile-avatar-frame {
+  grid-area: avatar;
+  align-self: start !important;
+  justify-self: start;
+  margin: -38px 0 0 !important;
+  position: relative;
+  inset: auto !important;
+  transform: none;
+  z-index: 2;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card .profile-avatar-inner {
+  width: 100%;
+  height: 100%;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-info-grid {
+  grid-area: 2 / 2 / 3 / 3 !important;
+  justify-self: stretch;
+  width: auto !important;
+  align-items: start !important;
+  justify-content: start !important;
+  max-width: none !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row {
+  justify-content: start !important;
+  flex-wrap: wrap;
+  gap: 5px 9px !important;
+  text-shadow: none;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row h2 {
+  font-size: clamp(1.375rem, 2.55vw, 2.35rem) !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-align: start !important;
+  max-width: 100%;
+  text-shadow: none;
+}
+body.komi-media-hub #mainContainer:has(> #profile.komi-profile-studio) { padding-block-start: 16px !important; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row :is(.profile-title-badge, .komi-premium-badge) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row .komi-premium-badge { font-size: .65rem !important; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools {
+  grid-area: tools;
+  max-width: 26rem;
+  justify-content: end !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass {
+  min-height: 44px;
+  padding: 6px 11px !important;
+  font-size: .85rem !important;
+  line-height: 1.25;
+  white-space: normal;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-identity-details {
+  grid-area: details;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-identity-details :is(.profile-bio, .profile-badges-row) {
+  text-align: start !important;
+  justify-content: start !important;
+  text-shadow: none;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-identity-details .profile-hero-actions:empty { display: none; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-identity-details .komi-profile-music { margin: 0 !important; }
+#profile.komi-profile-studio.komi-profile-premium-mono > .profile-navigation-shell {
+  width: 100%;
+  margin: 14px 0 0;
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--studio-line);
+  border-radius: 0;
+  background: transparent;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono > .profile-navigation-shell .profile-premium-tabs {
+  width: 100% !important;
+  flex-wrap: wrap !important;
+  justify-content: start !important;
+  overflow: visible !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono > .profile-navigation-shell .komi-profile-tab {
+  width: auto;
+  padding-inline: 10px !important;
+  font-size: .875rem;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-navigation-title { display: none; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-summary {
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(0, 1fr));
+  margin-block: 8px 0;
+  padding: 3px;
+  border: 0;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-summary-item {
+  min-height: 58px;
+  overflow-wrap: anywhere;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-section-layout {
+  display: block;
+  margin-top: 16px;
+}
+#profile.komi-profile-studio .profile-showcases {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+}
+#profile.komi-profile-studio .profile-showcases:has([data-komi-shop-showcase]:not([hidden])) .profile-favorites-widget:not(:has(.profile-favorites a:nth-child(4))) {
+  display: none;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono :is(.profile-favorites-widget, .profile-overview-bento .profile-widget, .profile-showcases .kcs-showcase, [data-kpe-medals]) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--studio-line) !important;
+  border-radius: 0 !important;
+  padding-inline: 0 !important;
+  box-shadow: none !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-overview-bento {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) !important;
+}
+@media (max-width: 860px) {
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card {
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-areas: "cover cover" "avatar identity" "tools tools" "details details";
+  }
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools {
+    justify-content: start !important;
+    max-width: none;
+  }
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-overview-bento {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

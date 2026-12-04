@@ -177,8 +177,8 @@ test('confirmed languages appear next to players and stay separate from subtitle
         'Озвучка Unverified':'https://anivibe.pro/player/1'
     };
     const [moon,kodik,alloha,vibe]=playbackGroups(tracks,Object.keys(tracks));
-    assert.deepEqual([moon.displayLabel,kodik.displayLabel,alloha.displayLabel,vibe.displayLabel],['MoonAnime · UKR / UKR SUB','Kodik · RUS','Alloha','AniVibe']);
-    assert.deepEqual(moon.voices.map(x=>x.label),['Team · UKR','Team · UKR SUB']);
+    assert.deepEqual([moon.displayLabel,kodik.displayLabel,alloha.displayLabel,vibe.displayLabel],['MoonAnime · UA / UA субтитры','Kodik · RU','Alloha','AniVibe']);
+    assert.deepEqual(moon.voices.map(x=>x.label),['Team · UA','Team · UA субтитры']);
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('RUS · Team'));
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
 });

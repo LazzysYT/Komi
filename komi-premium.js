@@ -2,6 +2,7 @@
 (function(window){
 'use strict';
 const selector='[data-komi-premium-id],[data-komi-premium-username],[data-komi-premium-panel],[data-komi-premium-editor]';
+const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const friendAvatarSelector='img[data-komi-friend-avatar]';
 const friendAvatarStates=new WeakMap();
 const checkout='https://app.lava.top/products/b37a75ab-e500-4431-b61e-5c2a7e3edd8a/f1b11818-74d5-4e94-a013-15d89a545cdd?currency=USD';
@@ -13,6 +14,7 @@ const isActiveName=name=>isActiveId(uid(name));
 const xpForUsername=name=>Number(rewards.get(uid(name))||0);
 const getMediaForId=id=>media.get(String(id||''))||null;
 function imageUrl(bucket,path){
+ if(reducedMotion?.matches)return '';
  if(!client||!path)return '';
  const value=client.storage.from(bucket).getPublicUrl(path).data?.publicUrl||'';
  try{const parsed=new URL(value);return parsed.protocol==='https:'?parsed.href:'';}catch{return '';}
@@ -71,7 +73,7 @@ function badge(node){
  const old=Array.from(node.children).find(x=>x.classList?.contains('komi-premium-badge'));
  if(yes&&!old){
   const b=document.createElement('span');
-  b.className='komi-premium-badge';b.textContent='✦ PREMIUM';
+  b.className='komi-premium-badge';b.textContent=node.closest('#profile')?'Premium':'✦ PREMIUM';
   b.title='Подтверждённая подписка Komi Premium';b.setAttribute('aria-label','Premium активен');
   node.append(b);
  }else if(!yes&&old)old.remove();
@@ -228,5 +230,6 @@ function start(){
  setInterval(()=>{if(!document.hidden)refresh(false);},30000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+reducedMotion?.addEventListener?.('change',()=>apply(document));
 window.KomiPremium={setClient,refresh,apply,renderPage,isActiveId,isActiveName,xpForUsername,getMediaForId,idForUsername:uid};
 })(window);

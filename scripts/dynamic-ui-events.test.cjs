@@ -21,7 +21,9 @@ test('no dynamic HTML template emits raw inline event handlers',()=>{
  for(const [id,event] of direct){
    assert.ok(app.includes("getElementById('"+id+"')?.addEventListener('"+event+"'"),id+' has a direct '+event+' listener');
  }
- assert.ok(total+direct.length>=99,'Legacy and direct event patterns remain covered');
+ assert.match(app,/getElementById\('watchModal'\)\?\.addEventListener\('click',[\s\S]+?closest\('\.komi-watch-title-back'\)[\s\S]+?komiExitWatch\(\)/);
+ // The watch page replaces five copies of the legacy close button with a shared link.
+ assert.ok(total+direct.length+1>=94,'Legacy and direct event patterns remain covered');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.match(html,/<script defer src="\.\/dynamic-ui-events\.js(?:\?v=[\w-]+)?"><\/script>/);
 });

@@ -80,7 +80,7 @@ function notifyMedal(m,uid){
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  document.body.append(dialog);try{dialog.showModal();}catch{dialog.setAttribute('open','');}dialog.querySelector('button')?.focus();
 }
-function medalGallery(node,data,uid,full){
+function medalGallery(node,data,uid){
  node.replaceChildren();const heading=el('div','kpe-heading');heading.append(el('h3','','Коллекционные медали'),el('span','kpe-count',data.medals.size+' / '+cat.medals.length));node.append(heading);
  const featured=medalById.get(data.appearance.medal_id);
  if(featured){const pin=el('div','kpe-featured');pin.append(medalImage(featured),el('span','','На витрине: '+featured.label),button('Снять',()=>run('pin',{medal_id:null})));node.append(pin);}
@@ -93,7 +93,6 @@ function medalGallery(node,data,uid,full){
  function draw(){
   grid.replaceChildren();
   let all=cat.medals.filter(m=>filter==='all'||filter==='ready'&&!data.medals.has(m.id)&&eligible(m)||filter==='owned'&&data.medals.has(m.id)||filter===m.rarity).sort(sort);
-  if(!full)all=all.sort((a,b)=>Number(eligible(b)&&!data.medals.has(b.id))-Number(eligible(a)&&!data.medals.has(a.id))||Number(data.medals.has(b.id))-Number(data.medals.has(a.id))||sort(a,b)).slice(0,6);
   for(const m of all){
    const owned=data.medals.has(m.id),ready=eligible(m),tile=el('article','kpe-medal-tile'+(!owned&&!ready?' is-locked':''));tile.dataset.rarity=m.rarity;tile.dataset.medalId=m.id;tile.dataset.medalState=owned?'owned':ready?'ready':'locked';
    const val=Math.max(0,Math.min(m.target,Number(data.stats[m.metric])||0));
@@ -110,13 +109,28 @@ function medalGallery(node,data,uid,full){
   if(!active(node,uid))return;
   for(const b of node.querySelectorAll('button'))b.disabled=true;
   status.textContent='Проверяем награду…';
-  try{const next=await change(action,args,uid);if(!active(node,uid))return;medalGallery(node,next,uid,full);if(next.newMedal)notifyMedal(medalById.get(next.newMedal),uid);}
+  try{const next=await change(action,args,uid);if(!active(node,uid))return;medalGallery(node,next,uid);if(next.newMedal)notifyMedal(medalById.get(next.newMedal),uid);}
   catch(e){if(active(node,uid)){status.textContent=e.message;for(const b of node.querySelectorAll('button'))b.disabled=false;}}
  }
- if(full){const select=el('select','kpe-select');select.setAttribute('aria-label','Фильтр медалей');for(const [value,label] of [['all','Все медали'],['ready','Можно получить'],['owned','Полученные'],...Object.entries(cat.rarities)]){const o=el('option','',label);o.value=value;select.append(o);}select.addEventListener('change',()=>{filter=select.value;draw();});controls.append(select);}
- controls.append(button('Обновить',async()=>{try{const next=await read(uid,true);if(active(node,uid))medalGallery(node,next,uid,full);}catch(e){if(active(node,uid))status.textContent=e.message;}}));
- if(!full)controls.append(button('Все медали',()=>document.querySelector('[data-profile-tab="achievements"]')?.click()));
+ const select=el('select','kpe-select');select.setAttribute('aria-label','Фильтр медалей');for(const [value,label] of [['all','Все медали'],['ready','Можно получить'],['owned','Полученные'],...Object.entries(cat.rarities)]){const o=el('option','',label);o.value=value;select.append(o);}select.addEventListener('change',()=>{filter=select.value;draw();});controls.append(select);
+ controls.append(button('Обновить',async()=>{try{const next=await read(uid,true);if(active(node,uid))medalGallery(node,next,uid);}catch(e){if(active(node,uid))status.textContent=e.message;}}));
  node.append(controls,grid,status);draw();
+}
+function pinnedMedal(node,id,showLink){
+ const medal=medalById.get(id);
+ node.hidden=!medal&&!showLink;
+ node.replaceChildren();
+ if(node.hidden)return;
+ const heading=el('div','kpe-heading');
+ heading.append(el('h3','','Медали'));
+ if(showLink)heading.append(button('Все медали',()=>document.querySelector('[data-profile-tab="achievements"]')?.click()));
+ node.append(heading);
+ if(medal){
+  const featured=el('div','kpe-featured');
+  featured.dataset.rarity=medal.rarity;
+  featured.append(medalImage(medal),el('strong','',medal.label),el('span','kpe-rarity',cat.rarities[medal.rarity]));
+  node.append(featured);
+ }
 }
 async function compress(file,max){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Выбери JPG, PNG или WebP до 5 МБ.');
@@ -183,11 +197,14 @@ async function mountProfile(profile,opts){
  const uid=opts.viewer,medals=profile.querySelector('[data-kpe-medals]'),settings=profile.querySelector('[data-kpe-editor]');
  if(opts.isMe&&!opts.preview){
   try{const data=await read(uid);if(!active(profile,uid))return;
-   if(medals)medalGallery(medals,data,uid,opts.full);
+   if(medals){
+    if(opts.full){medals.hidden=false;medalGallery(medals,data,uid);}
+    else pinnedMedal(medals,data.appearance.medal_id,true);
+   }
    if(settings)editor(settings,data,uid,opts.avatar,opts.name,profile);
-  }catch{for(const n of [medals,settings])if(n&&active(n,uid)){n.replaceChildren(el('p','kpe-notice','Расширенное оформление пока недоступно.'),button('Повторить',()=>mountProfile(profile,opts)));}}
+  }catch{for(const n of [medals,settings])if(n&&active(n,uid)){n.hidden=false;n.replaceChildren(el('p','kpe-notice','Расширенное оформление пока недоступно.'),button('Повторить',()=>mountProfile(profile,opts)));}}
  }else if(medals&&!opts.preview){
-  try{const raw=await rpc('public_medal',{username:opts.username},uid);if(!active(medals,uid))return;const m=medalById.get(raw?.medal_id);if(m){medals.hidden=false;const featured=el('div','kpe-featured');featured.dataset.rarity=m.rarity;featured.append(medalImage(m),el('strong','',m.label),el('span','kpe-rarity',cat.rarities[m.rarity]));medals.replaceChildren(el('h3','','Медаль на витрине'),featured);}else medals.hidden=true;}catch{if(active(medals,uid))medals.hidden=true;}
+  try{const raw=await rpc('public_medal',{username:opts.username},uid);if(!active(medals,uid))return;pinnedMedal(medals,raw?.medal_id,!opts.full&&medalById.has(raw?.medal_id));}catch{if(active(medals,uid))medals.hidden=true;}
  }
  void decorateFriends(profile);
 }

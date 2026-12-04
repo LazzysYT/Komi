@@ -12,7 +12,8 @@ const css=['komi.production.css','profile-premium-mono.css','profile-studio.css'
    await page.addScriptTag({content:'window.userFavorites={owner:{}};window.userProfiles={};window.komiAchievements=()=>({achievements:[]});'+read('profile-premium.js')});
    const apply=async owner=>page.evaluate(isMe=>{
      const root=document.getElementById('profile');
-     root.innerHTML=KomiProfileUI.navigation('overview',1,12,0,isMe,isMe)+KomiProfileUI.content({username:'owner',isMe,activityOwner:'owner-a',canSeeProfileActivity:true,section:'overview',statsCounts:{Смотрю:1,'В планах':2,Просмотрено:6,Отложено:3,Брошено:0},topGenres:[['Психологическое',6],['Фэнтези',3]],myFriends:[],profileAnimeById:new Map()});
+     const state={username:'owner',isMe,activityOwner:'owner-a',canSeeProfileActivity:true,section:'overview',statsCounts:{Смотрю:1,'В планах':2,Просмотрено:6,Отложено:3,Брошено:0},topGenres:[['Психологическое',6],['Фэнтези',3]],myFriends:[],profileAnimeById:new Map()};
+     root.innerHTML=KomiProfileUI.navigation('overview',1,12,0,isMe,isMe)+KomiProfileUI.favoriteShowcase(state)+KomiProfileUI.content(state);
    },owner);
    await apply(true);
    const result=await page.evaluate(()=>{
@@ -26,10 +27,11 @@ const css=['komi.production.css','profile-premium-mono.css','profile-studio.css'
    if(width<=767)assert.ok(result.first>=44);
    await page.getByRole('button',{name:/Отложено: 3/}).focus();
    assert.equal(await page.getByRole('button',{name:/Отложено: 3/}).evaluate(el=>el===document.activeElement),true);
-   assert.equal(await page.getByRole('heading',{name:'Топ избранного'}).isVisible(),true);
+   assert.equal(await page.getByRole('button',{name:'Добавить аниме'}).isVisible(),true);
    assert.equal(await page.getByRole('button',{name:'Задания и награды'}).isVisible(),true);
    await apply(false);
    assert.equal(await page.locator('[data-profile-week-owner]').count(),0);
+   assert.equal(await page.getByRole('heading',{name:'Любимые аниме'}).count(),0);
    await page.close();
   }
   console.log('PASS profile overview layout at 1280, 900, 390, 320px; old shortcuts and owner visibility preserved');
