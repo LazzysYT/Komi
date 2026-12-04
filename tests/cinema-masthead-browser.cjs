@@ -31,8 +31,26 @@ const baseUrl = 'https://komi-masthead.test';
       for(const name of ['Открыть кошелёк AniCoin','Уведомления'])
         assert.equal(await header.getByRole('button',{name}).isVisible(),false,'guest should not see personal controls');
       assert.equal(await nav.locator(':is(a,button):visible:not(:has(svg))').count(),0);
-      assert.equal(await nav.locator(':is(a,button):visible').evaluateAll(es=>es.every(e=>e.title && e.clientWidth>=50 && e.clientHeight>=50 && e.firstElementChild.getBoundingClientRect().width>=26)),true);
+      assert.equal(await nav.locator(':is(a,button):visible').evaluateAll(es=>es.every(e=>e.getAttribute('aria-label') && e.clientWidth>=50 && e.clientHeight>=50 && e.firstElementChild.getBoundingClientRect().width>=26)),true);
       assert.equal(await header.getByRole('button',{name:'Войти',exact:true}).locator('svg').count(),1);
+      const target = nav.getByRole('link',{name:width>=768?'Каталог':'Календарь',exact:true});
+      const tooltip = () => target.evaluate(el => {
+        const css=getComputedStyle(el,'::after');
+        return {show:css.display!=='none',name:css.content};
+      });
+      assert.equal((await tooltip()).show,false);
+      await target.hover();
+      assert.deepEqual(await tooltip(),{show:true,name:JSON.stringify(width>=768?'Каталог':'Календарь')});
+      if(process.env.KOMI_TOOLTIP_PNG && width===1536)
+        await page.screenshot({path:process.env.KOMI_TOOLTIP_PNG,clip:{x:0,y:0,width:800,height:130}});
+      await page.keyboard.press('Escape');
+      assert.equal((await tooltip()).show,false);
+      await page.mouse.move(width-1,300);
+      await page.keyboard.press('Tab');
+      await target.focus();
+      assert.equal((await tooltip()).show,true);
+      await page.keyboard.press('Escape');
+      assert.equal((await tooltip()).show,false);
       const trigger = header.locator('#komiQuickAccessTrigger');
       await trigger.focus();
       await page.keyboard.press('Enter');

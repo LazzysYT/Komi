@@ -91,6 +91,19 @@
     event.preventDefault();
     navigate(route);
   });
+  const masthead = document.querySelector('.komi-journey-nav');
+  if (masthead) {
+    const icon = target => target?.closest?.('a[aria-label],button[aria-label]');
+    for (const type of ['pointerout','focusout']) masthead.addEventListener(type, event => {
+      const control = icon(event.target);
+      if (control && !control.contains(event.relatedTarget)) control.removeAttribute('data-komi-tip-dismissed');
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const control = masthead.querySelector(':is(a,button):focus-visible') ?? masthead.querySelector(':is(a,button):hover');
+      control?.setAttribute('data-komi-tip-dismissed','');
+    });
+  }
   const quickAccess = document.getElementById('komiQuickAccess');
   if (quickAccess) {
     const menu = quickAccess.closest('details');
