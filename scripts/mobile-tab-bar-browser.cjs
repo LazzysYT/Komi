@@ -83,7 +83,7 @@ async function assertCanonicalRoute(page,pathname,view){
           document.getElementById('notifBellBtn').style.display='flex';
         });
         assert.equal(await page.locator('#notifBellBtn').isVisible(),false,
-          'Signed-in notification bell should remain in the More menu, not overlap the dock');
+          'Signed-in notifications belong in the masthead, not in the bottom dock');
         await page.evaluate(()=>{
           document.body.classList.remove('komi-authenticated');
           document.getElementById('notifBellBtn').style.removeProperty('display');
@@ -102,7 +102,7 @@ async function assertCanonicalRoute(page,pathname,view){
         await trigger.click();
         assert.equal(await menu.evaluate(el=>el.open),true);
         await menu.locator('[data-komi-click="collection"]').waitFor({state:'visible'});
-        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),3);
+        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),1);
         await menu.locator('[data-komi-click="collection"]').click();
         await assertCanonicalRoute(page,'/collection','collection');
         await page.locator('.kc-grid .kc-card').first().waitFor({state:'visible'});
@@ -135,14 +135,12 @@ async function assertCanonicalRoute(page,pathname,view){
         assert.equal(state.moreVisible,true,'Desktop retains the shared header menu');
         await trigger.click();
         await menu.locator('dialog').waitFor({state:'visible'});
-        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),3);
+        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),1);
         assert.equal(state.navCount,0);
-        const calendar=menu.getByRole('link',{name:'Календарь серий',exact:true});
+        await page.keyboard.press('Escape');
+        const calendar=header.getByRole('link',{name:'Календарь',exact:true});
         assert.equal(await calendar.getAttribute('href'),'/schedule');
-        // The local CI file server does not implement Vercel's /schedule rewrite.
-        await page.route(new URL('/schedule',base).href,route=>route.fulfill({
-          path:path.join(__dirname,'../index.html'),contentType:'text/html'
-        }));
+        assert.equal(await calendar.isVisible(), true);
         await calendar.focus();
         await calendar.press('Enter');
         await page.waitForURL('**/schedule');
