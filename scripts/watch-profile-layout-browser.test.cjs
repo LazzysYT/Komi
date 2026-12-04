@@ -253,7 +253,9 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
       await page.evaluate(()=>KomiPremium.refresh(true));
       await page.emulateMedia({reducedMotion:'no-preference'});
       assert.match(await avatar.getAttribute('src'),/frieren\.webp/);
-      assert.match(await profile.locator('[data-profile-field="hours"]').innerText(),/4 ч 28 мин/);
+      const watchTime=profile.locator('[data-profile-field="hours"]');
+      await watchTime.filter({hasText:/^4 ч 28 мин$/}).waitFor();
+      assert.equal(await watchTime.innerText(),'4 ч 28 мин');
       assert.equal(await profile.getByRole('heading',{name:'Любимые аниме'}).isVisible(),true);
       assert.equal(await profile.getByRole('heading',{name:'Недавнее'}).isVisible(),true);
       const [banner,frame,name,tools,nav,stats]=await Promise.all([
