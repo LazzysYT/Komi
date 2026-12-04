@@ -28,13 +28,13 @@ test('guest home contains one discovery sequence and no catalog grid, filters, a
  assert.match(html,/<h2 id="home-recommendations-title">Рекомендуем<\/h2>/);
  assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей|На один вечер/);
 });
-test('the winter editor pick changes at the start of the week',()=>{
+test('winter keeps its collection and controls without an extra editorial card',()=>{
  const f=fixture();
  f.scope.document={documentElement:{classList:{contains:name=>name==='komi-winter'}}};
- f.scope.Date=class extends Date { static now(){return Date.parse('2026-12-20T23:59:59+02:00');} };
- assert.match(f.render(),/komi-winter-weekly" href="\/anime\/4224"/);
- f.scope.Date=class extends Date { static now(){return Date.parse('2026-12-21T00:00:00+02:00');} };
- assert.match(f.render(),/komi-winter-weekly" href="\/anime\/759"/);
+ const html=f.render();
+ assert.match(html,/id="winter-picks"/);
+ assert.match(html,/aria-controls="winter-picks-rail"/);
+ assert.doesNotMatch(html,/komi-winter-weekly|Аниме на снежный вечер/);
 });
 test('a populated upcoming schedule follows genres and precedes the catalogue footer',()=>{
  const f=fixture();

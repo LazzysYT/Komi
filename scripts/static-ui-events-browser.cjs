@@ -67,7 +67,7 @@ async function assertCanonicalRoute(page,pathname,view){
   assert.equal(await page.locator('#komiFriendsAllTab').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('.komi-friends-close').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),false);
-  assert.equal(await page.locator('#komiJourneyAccount').innerText(),'Войти');
+  assert.equal(await page.locator('#komiJourneyAccount').getAttribute('aria-label'),'Войти');
   await page.locator('#komiJourneyAccount').click();
   assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('#tabRegisterBtn').click();

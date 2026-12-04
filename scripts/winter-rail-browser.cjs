@@ -61,10 +61,10 @@ function routeOffline(route) {
       await jump.waitFor();
       await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.includes('/komi-winter.css')));
       const winterInset = await page.locator('#winter-picks h2').evaluate(el => {
-        const hero = document.getElementById('heroSlider');
+        const hero = document.querySelector('#heroSlider .hero-slide.active .komi-home-hero-content');
         return Math.abs(el.getBoundingClientRect().left - hero.getBoundingClientRect().left);
       });
-      assert.ok(winterInset <= 1, 'Winter heading shares the banner frame inset');
+      assert.ok(winterInset <= 1, 'Winter heading shares the banner text inset');
 
       const searchBox = await page.locator('.search-bar').boundingBox();
       const jumpBox = await jump.boundingBox();
@@ -94,9 +94,8 @@ function routeOffline(route) {
       if (width === 1274) {
         await jump.press('Enter');
         await page.waitForURL('**/#winter-picks');
-        const weekly = page.getByRole('link', { name: /Аниме на снежный вечер Торадора!/ });
-        await weekly.waitFor();
-        assert.equal(await weekly.getAttribute('href'), '/anime/4224');
+        await page.locator('#winter-picks-rail').waitFor();
+        assert.equal(await page.locator('#winter-picks .komi-winter-weekly').count(), 0);
         await page.waitForFunction(() => document.activeElement?.id === 'winter-picks');
         await menuTrigger.click();
         await friendsButton.click();
@@ -166,7 +165,11 @@ function routeOffline(route) {
         }
         await page.reload({ waitUntil: 'domcontentloaded' });
         await shelf.waitFor();
-        await page.waitForFunction(() => document.querySelector('#winter-picks').getBoundingClientRect().top < 100);
+        await page.waitForFunction(() => {
+          const heading = document.querySelector('#winter-picks h2').getBoundingClientRect();
+          const header = document.querySelector('.komi-hub-overlay').getBoundingClientRect();
+          return heading.top >= header.bottom - 1 && heading.top < innerHeight * .45;
+        });
         await page.goto(base, { waitUntil: 'domcontentloaded' });
         await snow.waitFor({ state: 'attached' });
       }

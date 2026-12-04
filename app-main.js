@@ -589,7 +589,8 @@ async function komiLoadCatalogPages() {
             drawer.removeAttribute('aria-hidden');
             drawer.classList.add('open');
             document.getElementById('komiFriendsBackdrop').classList.add('open');
-            document.getElementById('sideFriendsBtn')?.setAttribute('aria-expanded','true');
+            for (const trigger of document.querySelectorAll('#sideFriendsBtn, #komiTopFriends'))
+                trigger.setAttribute('aria-expanded', 'true');
             renderFriendsDrawer();
             void loadKomiCommunityProfiles();
             document.getElementById('komiFriendsSearch')?.focus();
@@ -604,7 +605,8 @@ async function komiLoadCatalogPages() {
             drawer?.setAttribute('inert', '');
             drawer?.setAttribute('aria-hidden', 'true');
             document.getElementById('komiFriendsBackdrop')?.classList.remove('open');
-            document.getElementById('sideFriendsBtn')?.setAttribute('aria-expanded','false');
+            for (const trigger of document.querySelectorAll('#sideFriendsBtn, #komiTopFriends'))
+                trigger.setAttribute('aria-expanded', 'false');
         }
         function setFriendsDrawerTab(tab) {
             komiFriendsTab = tab === 'friends' ? 'friends' : 'all';
@@ -878,7 +880,9 @@ async function komiLoadCatalogPages() {
                 openAuthModal('login');
                 return;
             }
-            if (!dropdown.classList.toggle('active')) return;
+            const expanded = dropdown.classList.toggle('active');
+            document.getElementById('komiHeaderNotifications')?.setAttribute('aria-expanded', String(expanded));
+            if (!expanded) return;
             loadProtectedFriends().catch(error => console.warn('Список друзей:', error.message));
             loadAccountNotifications().catch(() => komiStatusFeedback('Не удалось загрузить уведомления. Откройте список ещё раз.'));
         }
@@ -929,6 +933,11 @@ async function komiLoadCatalogPages() {
             const requests = protectedFriendRequests.filter(row => row.owner === uid);
             const unreadCount = (ownsNotifications ? accountNotifications.count : 0) + requests.length;
             const badge = document.getElementById('notifBadge');
+            const topBadge = document.getElementById('komiTopNotifBadge');
+            if (topBadge) topBadge.hidden = !uid || !unreadCount;
+            document.getElementById('komiHeaderNotifications')?.setAttribute(
+                'aria-label', unreadCount ? 'Уведомления: ' + unreadCount + ' непрочитанных' : 'Уведомления'
+            );
             badge.textContent = unreadCount;
             badge.style.display = unreadCount ? 'flex' : 'none';
             document.getElementById('markNotificationsReadBtn').disabled = !notifs.length || markingNotifications.has(uid);
@@ -1858,7 +1867,11 @@ async function komiLoadCatalogPages() {
             const area = document.getElementById('userHeaderArea');
             const authenticated = Boolean(currentUser?.authUserId);
             const headerAccount = document.getElementById('komiJourneyAccount');
-            if (headerAccount) headerAccount.textContent = authenticated ? 'Профиль' : 'Войти';
+            if (headerAccount) {
+                const label = authenticated ? 'Профиль' : 'Войти';
+                headerAccount.setAttribute('aria-label', label);
+                headerAccount.title = label;
+            }
             const profileButton = document.querySelector('.komi-side-account');
             if (profileButton) {
                 const label = authenticated ? 'Профиль' : 'Войти';
@@ -1871,6 +1884,8 @@ async function komiLoadCatalogPages() {
                 if (authenticated) control.style.removeProperty('display');
                 else control.style.setProperty('display','none','important');
             }
+            document.getElementById('komiHeaderNotifications')?.setAttribute('aria-expanded',
+                String(authenticated && document.getElementById('notifDropdown')?.classList.contains('active')));
             if (!authenticated) {
                 document.getElementById('notifDropdown')?.classList.remove('active');
                 if (komiFriendsTab === 'friends') {
@@ -2017,6 +2032,7 @@ async function komiLoadCatalogPages() {
             notificationRequest++;
             accountNotifications = { owner: null, rows: [], count: 0 };
             document.getElementById("notifDropdown")?.classList.remove("active");
+            document.getElementById("komiHeaderNotifications")?.setAttribute("aria-expanded", "false");
             delete userAnimeStatuses[user.username];
             delete userFavorites[user.username];
             delete userCustomFolders[user.username];
