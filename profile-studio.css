@@ -223,7 +223,7 @@
 }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-favorites a{width:100%;max-width:155px;text-decoration:none}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-favorites :is(img,.profile-favorite-missing){display:block;object-fit:cover;aspect-ratio:2/3;border-radius:12px!important;box-shadow:none}
-#profile.komi-profile-studio.komi-profile-premium-mono .profile-favorites strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-favorites strong{display:block;overflow:visible;white-space:normal;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-favorite-add{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;width:100%;max-width:155px;min-height:120px;aspect-ratio:2/3;padding:12px!important;
   border-radius:12px!important;background:transparent!important;border:1px dashed #FFFFFF2B!important;color:var(--studio-muted);text-align:center;
@@ -503,10 +503,11 @@ body:has(#profile.komi-profile-studio) #sideFriendsBtn{width:44px!important;min-
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card {
   --profile-gutter: clamp(12px, 2vw, 24px);
   display: grid !important;
-  grid-template-columns: 88px minmax(0, 1fr) minmax(0, max-content);
+  grid-template-columns: 88px minmax(0, 1fr) minmax(0, max-content) !important;
   grid-template-areas: "cover cover cover" "avatar identity tools" ". details details";
   justify-content: stretch !important;
   align-items: start !important;
+  justify-items: stretch !important;
   gap: 12px clamp(12px, 2vw, 24px) !important;
   min-height: 0 !important;
   padding: 0 var(--profile-gutter) 16px !important;
@@ -621,6 +622,7 @@ body.komi-media-hub #mainContainer:has(> #profile.komi-profile-studio) { padding
 }
 #profile.komi-profile-studio.komi-profile-premium-mono > .profile-navigation-shell .profile-premium-tabs {
   width: 100% !important;
+  flex-direction: row !important;
   flex-wrap: wrap !important;
   justify-content: start !important;
   overflow: visible !important;
@@ -667,7 +669,7 @@ body.komi-media-hub #mainContainer:has(> #profile.komi-profile-studio) { padding
 }
 @media (max-width: 860px) {
   #profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card {
-    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-columns: 80px minmax(0, 1fr) !important;
     grid-template-areas: "cover cover" "avatar identity" "tools tools" "details details";
   }
   #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools {

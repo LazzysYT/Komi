@@ -49,6 +49,12 @@ test('all medal SVGs decode, award animation and one-time claim, own editor, fri
    await page.locator('#kpe-award').getByRole('button',{name:'В коллекцию'}).click();
    assert.equal(await first.getAttribute('data-medal-state'),'owned');await first.locator('button').click({timeout:8000});
    await page.locator('.kpe-featured').waitFor();
+   await page.evaluate(()=>KomiProfileExtras.mountProfile(document.querySelector('#profile'),{
+    viewer:'alpha',username:'alpha',isMe:true,preview:false,full:false,avatar:location.origin+'/icon.svg',name:'Komi'
+   }));
+   assert.equal(await page.locator('[data-kpe-medals] .kpe-featured').count(),1);
+   assert.equal(await page.locator('[data-kpe-medals] .kpe-medal-tile').count(),0);
+   assert.equal(await page.locator('[data-kpe-medals]').getByRole('button',{name:'Все медали'}).isVisible(),true);
    assert.equal(await page.evaluate(()=>fixture.calls.filter(x=>x.a==='claim').length),1);
    await page.locator('.kpe-editor input[type=checkbox]').check();
    await page.locator('.kpe-editor select').first().selectOption('gold');

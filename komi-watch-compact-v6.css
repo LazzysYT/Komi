@@ -1391,8 +1391,6 @@
   width:auto!important;min-width:106px!important;
 }
 #watchModal #watchModalContent .komi-cinema-v7 .komi-cinema-next-text{font:inherit!important;flex:none}
-#watchModal #watchModalContent .komi-cinema-v7:not(:has(> #komiPlayerRecovery:not([hidden]))) > .komi-watch-quick-actions{grid-row:4!important}
-#watchModal #watchModalContent .komi-cinema-v7:not(:has(> #komiPlayerRecovery:not([hidden]))) > #komiAnimeComments{grid-row:5!important}
 #watchModal #watchModalContent .komi-cinema-v7 .komi-player-heading .komi-cinema-kicker{font-size:10px!important;color:#b6b6bf}
 @media(max-width:767px){
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > :is(.komi-mobile-watch-episodes,.komi-player-help){flex:0 0 auto}
@@ -1407,14 +1405,6 @@
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > .komi-mobile-watch-episodes{flex:0 0 54px!important}
  #watchModal #watchModalContent .komi-cinema-v7 .komi-player-support > .komi-player-help{flex:0 0 44px!important;max-width:44px!important}
 }
-/* On wide displays the dock must not fall below a short desktop viewport. */
-@media(min-width:1051px) and (min-height:650px){
- #watchModal:not(.komi-episodes-collapsed):not(.komi-watch-fullscreen) #watchModalContent .komi-watch-stage.komi-cinema-v7{
-  grid-template-columns:minmax(0,min(71%,calc((100dvh - 258px)*16/9))) minmax(265px,27%)!important;
-  justify-content:center;
- }
-}
-
 /* Reference pass: quieter surfaces, stronger picture hierarchy, readable discussion. */
 #watchModal #watchModalContent .komi-cinema-v7 > .komi-watch-sidebar{
   background:#111113!important;border-color:#202024!important;
@@ -1809,6 +1799,7 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
   --watch-panel: #1c1c1c;
   --watch-raised: #272727;
   --watch-current: #f3747e;
+  --watch-selection: #f3747e;
   position: static !important;
   width: 100% !important;
   height: auto !important;
@@ -1826,7 +1817,7 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
   overflow: visible !important;
   box-shadow: none !important;
 }
-#watchModal.komi-watch-page:not(.komi-lights-off) #watchModalContent { background: var(--watch-bg) !important; }
+#watchModal.komi-watch-page:not(.komi-lights-off) #watchModalContent { background: #151515 !important; }
 #watchModal.komi-watch-page #watchModalContent .watch-cinema-layout {
   padding: 18px clamp(12px, 3vw, 36px) 0 !important;
 }
@@ -1953,7 +1944,7 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
   position: absolute;
   inset: 8px auto 8px 0;
   width: 3px;
-  background: var(--watch-current) !important;
+  background: var(--watch-selection) !important;
 }
 #watchModal.komi-watch-page #watchModalContent .komi-episode-number:not(.active):hover {
   background: #2a2a2a !important;
@@ -1996,7 +1987,7 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
   border-top: 1px solid #343434 !important;
   background: transparent !important;
 }
-#watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 > #komiAnimeComments {
+#watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7:has(> .komi-player-support) > #komiAnimeComments {
   grid-column: 1 / -1 !important;
   grid-row: 8 !important;
   margin-inline: 0 !important;
@@ -2025,16 +2016,31 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
   #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 > .komi-watch-sidebar {
     display: flex !important;
     grid-column: 1 !important;
-    grid-row: 6 !important;
+    grid-row: 4 !important;
     height: min(60dvh, 27rem) !important;
     contain: none !important;
   }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 > .komi-watch-quick-actions { grid-row: 7 !important; }
-  #watchModal.komi-watch-page .komi-clean-extras { grid-row: 8; }
-  #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 > #komiAnimeComments { grid-row: 9 !important; }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 > .komi-player-support { display: flex !important; }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-player-support > :is(.komi-mobile-watch-player, .komi-mobile-watch-source) { order: 0; }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-player-support > :is(.komi-mobile-watch-episodes, .komi-player-help) { order: 2; }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-player-support .komi-episode-navigation { display: flex !important; flex: 1 1 150px; }
+  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-watch-playback-notes { grid-row: 5 !important; }
+  #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 > .komi-watch-quick-actions { grid-row: 6 !important; }
+  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 > .komi-player-support {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0 !important;
+  }
+  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 > .komi-player-support::after { display: none; }
+  #watchModal.komi-watch-page #watchModalContent .komi-player-support > .komi-mobile-watch-player { grid-area: 1 / 1; }
+  #watchModal.komi-watch-page #watchModalContent .komi-player-support > .komi-mobile-watch-source { grid-area: 1 / 2; }
+  #watchModal.komi-watch-page #watchModalContent .komi-player-support > .komi-mobile-watch-episodes { grid-area: 3 / 1; width: auto !important; justify-self: start; }
+  #watchModal.komi-watch-page #watchModalContent .komi-player-support > .komi-player-help { grid-area: 3 / 2; position: static !important; justify-self: end; }
+  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-player-support .komi-episode-navigation {
+    grid-area: 2 / 1 / auto / -1;
+    margin: 0;
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-player-support .komi-watch-navbtn {
+    grid-area: auto !important;
+    width: auto !important;
+  }
   #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-cinema-next-text { font-size: .8rem !important; white-space: normal; }
 }

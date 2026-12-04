@@ -96,9 +96,12 @@ async function noOverflow(page) {
 async function capture(page,name,width) {
   if(output && [390,1440].includes(width)){
     fs.mkdirSync(output,{recursive:true});
+    const viewport=page.viewportSize();
+    if(width===390)await page.setViewportSize({width,height:1150});
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.locator(':is(.profile-cover,.komi-episode-thumb) img:visible').evaluateAll(images=>Promise.allSettled(images.map(image=>image.decode())));
     await page.screenshot({path:path.join(output,name+'-'+width+'.png'),animations:'disabled'});
+    await page.setViewportSize(viewport);
   }
 }
 
@@ -135,6 +138,8 @@ test('real episode route uses the shared header and preserves episode, source an
       else{
         const [player,voice,next]=await Promise.all([rect(screen.locator('.komi-mobile-watch-player')),rect(screen.locator('.komi-mobile-watch-source')),rect(screen.locator('#komiNextEpisode'))]);
         assert.ok(videoBox.b<=player.y+1&&player.b<=next.y+1&&voice.b<=next.y+1&&next.b<=sideBox.y+1,JSON.stringify({width,videoBox,player,voice,next,sideBox}));
+        const actions=await rect(screen.locator('.komi-watch-quick-actions'));
+        assert.ok(sideBox.b<=actions.y+1,JSON.stringify({width,sideBox,actions}));
       }
       await capture(page,'watch',width);
       await page.evaluate(()=>document.documentElement.style.fontSize='125%');
@@ -255,8 +260,15 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
         rect(profile.locator('.profile-cover')),rect(profile.locator('.profile-avatar-frame')),rect(profile.locator('.profile-name-row')),
         rect(profile.locator('.profile-hero-tools')),rect(profile.locator('.profile-navigation-shell')),rect(profile.locator('.profile-summary'))
       ]);
-      assert.ok(frame.x>=banner.x&&frame.r<=name.x+1&&frame.y<banner.b&&frame.b>banner.b&&name.y>=banner.b,JSON.stringify({width,banner,frame,name}));
+      if(!(frame.x>=banner.x&&frame.r<=name.x+1&&frame.y<banner.b&&frame.b>banner.b&&name.y>=banner.b)){
+        const styles=await profile.locator('.profile-header-card').evaluate(root=>[root,...root.children].map(el=>{
+          const css=getComputedStyle(el),box=el.getBoundingClientRect();
+          return [el.className,css.display,css.position,css.gridArea,css.gridTemplateColumns,css.gridTemplateAreas,box.x,box.width];
+        }));
+        assert.fail(JSON.stringify({width,banner,frame,name,styles}));
+      }
       assert.ok(nav.b<=stats.y+1,JSON.stringify({width,nav,stats}));
+      assert.equal(await profile.locator('.profile-premium-tabs').evaluate(el=>getComputedStyle(el).flexDirection),'row');
       assert.ok(width>=1024? tools.x>=name.x&&Math.abs(tools.y-name.y)<10 : tools.y>=name.b-1,JSON.stringify({width,name,tools}));
       await noOverflow(page);
       await capture(page,'profile',width);

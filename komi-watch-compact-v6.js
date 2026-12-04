@@ -83,6 +83,9 @@
     if (mobileDock) {
       mobileDock.classList.add('komi-player-support');
       if (source) mobileDock.prepend(source);
+      const episodes = mobileDock.querySelector('.komi-mobile-watch-episodes');
+      if (navigation) (episodes || mobileDock.querySelector('#komiPlayerHelp'))?.before(navigation);
+      if (episodes) mobileDock.append(episodes);
       for (const [key,caption,selector] of [
         ['player','Плеер','#komiWatchPlayerSelect'],
         ['source','Озвучка','#komiWatchSourceSelect']
@@ -96,6 +99,7 @@
       }
       const help = mobileDock.querySelector('#komiPlayerHelp');
       if (help) {
+        mobileDock.append(help);
         help.setAttribute('aria-label','Видео не работает?');
         help.title='Видео не работает?';
         help.replaceChildren(create('span','komi-cinema-help-icon','?'));
