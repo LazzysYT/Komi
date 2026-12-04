@@ -7,6 +7,7 @@ const tinyVideo=Buffer.from(fs.readFileSync(path.join(__dirname,'player-ux-brows
   .match(/body:Buffer\.from\('([A-Za-z0-9+/=]+)','base64'\)/)[1],'base64');
 
 async function checkCommentCooldown(page) {
+ await page.waitForFunction(() => typeof window.KomiComments?.mount === 'function');
  await page.evaluate(() => {
    const originalSupabase = _supabase;
    const originalUser = currentUser;
@@ -667,7 +668,7 @@ async function checkNotifications(page) {
    assert.equal(await settings.getAttribute('open'),null);
    await page.waitForFunction(() => {
      const episode = document.querySelector('#watchModal .komi-episode-number.active');
-     return episode && getComputedStyle(episode).borderColor === 'rgb(245, 245, 245)';
+     return episode && getComputedStyle(episode,'::before').backgroundColor === 'rgb(243, 116, 126)';
    });
    const cinema = await page.evaluate(() => {
      const modal=document.getElementById('watchModalContent');
@@ -680,7 +681,6 @@ async function checkNotifications(page) {
      const heading=stage.querySelector(':scope > .komi-player-heading').getBoundingClientRect();
      const sidebarNode=stage.querySelector('.komi-watch-sidebar');
      const sidebar=sidebarNode.getBoundingClientRect();
-     const sidebarHidden=getComputedStyle(sidebarNode).display==='none';
      const episode=stage.querySelector('.komi-episode-number.active');
      const active=getComputedStyle(episode);
      const rect=modal.getBoundingClientRect();
@@ -690,35 +690,32 @@ async function checkNotifications(page) {
        supportGap:support.top-player.bottom,
        titleGap:player.top-heading.bottom,
        nextInDock:!!dock.querySelector('.komi-watch-navbtn.primary'),
-       sidebarHidden,sidebarAfterVideo:sidebar.top>=player.bottom,
+       sidebarAfterControls:sidebar.top>=support.bottom,
        sidebarBesideVideo:sidebar.left>=player.right && Math.abs(sidebar.top-player.top)<3,
        sidebarPosition:[sidebar.left,sidebar.top], playerPosition:[player.right,player.top],
-       color:active.color,border:active.borderColor,
+       current:episode.getAttribute('aria-current'),
        background:active.backgroundColor,
        inactiveBackground:getComputedStyle(stage.querySelector('.komi-episode-number:not(.active)')).backgroundColor,
-       before:getComputedStyle(episode,'::before').content,
-       after:getComputedStyle(episode,'::after').content };
+       markerWidth:getComputedStyle(episode,'::before').width };
    });
-   assert.ok(cinema.width >= width * .99, 'Cinema modal should use the full viewport width');
-   assert.ok(cinema.height >= 800, 'Cinema modal should use the full viewport height');
-   assert.ok(cinema.radius <= 1, 'Cinema modal should have no outside rounded frame');
+   assert.ok(Math.abs(cinema.width-Math.min(width,1440))<=2,'Watch content fits the available width');
+   assert.ok(cinema.height>cinema.supportHeight,'Document flow contains the playback controls');
+   assert.ok(cinema.radius <= 1, 'Watch page has no outside rounded frame');
    assert.equal(cinema.stageDisplay,'grid');
    assert.equal(cinema.supportHidden,false,'The independent playback controls stay visible for native and external players');
     assert.ok(cinema.supportWidth>0 && cinema.supportHeight>0,'The active playback action strip must be visible');
     assert.ok(cinema.supportGap>=-2 && cinema.supportGap<=48,JSON.stringify(cinema));
    assert.equal(cinema.nextInDock,true,'Next must be in the playback strip');
    assert.ok(cinema.titleGap>=-2 && cinema.titleGap<=48,JSON.stringify(cinema));
-   // On narrow screens episodes intentionally move into a mobile Bottom Sheet.
-   assert.ok(width>1050 ? cinema.sidebarBesideVideo : (cinema.sidebarHidden || cinema.sidebarAfterVideo),JSON.stringify(cinema));
-   assert.equal(cinema.color,'rgb(245, 245, 245)');
-   assert.equal(cinema.border,'rgb(245, 245, 245)','Active episode keeps a visible outline');
-   assert.match(cinema.background,/^(?:color\(srgb |oklab\()/,'Active episode has a tinted dark surface');
+   assert.ok(width>=768 ? cinema.sidebarBesideVideo : cinema.sidebarAfterControls,JSON.stringify(cinema));
+   assert.equal(cinema.current,'true');
+   assert.equal(cinema.markerWidth,'3px','Active episode has a thin red marker');
    assert.notEqual(cinema.background,cinema.inactiveBackground,'Active episode has a distinct surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
-   assert.equal(await page.locator('.komi-cinema-topbar').count(),1);
-   assert.equal(await page.locator('.komi-watch-rail').isVisible(),width>820);
-   assert.equal(await page.locator('.komi-watch-rail .komi-rail-bell, .komi-watch-rail [aria-label="Уведомления"]').count(),0,'Guest watch rail must not expose notifications');
+   assert.equal(await page.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
+   assert.equal(await page.locator('header.komi-hub-overlay #searchInput').isVisible(),true);
+   assert.equal(await page.locator('header.komi-hub-overlay #komiHeaderNotifications').isVisible(),false,'Guest header must not expose notifications');
    assert.equal(await page.locator('.komi-v4-picker').isVisible(),false,
      'Only the compact support strip is visible outside fullscreen');
    for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','#komiWatchSourceSelect']]) {

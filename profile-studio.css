@@ -576,7 +576,7 @@ body:has(#profile.komi-profile-studio) #sideFriendsBtn{width:44px!important;min-
   max-width: 100%;
   text-shadow: none;
 }
-body.komi-media-hub #mainContainer:has(> #profile.komi-profile-studio) { padding-block-start: 16px !important; }
+body.komi-media-hub #mainContainer:has(> #profile.komi-profile-premium-mono) { padding-block-start: 16px !important; }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row :is(.profile-title-badge, .komi-premium-badge) {
   max-width: 100%;
   overflow-wrap: anywhere;
