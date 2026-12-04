@@ -497,7 +497,15 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-content {
   width: min(650px, 58%);
 }
-body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot.active::before { background: #ff5263 !important; }
+/* Keep the red winter marker; the regular theme retains its neutral marker. */
+.komi-winter body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot.active::before {
+  background: linear-gradient(90deg, #ff5263 var(--komi-hero-progress, 0%), #ffffff40 var(--komi-hero-progress, 0%)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .komi-winter body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot.active::before {
+    background: #ff5263 !important;
+  }
+}
 @media (min-width: 768px) and (max-width: 1260px) {
   body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
     grid-template-columns: auto minmax(0,1fr) auto auto auto;
