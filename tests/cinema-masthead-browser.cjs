@@ -63,7 +63,7 @@ const baseUrl = 'https://komi-masthead.test';
         const h = document.querySelector('.komi-hub-overlay');
         const slider = document.querySelector('#mainContainer .komi-home-hero #heroSlider');
         const rect = e => e && [...['left','top','right','bottom','height'].map(k=>e.getBoundingClientRect()[k])];
-        const selectors = ['.komi-journey-brand','.komi-top-account','.komi-winter-jump','.search-container','.komi-hub-tools','.komi-journey-nav'];
+        const selectors = ['.komi-journey-brand','.komi-top-account','.search-container','.komi-hub-tools','.komi-journey-nav'];
         return {head:rect(h),slider:rect(slider),overflow:document.documentElement.scrollWidth>innerWidth+1,
           shelf:rect(document.querySelector('.komi-home-updated .komi-home-heading')),
           title:rect(slider.querySelector('.hero-slide.active h2')), buttons:rect(slider.querySelector('.hero-slide.active .hero-buttons')),
@@ -97,10 +97,12 @@ const baseUrl = 'https://komi-masthead.test';
         bell.hidden=false;bell.style.removeProperty('display');coin.hidden=false;
         document.querySelector('#komiHeaderAniCoinValue').textContent='10 355';
         document.querySelector('#komiJourneyAccount').setAttribute('aria-label','Профиль');
-        const winter=document.querySelector('.komi-winter-jump');
         document.documentElement.classList.add('komi-winter');
-        winter.hidden=false;winter.style.setProperty('display','inline-flex','important');
       });
+      const wallet = header.getByRole('button',{name:'Открыть кошелёк AniCoin'});
+      assert.ok(await wallet.locator('svg.komi-anicoin-mark').isVisible());
+      assert.equal(await wallet.locator('span').textContent(),'10 355');
+      assert.equal(await header.locator(':scope > .komi-header-community a[href*="#winter-picks"]').count(),0);
       geometry(await inspect());
       const friends=nav.getByRole('button',{name:'Друзья',exact:true});
       await friends.click();
