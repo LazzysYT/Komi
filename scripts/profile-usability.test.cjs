@@ -113,17 +113,16 @@ test('resume labels and native links use the episode number shared by duplicate 
 
 test('favorite showcase renders saved titles and at most one add action without empty public slots',()=>{
   const {ui,base,sandbox}=adapter();
-  const html=ui.content(base);
+  const html=ui.favoriteShowcase(base);
   assert.equal((html.match(/data-profile-anime=/g)||[]).length,1);
   assert.equal((html.match(/data-profile-add-favorite/g)||[]).length,1);
   sandbox.userFavorites.owner=Object.fromEntries([1,2,3,4,5,6].map(id=>[id,true]));
-  const full=ui.content(base);
+  const full=ui.favoriteShowcase(base);
   assert.equal((full.match(/data-profile-anime=/g)||[]).length,6);
   assert.doesNotMatch(full,/data-profile-add-favorite/);
   sandbox.userFavorites.owner={};
-  const stranger=ui.content({...base,isMe:false});
-  assert.doesNotMatch(stranger,/data-profile-add-favorite|Пустой слот/);
-  assert.match(stranger,/В избранном пока нет аниме/);
+  assert.equal(ui.favoriteShowcase({...base,isMe:false}),'');
+  assert.match(ui.favoriteShowcase(base),/data-profile-add-favorite/);
 });
 
 test('unknown metrics stay unavailable while verified zero stays numeric and account repaint is isolated',()=>{

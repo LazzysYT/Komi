@@ -52,7 +52,14 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const layoutInOrder=head.bottom<=player.top+1&&player.bottom<=strip.top+1;
   assert.ok(layoutInOrder,JSON.stringify({width,head,player,strip}));
   assert.ok(Math.abs(player.w/player.h-16/9)<.06);
-  assert.ok(strip.bottom<=height-2,'Playback strip should fit in the first viewport');
+  const stageGeometry = await p.locator('.komi-cinema-v7').evaluate(stage=>({
+    rows:getComputedStyle(stage).gridTemplateRows,
+    children:[...stage.querySelectorAll(':scope > *, :scope > .komi-watch-main > *')].map(el=>{
+      const css=getComputedStyle(el),box=el.getBoundingClientRect();
+      return [el.className,css.display,css.gridRow,css.gridColumn,Math.round(box.height)];
+    })
+  }));
+  assert.ok(strip.bottom<=height-2,JSON.stringify({width,height,head,player,strip,stageGeometry}));
   const nextButton=await next.evaluate(layout),nextText=await next.locator('.komi-cinema-next-text').evaluate(layout);
   assert.ok(nextButton.left<nextText.left&&nextButton.right>=nextText.right+2,'Next label must fit within the button');
   const helpBox=await dock.getByRole('button',{name:'Видео не работает?',exact:true}).evaluate(layout);

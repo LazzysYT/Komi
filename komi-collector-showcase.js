@@ -56,7 +56,7 @@ function repaint(v){
  v.node.append(heading);
  if(v.cards.length){
   const grid=element('div','kcs-grid');grid.append(...v.cards.map(visual));v.node.append(grid);
- }else v.node.append(element('p','kcs-muted',v.failed?'Не удалось загрузить витрину.':'Пусто. Можно выбрать до трёх выбитых карточек, чтобы показать их в профиле.'));
+ }else if(v.failed)v.node.append(element('p','kcs-muted','Не удалось загрузить витрину.'));
  const status=element('p','kcs-feedback',v.note||'');status.setAttribute('role','status');v.node.append(status);
 }
 async function ownCards(v){

@@ -24,7 +24,7 @@ function renderAdapter() {
   vm.runInContext(src('profile-premium.js'),sandbox);
   const ui=sandbox.KomiProfileUI;
   const base={
-    username:'owner',isMe:true,resumeReady:true,statsCounts:{'Смотрю':1,'В планах':0,'Просмотрено':1,'Отложено':0,'Брошено':0},
+    username:'owner',isMe:true,resumeReady:true,canSeeProfileActivity:true,statsCounts:{'Смотрю':1,'В планах':0,'Просмотрено':1,'Отложено':0,'Брошено':0},
     topGenres:[['Фэнтези',2]],myFriends:['friend'],
     profileAnimeById:new Map([['123',{id:'123',title:'Anime test',poster:'https://example.org/p.png'}]])
   };
@@ -55,9 +55,10 @@ test('owner gets real saved history, but public visitor never sees it',()=>{
 
 test('overview exposes truthful statistics, favorite preview, friends and achievements',()=>{
   const {ui,base}=renderAdapter();
-  const html=ui.content({...base,section:'overview'});
-  for(const phrase of ['Мои списки','Продолжить просмотр','Любимые жанры','Витрина достижений','Топ избранного','Друзья','Anime test'])
+  const html=ui.favoriteShowcase(base)+ui.content({...base,section:'overview'});
+  for(const phrase of ['Мои списки','Недавнее','Любимые жанры','Любимые аниме','Друзья','Anime test'])
     assert.ok(html.includes(phrase),phrase);
+  assert.match(ui.content({...base,section:'achievements'}),/Все достижения/);
   const summary=ui.summary({level:1,xp:150,multiplier:1,titleCount:2,friendCount:1,canReadMetrics:true});
   assert.match(summary,/data-profile-field="episodes"[^>]*>Загрузка…/);
   assert.match(summary,/data-profile-field="hours"[^>]*>Загрузка…/);
@@ -67,7 +68,7 @@ test('overview exposes truthful statistics, favorite preview, friends and achiev
 test('profile adapter escapes titles and rejects executable poster sources',()=>{
   const {ui,base}=renderAdapter();
   base.profileAnimeById=new Map([['123',{id:'123',title:'<img src=x onerror=alert(1)>',poster:'javascript:alert(1)'}]]);
-  const html=ui.content({...base,section:'overview'});
+  const html=ui.favoriteShowcase(base)+ui.content({...base,section:'overview'});
   assert.ok(html.includes('&lt;img'));
   assert.doesNotMatch(html,/<img src=x onerror/);
   assert.doesNotMatch(html,/src="javascript:/);

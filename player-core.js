@@ -328,7 +328,8 @@
             (track.language ? '|'+track.language+(track.subtitles?':sub':':voice') : '');
     }
     function playbackLanguageBadge(track) {
-        return track.language ? track.language+(track.subtitles?' SUB':'') : '';
+        const code = {RUS:'RU', UKR:'UA'}[track.language];
+        return code ? code + (track.subtitles ? ' субтитры' : '') : '';
     }
     const ukrainianPlayerHosts=new Map([['moonanime.art','moonanime'],['fenixplay.xyz','fenix'],['ashdi.vip','ashdi'],['tortuga.tw','tortuga']]);
     function playbackGroups(sources, eligibleNames) {

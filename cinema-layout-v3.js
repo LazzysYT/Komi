@@ -297,7 +297,13 @@
         episodeButton.append(caption);
         paintEpisodeCaption(episodeButton);
       } else {
-        episodeButton.textContent = label;
+        const selected = index === context.index;
+        if (selected) {
+          const caption = document.createElement('span');
+          caption.className = 'komi-episode-grid-current';
+          caption.textContent = 'Выбрана';
+          episodeButton.append(makeEpisodeThumb(context,index,label),caption);
+        } else episodeButton.textContent = label;
         episodeButton.setAttribute('aria-label',[
           (episodeButton.dataset.supplementalLabel ? 'Дополнительный выпуск ' : 'Серия ') + label,
           episodeButton.dataset.supplementalLabel,
@@ -305,7 +311,7 @@
         ].filter(Boolean).join('. '));
       }
     });
-    if (list) hydrateEpisodeFrames(context);
+    hydrateEpisodeFrames(context);
     context.viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === (list ? 'list' : 'grid'))));
     const activeEpisode = context.grid.querySelector('[aria-current="true"]');
     if (activeEpisode && !context.sidebar.inert) {
@@ -338,33 +344,6 @@
       if (error?.name === 'AbortError') return;
     }
     setStatus(context,'Ссылка на серию: ' + url);
-  }
-  function createWatchRail() {
-    const rail = document.createElement('nav');
-    rail.className = 'komi-watch-rail';
-    rail.setAttribute('aria-label', 'Навигация Komi');
-    const siteRail = document.querySelector('.komi-side-nav');
-    const shortcuts = ['.komi-side-logo', '#sideHomeBtn', '#sideCatalogBtn', '#sideFriendsBtn',
-      '[data-komi-click="watch-party"]', '[data-komi-click="notifications"]', '.komi-side-account'];
-    for (const selector of shortcuts) {
-      const original = selector === '#sideFriendsBtn'
-        ? document.getElementById('sideFriendsBtn')
-        : siteRail?.querySelector(selector);
-      if (!original || (original.dataset.komiClick==='notifications' && original.hidden)) continue;
-      const label = original.getAttribute('aria-label') || original.title;
-      const shortcut = button('', 'komi-watch-rail-button', label);
-      shortcut.title = label;
-      const icon = original.querySelector('svg');
-      const isAccount = original.classList.contains('komi-side-account');
-      if (isAccount) shortcut.classList.add('komi-watch-rail-avatar');
-      if (!isAccount && icon) shortcut.append(icon.cloneNode(true));
-      else if (!isAccount) shortcut.textContent = original.textContent.trim();
-      if (original.classList.contains('komi-side-logo')) shortcut.classList.add('komi-watch-rail-logo');
-      if (original.dataset.komiClick === 'notifications') shortcut.classList.add('komi-watch-rail-bottom');
-      shortcut.addEventListener('click', () => { root.closeWatchModal(); original.click(); });
-      rail.append(shortcut);
-    }
-    return rail;
   }
   function enhance(context, settings) {
     const content = context.content;
@@ -415,13 +394,6 @@
     paintDuration();
     current = context;
 
-    // The top bar is inside the existing viewport, never overlapping site navigation.
-    const top = document.createElement('header');
-    top.className = 'komi-cinema-topbar';
-    top.setAttribute('aria-label', 'Управление кинотеатром');
-    const title = document.createElement('span');
-    title.className = 'komi-cinema-topbar-title';
-    title.textContent = context.title + ' · Сезон ' + context.season + ' · Серия ' + (settings.displayNumber || context.index + 1);
     const drawer = button('Скрыть серии [→|]', 'komi-episodes-toggle', 'Показать или скрыть список серий');
     drawer.setAttribute('aria-controls', 'komiWatchEpisodeSidebar');
     sidebar.id = 'komiWatchEpisodeSidebar';
@@ -431,27 +403,12 @@
       drawerPreference = showing;
       setDrawer(context, drawerPreference);
     });
-    const search = button('Поиск аниме', 'komi-cinema-search', 'Открыть поиск аниме');
-    search.addEventListener('click', () => {
-      root.closeWatchModal();
-      const inputs = ['searchInput','komiCatalogSearchInput'];
-      const visibleSearch = () => inputs.map(id => document.getElementById(id)).find(input => input?.getClientRects().length);
-      const input = visibleSearch();
-      if (input) input.focus();
-      else {
-        root.navigate('catalog');
-        visibleSearch()?.focus();
-      }
-    });
-    top.append(drawer, search);
+    controls.append(drawer);
     const share = button('↗ Поделиться', 'komi-cinema-share', 'Поделиться ссылкой на серию');
     share.addEventListener('click', () => void shareAnime(context));
     controls.append(share);
     const expanded = content.querySelector('.komi-watch-expand');
     if (expanded) controls.append(expanded);
-    const close = content.querySelector('.modal-close');
-    if (close) top.append(close);
-    content.prepend(createWatchRail(), top);
     const initialOpen = drawerPreference ?? true;
     setDrawer(context, initialOpen);
 
@@ -605,7 +562,7 @@
     const hud = document.createElement('div');
     hud.className = 'komi-native-hud';
     const episodeTitle = document.createElement('strong');
-    episodeTitle.textContent = title.textContent;
+    episodeTitle.textContent = context.title + ' · Сезон ' + context.season + ' · Серия ' + (settings.displayNumber || context.index + 1);
     const hudNext = button('Следующая серия →','','Следующая серия');
     hudNext.disabled = !context.hasNext;
     hudNext.addEventListener('click', () => {
@@ -637,7 +594,7 @@
   document.addEventListener('fullscreenchange', () => {
     if (!currentContext(current)) return;
     const label = current.content.querySelector('.komi-watch-expand span');
-    if (label) label.textContent = document.fullscreenElement === current.content ? 'Обычный размер' : 'На весь экран';
+    if (label) label.textContent = document.fullscreenElement?.matches('#watchModal .player-wrapper') ? 'Обычный размер' : 'На весь экран';
   });
 
   function disposeCinema() {

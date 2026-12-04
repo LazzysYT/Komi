@@ -19,7 +19,7 @@ function adapter(){
   vm.runInContext(read('home-discovery.js'),scope);
   vm.runInContext(read('profile-premium.js'),scope);
   const ctx={
-    username:'guest',isMe:true,resumeReady:true,
+    username:'guest',isMe:true,resumeReady:true,canSeeProfileActivity:true,
     statsCounts:{'Смотрю':0,'В планах':0,'Просмотрено':1,'Отложено':0,'Брошено':0},
     myFriends:['friend'],topGenres:[['Драма',1]],
     profileAnimeById:new Map([['123',{id:'123',title:'Тестовое аниме',poster:'https://example.org/test.jpg'}]]),
@@ -56,8 +56,8 @@ test('Profile hero preserves data bindings, avatar upload, friends and login',()
 });
 test('overview uses real saved data and the summary leaves unverified metrics unavailable',()=>{
  const {ui,ctx}=adapter();
- const html=ui.content(ctx);
- for(const phrase of ['Топ избранного','Продолжить просмотр','Мои списки','Витрина достижений','Тестовое аниме','Серия 3'])
+ const html=ui.favoriteShowcase(ctx)+ui.content(ctx);
+ for(const phrase of ['Любимые аниме','Недавнее','Мои списки','Тестовое аниме','Серия 3'])
    assert.ok(html.includes(phrase),phrase);
  assert.ok(html.includes('/api/poster?src='));
  const summary=ui.summary({level:1,xp:100,multiplier:1,titleCount:1,friendCount:1});
@@ -65,7 +65,7 @@ test('overview uses real saved data and the summary leaves unverified metrics un
  assert.doesNotMatch(summary,/data-profile-field="meanScore"/);
  assert.match(html,/data-profile-list="Просмотрено" aria-label="Просмотрено: 1 — открыть список"/);
  assert.match(html,/<span>Просмотрено<\/span><strong>1<\/strong><small>100%<\/small>/);
-  assert.match(html,/profile-achievement-progress/);
+  assert.match(ui.content({...ctx,section:'achievements'}),/profile-achievement-progress/);
  assert.match(html,/profile-distribution-part/);
  assert.match(html,/profile-distribution-part" style="--profile-segment:#[A-Fa-f0-9]{6};flex:1/);
 });
@@ -74,9 +74,9 @@ test('Privacy and escape protections remain active',()=>{
  const privateHistory=ui.content({...ctx,section:'history',isMe:false});
  assert.match(privateHistory,/доступна только владельцу/);
  assert.doesNotMatch(privateHistory,/Тестовое аниме|Серия 3/);
- assert.doesNotMatch(ui.content({...ctx,isMe:false}),/data-profile-resume|Продолжить просмотр/);
+ assert.doesNotMatch(ui.content({...ctx,isMe:false}),/data-profile-resume|Недавнее/);
  ctx.profileAnimeById=new Map([['123',{id:'123',title:'<svg onload=alert(1)>',poster:'javascript:alert(1)'}]]);
- const html=ui.content(ctx);
+ const html=ui.favoriteShowcase(ctx)+ui.content(ctx);
  assert.ok(html.includes('&lt;svg'));
  assert.doesNotMatch(html,/<svg onload=/);
  assert.doesNotMatch(html,/src="javascript:/);

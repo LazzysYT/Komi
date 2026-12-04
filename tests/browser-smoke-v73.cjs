@@ -14,6 +14,12 @@ const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const pathname=url.pathname;
  if(pathname.startsWith('/api/')){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({embedEnabled:false}));}
+ const titleRoute=/^\/anime\/(\d+)$/.exec(pathname);
+ if(titleRoute){
+  res.writeHead(200,{'Content-Type':types['.html'],'Content-Security-Policy':csp,'Cache-Control':'no-store'});
+  return res.end('<!doctype html><meta charset="utf-8"><meta name="komi-anime-id" content="'+titleRoute[1]+'">'+
+    '<h1>Карточка тестового аниме</h1><script defer src="/anime-watch-bridge.js"></script>');
+ }
  const route=['/','/catalog','/shop','/profile','/partners','/collection','/packs'].includes(pathname)?'/index.html':pathname;
  const file=path.resolve(root,'.'+route);
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
@@ -43,7 +49,15 @@ async function installFixtures(context,origin){
    return json(route,[]);
   }
   if(url.hostname==='qa-media.invalid'){
-   if(url.pathname.endsWith('.mp4'))return route.fulfill({status:200,contentType:'video/mp4',path:process.env.KOMI_QA_VIDEO,headers:{'access-control-allow-origin':'*'}});
+   if(url.pathname.endsWith('.mp4')){
+    const media=fs.readFileSync(process.env.KOMI_QA_VIDEO);
+    const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers().range||'');
+    const headers={'access-control-allow-origin':'*','accept-ranges':'bytes'};
+    if(!range)return route.fulfill({status:200,contentType:'video/mp4',body:media,headers});
+    const start=Number(range[1]),end=range[2]?Math.min(Number(range[2]),media.length-1):media.length-1;
+    return route.fulfill({status:206,contentType:'video/mp4',body:media.subarray(start,end+1),
+      headers:{...headers,'content-range':'bytes '+start+'-'+end+'/'+media.length}});
+   }
    const color=url.pathname.includes('frame2')?'#2964ae':'#a44949';
    return route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="'+color+'"/></svg>'});
   }
@@ -67,6 +81,7 @@ async function run(){
     await page.goto(origin+'/catalog',{waitUntil:'domcontentloaded'});
     const card=page.locator('.komi-catalog-card[data-komi-anime-id="900001"]').first();
     await card.waitFor({state:'visible',timeout:45000});
+    assert.equal(await page.locator('main:visible').count(),1,'Only the catalog is visible before playback opens');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'catalog horizontal overflow');
     // Exercise the real browser DOM, independent of network or media fixtures.
     const reconcile = await page.evaluate(()=>{
@@ -130,12 +145,23 @@ async function run(){
       await consent.click();
       await page.waitForFunction(()=>!!document.querySelector('#watchModal video,#watchModal iframe'));
     }
+    if(name==='desktop'){
+      await page.waitForFunction(()=>document.querySelector('#animeVideoPlayer')?.komiRestored && document.querySelector('#animeVideoPlayer').duration>12);
+      await page.locator('#animeVideoPlayer').evaluate(video=>{video.currentTime=7;});
+      await page.waitForFunction(()=>getKomiProgress('900001')?.time>=6.9);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>{
+        const video=document.querySelector('#animeVideoPlayer');
+        return video?.komiRestored && Math.abs(video.currentTime-7)<0.6;
+      });
+    }
     await page.evaluate(()=>{history.replaceState(null,'','/anime/900001?season=1&episode=999#player');return openWatchModal('900001',null,0,null,999);});
     await page.locator('#komiOpenEpisodeList').click();
     await page.waitForFunction(()=>!!document.querySelector('#watchModal .komi-episode-number')&&new URL(location.href).searchParams.get('episode')!=='999');
     await page.evaluate(()=>window.KomiMobileSheets?.close?.(false));
-    await page.locator('#watchModal .modal-close').first().click();
-    assert.equal(await page.locator('#watchModal').evaluate(el=>el.classList.contains('active')),false);
+    await page.locator('#watchModal').getByRole('link',{name:'К карточке аниме'}).click();
+    await page.waitForURL(origin+'/anime/900001');
+    assert.equal(await page.getByRole('heading',{name:'Карточка тестового аниме'}).isVisible(),true);
     await page.goto(origin+'/#catalog',{waitUntil:'domcontentloaded'});
     await card.waitFor({state:'visible',timeout:45000});
     await page.goto(origin+'/shop',{waitUntil:'domcontentloaded'});
@@ -153,7 +179,7 @@ async function run(){
     await page.locator('#authModal.active').waitFor({state:'visible',timeout:20000});
     assert.deepEqual(errors,[],'uncaught browser errors');
     console.log('PASS '+name+' catalog, routes, episode switching, distinct previews, layout toggles, guest auth');
-   }catch(e){failures.push(name+': '+e.message);console.error('FAIL '+name,e.message);}
+   }catch(e){failures.push(name+': '+e.message);console.error('FAIL '+name,e.stack);}
    finally{await context.close();}
   }
  }finally{await browser.close();server.close();}

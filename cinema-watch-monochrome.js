@@ -96,14 +96,12 @@
       if (signal) signal.addEventListener('abort', () => observer.disconnect(), {once:true});
     }
     const meta = layout.querySelector('.komi-watch-meta');
-    const rating = meta?.querySelector('span');
-    if (rating) { rating.classList.add('komi-title-rating'); titleActions.append(rating); }
     const favorite = meta?.querySelector('button:not(#komiWatchDetailsParty)');
     if (favorite) titleActions.append(favorite);
     if (titleActions.children.length) heading.append(titleActions);
 
     const extras = layout.querySelector('.komi-clean-extras');
-    if (extras) stage.after(extras);
+    if (extras) stage.append(extras);
     // Preserve the original Party button for its post-mount event registration.
     const updateProgress = () => {
       const video = context.video;

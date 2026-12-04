@@ -1,0 +1,308 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {test} = require('node:test');
+const {chromium} = require('playwright');
+const animePage = require('../api/anime');
+const root = path.resolve(__dirname, '..');
+const origin = 'https://komianime.online';
+const output = process.env.KOMI_LAYOUT_SCREENSHOTS;
+const art = '/assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiS.webp';
+const cover = '/assets/hero/daily/61469-nVjUqzoZXDGXajjged1ZhUpj1jr.webp';
+const portrait = '/assets/collection/frieren/frieren.webp';
+const owner = 'qa_owner';
+const id = '99001';
+const uid = 'dc218409-9610-4557-a2d0-b4d301eba8db';
+const longTitle = 'Очень длинное название аниме про путешествие после бури и возвращение домой';
+const source = number => ({
+  'RUS · Студия': 'https://media.test/player?episode=' + number,
+  'UKR SUB · Команда': 'https://media.test/player?subtitles=' + number,
+  'UKR · Дубляж (Плеер CVH)': 'https://media.test/player?ukrainian=' + number
+});
+const episodes = [
+  {number:1, season:1, sources:source(1), preview:origin + cover, duration:1440},
+  {number:2, season:1, sources:source(2), preview:'https://media.test/frames/episode-2.webp', duration:1450},
+  {number:3, season:1, sources:source(3)},
+  {number:1, season:2, sources:source(4)}
+];
+const title = {id,shikimoriId:Number(id),title:longTitle,type:'ТВ Сериал',year:2026,shikiRating:8,
+  poster:origin + portrait,banner:origin + art,episodeCount:4,episodes,genres:['Фэнтези'],
+  desc:'После бури герои возвращаются домой и снова встречают старых друзей.',komiDetailsLoaded:true};
+const empty = {...title,id:'99002',shikimoriId:99002,title:'Анонсируемый сезон',episodes:[],episodeCount:0};
+const rows = [title,empty].map(data=>({data,shikimori_id:data.shikimoriId,updated_at:null}));
+const tinyGif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64');
+
+async function serveTitle(url, route) {
+  const previousFetch = global.fetch;
+  global.fetch = async () => Response.json(rows.filter(row=>row.shikimori_id === Number(url.pathname.split('/').at(-1))));
+  try {
+    const headers = {};
+    let content;
+    const response = {setHeader(name,value){headers[name]=value;},end(value){content=value;}};
+    await animePage({method:'GET',query:{...Object.fromEntries(url.searchParams),id:url.pathname.split('/').at(-1)}},response);
+    return await route.fulfill({status:response.statusCode,headers,body:content});
+  } finally {
+    global.fetch = previousFetch;
+  }
+}
+
+async function launch() {
+  return chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+}
+async function fixture(browser,width) {
+  const page = await browser.newPage({viewport:{width,height:width>=1024?1000:900},deviceScaleFactor:1});
+  page.setDefaultTimeout(6500);
+  await page.route('**/*', async route=>{
+    const url = new URL(route.request().url());
+    const file = decodeURIComponent(url.pathname.slice(1));
+    if(url.hostname === 'media.test' && url.pathname === '/player')
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><style>body{margin:0;background:#171717 url("'+origin+art+'") center/cover;height:100vh;display:grid;place-items:center}button{border:0;border-radius:50%;width:62px;height:62px;color:white;background:#141414dd;font-size:26px}</style><button aria-label="Воспроизвести">▶</button>'});
+    if(url.hostname === 'media.test' && file.endsWith('.gif'))return route.fulfill({contentType:'image/gif',body:tinyGif});
+    if(url.hostname === 'media.test' && file.startsWith('frames/'))return route.fulfill({path:path.join(root,art)});
+    if(url.origin !== origin) return route.fulfill({json:{}});
+    if(/^anime\/\d+$/.test(file))return serveTitle(url,route);
+    if(url.pathname==='/api/poster')return route.fulfill({path:path.join(root,portrait)});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{}});
+    const location=path.resolve(root, file && file!=='profile' ? file : 'index.html');
+    if(!location.startsWith(root+path.sep)||!fs.existsSync(location)||!fs.statSync(location).isFile())return route.fulfill({status:404,body:''});
+    return route.fulfill({path:location});
+  });
+  return page;
+}
+async function ready(page) {
+  await page.waitForFunction(()=>typeof window.openWatchModal==='function' && !!window.KomiMobileSheets);
+  await page.evaluate(({title,empty})=>{
+    animeList=[title,empty];
+    komiMaybeOpenSeoAnime();
+  },{title,empty});
+}
+const rect = locator => locator.evaluate(el=>{
+  const b=el.getBoundingClientRect();
+  return {x:b.left,y:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height};
+});
+async function noOverflow(page) {
+  const result=await page.evaluate(()=>{
+    const viewport=innerWidth;
+    const scroll=document.documentElement.scrollWidth;
+    const outside=scroll<=viewport+1?[]:[...document.querySelectorAll('body *')].filter(element=>{
+      const box=element.getBoundingClientRect();
+      return box.width>0 && box.right>viewport+1 && getComputedStyle(element).visibility==='visible';
+    }).slice(0,12).map(element=>[element.tagName,element.className,Math.round(element.getBoundingClientRect().right)]);
+    return {viewport,scroll,outside};
+  });
+  assert.ok(result.scroll<=result.viewport+1,JSON.stringify(result));
+}
+async function capture(page,name,width) {
+  if(output && [390,1440].includes(width)){
+    fs.mkdirSync(output,{recursive:true});
+    const viewport=page.viewportSize();
+    if(width===390)await page.setViewportSize({width,height:1150});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.locator(':is(.profile-cover,.komi-episode-thumb) img:visible').evaluateAll(images=>Promise.allSettled(images.map(image=>image.decode())));
+    await page.screenshot({path:path.join(output,name+'-'+width+'.png'),animations:'disabled'});
+    await page.setViewportSize(viewport);
+  }
+}
+
+test('real episode route uses the shared header and preserves episode, source and keyboard controls', {timeout:100000}, async()=>{
+  const browser=await launch();
+  try {
+    for(const width of [1440,1024,390,320]){
+      const page=await fixture(browser,width);
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.goto(origin+'/anime/'+id+'?season=1&episode=2#player',{waitUntil:'domcontentloaded'});
+      await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('anime')===id);
+      await ready(page);
+      const screen=page.locator('#watchModal');
+      const heading=screen.getByRole('heading',{name:longTitle,exact:true});
+      const frame=screen.locator('.player-wrapper iframe');
+      const sidebar=screen.locator('.komi-watch-sidebar');
+      const masthead=page.locator('.komi-hub-overlay');
+      await heading.waitFor();
+      await frame.waitFor();
+      assert.equal(new URL(page.url()).hash,'#player');
+      assert.equal(await masthead.getByRole('textbox',{name:/Поиск по сайту/}).isVisible(),true);
+      assert.equal(await screen.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
+      assert.equal(await page.locator('#mainContainer').isVisible(),false);
+      assert.match(await heading.locator('..').innerText(),/Сезон 1 · Серия 2 из 3/);
+      assert.equal(await sidebar.locator('[aria-current="true"] img').getAttribute('src'),episodes[1].preview);
+      assert.equal(await sidebar.locator('[data-episode-number="3"] img').count(),0);
+      assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Выбрана/);
+      await noOverflow(page);
+      const [videoBox,sideBox,headBox,headerBox]=await Promise.all([rect(frame),rect(sidebar),rect(heading),rect(masthead)]);
+      assert.ok(Math.abs(videoBox.w/videoBox.h-16/9)<.06,JSON.stringify({width,videoBox}));
+      assert.ok(headerBox.b<=headBox.y+1 && headBox.b<=videoBox.y+1,JSON.stringify({width,headerBox,headBox,videoBox}));
+      if(width>=768)assert.ok(videoBox.r<=sideBox.x+1 && Math.abs(videoBox.y-sideBox.y)<4,JSON.stringify({width,videoBox,sideBox}));
+      else{
+        const [player,voice,next]=await Promise.all([rect(screen.locator('.komi-mobile-watch-player')),rect(screen.locator('.komi-mobile-watch-source')),rect(screen.locator('#komiNextEpisode'))]);
+        assert.ok(videoBox.b<=player.y+1&&player.b<=next.y+1&&voice.b<=next.y+1&&next.b<=sideBox.y+1,JSON.stringify({width,videoBox,player,voice,next,sideBox}));
+        const actions=await rect(screen.locator('.komi-watch-quick-actions'));
+        assert.ok(sideBox.b<=actions.y+1,JSON.stringify({width,sideBox,actions}));
+      }
+      await capture(page,'watch',width);
+      await page.evaluate(()=>document.documentElement.style.fontSize='125%');
+      await noOverflow(page);
+      const back=screen.getByRole('link',{name:'К карточке аниме'});
+      await back.focus();
+      assert.equal(await back.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+      if(width===1440){
+        const theater=screen.getByRole('button',{name:'Режим театра'});
+        await theater.click();
+        assert.ok((await rect(sidebar)).y>(await rect(frame)).b);
+        await theater.click();
+        const menu=screen.locator('.komi-deck-more > summary');
+        await menu.click();
+        await page.keyboard.press('Escape');
+        assert.equal(await menu.evaluate(el=>!el.parentElement.open&&el===document.activeElement),true);
+        await menu.click();
+        await screen.getByRole('button',{name:/На весь экран/}).click();
+        await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('player-wrapper') || document.querySelector('#watchModal').classList.contains('komi-watch-fullscreen'));
+        assert.ok(await page.evaluate(()=>!document.fullscreenElement||!document.fullscreenElement.querySelector('.komi-hub-overlay')));
+        await page.evaluate(()=>document.fullscreenElement ? document.exitFullscreen() : document.querySelector('#watchModal').classList.remove('komi-watch-fullscreen'));
+        await screen.locator('#komiWatchSourceSelect').selectOption('UKR SUB · Команда');
+        assert.match(await frame.getAttribute('src'),/subtitles=2/);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('anime')===id);
+        await ready(page);
+        assert.match(await frame.getAttribute('src'),/subtitles=2/);
+        await screen.locator('#komiNextEpisode').click();
+        await screen.getByText('Сезон 1 · Серия 3 из 3',{exact:true}).waitFor();
+        assert.match(await frame.getAttribute('src'),/subtitles=3/);
+        await sidebar.getByRole('button',{name:'Сезон 2'}).click();
+        await screen.getByText('Сезон 2 · Серия 1 из 1',{exact:true}).waitFor();
+        await back.click();
+        await page.waitForURL(origin+'/anime/'+id);
+        assert.equal(await page.getByRole('heading',{name:longTitle,exact:true}).isVisible(),true);
+      }
+      if(width===390){
+        const control=screen.getByRole('button',{name:/^Озвучка:/});
+        await control.click();
+        await page.getByRole('dialog').getByRole('button',{name:/Студия.*RU/}).waitFor();
+        await page.keyboard.press('Escape');
+        assert.equal(await control.evaluate(el=>el===document.activeElement),true);
+        await page.evaluate(async id=>openWatchModal(id),empty.id);
+        assert.equal(await screen.getByText(/Серий для просмотра пока нет|серии.*пока не добавлены/i).isVisible(),true);
+        assert.equal(await sidebar.count(),0);
+      }
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('owner and public profile use real tab, privacy, statistics and cosmetics renderers', {timeout:85000}, async()=>{
+  const browser=await launch();
+  try{
+    for(const width of [1440,1024,390,320]){
+      const page=await fixture(browser,width);
+      await page.goto(origin+'/profile',{waitUntil:'domcontentloaded'});
+      await ready(page);
+      await page.getByRole('button',{name:'Войти в профиль'}).waitFor();
+      await page.evaluate(async ({owner,uid,id,portrait,cover})=>{
+        const personal={avatar:location.origin+portrait,banner:location.origin+cover,displayName:'Наблюдатель звёзд',title:'Хранитель историй',status:'Люблю приключения и хорошие истории.',regDate:'4 декабря 2026'};
+        let edits=[];
+        const user={id:uid};
+        const data={
+          komi_profiles:[{user_id:uid,username:owner}],
+          komi_premium_badges:[{user_id:uid}],
+          komi_premium_media:[{user_id:uid,avatar_path:'profile.gif',background_path:'cover.gif'}],
+        };
+        function query(table,values=null){
+          let saved=null;
+          const result={
+            select:()=>result,eq:()=>result,limit:()=>result,abortSignal:()=>result,order:()=>result,
+            update:fields=>{edits.push(fields);saved={...fields,avatar_url:personal.avatar};return result;},
+            maybeSingle:async()=>({data:saved}),single:async()=>({data:saved}),
+            then:resolve=>Promise.resolve({data:values??data[table]??[],count:27}).then(resolve)
+          };
+          return result;
+        }
+        const client={
+          from:query, rpc:name=>query('',{
+            komi_read_profile_watch_seconds:16100,
+            komi_privacy:{invisible:false,hide_profile:false}
+          }[name]??[]),
+          auth:{getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+          storage:{from:()=>({getPublicUrl:path=>({data:{publicUrl:'https://media.test/'+path}})})}
+        };
+        window.profileFixture={data,edits};
+        currentUser={username:owner,authUserId:uid};
+        userProfiles[owner]=personal;
+        userProfiles.qa_visitor={displayName:'Другой пользователь',avatar:personal.avatar};
+        userFavorites[owner]={[id]:'Любимые'};
+        userAnimeStatuses[owner]={[id]:'Просмотрено'};
+        komiEpisodeProgress[owner+'_'+id]={index:0,season:1,time:420,duration:1440,updated:Date.now()};
+        komiResumeReadyUid=uid;
+        _supabase=client;
+        window.KomiPremium.setClient(client);
+        await window.KomiPremium.refresh(true);
+        openProfile(owner);
+      },{owner,uid,id,portrait,cover});
+      const profile=page.locator('#profile');
+      await profile.getByText('Premium',{exact:true}).waitFor();
+      const avatar=profile.locator('.profile-avatar-box');
+      assert.match(await avatar.getAttribute('src'),/profile\.gif/);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForFunction(()=>!document.querySelector('.profile-avatar-box').src.endsWith('.gif'));
+      await page.evaluate(()=>profileFixture.data.komi_premium_media=[]);
+      await page.evaluate(()=>KomiPremium.refresh(true));
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      assert.match(await avatar.getAttribute('src'),/frieren\.webp/);
+      const watchTime=profile.locator('[data-profile-field="hours"]');
+      await watchTime.filter({hasText:/^4 ч 28 мин$/}).waitFor();
+      assert.equal(await watchTime.innerText(),'4 ч 28 мин');
+      assert.equal(await profile.getByRole('heading',{name:'Любимые аниме'}).isVisible(),true);
+      assert.equal(await profile.getByRole('heading',{name:'Недавнее'}).isVisible(),true);
+      const [banner,frame,name,tools,nav,stats]=await Promise.all([
+        rect(profile.locator('.profile-cover')),rect(profile.locator('.profile-avatar-frame')),rect(profile.locator('.profile-name-row')),
+        rect(profile.locator('.profile-hero-tools')),rect(profile.locator('.profile-navigation-shell')),rect(profile.locator('.profile-summary'))
+      ]);
+      if(!(frame.x>=banner.x&&frame.r<=name.x+1&&frame.y<banner.b&&frame.b>banner.b&&name.y>=banner.b)){
+        const styles=await profile.locator('.profile-header-card').evaluate(root=>[root,...root.children].map(el=>{
+          const css=getComputedStyle(el),box=el.getBoundingClientRect();
+          return [el.className,css.display,css.position,css.gridArea,css.gridTemplateColumns,css.gridTemplateAreas,box.x,box.width];
+        }));
+        assert.fail(JSON.stringify({width,banner,frame,name,styles}));
+      }
+      assert.ok(nav.b<=stats.y+1,JSON.stringify({width,nav,stats}));
+      assert.equal(await profile.locator('.profile-premium-tabs').evaluate(el=>getComputedStyle(el).flexDirection),'row');
+      assert.ok(width>=1024? tools.x>=name.x&&Math.abs(tools.y-name.y)<10 : tools.y>=name.b-1,JSON.stringify({width,name,tools}));
+      await noOverflow(page);
+      await capture(page,'profile',width);
+      await page.evaluate(()=>{
+        document.documentElement.style.fontSize='125%';
+        userProfiles[currentUser.username].displayName='ДлинноеИмяБезПробелов'.repeat(3);
+        render();
+      });
+      await noOverflow(page);
+      const edit=profile.getByRole('button',{name:'Редактировать'});
+      await edit.focus();
+      assert.equal(await edit.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#newDisplayName').evaluate(el=>el===document.activeElement),true);
+      if(width===390){
+        await page.locator('#newDisplayName').fill('Сохранённое имя');
+        await profile.locator('#profile-settings').getByRole('button',{name:'Сохранить',exact:true}).click();
+        await profile.getByRole('heading',{name:'Сохранённое имя',exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>profileFixture.edits.length),1);
+        await profile.getByRole('button',{name:'Как видят другие'}).click();
+        await profile.getByRole('button',{name:'Выйти из предпросмотра'}).waitFor();
+        assert.equal(await edit.count(),0);
+        assert.equal(await profile.getByRole('heading',{name:'Недавнее'}).count(),0);
+        await profile.getByRole('button',{name:'Выйти из предпросмотра'}).click();
+        await profile.getByRole('button',{name:'История',exact:true}).click();
+        await profile.getByRole('heading',{name:'История просмотра'}).waitFor();
+        await page.evaluate(()=>openProfile('qa_visitor'));
+        assert.equal(await profile.locator('[data-profile-edit],[data-profile-share],[data-profile-preview-toggle]').count(),0);
+        assert.equal(await profile.getByRole('heading',{name:'Любимые аниме'}).count(),0);
+        assert.equal(await profile.getByRole('heading',{name:'Недавнее'}).count(),0);
+      }
+      await page.close();
+    }
+  }finally{await browser.close();}
+});

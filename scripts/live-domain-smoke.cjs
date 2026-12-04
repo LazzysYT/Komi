@@ -27,10 +27,14 @@ fs.mkdirSync(output,{recursive:true});
         assert.ok(response?.ok(),'Production HTTPS returned '+response?.status());
         const deployedRevision=await page.locator('meta[name="komi-ui-revision"]').getAttribute('content');
         assert.match(deployedRevision,/^\d{8}-[\w-]+$/,'Production must declare its exact UI revision');
-        // PR checks visit the currently deployed release, which may still be
-        // the baseline. Each known revision keeps its own strict DOM contract.
-        const homeContract=[expectedRevision,'20261204-cinema-tooltips','20261204-cinema-large-icons','20261203-color-glass','20261203-viewing-path','20261203-palette'].includes(deployedRevision)?'storefront':
+        const homepageHtml=await response.text();
+        // A newer production revision can ship while a PR is running. The
+        // server-rendered storefront identifies its contract before hydration.
+        const hasStaticStorefront=/<div\b[^>]*\bclass="[^"]*\bkomi-static-storefront\b[^"]*"/.test(homepageHtml);
+        const knownStorefront=[expectedRevision,'20261204-obsidian-avatar','20261204-cinema-tooltips','20261204-cinema-large-icons','20261203-color-glass','20261203-viewing-path','20261203-palette'].includes(deployedRevision);
+        const homeContract=knownStorefront||hasStaticStorefront?'storefront':
           deployedRevision==='20261125-v811-cinematic'?'legacy':'shared';
+        console.log('Live production home contract',width,deployedRevision,homeContract);
         if(width===1440) {
           const enforced=(response.headers()['content-security-policy']||'');
           assert.ok(enforced.includes("script-src-elem 'self' https://cdn.jsdelivr.net"),
@@ -53,7 +57,6 @@ fs.mkdirSync(output,{recursive:true});
           if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main') {
             // A live source check catches stale HTML / wrong alias even if
             // hydrated JavaScript happens to show the right storefront.
-            const homepageHtml=await response.text();
             const revision=expectedRevision;
             assert.equal(homepageHtml.match(/<meta name="komi-ui-revision" content="([^"]+)"/)?.[1],revision,
               'Main domain must serve the exact checked-in storefront revision');

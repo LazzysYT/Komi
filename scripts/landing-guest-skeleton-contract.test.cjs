@@ -17,7 +17,8 @@ test('guest first paint includes compact indexable recommendations and never shi
   assert.match(poster,/s-maxage=\d+/);
 });
 test('roulette first paint is a quiet monochrome skeleton, not old placeholder copy',()=>{
-  const section=html.slice(html.indexOf('id="randomRouletteModal"'),html.indexOf('id="watchModal"'));
+  const start=html.indexOf('id="randomRouletteModal"');
+  const section=html.slice(start,html.indexOf('id="watchPartyModal"',start));
   assert.match(section,/id="rouletteContainer" class="is-loading"/);
   assert.match(section,/id="rouletteTitle"[^>]*><\/div>/);
   assert.doesNotMatch(section,/Загрузка\.\.\.|◇ Выбираем аниме/);

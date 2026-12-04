@@ -74,8 +74,8 @@ const widths = [320, 375, 390, 620, 768, 900, 1280, 1366];
             hasStatus:profile.textContent.includes('Z'.repeat(100)),
             nameWrap:getComputedStyle(profile.querySelector('.profile-name-row h2')).overflowWrap,
             profileWidth:profile.getBoundingClientRect().width,
-            navRight:profile.querySelector('.profile-navigation-shell').getBoundingClientRect().left,
-            panelRight:profile.querySelector('#komiProfilePanel').getBoundingClientRect().right,
+            navBottom:profile.querySelector('.profile-navigation-shell').getBoundingClientRect().bottom,
+            panelTop:profile.querySelector('#komiProfilePanel').getBoundingClientRect().top,
             navDirection:getComputedStyle(profile.querySelector('.profile-premium-tabs')).flexDirection,
             more:profile.querySelectorAll('.profile-more').length,
             tabs:tabs.length
@@ -88,7 +88,8 @@ const widths = [320, 375, 390, 620, 768, 900, 1280, 1366];
         assert.equal(info.activeTabs,1,'Exactly one active profile tab at '+width);
         assert.equal(info.tabs,7,'All owner sections must be reachable');
         assert.equal(info.more,0,'No hidden navigation');
-        if(width>=1100){assert.equal(info.navDirection,'column');assert.ok(info.navRight>=info.panelRight-1,'Right column must not overlap content');}
+        assert.equal(info.navDirection,'row');
+        assert.ok(info.navBottom<=info.panelTop+1,'Profile tabs must sit above the content');
         assert.equal(info.activeLabels,1,'Exactly one active collection tab at '+width);
         assert.equal(info.hasStatus,true,'Long profile status must stay visible at '+width);
         assert.equal(info.nameWrap,'anywhere','Unbroken nickname should wrap');
