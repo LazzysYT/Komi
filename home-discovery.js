@@ -71,25 +71,6 @@
   ].map(([id, title, year, type, poster]) => ({
     id, title, year, type, poster: 'https://shikimori.io/uploads/poster/animes/' + id + '/' + poster + '.jpeg'
   }));
-  const winterFirstWeek = Date.parse('2026-11-30T00:00:00+02:00');
-  const winterWeeklyNotes = [
-    ['34798', 'Горячий чай, палатка и вид на зимнюю Фудзи.'],
-    ['16417', 'Заглянуть в торговый квартал за моти и хорошим настроением.'],
-    ['4224', 'Школьная романтика с одним из самых трогательных рождественских эпизодов.'],
-    ['759', 'Рождественская ночь, трое незнакомцев и одна неожиданная находка.'],
-    ['7311', 'В декабрьское утро Кён обнаруживает, что мир вокруг него изменился.'],
-    ['35839', 'Четыре подруги отправляются в экспедицию в Антарктиду.'],
-    ['52173', 'У офисного новичка от волнения под ногами вырастают сугробы.']
-  ];
-  function winterShelfActions() {
-    const week = Math.floor((Date.now() - winterFirstWeek) / (7 * 86400000));
-    const [id, note] = winterWeeklyNotes[Math.max(0, Math.min(week, winterWeeklyNotes.length - 1))];
-    const title = winterPicks.find(anime => anime.id === id).title;
-    return '<a class="komi-winter-weekly" href="/anime/' + id + '">' +
-      '<span class="komi-winter-weekly-label">Аниме на снежный вечер</span>' +
-      '<strong>' + escape(title) + '</strong><span>' + escape(note) + '</span>' + heroChevron('right') + '</a>' +
-      railControls(winterRailId, 'Прокрутка зимней подборки');
-  }
   const genreOptions = [
     {name:'Экшен',subtitle:'Бои и приключения',symbol:'↗',choices:['Экшен']},
     {name:'Романтика',subtitle:'Любовь и отношения',symbol:'♡',choices:['Романтика']},
@@ -386,7 +367,7 @@
       renderResume({...context, animeList}) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, winterShelfActions()) : '') +
+        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, railControls(winterRailId, 'Прокрутка зимней подборки')) : '') +
       publicShelves +
       (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +

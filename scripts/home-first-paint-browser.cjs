@@ -366,13 +366,13 @@ const make=(id,year,score)=>({
       const paint=await dot.evaluate(el=>{
         const marker=getComputedStyle(el,'::before');
         return {hitTarget:getComputedStyle(el).backgroundColor,height:marker.height,
-          fill:marker.backgroundColor,progress:marker.backgroundImage};
+          fill:marker.backgroundColor,progress:marker.backgroundImage,seasonal:document.documentElement.classList.contains('komi-winter')};
       });
       assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
       assert.equal(paint.height,'3px');
       if(withMotion){
-        assert.match(paint.progress,/linear-gradient.*rgb\(245, 245, 245\).*color\(srgb/);
-      }else assert.equal(paint.fill,'rgb(245, 245, 245)');
+        assert.match(paint.progress,paint.seasonal ? /linear-gradient.*rgb\(255, 82, 99\)/ : /linear-gradient.*rgb\(245, 245, 245\).*color\(srgb/);
+      }else assert.equal(paint.fill,paint.seasonal ? 'rgb(255, 82, 99)' : 'rgb(245, 245, 245)');
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
       assert.equal(await dot.getAttribute('aria-label'),'Показать слайд '+(index+1));
     }
@@ -389,6 +389,9 @@ const make=(id,year,score)=>({
     assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(245, 245, 245)');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await assertMarker(0,true);
+    await page.evaluate(()=>document.documentElement.classList.remove('komi-winter'));
+    await assertMarker(0,true);
+    await page.evaluate(()=>document.documentElement.classList.add('komi-winter'));
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize(originalViewport);
 

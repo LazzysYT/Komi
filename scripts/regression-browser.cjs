@@ -116,9 +116,8 @@ async function checkNotifications(page) {
    };
  });
  try {
-   const menuTrigger=page.viewportSize().width<=767?'#sideMenuBtn':'#komiQuickAccessTrigger';
-   await page.locator(menuTrigger).click();
    await page.locator('#komiHeaderNotifications').click();
+   assert.equal(await page.locator('#komiHeaderNotifications').getAttribute('aria-expanded'),'true');
    const list = page.locator('#notifListContainer');
    await list.getByText('Сообщение <img src=x>', { exact:false }).waitFor();
    assert.equal(await list.locator('img').count(), 0);
@@ -409,7 +408,7 @@ async function checkNotifications(page) {
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
      const top=page.locator('.komi-journey-nav');
-     assert.deepEqual(await top.locator('a').allTextContents(),['Каталог','Моё']);
+     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Каталог','Моё','Календарь','Магазин','Коллекции']);
      assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }

@@ -31,8 +31,8 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.ok(geometry[1].left>geometry[0].right&&Math.abs(geometry[1].top-geometry[0].top)<1);
     assert.ok(geometry.every(r=>r.height>=44&&r.width>=105));
     assert.equal(await panel.locator('#adminPanelBtn,#addAnimeBtn').count(),0);
-    assert.equal(await panel.locator('#komiHeaderAniCoin').isVisible(),false);
-    assert.equal(await panel.locator('.komi-tools-mobile-section:visible').count(),3);
+    assert.equal(await page.locator('header #komiHeaderAniCoin').isVisible(),false);
+    assert.equal(await panel.locator('.komi-tools-mobile-section:visible').count(),1);
     await panel.locator('[data-komi-click="friends-all-open"]').click();
     assert.equal(await page.evaluate(()=>window.friendsTab),'all');
     await panel.waitFor({state:'hidden'});

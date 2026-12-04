@@ -32,6 +32,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/komi-qa/node_modules"
           export KOMI_QA_VIDEO="$RUNNER_TEMP/komi-qa.mp4"
           node tests/browser-smoke-v73.cjs
+          node tests/cinema-masthead-browser.cjs
   lighthouse:
     runs-on: ubuntu-latest
     timeout-minutes: 15
