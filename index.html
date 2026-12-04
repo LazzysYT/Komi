@@ -7,7 +7,7 @@
          Use the same active/open/hidden state as the existing UI owners. -->
     <style id="komi-initial-visibility">
         .modal-overlay:not(.active),
-        #watchModal[hidden],
+        #watchModal:not(.active),
         #mainContainer[hidden],
         #komiFriendsDrawer:not(.open),
         #komiFriendsBackdrop:not(.open),
@@ -500,7 +500,7 @@
               <noscript><p>Для примерки и покупки предметов включи JavaScript.</p></noscript>
             </section>
         </main>
-        <main id="watchModal" class="komi-watch-page" aria-label="Просмотр серии" hidden>
+        <main id="watchModal" class="komi-watch-page" aria-label="Просмотр серии">
             <div class="modal-content" id="watchModalContent"></div>
         </main>
     </div>

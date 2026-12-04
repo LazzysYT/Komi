@@ -6277,7 +6277,6 @@ async function komiLoadCatalogPages() {
             if (!keepSurface) {
                 const watch = document.getElementById('watchModal');
                 watch.classList.remove('active');
-                watch.hidden = true;
                 const main = document.getElementById('mainContainer');
                 main?.removeAttribute('hidden');
                 const skip = document.querySelector('.komi-skip-link');
@@ -6493,7 +6492,6 @@ async function komiLoadCatalogPages() {
             const presentWatch = () => {
                 const watch = document.getElementById('watchModal');
                 const opening = !watch.classList.contains('active');
-                watch.hidden = false;
                 watch.classList.add('active');
                 watch.tabIndex = -1;
                 document.getElementById('mainContainer')?.setAttribute('hidden', '');
