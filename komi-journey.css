@@ -607,3 +607,34 @@ body.komi-media-hub #mainContainer #winter-picks {
     --komi-masthead-anchor: 192px;
   }
 }
+
+/* Use the same accessible name for the visible hover/focus hint. */
+.komi-journey-nav > :is(a,button)[aria-label] { position: relative; }
+.komi-journey-nav > :is(a,button)[aria-label]::after {
+  content: attr(aria-label);
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: none;
+  padding: 6px 9px;
+  border: 1px solid #ffffff26;
+  border-radius: 7px;
+  background: #18181a;
+  color: #f5f5f5;
+  box-shadow: 0 3px 10px #0006;
+  font: 650 12px/1.25 Inter,system-ui,sans-serif;
+  white-space: nowrap;
+}
+.komi-journey-nav > :is(a,button)[aria-label]:focus-visible:not([data-komi-tip-dismissed])::after {
+  display: block;
+}
+@media (hover: hover) {
+  .komi-journey-nav > :is(a,button)[aria-label]:hover:not([data-komi-tip-dismissed])::after {
+    display: block;
+  }
+}
+@media (max-width: 767px) {
+  .komi-journey-nav > [data-komi-click="watch-party"]::after { inset-inline-start: auto; inset-inline-end: 0; translate: none; }
+}

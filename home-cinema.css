@@ -214,11 +214,6 @@ body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-
   transform: none;
 }
 
-body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-card, .komi-discovery-card):hover strong {
-  text-decoration: underline;
-  text-underline-offset: .2em;
-}
-
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-rail {
   --episode-tile: clamp(214px, 19.5vw, 270px);
   grid-auto-columns: var(--episode-tile);
