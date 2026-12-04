@@ -1862,15 +1862,55 @@ async function komiLoadCatalogPages() {
             icon.append(path);
             sidebarAvatarIcon.replaceChildren(icon);
         }
+        function komiResolveAccountAvatar() {
+            const profileAvatar = userProfiles[currentUser?.username]?.avatar ||
+                (!currentUser?.authUserId && currentUser?.username && localStorage.getItem('komi_avatar_' + currentUser.username));
+            return komiSafeAvatarUrl(profileAvatar) ||
+                (currentUser?.authUserId ? komiReadCachedAvatar(currentUser.authUserId) : '');
+        }
+        const komiTopAvatarState = new WeakMap();
+        function komiSyncTopAvatar(button, owner, avatar) {
+            const previous = komiTopAvatarState.get(button);
+            if (previous?.owner === owner && previous.avatar === avatar) return;
+            const state = {owner, avatar};
+            komiTopAvatarState.set(button, state);
+            const shown = button.querySelector('.komi-journey-account-avatar');
+            if (!owner || previous?.owner !== owner || !avatar) {
+                shown?.remove();
+                button.removeAttribute('data-komi-avatar-ready');
+            }
+            if (!owner || !avatar || (previous?.owner === owner && shown?.dataset.komiAvatarSrc === avatar)) return;
+            const image = new Image();
+            image.className = 'komi-journey-account-avatar';
+            image.alt = '';
+            image.referrerPolicy = 'no-referrer';
+            image.dataset.komiAvatarSrc = avatar;
+            image.onload = () => {
+                // Keep the current image or icon until the new picture loads.
+                // Never insert a stale image after switching or signing out.
+                if (komiTopAvatarState.get(button) !== state || currentUser?.authUserId !== owner) return;
+                button.querySelector('.komi-journey-account-avatar')?.remove();
+                button.append(image);
+                button.setAttribute('data-komi-avatar-ready', '');
+            };
+            image.onerror = () => {
+                if (komiTopAvatarState.get(button) !== state || currentUser?.authUserId !== owner) return;
+                button.querySelector('.komi-journey-account-avatar')?.remove();
+                button.removeAttribute('data-komi-avatar-ready');
+            };
+            image.src = avatar;
+        }
         function renderHeaderUser() {
             window.KomiComments?.refreshAuth?.();
             const area = document.getElementById('userHeaderArea');
             const authenticated = Boolean(currentUser?.authUserId);
+            const avatar = currentUser ? komiResolveAccountAvatar() : '';
             const headerAccount = document.getElementById('komiJourneyAccount');
             if (headerAccount) {
                 const label = authenticated ? 'Профиль' : 'Войти';
                 headerAccount.setAttribute('aria-label', label);
                 headerAccount.title = label;
+                komiSyncTopAvatar(headerAccount, currentUser?.authUserId || '', authenticated ? avatar : '');
             }
             const profileButton = document.querySelector('.komi-side-account');
             if (profileButton) {
@@ -1920,10 +1960,6 @@ async function komiLoadCatalogPages() {
                         sidebarAvatarIcon.dataset.komiAvatarOwner = owner;
                         delete sidebarAvatarIcon.dataset.komiPendingAvatar;
                     }
-                    const profileAvatar = userProfiles[currentUser.username]?.avatar ||
-                        (!currentUser.authUserId && localStorage.getItem('komi_avatar_' + currentUser.username));
-                    const avatar = komiSafeAvatarUrl(profileAvatar) ||
-                        (currentUser.authUserId ? komiReadCachedAvatar(currentUser.authUserId) : '');
                     const existing = sidebarAvatarIcon.querySelector('img');
                     if (avatar && existing?.dataset.komiAvatarSrc !== avatar &&
                         sidebarAvatarIcon.dataset.komiPendingAvatar !== avatar) {
@@ -5093,13 +5129,13 @@ async function komiLoadCatalogPages() {
             return 'google_' + String(authUserId || '').replace(/[^a-fA-F0-9]/g, '').slice(0, 32);
         }
         function applySavedKomiProfile(username, profile) {
-            if (currentUser?.authUserId && currentUser.username === username &&
-                Object.prototype.hasOwnProperty.call(profile, 'avatar_url'))
+            const hasAvatar = Object.prototype.hasOwnProperty.call(profile, 'avatar_url');
+            if (currentUser?.authUserId && currentUser.username === username && hasAvatar)
                 komiCacheVerifiedAvatar(currentUser.authUserId, profile.avatar_url);
             userProfiles[username] = {
                 ...userProfiles[username],
                 displayName: profile.display_name || '',
-                avatar: profile.avatar_url || userProfiles[username]?.avatar || '',
+                avatar: hasAvatar ? komiSafeAvatarUrl(profile.avatar_url) : userProfiles[username]?.avatar || '',
                 status: profile.bio ?? 'Новичок',
                 regDate: profile.created_at ? new Date(profile.created_at).toLocaleDateString('ru-RU') : ''
             };

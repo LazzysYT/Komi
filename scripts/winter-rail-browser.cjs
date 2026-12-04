@@ -57,8 +57,8 @@ function routeOffline(route) {
       assert.equal(await page.getByRole('button', { name: 'Войти', exact: true }).count(), 1);
       assert.equal(await page.locator('#sideFriendsBtn').isVisible(), false);
       const snow = page.locator('.komi-winter-snow');
-      const jump = page.getByRole('link', { name: 'Зимняя подборка', exact: true });
-      await jump.waitFor();
+      const jump = page.locator('#komiQuickAccess').getByRole('link', { name: 'Зимняя подборка', exact: true });
+      assert.equal(await jump.isVisible(), false, 'The winter link does not appear in the toolbar');
       await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.includes('/komi-winter.css')));
       const winterInset = await page.locator('#winter-picks h2').evaluate(el => {
         const hero = document.querySelector('#heroSlider .hero-slide.active .komi-home-hero-content');
@@ -66,16 +66,10 @@ function routeOffline(route) {
       });
       assert.ok(winterInset <= 1, 'Winter heading shares the banner text inset');
 
-      const searchBox = await page.locator('.search-bar').boundingBox();
-      const jumpBox = await jump.boundingBox();
-      assert.ok(searchBox.x + searchBox.width <= jumpBox.x + 1 || jumpBox.y + jumpBox.height <= searchBox.y + 1,
-        `${width}px: search and winter shortcut do not overlap`);
-      assert.ok(jumpBox.y + jumpBox.height <= 110 && jumpBox.width >= 44 && jumpBox.height >= 44,
-        `${width}px: the winter shortcut is in the header and has a full hit area`);
-
       const menuTrigger = page.locator(width < 768 ? '#sideMenuBtn' : '#komiQuickAccessTrigger');
       const friendsButton = page.locator('#komiQuickAccess').getByRole('button', { name: 'Пользователи', exact: true });
       await menuTrigger.click();
+      await jump.waitFor();
       await friendsButton.waitFor();
       const {community, menu, width:targetWidth, height:targetHeight} = await friendsButton.evaluate(button => ({
         community: button.getBoundingClientRect().toJSON(),
@@ -92,7 +86,9 @@ function routeOffline(route) {
       await drawer.getByRole('button', { name: 'Закрыть' }).click();
       assert.equal(await menuTrigger.evaluate(element => document.activeElement === element), true);
       if (width === 1274) {
+        await menuTrigger.click();
         await jump.press('Enter');
+        assert.equal(await page.locator('#komiQuickAccess').isVisible(), false);
         await page.waitForURL('**/#winter-picks');
         await page.locator('#winter-picks-rail').waitFor();
         assert.equal(await page.locator('#winter-picks .komi-winter-weekly').count(), 0);

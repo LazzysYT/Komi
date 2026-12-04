@@ -29,7 +29,7 @@ fs.mkdirSync(output,{recursive:true});
         assert.match(deployedRevision,/^\d{8}-[\w-]+$/,'Production must declare its exact UI revision');
         // PR checks visit the currently deployed release, which may still be
         // the baseline. Each known revision keeps its own strict DOM contract.
-        const homeContract=[expectedRevision,'20261204-cinema-large-icons','20261203-color-glass','20261203-viewing-path','20261203-palette'].includes(deployedRevision)?'storefront':
+        const homeContract=[expectedRevision,'20261204-cinema-tooltips','20261204-cinema-large-icons','20261203-color-glass','20261203-viewing-path','20261203-palette'].includes(deployedRevision)?'storefront':
           deployedRevision==='20261125-v811-cinematic'?'legacy':'shared';
         if(width===1440) {
           const enforced=(response.headers()['content-security-policy']||'');

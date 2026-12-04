@@ -14,7 +14,7 @@
   document.head.append(stylesheet);
 
   function mountWinter() {
-    document.querySelector('.komi-winter-jump')?.removeAttribute('hidden');
+    document.querySelector('.komi-winter-menu-link')?.removeAttribute('hidden');
     const atmosphere = document.createElement('div');
     atmosphere.className = 'komi-winter-atmosphere';
     atmosphere.setAttribute('aria-hidden', 'true');
