@@ -158,8 +158,7 @@ test('every daily lead keeps its own title, artwork and watch route in early mar
   f.interactive();f.loaded();f.decodeResolve();await daily.firstImage.promise;
   const slides=daily.preview.querySelectorAll('.hero-slide');
   assert.deepEqual(slides.slice(0,5).map(slide=>slide.dataset.komiAnimeId),ids.slice(offset).concat(ids.slice(0,offset)));
-  assert.equal(slides.length,6);
-  assert.equal(slides[5].dataset.komiPromo,'brand-loop');
+  assert.equal(slides.length,5);
   for(const [index,slide] of slides.slice(0,5).entries()) {
    const id=slide.dataset.komiAnimeId,image=slide.querySelector('.komi-hub-hero-art');
    assert.equal(slide.querySelector('h1').textContent,'Seed '+id);

@@ -318,13 +318,16 @@ async function enterParty(room) {
         <div class="komi-party-shell">
             <div class="komi-party-room-header" role="group" aria-label="Информация о комнате">
                 <div class="komi-party-room-identity">
-                    <div class="komi-party-kicker"><span id="partySyncBadge" class="komi-party-live" data-live="false">ОЖИДАНИЕ</span><span class="komi-party-role">${host ? 'ВЕДУЩИЙ' : 'ЗРИТЕЛЬ'}</span></div>
+                    <div class="komi-party-kicker"><span id="partySyncBadge" class="komi-party-live" data-live="false" role="status">ОЖИДАНИЕ</span><span class="komi-party-role">${host ? 'ВЕДУЩИЙ' : 'ЗРИТЕЛЬ'}</span></div>
                     <h2 id="partyRoomTitle">${escapeFriendHtml(room.name)}</h2>
                     <p>${escapeFriendHtml(anime?.title || 'Аниме')} · совместный просмотр</p>
-                    <div id="partyParticipants" role="group" aria-label="Участники Watch Party"></div>
+                    <details id="partyParticipants" aria-label="Участники Watch Party">
+                        <summary><span class="komi-party-avatar-stack" aria-hidden="true"></span><span class="komi-party-count">Участники</span></summary>
+                        <ul class="komi-party-member-list" aria-label="Участники комнаты"></ul>
+                    </details>
                 </div>
                 <div class="komi-party-head-actions">
-                    <button id="partyCopyInvite" type="button" class="komi-party-copy-invite" ${room.private ? 'aria-describedby="partyPrivateInviteNote"' : ''}>Пригласить друга</button>
+                    <button id="partyCopyInvite" type="button" class="komi-party-copy-invite" ${room.private ? 'aria-describedby="partyPrivateInviteNote"' : ''}>Пригласить</button>
                     <button class="komi-party-fullscreen-btn" type="button" data-komi-onclick="toggleKomiPartyFullscreen()" aria-pressed="false" aria-label="Развернуть просмотр на весь экран" title="На весь экран"><span>На весь экран</span></button>
                     <button class="modal-close" type="button" data-komi-onclick="leaveWatchPartyRoom()" aria-label="Закрыть комнату"></button>
                 </div>
@@ -381,7 +384,7 @@ async function enterParty(room) {
     const syncMode = document.getElementById('partySyncMode');
     const syncBadge = document.getElementById('partySyncBadge');
     function paintSync(mode) {
-        const text = {full:'LIVE SYNC',limited:'ВНЕШНИЙ ПЛЕЕР',missing:'ОЖИДАНИЕ'}[mode];
+        const text = {full:'LIVE SYNC',limited:'ВНЕШНИЙ ПЛЕЕР',missing:'ОЖИДАНИЕ',offline:'НЕТ СВЯЗИ'}[mode];
         if (syncBadge.textContent !== text) syncBadge.textContent = text;
         syncBadge.dataset.live = String(mode === 'full');
     }
@@ -442,6 +445,9 @@ async function enterParty(room) {
     const chatLength = document.getElementById('partyChatLength');
     const chatLatest = document.getElementById('partyChatLatest');
     const memberList=document.getElementById('partyParticipants');
+    const avatarStack=memberList.querySelector('.komi-party-avatar-stack');
+    const memberCount=memberList.querySelector('.komi-party-count');
+    const memberNames=memberList.querySelector('.komi-party-member-list');
     const queueList=document.getElementById('partyQueueList');
     let lastQueueRefresh=0,lastPresenceRefresh=performance.now();
     let membersSignature = '';
@@ -474,30 +480,40 @@ async function enterParty(room) {
         if(!isActive()||!memberList)return;
         const count=members.length;
         const cap=Number(room.max_participants)||0;
-        const visible = members.slice(0,20);
-        const signature = JSON.stringify([count,cap,visible]);
+        const roster=[...members].sort((a,b)=>Number(Boolean(b.host))-Number(Boolean(a.host))).slice(0,20);
+        const signature = JSON.stringify([count,cap,roster]);
         if (signature === membersSignature) return;
         membersSignature = signature;
-        memberList.replaceChildren();
-        const caption=document.createElement('small');
-        caption.textContent='Участники: '+count+(cap?' / '+cap:'');
-        memberList.append(caption);
-        for(const member of visible){
-            const label=document.createElement('span');
-            label.className='komi-party-member';
-            label.classList.toggle('is-host',Boolean(member.host));
-            const name = komiVisibleUsername(member.username || 'Участник',{displayName:member.displayName || member.display_name});
-            const avatar = document.createElement('span');
-            avatar.className = 'komi-party-member-avatar';
-            avatar.setAttribute('aria-hidden','true');
-            if (member.username) avatar.dataset.username = member.username;
-            avatar.textContent = Array.from(name)[0]?.toUpperCase() || 'K';
+        avatarStack.replaceChildren();
+        memberNames.replaceChildren();
+        memberCount.textContent='Участники: '+count+(cap?' / '+cap:'');
+        const stack=roster.slice(0,5);
+        for (const [index,member] of roster.entries()) {
+            const name=komiVisibleUsername(member.username || 'Участник',{displayName:member.displayName || member.display_name});
+            const label=document.createElement('li');
+            label.textContent=name+(member.host?' · ведущий':'');
+            memberNames.append(label);
+            if (index>=stack.length) continue;
+            const avatar=document.createElement('span');
+            avatar.className='komi-party-member-avatar';
+            avatar.title=label.textContent;
+            if (member.username) avatar.dataset.username=member.username;
+            avatar.textContent=Array.from(name)[0]?.toUpperCase() || 'K';
             showMemberAvatar(avatar,hasAvatar(member));
-            label.append(avatar, document.createTextNode(name));
-            if (member.host) label.title = name + ' · ведущий';
-            memberList.append(label);
+            avatarStack.append(avatar);
         }
-        void loadMemberAvatars(visible);
+        if (count>stack.length) {
+            const overflow=document.createElement('span');
+            overflow.className='komi-party-member-avatar komi-party-stack-overflow';
+            overflow.textContent='+'+(count-stack.length);
+            avatarStack.append(overflow);
+        }
+        if (!count) {
+            const empty=document.createElement('li');
+            empty.textContent='Список участников пока пуст.';
+            memberNames.append(empty);
+        }
+        void loadMemberAvatars(stack);
     }
     showMembers(initialMembers);
     async function refreshQueue(){
@@ -829,6 +845,7 @@ async function enterParty(room) {
             if (!isActive()) return;
             status.textContent = '';
             if(mayApplyMessages && chatWrites===0 && messageRevisionAtRead===chatRevision && Array.isArray(state.messages))showMessages(state.messages);
+            if (host) paintSync(syncMode.dataset.mode);
             if (!host) {
                 partyRoom = state;
                 sampleAt = (requestAt + performance.now()) / 2;
@@ -846,6 +863,8 @@ async function enterParty(room) {
                 }
             }
         } catch (error) {
+            if (!isActive()) return;
+            paintSync('offline');
             status.textContent = 'Связь с комнатой: ' + error.message;
             if (!host && loadedOption?.kind !== 'iframe') video.pause();
         } finally {

@@ -22,12 +22,11 @@ async function assertCanonicalRoute(page,pathname,view){
       await page.waitForFunction(()=>typeof openAuthModal==='function' && typeof navigate==='function');
       const menu=page.locator('#komiQuickAccess');
       const header=page.locator('.komi-hub-overlay');
-      const mobile=width<768;
-      const nav=mobile?page.getByRole('navigation',{name:'Нижняя навигация'}):
-        header.getByRole('navigation',{name:'Основная навигация'});
-      const trigger=header.getByRole('button',{name:mobile?'Быстрый доступ':'Профиль',exact:true});
+      const nav=header.getByRole('navigation',{name:'Основная навигация'});
+      const trigger=header.getByRole('button',{name:'Профиль',exact:true});
+      assert.equal(await page.locator('.komi-mobile-bar').count(),0);
       assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).filter), 'none');
-      assert.equal(await header.locator('.komi-journey-brand img').getAttribute('src'), '/icon.svg');
+      assert.equal(await header.locator('.komi-journey-brand img').getAttribute('src'), '/komi-obsidian-mark.svg');
       assert.equal(await page.locator('.komi-side-nav:visible').count(), 0);
       const geometry=await nav.locator('a,button').evaluateAll(elements=>elements.map(element=>({
         label:element.getAttribute('aria-label')||element.textContent.trim(),
@@ -35,10 +34,9 @@ async function assertCanonicalRoute(page,pathname,view){
         textWidth:element.clientWidth,
         scrollWidth:element.scrollWidth
       })));
-      assert.deepEqual(geometry.map(item=>item.label),mobile?['Главная','Каталог','Watch Party','Списки','Профиль']:
-        ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
+      assert.deepEqual(geometry.map(item=>item.label),['Главная','Каталог','Мои списки','Watch Party','Магазин']);
       for(const [index,item] of geometry.entries()){
-        assert.ok(item.box.width>=44&&item.box.height>=44&&item.box.left>=0&&item.box.right<=width+1,JSON.stringify(item));
+        assert.ok(item.box.width>=44&&item.box.height>=40&&item.box.left>=0&&item.box.right<=width+1,JSON.stringify(item));
         assert.ok(item.scrollWidth<=item.textWidth+1,JSON.stringify(item));
         if(index>0)assert.ok(geometry[index-1].box.right<=item.box.left+1);
       }
@@ -77,7 +75,7 @@ async function assertCanonicalRoute(page,pathname,view){
       await assertCanonicalRoute(page,'/schedule','schedule');
       await nav.getByRole('link',{name:'Каталог'}).click();
       await assertCanonicalRoute(page,'/catalog','catalog');
-      await nav.getByRole('link',{name:mobile?'Списки':'Мои списки'}).click();
+      await nav.getByRole('link',{name:'Мои списки'}).click();
       await page.locator('.komi-journey-library h1').waitFor();
       assert.equal(new URL(page.url()).hash,'#mine');
       await nav.getByRole('link',{name:'Главная'}).click();

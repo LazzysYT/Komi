@@ -21,7 +21,7 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765/';
     const profile=page.getByRole('button',{name:'Профиль',exact:true});
     assert.equal(await profile.count(),1);
     await profile.click();
-    if(width>=768) await page.locator('#komiQuickAccess[open] #komiProfileMenuLink').click();
+    await page.locator('#komiQuickAccess[open] #komiProfileMenuLink').click();
     assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
     await page.evaluate(()=>closeAuthModal());
     // Exercise the no-results branch in this isolated browser only; no DB writes.

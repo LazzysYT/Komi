@@ -121,6 +121,18 @@
       if (event.target.closest('[data-komi-click],[data-komi-onclick],[data-community-launch],.komi-tools-premium')) closeQuickAccess();
     }, true);
   }
+  const directPanel = new Map([['search','#komiSearchTrigger'], ['friends','#komiTopFriends']]);
+  function openDirectPanel() {
+    if (location.pathname !== '/') return;
+    const query = new URLSearchParams(location.search);
+    const target = directPanel.get(query.get('panel'));
+    if (!target) return;
+    query.delete('panel');
+    history.replaceState(history.state, '', '/' + (query.size ? '?' + query : '') + location.hash);
+    document.querySelector(target)?.click();
+  }
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded',openDirectPanel,{once:true});
+  else openDirectPanel();
   // An image may have failed before this script attached the capturing error listener.
   for (const image of document.querySelectorAll('img[data-komi-error="poster-error"]')) {
     if (image.complete && image.naturalWidth===0 && typeof komiCardPosterFallback === 'function')

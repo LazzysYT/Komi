@@ -25,13 +25,17 @@ function normalize(rows){
 }
 function visual(card){
  const world=series()[card.series_id],ch=world.roster.find(x=>x.id===card.character_id);
- const tile=element('article','kcs-tile kcs-'+ch.rarity);
+ const tile=element('article','kcs-tile kc-obsidian-card kcs-'+ch.rarity);
  const image=element('img');image.alt='';image.loading='lazy';image.decoding='async';image.width=120;image.height=160;
  image.src='/assets/collection/'+(card.series_id==='ghoul'?'ghoul-cel':card.series_id)+'/'+ch.id+'.webp';
  image.addEventListener('error',()=>image.hidden=true,{once:true});
  const title=element('div','kcs-card-text');
  title.append(element('strong','',ch.name),element('small','',world.title));
- tile.append(image,title);
+ const rarity=root.KomiCollection?.rarityNames?.[ch.rarity];
+ if(rarity)title.append(element('span','kcs-rarity',rarity));
+ const glare=element('div','kc-card-glare');
+ glare.setAttribute('aria-hidden','true');
+ tile.append(image,title,glare);
  return tile;
 }
 function canWrite(v){return v.node.isConnected&&v.isMe&&v.getViewer()===v.viewer&&!!v.viewer;}
@@ -143,6 +147,7 @@ async function openEditor(v,trigger){
 }
 async function mount(node,{client,viewer,getViewer,username,isMe}){
  if(!node||!client||!viewer||!Object.keys(series()).length)return;
+ root.KomiCollection?.bindCardTilt?.(node);
  const v={node,client,viewer,getViewer,username,isMe,cards:[],failed:false,note:'',editor:null};
  if(isMe){v.node.hidden=false;v.node.textContent='Загружаем витрину…';}
  try{

@@ -15,7 +15,7 @@ test('watched collection uses current cards; its play button and history open th
     const browser = await chromium.launch({ headless: true, executablePath: process.env.KOMI_CHROME || undefined });
     try {
       for (const width of [1440, 390]) {
-        const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+        const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 768, reducedMotion: 'reduce' });
         page.setDefaultTimeout(5000);
         await page.route('**/*', route => {
           const url = new URL(route.request().url());
@@ -77,6 +77,7 @@ test('watched collection uses current cards; its play button and history open th
         assert.equal(await page.getByRole('button', { name: /На повтор/ }).count(), 2, 'folder and its delete control remain');
         assert.equal(await page.getByRole('textbox', { name: 'Поиск в коллекции' }).isVisible(), true);
         if (width >= 768) await card.hover();
+        else await card.getByRole('button',{name:'Действия: Тайтл из просмотренных',exact:true}).tap();
         await card.getByRole('button', { name: 'Смотреть: Тайтл из просмотренных' }).click();
 
         const watch = page.locator('#watchModal.komi-watch-page.active');

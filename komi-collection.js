@@ -861,7 +861,7 @@ function card(c,opened,place='grid'){
  const back=opened?'<div class="kc-card-back" id="'+backId+'"'+(flipped?'':' hidden')+'><div class="kc-file-code">'+esc(seriesKey==='ghoul'?'CCG':series.code)+' · '+number+'</div><h4>'+esc(c.name)+'</h4><p class="kc-file-group">'+esc(group)+'</p><p class="kc-file-intro">'+esc(intro)+'</p><div class="kc-file-footer">'+rarityLabel(c)+'</div></div>':'';
  const viewer=opened?'<button type="button" '+(flipped?'hidden ':'')+'class="kc-view-hero" data-kc-action="view-'+c.id+'" data-kc-focus="view-'+key+'" aria-label="Открыть персонажа: '+esc(c.name)+'"><span>Рассмотреть карту</span></button>':'';
  const control=opened?'<button type="button" class="kc-inspect" data-kc-action="inspect" data-kc-focus="inspect-'+key+'" aria-controls="'+backId+'" aria-expanded="'+flipped+'" aria-label="'+esc(series.dossier)+': '+esc(c.name)+'">'+flipIcon+'<span>'+(flipped?'Лицевая':'Досье')+'</span></button>':'';
- return '<article class="kc-card kc-tier-'+c.rarity+(opened?' kc-owned':' kc-locked')+(flipped?' kc-flipped':'')+'"'+(opened?sceneAttributes(c,info,true):'')+' data-kc-card="'+c.id+'" data-kc-place="'+place+'"'+(place==='grid'?' tabindex="-1" data-kc-focus="card-'+c.id+'" aria-label="'+number+' · '+esc(label)+'"':'')+'><div class="kc-art" aria-hidden="true">'+(opened?cardBackdrop(c,info):'')+art(c,opened)+'<div class="kc-card-register"><span class="kc-number">'+number+'</span>'+(!opened?'<span class="kc-card-edition">'+series.edition+'</span>':'')+'</div>'+(!opened?'<div class="kc-lock"><span>'+lock+'<b aria-hidden="true">?</b></span></div>':'')+'</div><div class="kc-card-info"'+(flipped?' aria-hidden="true"':'')+'><strong>'+esc(label)+'</strong>'+(opened?'<span class="kc-card-group">'+esc(group)+'</span>':'')+'<div class="kc-card-details">'+rarityLabel(c)+'<small>'+(opened?'В коллекции':'Не открыт')+'</small></div></div>'+(opened?'<div class="kc-card-glare" aria-hidden="true"></div>':'')+back+viewer+control+'</article>';
+ return '<article class="kc-card kc-tier-'+c.rarity+(opened?' kc-owned kc-obsidian-card':' kc-locked')+(flipped?' kc-flipped':'')+'"'+(opened?sceneAttributes(c,info,true):'')+' data-kc-card="'+c.id+'" data-kc-place="'+place+'"'+(place==='grid'?' tabindex="-1" data-kc-focus="card-'+c.id+'" aria-label="'+number+' · '+esc(label)+'"':'')+'><div class="kc-art" aria-hidden="true">'+(opened?cardBackdrop(c,info):'')+art(c,opened)+'<div class="kc-card-register"><span class="kc-number">'+number+'</span>'+(!opened?'<span class="kc-card-edition">'+series.edition+'</span>':'')+'</div>'+(!opened?'<div class="kc-lock"><span>'+lock+'<b aria-hidden="true">?</b></span></div>':'')+'</div><div class="kc-card-info"'+(flipped?' aria-hidden="true"':'')+'><strong>'+esc(label)+'</strong>'+(opened?'<span class="kc-card-group">'+esc(group)+'</span>':'')+'<div class="kc-card-details">'+rarityLabel(c)+'<small>'+(opened?'В коллекции':'Не открыт')+'</small></div></div>'+(opened?'<div class="kc-card-glare" aria-hidden="true"></div>':'')+back+viewer+control+'</article>';
 }
 function album(owned,known,arriving){
  const slots=byRarity(roster).map(c=>{
@@ -964,6 +964,45 @@ function pointerRatio(element,event){
  const rect=element.getBoundingClientRect();
  const bound=value=>Math.max(0,Math.min(1,value));
  return [bound((event.clientX-rect.left)/rect.width),bound((event.clientY-rect.top)/rect.height)];
+}
+/* Delegate to the current render: cards in the album and in the profile may be replaced. */
+const obsidianBound=new WeakSet();
+function bindCardTilt(container,selector='.kcs-tile.kc-obsidian-card'){
+ if(!container||obsidianBound.has(container))return;
+ obsidianBound.add(container);
+ const motion=root.matchMedia?.('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+ let active=null, frame=0, ratio=null, rect=null;
+ const stop=()=>{
+  if(frame)root.cancelAnimationFrame(frame);
+  frame=0;ratio=null;rect=null;
+  if(!active)return;
+  active.classList.remove('kc-tilt-active');
+  for(const prop of ['--kc-tilt-x','--kc-tilt-y','--kc-glare-x','--kc-glare-y'])active.style.removeProperty(prop);
+  active=null;
+ };
+ const eligible=target=>target.closest?.(selector+':not(.kc-flipped)');
+ container.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'||!motion?.matches||root.KomiMobileMotion?.limited()){stop();return;}
+  const tile=eligible(event.target);
+  if(!tile||!container.contains(tile)){stop();return;}
+  if(tile!==active){stop();active=tile;rect=tile.getBoundingClientRect();tile.classList.add('kc-tilt-active');}
+  if(rect.width<1||rect.height<1)return;
+  const clamp=value=>Math.min(1,Math.max(0,value));
+  ratio=[clamp((event.clientX-rect.left)/rect.width),clamp((event.clientY-rect.top)/rect.height)];
+  if(frame)return;
+  frame=root.requestAnimationFrame(()=>{
+   frame=0;
+   if(!active?.isConnected||active.classList.contains('kc-flipped')){stop();return;}
+   const [x,y]=ratio;
+   setTilt(active, (.5-y)*13, (x-.5)*13, x*100, y*100);
+  });
+ },{passive:true});
+ container.addEventListener('pointerout',event=>{
+  if(active?.contains(event.target)&&!active.contains(event.relatedTarget))stop();
+ },{passive:true});
+ container.addEventListener('pointerleave',stop,{passive:true});
+ container.addEventListener('pointercancel',stop,{passive:true});
+ container.addEventListener('click',()=>{if(active?.classList.contains('kc-flipped'))stop();});
 }
 function bindInspectorTilt(stage,reset){
  const control=stage.querySelector('.kc-inspect-control');
@@ -1620,11 +1659,12 @@ function render(container){
   const listeners={click,keydown,input:inputSearch,change:changeCollectionControl,compositionstart:startSearchComposition,compositionend:endSearchComposition,pointerdown:pointerStart,pointermove:pointerMove,pointerup:pointerEnd,pointercancel:pointerCancel,lostpointercapture:pointerCancel};
   for(const [name,handle] of Object.entries(listeners)){host?.removeEventListener(name,handle);container.addEventListener(name,handle);}
   host=container;
+  bindCardTilt(container,'.kc-card.kc-obsidian-card');
  }
  syncCollectionTab();
  const id=owner();if(!state||state.owner!==id){if(state?.reel){clearTimeout(state.reel.timer);}resetFilters();state=fresh(id);}
  paint();if(state.status==='idle')void request('read');
  if(id)void loadOwnedAura(id);
 }
-root.KomiCollection=Object.freeze({render,authChanged,roster:ghoulRoster,normalizePayload,makeReel,seriesList,ghoulFx});
+root.KomiCollection=Object.freeze({render,authChanged,roster:ghoulRoster,normalizePayload,makeReel,seriesList,ghoulFx,bindCardTilt,rarityNames});
 })(typeof window==='object'?window:{});

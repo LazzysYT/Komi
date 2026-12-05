@@ -18,8 +18,10 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    await page.goto(entry,{waitUntil:'domcontentloaded'});
    const shop=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await shop.waitFor({timeout:20000});
-   assert.equal(await page.locator('.komi-hub-overlay').evaluate(node=>getComputedStyle(node).position),'relative',
-     'The site header must not cover the storefront tools when scrolling');
+   const header = page.locator('#komiMasthead');
+   assert.equal(await header.evaluate(node=>getComputedStyle(node).position),'fixed');
+   assert.ok(await shop.evaluate(node=>node.getBoundingClientRect().top >= document.getElementById('komiMasthead').getBoundingClientRect().bottom-1),
+     'The fixed masthead reserves room for the storefront tools');
    const cards=shop.locator('.sv3-item');
    const available=await page.evaluate(()=>{
     const c=window.KomiShopCatalog;
@@ -63,6 +65,8 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    await cards.first().locator('[data-v3-try]').click();
    assert.deepEqual(await page.evaluate(()=>window.KomiShopV3.selected()),['title_moon_ronin']);
    assert.equal(await shop.locator('.sv3-fitting [data-komi-title-id="title_moon_ronin"]').evaluate(n=>getComputedStyle(n,'::after').animationName),'none');
+   const sheetClose = shop.locator('button[data-v3-sheet][aria-expanded="true"]:visible');
+   if (await sheetClose.count()) await sheetClose.click();
    await shop.locator('[data-v7-view="owned"]').click();
    assert.equal(await cards.count(),0);
    assert.match(await shop.locator('.sv3-no-results').textContent(),/Войди/);

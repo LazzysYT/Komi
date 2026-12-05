@@ -39,7 +39,8 @@ function measureCatalogLayout() {
   const basic=rect('#catalog .komi-catalog-basic');
   const card=rect('#komiCatalogGrid .komi-catalog-card');
   const desktop=innerWidth>=768;
-  const headingFits=heading.top>=header.bottom-2 && heading.bottom<=search.top+2;
+  const mastheadFixed=getComputedStyle(document.querySelector('#komiMasthead')).position==='fixed';
+  const headingFits=mastheadFixed && heading.top>=header.bottom-2 && heading.bottom<=search.top+2;
   const controlsFit=desktop
     ? !!basic?.height && !sheet?.height && chips.bottom<=basic.top+3
     : !!sheet?.height && sheet.height>=44 && !basic?.height && search.right<=sheet.left+1;
@@ -49,7 +50,7 @@ function measureCatalogLayout() {
   const oneCount=document.querySelectorAll('#komiCatalogCount').length===1;
   const noOverflow=document.documentElement.scrollWidth<=innerWidth+2;
   return {ok:headingFits&&controlsFit&&visibleChips&&compactGrid&&oneCount&&noOverflow,
-    headingFits,controlsFit,visibleChips,compactGrid,oneCount,noOverflow};
+    mastheadFixed,headingFits,controlsFit,visibleChips,compactGrid,oneCount,noOverflow};
 }
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.KOMI_CHROME ? {executablePath:process.env.KOMI_CHROME} : {}) });

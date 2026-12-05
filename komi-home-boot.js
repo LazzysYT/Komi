@@ -1,4 +1,4 @@
-/* Verified, wide episode stills for the editorial front page. The promo is not a daily lead. */
+/* Verified, wide episode stills for the editorial front page. The carousel currently contains only title slides. */
 (function (root) {
   'use strict';
   const stills = Object.freeze({
@@ -253,8 +253,7 @@
     if (!wrapper) return;
     const slides = [...wrapper.querySelectorAll('.hero-slide[data-komi-anime-id]')];
     const lineup = daily.lineup(slides.map(slide => ({id:slide.dataset.komiAnimeId,slide})));
-    const promo = wrapper.querySelector('.hero-slide[data-komi-promo]');
-    if (lineup.length !== 5 || !promo || lineup[0].id !== firstImage.id) return;
+    if (lineup.length !== 5 || lineup[0].id !== firstImage.id) return;
     let activeSlide = null;
     for (const [index,item] of lineup.entries()) {
       const slide = item.slide, active = index === 0;
@@ -289,10 +288,7 @@
         image.dataset.komiHeroDeferredSrc = src;
       }
     }
-    promo.classList.remove('active');
-    promo.setAttribute('aria-hidden','true');
-    promo.setAttribute('inert','');
-    wrapper.replaceChildren(...lineup.map(item => item.slide),promo);
+    wrapper.replaceChildren(...lineup.map(item => item.slide));
     for (const button of hero.querySelectorAll('button')) button.disabled = true;
     // Native title links work before the carousel controllers start.
     const home = document.createElement('div');

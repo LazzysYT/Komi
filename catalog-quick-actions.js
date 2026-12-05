@@ -42,7 +42,23 @@
             host.querySelector('[data-komi-quick-open]')?.setAttribute('aria-expanded', 'false');
         });
     }
+    function closeTouchCards(except) {
+        document.querySelectorAll('.komi-editorial-card.komi-actions-open').forEach(card => {
+            if (card === except) return;
+            card.classList.remove('komi-actions-open');
+            card.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded', 'false');
+        });
+    }
     document.addEventListener('click', event => {
+        const target = event.target.closest?.('[data-komi-card-actions]');
+        const card = event.target.closest?.('.komi-editorial-card');
+        closeTouchCards(card);
+        if (target && card) {
+            closeMenus();
+            const open = card.classList.toggle('komi-actions-open');
+            target.setAttribute('aria-expanded', String(open));
+            return;
+        }
         const host = event.target.closest?.('.komi-card-quick');
         if (!host) { closeMenus(); return; }
         // Cards already have a delegated click-to-watch handler.
@@ -68,7 +84,15 @@
     }, true);
     document.addEventListener('keydown', event => {
         const host = event.target.closest?.('.komi-card-quick');
-        if (!host) return;
+        if (!host) {
+            const card = event.target.closest?.('.komi-editorial-card.komi-actions-open');
+            if (event.key === 'Escape' && card) {
+                event.stopPropagation();
+                closeTouchCards();
+                card.querySelector('[data-komi-card-actions]')?.focus({preventScroll:true});
+            }
+            return;
+        }
         // Prevent the parent card's Enter/Space shortcut from opening the player.
         if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
         if (event.key === 'Escape') {

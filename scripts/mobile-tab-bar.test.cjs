@@ -12,10 +12,10 @@ test('primary tabs and the shared header menu preserve section access',()=>{
     assert.match(menu,new RegExp('data-komi-click="'+action+'"'));
   for(const route of ['/schedule','/collection','/premium.html'])
     assert.ok(menu.includes('href="'+route+'"'));
-  const header=html.match(/<header class="komi-hub-overlay"[\s\S]*?<\/header>/)?.[0];
+  const header=html.match(/<header id="komiMasthead" class="komi-hub-overlay"[\s\S]*?<\/header>/)?.[0];
   const nav=header.match(/<nav class="komi-journey-nav"[\s\S]*?<\/nav>/)?.[0];
   assert.deepEqual([...nav.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),
-    ['Основная навигация','Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
+    ['Основная навигация','Главная','Каталог','Мои списки','Watch Party','Магазин']);
   assert.match(header, /id="komiHeaderNotifications"[^>]*aria-controls="notifDropdown"/);
   assert.match(header, /id="komiHeaderAniCoin"[^>]*hidden/);
   assert.doesNotMatch(menu, /id="komiHeader(?:Notifications|AniCoin)"/);
@@ -28,6 +28,6 @@ test('the shared modal closes and restores keyboard focus',()=>{
   assert.match(handlers,/quickAccess\.addEventListener\('cancel'/);
   assert.match(handlers,/quickAccess\.close\(\)/);
   assert.match(handlers,/trigger\.focus\(\{preventScroll:true\}\)/);
-  assert.match(script,/setAttribute\('aria-current', 'page'\)/);
+  assert.match(script,/setAttribute\('aria-current','page'\)/);
   assert.doesNotMatch(script,/innerHTML\s*=/);
 });

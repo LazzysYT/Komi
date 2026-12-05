@@ -172,13 +172,13 @@ test('catalog hydration keeps the upgraded hero continuously attached and preser
   assert.equal(f.timerStarts, 1, 'unchanged refreshes do not restart progress');
 });
 
-test('catalog hydration retains the selected brand still', () => {
+test('catalog hydration retains the fifth selected anime still', () => {
   const f = fixture(), hero = f.container.querySelector('.komi-home-hero');
   const slides = hero.querySelectorAll('.hero-slide'), promo = slides.at(-1);
-  assert.equal(slides.length, 6);
-  assert.equal(promo.dataset.komiPromo, 'brand-loop');
-  f.scope.currentSlideIndex = 5;
-  slides.forEach((slide, index) => slide.classList.toggle('active', index === 5));
+  assert.equal(slides.length, 5);
+  assert.ok(promo.dataset.komiAnimeId);
+  f.scope.currentSlideIndex = 4;
+  slides.forEach((slide, index) => slide.classList.toggle('active', index === 4));
   const poster = promo.querySelector('.komi-hub-hero-art');
   poster.setAttribute('src', poster.dataset.komiHeroDeferredSrc);
   delete poster.dataset.komiHeroDeferredSrc;

@@ -1,0 +1,99 @@
+/* Watch Party shares Obsidian's controls, not the color of its media. */
+#watchPartyModal.komi-party-room-active {
+  --komi-bg:#050505;
+  --komi-panel:#0d0d0d;
+  --komi-card:#0d0d0d;
+  --komi-hover:#161616;
+  --komi-ink:#fafafa;
+  --komi-muted:#b7b7b7;
+  --komi-accent:#fafafa;
+  --komi-accent-hover:#fff;
+  --komi-accent-ink:#050505;
+  --komi-divider:rgb(255 255 255 / .10);
+  --pt-line:rgb(255 255 255 / .15);
+  --party-motion:cubic-bezier(.22,1,.36,1);
+}
+body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalContent {
+  background:#050505 !important;
+}
+#watchPartyModal.komi-party-room-active .komi-party-room-header {
+  background:linear-gradient(125deg,#171717,#0d0d0d 65%) !important;
+  border-radius:16px;
+}
+#watchPartyModal.komi-party-room-active .komi-party-social-panel {
+  background:rgb(10 10 10 / .90) !important;
+  border-color:rgb(255 255 255 / .10) !important;
+  backdrop-filter:blur(16px);
+}
+@media (min-width:821px) {
+  #watchPartyModal.komi-party-room-active .komi-party-room-layout {
+    grid-template-columns:minmax(0,1fr) clamp(300px,29vw,410px);
+  }
+}
+#watchPartyModal.komi-party-room-active .komi-party-live {
+  background:#161616;
+  color:#d1d1d1;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-variant-numeric:tabular-nums;
+}
+#watchPartyModal.komi-party-room-active .komi-party-live[data-live="true"] {
+  color:#fafafa;
+}
+#watchPartyModal.komi-party-room-active .komi-party-live[data-live="true"]::before {
+  background:#fafafa;
+}
+#watchPartyModal.komi-party-room-active #partyParticipants {
+  display:flex;align-items:center;position:relative;
+  min-width:0;margin-top:8px;
+}
+#watchPartyModal #partyParticipants summary {
+  display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;
+  min-height:44px;min-width:0;max-width:100%;padding:0 8px 0 2px;
+  border-radius:8px;list-style:none;cursor:pointer;color:#d0d0d0;
+}
+#watchPartyModal #partyParticipants summary::-webkit-details-marker {display:none}
+#watchPartyModal #partyParticipants summary::after {
+  content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+#watchPartyModal #partyParticipants[open] summary::after {
+  transform:translateY(2px) rotate(225deg);
+}
+#watchPartyModal .komi-party-avatar-stack {display:inline-flex;align-items:center;padding-inline:1px;margin-block:1px}
+#watchPartyModal .komi-party-avatar-stack:empty {display:none}
+#watchPartyModal .komi-party-avatar-stack .komi-party-member-avatar {
+  flex:0 0 29px;width:29px;height:29px;
+  background:#222;color:#fafafa;border:1.5px solid #f2f2f2;
+  box-shadow:0 0 0 1px #0d0d0d;isolation:isolate;
+}
+#watchPartyModal .komi-party-avatar-stack .komi-party-member-avatar+.komi-party-member-avatar {margin-inline-start:-7px}
+#watchPartyModal .komi-party-avatar-stack img {filter:grayscale(1)}
+#watchPartyModal .komi-party-stack-overflow {font-variant-numeric:tabular-nums;font-size:10px}
+#watchPartyModal .komi-party-count {font-size:12px;color:#c6c6c6;font-variant-numeric:tabular-nums}
+#watchPartyModal #partyParticipants:not([open]) .komi-party-member-list {display:none}
+#watchPartyModal #partyParticipants[open] .komi-party-member-list {
+  position:absolute;z-index:5;inset:100% auto auto 0;
+  display:grid;gap:3px;min-width:min(190px,100%);max-width:min(290px,100%);max-height:220px;
+  overflow:auto;overscroll-behavior:contain;margin:0;padding:7px;
+  list-style:none;background:#161616;color:#fafafa;border:1px solid var(--pt-line);border-radius:10px;
+  box-shadow:0 10px 25px #0009;
+}
+#watchPartyModal .komi-party-member-list li {padding:5px 8px;font-size:12px;overflow-wrap:anywhere}
+#watchPartyModal.komi-party-room-active #partyCopyInvite {
+  background:#fafafa;color:#050505;border-color:#fafafa;
+  transition:background-color .22s var(--party-motion), box-shadow .22s var(--party-motion), transform .22s var(--party-motion);
+}
+#watchPartyModal.komi-party-room-active #partyCopyInvite:hover {
+  background:white;color:#050505;box-shadow:0 0 20px rgb(255 255 255 / .22);
+}
+#watchPartyModal.komi-party-room-active .komi-party-toast:not(:empty) {
+  background:#161616;color:#fafafa;border-color:var(--pt-line);
+  max-width:calc(100vw - 36px);
+}
+#watchPartyModal.komi-party-room-active .komi-party-reaction-float {
+  filter:drop-shadow(0 3px 10px #000);
+}
+@media (prefers-reduced-motion:reduce) {
+  #watchPartyModal.komi-party-room-active #partyCopyInvite {transition:none}
+  #watchPartyModal.komi-party-room-active #partyCopyInvite:active {transform:none}
+}

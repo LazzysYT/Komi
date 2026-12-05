@@ -2197,7 +2197,7 @@ async function komiLoadCatalogPages() {
                         slide.querySelector('.komi-hub-genres')?.textContent || '',
                         slide.querySelector('.komi-hub-play')?.getAttribute('href') || '',
                         slide.querySelector('.komi-hub-info')?.getAttribute('href') || '',
-                        slide.querySelector('.komi-hub-list')?.dataset.komiOnclick || ''
+                        slide.querySelector('.komi-hero-list [data-komi-quick-status][aria-pressed="true"]')?.dataset.komiQuickStatus || ''
                     ]));
                     const homeMarkup = window.KomiHomeDiscovery.render({
                         animeList: komiHomeCatalogReady ? animeList : komiHomePreviewCatalog,
@@ -2287,8 +2287,8 @@ async function komiLoadCatalogPages() {
                 container.innerHTML = `
                     <div class="top-hero-section-grid">
                         <div class="hero-slider-container" id="heroSlider">
-                            <button class="hero-slider-arrow hero-arrow-prev" data-komi-onclick="playSound(); changeSlide(-1)">❮</button>
-                            <button class="hero-slider-arrow hero-arrow-next" data-komi-onclick="playSound(); changeSlide(1)">❯</button>
+                            <button class="hero-slider-arrow hero-arrow-prev" data-komi-onclick="playSound(); changeSlide(-1)" aria-label="Предыдущий слайд"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#chevron-left"/></svg></button>
+                            <button class="hero-slider-arrow hero-arrow-next" data-komi-onclick="playSound(); changeSlide(1)" aria-label="Следующий слайд"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#chevron-right"/></svg></button>
                             
                             <div class="hero-slides-wrapper" style="position:relative; width:100%; height:100%;">
                                 ${sliderItems.map((anime, idx) => `
@@ -2302,7 +2302,7 @@ async function komiLoadCatalogPages() {
                                         <h1>${escapeFriendHtml(anime.title)}</h1>
                                         <p>${cleanAnimeDescription(anime.desc) || 'Описание пока не добавлено.'}</p>
                                         <div class="hero-buttons">
-                                            <button class="btn-glow" data-komi-onclick="playSound(); openWatchModal('${anime.id}')">▷ Смотреть сейчас</button>
+                                            <button class="btn-glow" data-komi-onclick="playSound(); openWatchModal('${anime.id}')"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg> Смотреть сейчас</button>
                                             <button class="btn-glow-secondary" data-komi-onclick="playSound(); openWatchModal('${anime.id}')"> Подробнее</button>
                                             <button class="btn-glow-secondary" data-komi-onclick="playSound(); createWatchPartyFromAnime('${anime.id}')"> Party</button>
                                         </div>
@@ -2606,7 +2606,7 @@ async function komiLoadCatalogPages() {
                                 </ul>
                             </article>
                             <article class="komi-partners-panel">
-                                <span class="komi-partners-symbol" aria-hidden="true">✧</span>
+                                <span class="komi-partners-symbol" aria-hidden="true"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#sparkles"/></svg></span>
                                 <h2>Сотрудничество</h2>
                                 <p>Хочешь предложить сотрудничество? Напиши нам в Telegram.</p>
                                 <div class="komi-partners-actions">
@@ -3374,7 +3374,7 @@ async function komiLoadCatalogPages() {
                                 ${isMe ? '<button type="button" class="profile-badge-item profile-wallet-chip" data-komi-onclick="openAniCoinShop()">◈ <span data-profile-balance>—</span> AniCoin</button>' : ''}
                             </div>
                             <div class="komi-profile-music" data-komi-profile-music-capsule hidden role="group" aria-label="Музыкальная тема профиля">
-                                <button type="button" class="komi-profile-music-btn" data-komi-profile-music aria-label="Воспроизвести музыкальную тему" aria-pressed="false"><span data-komi-profile-music-icon aria-hidden="true">▶</span></button>
+                                <button type="button" class="komi-profile-music-btn" data-komi-profile-music aria-label="Воспроизвести музыкальную тему" aria-pressed="false"><span data-komi-profile-music-icon aria-hidden="true"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg></span></button>
                                 <span class="komi-profile-music-copy"><span class="komi-profile-music-label">Музыкальная тема профиля</span><span class="komi-profile-music-title" data-komi-profile-music-title></span></span>
                                 <span class="komi-profile-music-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                             </div>
@@ -3383,7 +3383,7 @@ async function komiLoadCatalogPages() {
                                     ${amIFriend
                                       ? `<button type="button" class="profile-hero-action profile-hero-action-muted" data-komi-onclick="playSound(); removeFriend(window.komiViewedProfileName)">✓ В друзьях · Удалить</button>`
                                       : `<button type="button" class="profile-hero-action profile-hero-action-primary" data-komi-onclick="playSound(); sendFriendRequest(window.komiViewedProfileName)">+ Добавить в друзья</button>`}
-                                    <button type="button" class="profile-hero-action profile-hero-action-muted" data-profile-party="${safeProfileText(username)}">▷ Смотреть вместе</button>
+                                    <button type="button" class="profile-hero-action profile-hero-action-muted" data-profile-party="${safeProfileText(username)}"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg> Смотреть вместе</button>
                                 ` : ''}
                             </div>
 
@@ -3997,7 +3997,7 @@ async function komiLoadCatalogPages() {
             const year=komiAnimeYear(anime);
             const type=komiCatalogType(anime);
             const score=Number(anime.shikiRating);
-            const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';
+            const rating=Number.isFinite(score)&&score>0?score.toFixed(2):'—';
             const genres=Array.isArray(anime.genres)?anime.genres:[anime.genre].filter(Boolean);
             const genreText=escapeFriendHtml(genres.slice(0,2).join(', '));
             const name=escapeFriendHtml(anime.title||anime.originalTitle||'Без названия');
@@ -4011,7 +4011,7 @@ async function komiLoadCatalogPages() {
                 const counts = KomiPlayerCore.episodeInventory(anime,id);
                 const episodeText = counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                     KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
-                const metadata = [year, type, episodeText].filter(Boolean).map(escapeFriendHtml).join(' · ');
+                const metadata = (watchRelated ? [year, type, episodeText] : [year, episodeText || type]).filter(Boolean).map(escapeFriendHtml).join(' · ');
                 const imageAttrs = inCatalog ? 'src="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                     watchRelated ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                     'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
@@ -4038,7 +4038,7 @@ async function komiLoadCatalogPages() {
             const statusMarkup = safeStatus ? '<span class="komi-card-status" title="' + escapeFriendHtml(statusText) + '">' + escapeFriendHtml(statusText) + '</span>' : '';
             const quickStatusMarkup = '<div class="komi-card-quick" data-komi-quick-id="' + escapeFriendHtml(id) + '">' +
                 '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-label="В список: '+name+'" aria-expanded="false" title="Добавить в список">' +
-                (storefrontLink ? '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span>В список</span>' : '+') + '</button>' +
+                (storefrontLink ? '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>' : '+') + '</button>' +
                 '<div class="komi-card-quick-menu" role="group" aria-label="Выбрать статус для '+name+'">' +
                 ['Смотрю','В планах','Просмотрено'].map(option =>
                     '<button type="button" data-komi-quick-status="' + option + '" aria-pressed="' + (status===option) + '">' + option + '</button>'
@@ -4048,12 +4048,14 @@ async function komiLoadCatalogPages() {
             if (storefrontLink) {
                 const hideWatchAction = (KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) &&
                     !komiCatalogPlayable(anime);
-                return '<article class="komi-catalog-card komi-motion-card" data-komi-anime-id="' + id + '">' + storefrontLink +
+                return '<article class="komi-catalog-card komi-motion-card komi-editorial-card" data-komi-anime-id="' + id + '">' + storefrontLink +
+                    '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + name + '" aria-expanded="false" data-komi-card-actions>' +
+                    '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>' +
                     '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel">' +
                     (hideWatchAction ? '' : '<button type="button" class="komi-catalog-watch" data-komi-onclick="playSound();openWatchModal(\'' + id +
                     '\')" aria-label="Смотреть: ' + name + '" title="Смотреть"><svg aria-hidden="true" viewBox="0 0 24 24">' +
                     '<path fill="currentColor" d="M8 5v14l11-7z"/></svg><span>Смотреть</span></button>') + quickStatusMarkup + '</div>' +
-                    (statusMarkup || (fresh && !hideWatchAction ? '<span class="komi-card-status">Новая серия</span>' : '')) + '</div></article>';
+                    '</div></article>';
             }
             const posterSource=komiCardPosterSource(anime.poster || anime.banner);
             const poster=escapeFriendHtml(posterSource.preferred);
@@ -4067,7 +4069,7 @@ async function komiLoadCatalogPages() {
                 '<div class="anime-rating-badge">★ '+rating+'</div>'+
                 '<div class="anime-poster-box">'+statusMarkup+quickStatusMarkup+
                     '<img '+posterMarkup+' alt="Постер: '+name+'" class="anime-poster" loading="lazy" decoding="async" referrerpolicy="no-referrer"'+posterDirectAttr+posterOriginalAttr+' data-komi-onerror="komiCardPosterFallback(this)">'+
-                    '<div class="komi-card-hover-ui" aria-hidden="false">'+'<span class="komi-card-hover-play" aria-hidden="true">▶</span>'+'<div class="komi-card-hover-actions">'+'<button type="button" class="komi-card-details-now" data-komi-card-detail aria-label="Подробнее: '+name+'">Подробнее</button>'+'<button type="button" class="komi-card-watch-now" data-komi-onclick="playSound();openWatchModal(\''+id+'\')" aria-label="Смотреть: '+name+'">▶ Смотреть</button>'+'</div></div>'+
+                    '<div class="komi-card-hover-ui" aria-hidden="false">'+'<span class="komi-card-hover-play" aria-hidden="true"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg></span>'+'<div class="komi-card-hover-actions">'+'<button type="button" class="komi-card-details-now" data-komi-card-detail aria-label="Подробнее: '+name+'">Подробнее</button>'+'<button type="button" class="komi-card-watch-now" data-komi-onclick="playSound();openWatchModal(\''+id+'\')" aria-label="Смотреть: '+name+'">▶ Смотреть</button>'+'</div></div>'+
                 '</div>'+
                 '<div class="anime-info"><div class="anime-title" title="'+name+'">'+name+'</div>'+
                   '<div class="komi-card-meta"><span>'+[year,type].filter(Boolean).map(escapeFriendHtml).join(' · ')+'</span>'+(fresh?' <span class="komi-new-ep">● Новая серия</span>':'')+'</div>'+
@@ -7470,6 +7472,22 @@ async function komiLoadCatalogPages() {
                 history.replaceState(history.state,'','/'+(q.size?'?'+q.toString():'')+location.hash);
                 if(typeof openWatchPartyHub==='function')void openWatchPartyHub();
                 else document.addEventListener('DOMContentLoaded',()=>{void window.openWatchPartyHub?.();},{once:true});
+            }
+            const panelActions = new Map([
+                ['notifications','#komiHeaderNotifications'],
+                ['settings','#komiQuickAccess [data-komi-click="profile-settings"]'],
+                ['random','#komiQuickAccess [data-komi-click="random"]']
+            ]);
+            const panel = q.get('panel');
+            if (location.pathname === '/' && panelActions.has(panel)) {
+                q.delete('panel');
+                history.replaceState(history.state,'','/'+(q.size?'?'+q.toString():'')+location.hash);
+                const launch = () => {
+                    if (panel === 'notifications' && !currentUser?.authUserId) return openAuthModal('login');
+                    document.querySelector(panelActions.get(panel))?.click();
+                };
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',launch,{once:true});
+                else launch();
             }
             if(location.pathname==='/'&&q.get('login')==='1'){
                 q.delete('login');history.replaceState(history.state,'','/'+(q.size?'?'+q.toString():'')+location.hash);

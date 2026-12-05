@@ -131,7 +131,7 @@ test('both release shelves use compact lazy thumbnails and preserve the fallback
   const original = 'https://shikimori.io/system/animes/original/42.jpg?123';
   const direct = original.replace('/original/', '/preview/');
   const preferred = cachedPosterUrl(direct, 360);
-  const item = card({poster:original,nextEpisodeAt:later(24),nextEpisodeNumber:9});
+  const item = card({poster:original,nextEpisodeAt:later(1),nextEpisodeNumber:9});
   const requests = [];
   const context = {now,core,animeList:[item],
     artwork:() => { throw new Error('Small release posters must not request hero artwork'); },
@@ -160,7 +160,7 @@ test('release thumbnail context cannot introduce executable fallback attributes'
 });
 
 test('upcoming copy distinguishes broadcast schedule from dubbed availability', () => {
-  const html = releases.renderUpcoming({now,animeList:[card({nextEpisodeAt:later(24),nextEpisodeNumber:9})]});
+  const html = releases.renderUpcoming({now,animeList:[card({nextEpisodeAt:later(1),nextEpisodeNumber:9})]});
   assert.ok(html.includes('id="komiHomeUpcoming"'));
   assert.ok(html.includes('По расписанию. Озвучка может появиться позже.'));
   assert.ok(html.includes('href="/anime/42"'));
@@ -187,7 +187,7 @@ test('release dates match the previous Russian labels and follow timezone change
   for (const timezone of ['UTC','Europe/Kyiv','America/New_York','Pacific/Kiritimati']) {
     fixture.setTimezone(timezone);
     for (const upcoming of [false,true]) {
-      const entries = upcoming ? releases.selectUpcoming(context.animeList,context)
+      const entries = upcoming ? releases.selectUpcoming(context.animeList,context).filter(entry=>new Date(entry.date).toDateString()===new Date(now).toDateString())
         : releases.selectRecent(context.animeList,context);
       const html = upcoming ? fixture.api.renderUpcoming(context) : fixture.api.renderRecent(context);
       const actual = [...html.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>/g)]
@@ -250,10 +250,10 @@ test('release date formatters are reused within each shelf and retain the viewer
   assert.ok(rendered.includes('Добавлена '+new Date(now-2*3600000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})));
   assert.equal(constructors,1);
   const next = scope.KomiHomeReleases.renderUpcoming({now,animeList:[
-    card({id:'43',nextEpisodeAt:later(24),nextEpisodeNumber:9}),
+    card({id:'43',nextEpisodeAt:later(1),nextEpisodeNumber:9}),
     card({id:'44',nextEpisodeAt:later(48),nextEpisodeNumber:10})
   ]});
-  const date = new Date(now+24*3600000);
+  const date = new Date(now+3600000);
   const expected = date.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' · '+
     date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   assert.ok(next.includes(expected));
@@ -263,7 +263,7 @@ test('release date formatters are reused within each shelf and retain the viewer
 });
 test('a pending refresh keeps confirmed dates and disables only its refresh action', () => {
   const html = releases.renderUpcoming({now,scheduleLoading:true,
-    animeList:[card({nextEpisodeAt:later(24),nextEpisodeNumber:9})]});
+    animeList:[card({nextEpisodeAt:later(1),nextEpisodeNumber:9})]});
   assert.match(html,/disabled aria-busy="true"/);
   assert.match(html,/class="komi-home-release-card"/);
   assert.doesNotMatch(html,/Загружаем расписание|Пока нет подтверждённых дат/);
@@ -271,7 +271,7 @@ test('a pending refresh keeps confirmed dates and disables only its refresh acti
 
 test('a failed refresh retains future confirmed dates with recovery beside the data', () => {
   const html = releases.renderUpcoming({now,scheduleError:'Upstream unavailable',
-    animeList:[card({nextEpisodeAt:later(24),nextEpisodeNumber:9})]});
+    animeList:[card({nextEpisodeAt:later(1),nextEpisodeNumber:9})]});
   assert.match(html,/class="komi-home-release-card"/);
   assert.match(html,/role="status">Не удалось обновить расписание/);
   assert.match(html,/Показаны последние подтверждённые даты/);
@@ -346,4 +346,13 @@ test('schedule refresh inserts, updates and removes only its shelf while preserv
   assert.deepEqual(fixture.container.children,[fixture.hero,fixture.recent,fixture.footer]);
   assert.equal(fixture.document.activeElement,fixture.catalog);
   assert.equal(releases.updateUpcoming(null,context),null);
+});
+
+test('the home calendar hides an empty selected day even when later dates exist',()=>{
+ const animeList=[card({nextEpisodeAt:later(24),nextEpisodeNumber:9})];
+ const day = new Date(now+24*3600000);
+ const key=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
+ assert.equal(releases.renderUpcoming({now,animeList}), '');
+ assert.match(releases.renderUpcoming({now,animeList,selectedDay:key}),/Календарь серий/);
+ assert.equal(releases.selectUpcoming(animeList,{now}).length,1,'Dedicated calendar keeps future dates');
 });

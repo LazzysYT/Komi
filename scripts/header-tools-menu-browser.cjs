@@ -12,7 +12,7 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     const url='https://komi-test.example/';
     await page.route('**/*',route=>route.request().url()===url?route.fulfill({body:html,contentType:'text/html'}):route.abort());
     await page.goto(url);
-    await page.addStyleTag({content:read('komi.production.css')+read('komi-hero-senku.css')+read('komi-icon-rail.css')+read('button-animations.css')+read('komi-browse.css')+read('komi-journey.css')});
+    await page.addStyleTag({content:read('komi.production.css')+read('komi-hero-senku.css')+read('komi-icon-rail.css')+read('button-animations.css')+read('komi-browse.css')+read('komi-journey.css')+read('komi-mobile.css')});
     await page.evaluate(()=>{
      window.openFriendsDrawer=()=>{}; window.setFriendsDrawerTab=tab=>{window.friendsTab=tab;};
     });
@@ -26,7 +26,7 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.komi-hub-tools-panel')).opacity==='1');
     const bounds=await panel.boundingBox();
     assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1&&bounds.y+bounds.height<=height+1,JSON.stringify({width,height,bounds}));
-    const geometry=await panel.locator('.komi-social-link').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+    const geometry=await page.locator('footer .komi-social-link').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
     assert.equal(geometry.length,2);
     assert.ok(geometry[1].left>geometry[0].right&&Math.abs(geometry[1].top-geometry[0].top)<1);
     assert.ok(geometry.every(r=>r.height>=44&&r.width>=105));
@@ -34,9 +34,10 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.equal(await page.locator('header #komiHeaderAniCoin').isVisible(),false);
     assert.equal(await panel.locator('a[href="/collection"]:visible').count(),1);
     assert.equal(await panel.locator('a[href="/shop"],[data-komi-click="watch-party"]').count(),0);
-    await panel.locator('[data-komi-click="friends-all-open"]').click();
+    assert.equal(await panel.locator('[data-komi-click="friends-all-open"]').count(),0);
+    await page.keyboard.press('Escape');
+    await page.locator('#komiTopFriends').click();
     assert.equal(await page.evaluate(()=>window.friendsTab),'all');
-    await panel.waitFor({state:'hidden'});
     await trigger.click();
     assert.equal(await dialog.evaluate(el=>el.matches(':modal')),true);
     const sound=panel.locator('#komiSoundToggle');

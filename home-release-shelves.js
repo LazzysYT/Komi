@@ -218,13 +218,16 @@
       rail + '</section>';
   }
   function renderUpcoming(context = {}) {
-    const entries = selectUpcoming(context.animeList, context);
-    // The storefront only advertises confirmed dates. Empty, pending and failed
+    const today = context.selectedDay || localDayKey(new Date(currentTime(context)));
+    const entries = upcomingEntries(context.animeList, context)
+      .filter(entry=>localDayKey(new Date(entry.date)) === today)
+      .slice(0, boundedLimit(context));
+    // The storefront only advertises confirmed dates for its selected day. Empty, pending and failed
     // first loads leave no calendar widget; the existing loader can insert it
     // later when its schedule has a matching catalogue entry.
     if (!entries.length) return '';
     return '<section id="komiHomeUpcoming" class="komi-home-shelf komi-feature-section komi-home-upcoming" aria-labelledby="komiHomeUpcomingTitle">' +
-      '<div class="komi-home-heading"><div><h2 id="komiHomeUpcomingTitle">Скоро выйдут</h2>' +
+      '<div class="komi-home-heading"><div><h2 id="komiHomeUpcomingTitle">Календарь серий</h2>' +
       '<p class="komi-home-subtitle">По расписанию. Озвучка может появиться позже. Время местное.</p></div>' +
       '<button type="button" class="komi-home-all" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
       (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + '>Обновить</button></div>' +
