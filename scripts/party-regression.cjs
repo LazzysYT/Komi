@@ -253,6 +253,25 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   const createButton=hostPage.getByRole('button',{name:'Создать комнату',exact:true});
   async function assertPartyPalette() {
     assert.equal(await createButton.isEnabled(),true);
+    // Re-enabling the submit button starts a color transition. Wait until the
+    // computed palette has settled before comparing it with its CSS tokens.
+    await hostPage.waitForFunction(() => {
+      const button=document.querySelector('#partyCreateForm button[type="submit"]');
+      const form=document.getElementById('partyCreateForm');
+      if(!button || !form || button.disabled) return false;
+      const resolve=(node,token)=>{
+        const probe=document.createElement('span');
+        probe.style.color=getComputedStyle(node).getPropertyValue(token).trim();
+        document.body.append(probe);
+        try{return getComputedStyle(probe).color;}
+        finally{probe.remove();}
+      };
+      const buttonStyle=getComputedStyle(button);
+      const formStyle=getComputedStyle(form);
+      return buttonStyle.backgroundColor===resolve(button,'--komi-accent')
+        && buttonStyle.color===resolve(button,'--komi-accent-ink')
+        && formStyle.backgroundColor===resolve(form,'--komi-card');
+    }, { timeout: 3000 });
     const paint=await createButton.evaluate(button=>{
       const read=(node,field)=>field.startsWith("--")?getComputedStyle(node).getPropertyValue(field):getComputedStyle(node)[field];
       const container=document.getElementById('watchPartyModalContent');
