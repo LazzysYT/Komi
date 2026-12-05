@@ -40,8 +40,6 @@
     "showMoreCatalog()":()=>showMoreCatalog(),
     "randomAnimeWithAnimation()":()=>randomAnimeWithAnimation(),
     "loadKomiEpisodeSchedule(true)":()=>loadKomiEpisodeSchedule(true),
-    "document.getElementById('komiCalendarSection')?.scrollIntoView({behavior:'smooth',block:'start'})":
-      ()=>document.getElementById('komiCalendarSection')?.scrollIntoView({behavior:'smooth',block:'start'}),
     "openAniCoinShop()":()=>openAniCoinShop(),
     "importLocalCustomFolders()":()=>importLocalCustomFolders(),
     "createCustomFolder()":()=>createCustomFolder(),
@@ -60,8 +58,6 @@
   function makeClick(text) {
     if(Object.hasOwn(fixed,text))return fixed[text];
     let match;
-    if((match=/^setKomiCalendarDay\(([0-7])\)$/.exec(text)))
-      return ()=>setKomiCalendarDay(match[1]);
     if((match=/^navigate\('(home|catalog|shop|partners)'\)$/.exec(text)))
       return ()=>navigate(match[1]);
     if((match=/^openKomiCollection\('([a-z]+)'\)$/.exec(text)) && allowedCollections.has(match[1]))

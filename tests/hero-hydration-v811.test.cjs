@@ -126,7 +126,8 @@ function fixture(initialIndex = 0, cachedPreview = false) {
   if (cachedPreview) scope.komiHomePreviewCatalog = scope.komiHomePreviewCatalog
     .map(anime => ({...anime, banner_url:undefined, bannerUrl:undefined}));
   const start = app.indexOf('if (window.KomiHomeDiscovery) {', app.indexOf('function render()'));
-  const end = app.indexOf('const sliderItems =', start);
+  const end = app.indexOf('// Keep the same public first paint', start);
+  assert.ok(start >= 0 && end > start);
   vm.runInContext('function renderHome() {' + app.slice(start, end) + '}', scope);
   scope.renderHome();
   return {scope, container, get timerStarts() {return timerStarts;},

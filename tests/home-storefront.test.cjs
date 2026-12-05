@@ -148,7 +148,8 @@ test('discovery cards keep a native detail link with separate quick actions and 
  const card=f.scope.renderCard(anime,{variant:'discovery'});
  assert.match(card,/<a class="komi-discovery-card" href="\/anime\/1"/);
  assert.match(card,/<\/a><button\b[^>]+data-komi-card-actions[^>]*>[\s\S]+<div class="komi-catalog-card-actions">/);
- assert.match(card,/data-komi-quick-status="Смотрю"/);
+ assert.match(card,/data-komi-card-panel><\/div>/);
+ assert.doesNotMatch(card,/data-komi-quick-status|komi-catalog-watch|Постер недоступен|>Подробнее</);
  assert.match(card,/width="240" height="360"/);
  assert.match(card,/2026 · 12 сер\./);
  assert.match(card,/&lt;img onerror=alert\(1\)&gt; &amp; название/);
@@ -158,13 +159,13 @@ test('discovery cards keep a native detail link with separate quick actions and 
 test('anime hero slides offer watching and details and only active artwork has priority',()=>{
  const f=fixture(),html=f.render();
  const hero=html.slice(html.indexOf('<section class="komi-home-hero"'),html.indexOf('</section>')+10);
- assert.doesNotMatch(hero,/komi-hub-genres|>Аниме<|12 эп\./);
+ assert.doesNotMatch(hero,/komi-hub-genres|>Аниме<|12 эп\.|data-komi-quick-status/);
  const articles=hero.match(/<article\b[\s\S]*?<\/article>/g)||[];
  const animeSlides=articles.filter(article=>article.includes('data-komi-anime-id='));
  assert.equal(animeSlides.length,5);
  for(const article of animeSlides) {
   const row=article.match(/<div class="hero-buttons">[\s\S]*?<\/div>/)?.[0]||'';
-  assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,6);
+  assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,3);
   assert.match(row,/class="komi-hero-party"/);
   assert.match(row,/\/anime\/[1-9]\d*#player/);
   assert.match(article,/<h2 class="komi-hub-title-text"><a href="\/anime\/[1-9]\d*">/);

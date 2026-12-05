@@ -691,9 +691,10 @@ body #mainContainer #heroSlider .hero-dot .komi-hero-meter { background: #fafafa
   }
 }
 
-:where(.komi-editorial-card, .komi-home-popular, .komi-home-winter) .komi-discovery-poster {
+body :is(.komi-editorial-card, .komi-home-popular, .komi-home-winter) .komi-discovery-poster {
   aspect-ratio: 2 / 3;
   background: #0e0e0e url('/anime-artwork.svg') center / cover;
+  border-radius: 12px !important;
   border: 1px solid rgb(255 255 255 / .10);
   box-sizing: border-box;
 }
@@ -701,6 +702,7 @@ body :is(.komi-editorial-card,.komi-home-popular,.komi-home-winter) .komi-discov
   inset: 8px 8px auto auto !important;
   border: 1px solid rgb(255 255 255 / .15);
   padding: 5px 7px;
+  border-radius: 8px !important;
   color: #fafafa !important;
   background: rgb(0 0 0 / .75) !important;
   backdrop-filter: blur(8px);
@@ -729,6 +731,7 @@ body .komi-editorial-card .komi-motion-quick-panel {
   border-top-color: rgb(255 255 255 / .15);
   transition: opacity 210ms cubic-bezier(.22,1,.36,1), transform 250ms cubic-bezier(.22,1,.36,1);
 }
+body .komi-editorial-card [data-komi-card-panel]:empty { visibility: hidden; pointer-events: none; }
 body .komi-editorial-card .komi-motion-quick-panel > .komi-card-quick { flex: 0 0 42px; }
 body .komi-editorial-card .komi-motion-quick-panel :is(.komi-card-quick-toggle,.komi-catalog-watch) {
   height: 42px; min-height: 42px; border-radius: 8px; border-color: rgb(255 255 255 / .20);
@@ -751,7 +754,7 @@ body .komi-editorial-card .komi-motion-quick-panel .komi-card-quick-menu {
 }
 .komi-card-touch-actions { display: none; }
 @media (hover: none), (pointer: coarse) {
-  body .komi-editorial-card .komi-card-touch-actions {
+  html.komi-quick-actions-ready body .komi-editorial-card .komi-card-touch-actions {
     position: absolute; z-index: 2; inset: 5px auto auto 5px;
     display: grid; place-items: center; width: 42px; height: 42px;
     padding: 0; background: rgb(5 5 5 / .7); border: 1px solid rgb(255 255 255 / .18);

@@ -103,3 +103,16 @@ test('the visible genre is unique while historic URLs still resolve', () => {
   assert.equal((genres.match(/'Исекай'/g) || []).length, 1);
   assert.ok(!genres.includes('Исэкай'));
 });
+
+test('genre card labels include a real text separator and alias inputs produce one filter option', () => {
+  const {window: {KomiGenreMoods}} = makeContext();
+  const html = KomiGenreMoods.render({
+    genre:'Исэкай',
+    availableGenres:['Исэкай','Исекай','ISEKAI','Комедия']
+  });
+  const optionMenu = html.match(/<div class="komi-moods-dropdown"[^>]*>(.*?)<\/div>/)[1];
+  assert.equal((optionMenu.match(/>Исекай<\/button>/g) || []).length, 1);
+  assert.match(optionMenu, /data-komi-mood-genre="Исекай" aria-pressed="true"/);
+  assert.doesNotMatch(optionMenu, /(?:Исэкай|ISEKAI)/);
+  assert.match(html, /<strong>Исекай<\/strong> <small>Другие миры<\/small>/);
+});

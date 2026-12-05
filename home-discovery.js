@@ -81,19 +81,20 @@
     {name:'Повседневность',subtitle:'Обычная жизнь',icon:'calendar-days',choices:['Повседневность']}
   ];
   function genreShelf(animeList) {
+    const label = value => String(value).trim().toLocaleLowerCase('ru-RU');
     const genres = new Set();
     for (const anime of animeList) for (const genre of Array.isArray(anime.genres) ? anime.genres : [])
-      genres.add(String(genre));
+      genres.add(label(genre));
     return '<section class="komi-home-genres komi-feature-section" aria-label="Выбор жанра">' +
       '<div class="komi-home-heading"><div><h2>Жанры</h2>' +
       '<p class="komi-home-subtitle">Аниме по жанрам</p></div></div>' +
       '<div class="komi-home-genre-rail">' + genreOptions.map(option => {
-        const genre = option.choices.find(name => genres.has(name));
+        const available = option.choices.some(name => genres.has(label(name)));
         return '<button type="button" class="komi-home-genre-card"' +
-          (genre ? ' data-komi-genre="' + escape(genre) + '"' :
+          (available ? ' data-komi-genre="' + escape(option.name) + '"' :
             ' disabled title="Тайтлов в этой категории пока нет"') +
           '><span class="komi-home-genre-symbol" aria-hidden="true">' + homeIcon(option.icon) + '</span>' +
-          '<span class="komi-home-genre-name">' + escape(option.name) + '</span>' +
+          '<span class="komi-home-genre-name">' + escape(option.name) + '</span> ' +
           '<span class="komi-home-genre-caption">' + escape(option.subtitle) + '</span></button>';
       }).join('') + '</div></section>';
   }
@@ -188,11 +189,9 @@
             '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>') +
           (playable ? '<button type="button" class="komi-hero-party" aria-label="Смотреть вместе: ' + escape(anime.title) +
             '" data-komi-onclick="playSound();createWatchPartyFromAnime(\'' + animeId + '\')"><i class="komi-editorial-live" aria-hidden="true"></i><span>Watch Party</span></button>' : '') +
-          (/^[1-9][0-9]{0,14}$/.test(animeId) ? '<div class="komi-card-quick komi-hero-list" data-komi-quick-id="' + animeId + '">' +
-            '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-expanded="false" aria-label="В список: ' + escape(anime.title) + '">' + plus + '</button>' +
-            '<div class="komi-card-quick-menu" role="group" aria-label="Выбрать статус">' +
-            ['Смотрю','В планах','Просмотрено'].map(status=>'<button type="button" data-komi-quick-status="' + status +
-              '" aria-pressed="' + (context.statuses?.[animeId] === status) + '">' + status + '</button>').join('') + '</div></div>' : '') +
+          (/^[1-9][0-9]{0,14}$/.test(animeId) ? '<div class="komi-card-quick komi-hero-list" data-komi-quick-id="' + animeId +
+            '" data-komi-quick-selected="' + escape(context.statuses?.[animeId] || '') + '">' +
+            '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-expanded="false" aria-label="В список: ' + escape(anime.title) + '">' + plus + '</button></div>' : '') +
           '</div></div></article>';
       }).join('') + '</div>' +
       '<div class="komi-hub-carousel-controls" aria-label="Управление слайдером">' +
