@@ -52,7 +52,7 @@ test('home title and episode cards do not underline their names, retaining click
       const title = page.locator('.komi-home-popular .komi-discovery-card');
       const episode = page.locator('.komi-home-updated .komi-home-release-card');
       assert.equal(await title.locator('strong').textContent(), 'Монолог фармацевта 3');
-      assert.equal(await title.locator('small').textContent(), '2026 · Сериал · 9 сер.');
+      assert.equal(await title.locator('small').textContent(), '2026 · 9 сер.');
       assert.equal(await title.getAttribute('href'), '/anime/45211');
       assert.equal(await episode.getAttribute('href'), '/anime/45211?episode=9#player');
       for (const card of [title, episode]) {

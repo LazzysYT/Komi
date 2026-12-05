@@ -114,7 +114,12 @@ async function run(){
     });
     assert.deepEqual(reconcile,{same:true,updated:true,isolated:true,publicOnly:true},'reuse unchanged DOM without crossing account boundary');
 
-    if(name==='desktop')await card.hover();
+    if(name==='desktop') await card.hover();
+    else {
+      const actions=card.getByRole('button',{name:'Действия: QA Test 1',exact:true});
+      await actions.tap();
+      assert.equal(await actions.getAttribute('aria-expanded'),'true');
+    }
     await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
     await page.locator('#watchModal.active').waitFor({state:'visible',timeout:20000});
     if (name.startsWith('mobile')) {

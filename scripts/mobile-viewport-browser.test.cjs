@@ -230,7 +230,8 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       },{host,registry});
       await dock.getByRole('button',{name:'Watch Party'}).tap();
       await page.locator('#partyLobbyTitle').waitFor();
-      assert.equal(await dock.getByRole('button',{name:'Watch Party'}).getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('#komiMasthead .komi-journey-nav').locator('[data-komi-click="watch-party"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('#komiMasthead .komi-journey-nav').isVisible(),false,'mobile bar must not cover the Watch Party dialog');
       await viewportFits(page,'party lobby '+width);
       await page.evaluate(()=>enterParty(window.checkRoom));
       await page.locator('#partyRoomTitle').waitFor();
