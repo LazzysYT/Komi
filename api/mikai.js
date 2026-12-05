@@ -95,12 +95,25 @@ async function handler(req,res) {
     if (req.method!=='GET') { res.setHeader('Allow','GET'); return reply(res,405,{error:'method_not_allowed'}); }
     const {id,release,episode} = req.query || {};
     const single = typeof id === 'string' && /^[1-9][0-9]{0,8}$/.test(id) && validId(Number(id));
-    const selected = typeof release === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(release) &&
-        typeof episode === 'string' && /^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/.test(episode) && validEpisode(Number(episode));
-    if (!single || ((release!==undefined || episode!==undefined) && !selected)) return reply(res,400,{error:'invalid_parameters'});
+    const exact = typeof episode === 'string' && /^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,6})?$/.test(episode) && validEpisode(Number(episode));
+    const selected = exact && typeof release === 'string' && /^[a-z0-9_:-]{1,80}$/i.test(release);
+    const allTracks = exact && release === undefined;
+    if (!single || ((release!==undefined || episode!==undefined) && !selected && !allTracks)) return reply(res,400,{error:'invalid_parameters'});
     const approved = configuration();
+    // This path feeds the regular selector; without an approved embed it must
+    // never turn catalog metadata into a playable option or delay playback.
+    if (allTracks && (process.env.KOMI_MIKAI_UNIFIED_TRACKS !== '1' || !approved.size)) return reply(res,200,{sources:[]},'public, max-age=60, s-maxage=60');
     try {
         const data = await getTitle(Number(id),approved);
+        if (allTracks) {
+            const tracks = [];
+            for (const row of data?.releases || []) {
+                for (const source of row.episodes[Number(episode)] || []) {
+                    if (tracks.length < 48) tracks.push({...source,kind:row.kind,team:row.team});
+                }
+            }
+            return reply(res,200,{sources:tracks});
+        }
         if (selected) {
             const found = data?.releases.find(r=>r.id===release);
             return reply(res,200,{sources:found?.episodes[Number(episode)] || []});

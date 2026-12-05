@@ -10,8 +10,8 @@ const theme=fs.readFileSync(path.join(root,'komi-black-white.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 
 const first=app.indexOf('function komiVisibleUsername(');
-const last=app.indexOf('function renderHeaderUser(',first);
-assert.ok(first>0 && last>first,'Visible nickname helper must precede header renderer');
+const last=app.indexOf('function komiSetSidebarAvatarFallback(',first);
+assert.ok(first>0 && last>first,'Visible nickname helper must precede the avatar helper');
 const ctx=vm.createContext({});
 vm.runInContext(app.slice(first,last),ctx);
 const visible=ctx.komiVisibleUsername;

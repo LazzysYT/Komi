@@ -203,10 +203,10 @@
     function playbackAudioLanguage(value) {
         return value === 'RUS' || value === 'UKR' ? value : '';
     }
-    function matchesPlaybackAudio(name, language) {
+    function matchesPlaybackTrack(name, language, subtitles = false) {
         if (!language) return false;
         const track = playbackTrack(name);
-        return track.language === language && !track.subtitles;
+        return track.language === language && track.subtitles === subtitles;
     }
     function selectPlaybackSource(sources, options = {}) {
         const entries = Object.entries(sources && typeof sources === 'object' ? sources : {})
@@ -220,10 +220,13 @@
             chosen = eligible.find(item => item.name === options.requestedSource);
         }
         const audioLanguage = playbackAudioLanguage(options.preferredAudioLanguage);
-        // Choose a confirmed voice, not subtitles or a provider of unknown language.
-        // Only the existing eligible set is considered; preference cannot disable ad-free mode.
+        // Ukrainian subtitles are the first fallback when the viewer chose
+        // Ukrainian but this episode has no matching audio in the eligible set.
+        // Neither preference can disable strict mode or override a manual choice.
         if (!chosen && audioLanguage) {
-            const matching = eligible.filter(item => matchesPlaybackAudio(item.name, audioLanguage));
+            const matchingAudio = eligible.filter(item => matchesPlaybackTrack(item.name, audioLanguage));
+            const matching = !matchingAudio.length && audioLanguage === 'UKR'
+                ? eligible.filter(item => matchesPlaybackTrack(item.name, audioLanguage, true)) : matchingAudio;
             chosen = matching.find(item => approved.includes(item)) ||
                 matching.find(item => ['video','hls'].includes(item.kind)) || matching[0];
         }
@@ -303,13 +306,16 @@
     }
     // These names are presentation only. The checked catalogue key still
     // identifies the precise URL, original episode slot and resume record.
+    // Older stored labels can carry the format before a provider/duplicate suffix.
+    const legacySubtitleSuffix = /\s*\((?:субтитры|субтитри|subs?|subtitles)\)(?=\s*(?:\((?:Плеер\s+[^()]+|Альтернативная)\))?\s*(?:\(\d+\))?$)/iu;
     function playbackVoiceLabel(name) {
-        return String(name || '').replace(/^Без рекламы\s*·\s*/iu, '')
+        const label = String(name || '').replace(/^Без рекламы\s*·\s*/iu, '')
             .replace(/\s*\((?:Плеер\s+[^()]+|Альтернативная)\)(?=\s*(?:\(\d+\))?$)/iu, '').trim()
             .replace(/^(?:RUS|UKR)(?:\s+SUB)?\s*·\s*/iu,'')
             .replace(/^Озвучка\s+/iu, '')
             .replace(/^Default$/i, 'Основная дорожка')
             .replace(/^AniVibe\s*·\s*партнёрский$/iu, 'В настройках плеера');
+        return playbackTrack(name).language ? label.replace(legacySubtitleSuffix, '').trim() : label;
     }
     function playbackTrack(name) {
         const raw = String(name || '').replace(/^Без рекламы\s*·\s*/iu,'').trim();
@@ -317,15 +323,19 @@
         const human = raw.match(/^(?:Озвучка\s+|Дубляж\s+|Субтитры\s+)?(русск(?:ий|ая|ие)|украинск(?:ий|ая|ие)|українськ(?:ий|а|і))(?=\s|$)/iu);
         const language = explicit ? explicit[1].toUpperCase() : human ? (/^рус/iu.test(human[1]) ? 'RUS' : 'UKR') : '';
         const trackLabel = raw.slice(explicit?.[0]?.length || 0);
-        const subtitles = Boolean(explicit?.[2] ||
+        const subtitles = Boolean(explicit?.[2] || (language && legacySubtitleSuffix.test(trackLabel)) ||
             /^(?:субтитры|субтитри|subs?|subtitles)(?=\s|$)/iu.test(trackLabel) ||
             /^(?:русские|украинские|українські)\s+(?:субтитры|субтитри)(?=\s|$)/iu.test(trackLabel));
         return {language,subtitles,prefix:explicit?.[0] || ''};
     }
     function playbackVoiceIdentity(name) {
         const track=playbackTrack(name);
-        return playbackVoiceLabel(name).replace(/\s+\([2-9][0-9]*\)$/u,'').trim().toLocaleLowerCase('ru-RU') +
-            (track.language ? '|'+track.language+(track.subtitles?':sub':':voice') : '');
+        let label = playbackVoiceLabel(name).replace(/\s+\([2-9][0-9]*\)$/u,'').trim().toLocaleLowerCase('ru-RU');
+        // Verified team rebrand (https://t.me/s/robotaholosom/3275).
+        // Only match the exact credit on confirmed Ukrainian tracks. This
+        // changes preference comparison, never the source key or episode.
+        if (track.language === 'UKR' && label === 'робота голосом') label = 'рідний голос';
+        return label + (track.language ? '|'+track.language+(track.subtitles?':sub':':voice') : '');
     }
     function playbackLanguageBadge(track) {
         const code = {RUS:'RU', UKR:'UA'}[track.language];
@@ -364,11 +374,22 @@
             return {...group,displayLabel:group.label+(badges.length ? ' · '+badges.join(' / ') : '')};
         });
     }
+    function playbackVoiceChoices(groups) {
+        const voices = (groups || []).flatMap(group => group.voices.map(voice => ({
+            ...voice, playerKey:group.key, playerLabel:group.label
+        })));
+        const counts = new Map();
+        for (const voice of voices) counts.set(voice.label, (counts.get(voice.label) || 0) + 1);
+        return voices.map(voice => ({
+            ...voice, label:counts.get(voice.label) > 1 ? voice.label + ' · ' + voice.playerLabel : voice.label
+        }));
+    }
     function playbackGroupSource(group, voiceName, preferredAudioLanguage) {
         const voices = group?.voices || [];
         return (voices.find(voice => voice.name === voiceName) ||
             (voiceName && voices.find(voice => playbackVoiceIdentity(voice.name) === playbackVoiceIdentity(voiceName))) ||
-            voices.find(voice => matchesPlaybackAudio(voice.name, preferredAudioLanguage)) ||
+            voices.find(voice => matchesPlaybackTrack(voice.name, preferredAudioLanguage)) ||
+            (preferredAudioLanguage === 'UKR' && voices.find(voice => matchesPlaybackTrack(voice.name, 'UKR', true))) ||
             voices[0])?.name || '';
     }
 
@@ -404,7 +425,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackGroupSource, nextEpisodeTranslation, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackVoiceChoices, playbackGroupSource, nextEpisodeTranslation, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

@@ -42,6 +42,8 @@ test('licensed title cannot expose embeds, and a wrong external ID cannot associ
 test('endpoint rejects malformed requests, reports temporary errors without caching and only returns a requested exact episode',async()=>{
     const previous=global.fetch;
     const oldEnv=process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+    const oldUnified=process.env.KOMI_MIKAI_UNIFIED_TRACKS;
+    delete process.env.KOMI_MIKAI_UNIFIED_TRACKS;
     let calls=0;
     process.env.KOMI_MIKAI_APPROVED_EMBEDS='moon';
     global.fetch=async (url,options)=>{
@@ -54,7 +56,7 @@ test('endpoint rejects malformed requests, reports temporary errors without cach
     try {
         assert.equal((await invoke({id:'1'},'POST')).statusCode,405);
         assert.equal((await invoke({id:'https://evil.invalid'})).statusCode,400);
-        assert.equal((await invoke({id:'99123',episode:'1'})).statusCode,400);
+        assert.equal((await invoke({id:'99123',episode:'-1'})).statusCode,400);
         assert.equal((await invoke({id:'99123'})).statusCode,503);
         const meta=await invoke({id:'99123'});
         assert.equal(meta.statusCode,200);
@@ -65,9 +67,22 @@ test('endpoint rejects malformed requests, reports temporary errors without cach
         assert.equal(exact.body.sources.length,1);
         assert.deepEqual((await invoke({id:'99123',release:'t_12:voice',episode:'2'})).body,{sources:[]});
         assert.equal((await invoke({id:'99123',release:'t_12:voice',episode:'1.5'})).body.sources.length,1);
+        assert.deepEqual((await invoke({id:'99124',episode:'1'})).body,{sources:[]});
+        assert.equal(calls,2,'no upstream lookup when unified import is disabled');
+        process.env.KOMI_MIKAI_UNIFIED_TRACKS='1';
+        const aggregate=await invoke({id:'99123',episode:'1'});
+        assert.deepEqual(aggregate.body,{sources:[{
+            provider:'MoonAnime',url:'https://moonanime.art/fixture/1',team:'Команда А',kind:'voice'
+        }]});
+        assert.deepEqual((await invoke({id:'99123',episode:'2'})).body,{sources:[]});
         assert.equal(calls,2);
+        delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
+        assert.deepEqual((await invoke({id:'99124',episode:'1'})).body,{sources:[]});
+        assert.equal(calls,2,'no upstream lookup when no iframe was approved');
     } finally {
         global.fetch=previous;
+        if(oldUnified===undefined)delete process.env.KOMI_MIKAI_UNIFIED_TRACKS;
+        else process.env.KOMI_MIKAI_UNIFIED_TRACKS=oldUnified;
         if(oldEnv===undefined)delete process.env.KOMI_MIKAI_APPROVED_EMBEDS;
         else process.env.KOMI_MIKAI_APPROVED_EMBEDS=oldEnv;
     }

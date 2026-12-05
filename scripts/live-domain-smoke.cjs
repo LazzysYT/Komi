@@ -11,10 +11,13 @@ const output=path.join(__dirname,'../browser-test-results');
 const checkedInHtml=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const expectedRevision=checkedInHtml.match(/<meta name="komi-ui-revision" content="([^"]+)"/)?.[1];
 assert.match(expectedRevision,/^\d{8}-[\w-]+$/,'Checked-in release must declare its UI revision');
+const mainPush=process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
+// Set KOMI_REQUIRE_LIVE_REVISION=1 for an explicit post-deployment check.
+const exactRevision=mainPush||process.env.KOMI_REQUIRE_LIVE_REVISION==='1';
 fs.mkdirSync(output,{recursive:true});
 
 (async()=>{
-  const browser=await chromium.launch({headless:true});
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
   const results=[];
   try {
     for(const width of [1440,390]){
@@ -28,6 +31,12 @@ fs.mkdirSync(output,{recursive:true});
         const deployedRevision=await page.locator('meta[name="komi-ui-revision"]').getAttribute('content');
         assert.match(deployedRevision,/^\d{8}-[\w-]+$/,'Production must declare its exact UI revision');
         const homepageHtml=await response.text();
+        if(exactRevision) {
+          assert.equal(deployedRevision,expectedRevision,
+            'Main domain must serve the exact checked-in storefront revision');
+          assert.equal(homepageHtml.match(/komi\.production\.css\?v=([^"]+)/)?.[1],expectedRevision,
+            'The deployed HTML and stylesheet must belong to the same release');
+        }
         // A newer production revision can ship while a PR is running. The
         // server-rendered storefront identifies its contract before hydration.
         const hasStaticStorefront=/<div\b[^>]*\bclass="[^"]*\bkomi-static-storefront\b[^"]*"/.test(homepageHtml);
@@ -54,14 +63,7 @@ fs.mkdirSync(output,{recursive:true});
           assert.equal(appResponse.status(),200,'Public app-main.js must load after inline script extraction');
           assert.match(appResponse.headers()['content-type']||'',/javascript/i);
           assert.ok((await appResponse.body()).length>100000,'Main app script appears truncated');
-          if (process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main') {
-            // A live source check catches stale HTML / wrong alias even if
-            // hydrated JavaScript happens to show the right storefront.
-            const revision=expectedRevision;
-            assert.equal(homepageHtml.match(/<meta name="komi-ui-revision" content="([^"]+)"/)?.[1],revision,
-              'Main domain must serve the exact checked-in storefront revision');
-            assert.equal(homepageHtml.match(/komi\.production\.css\?v=([^"]+)/)?.[1],revision,
-              'The deployed HTML and stylesheet must belong to the same release');
+          if (mainPush) {
             const staticCards=[...homepageHtml.matchAll(/<a\b[^>]*class="komi-discovery-card komi-seo-card"[^>]*>/g)];
             assert.equal(staticCards.length,12,'First paint must expose twelve native recommendations');
             for(const [card]of staticCards)assert.match(card,/href="\/anime\/[1-9][0-9]{0,11}"/);

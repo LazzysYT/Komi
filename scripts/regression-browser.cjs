@@ -726,7 +726,7 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('.komi-native-hud').count(),1);
    assert.equal(await page.locator('.komi-cinema-bigplay').count(),1);
    assert.equal(await page.locator('#komiWatchPlayerSelect option').count(),2,'Native and iframe options belong to two distinct players');
-   assert.equal(await page.locator('#komiWatchSourceSelect option').count(),1,'Only the active player’s actual tracks are shown');
+   assert.equal(await page.locator('#komiWatchSourceSelect option').count(),2,'The common selector shows actual tracks across both players');
    assert.equal(await page.locator('.komi-quality-control select').isDisabled(),true,'A single-file native stream must not promise unavailable quality levels');
    assert.equal(await page.locator('.komi-episodes-toggle').getAttribute('aria-expanded'),'true');
    await page.screenshot({path:path.join(output,`cinema-room-${width}.png`)});
@@ -819,8 +819,8 @@ async function checkNotifications(page) {
    await playerHelp.click();
    assert.equal(await playerHelp.getAttribute('aria-expanded'),'true');
    const providerLink = page.locator('#komiPlayerRecovery').getByRole('link',{name:'Открыть у провайдера',exact:false});
-   await providerLink.waitFor();
-   assert.equal(await providerLink.getAttribute('href'),'https://media.test/player?a=1&b=2');
+   assert.equal(await providerLink.count(),0,'Recovery must not link out to the provider site');
+   assert.equal(await page.locator('.komi-watch-provider-access a').count(),0,'Ad warning contains no external link');
    assert.equal(await page.evaluate(()=>getKomiProgress('1').duration),100);
    assert.equal(await page.evaluate(()=>getKomiProgress('1').time),42);
    assert.equal(await page.evaluate(()=>localStorage.getItem('komi_source_1')),'Embed');

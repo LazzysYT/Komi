@@ -44,7 +44,7 @@ const assert=require('node:assert/strict');
     await komiHydrateSavedAnimeCards('qa-u1');
     renderProfileView(container);
     const loaded=container.textContent.includes('Кэшированная карточка QA');
-    const savedCards=container.querySelectorAll('.anime-card').length;
+    const savedCards=container.querySelectorAll('[data-komi-profile-card-grid] > .komi-catalog-card').length;
     const noticeAfter=container.querySelector('.komi-profile-notice')?.textContent||'';
     currentUser={username:otherName,authUserId:'qa-u2'};
     userProfiles[otherName]={displayName:'Other QA',status:'Новичок',avatar:''};
@@ -52,7 +52,7 @@ const assert=require('node:assert/strict');
     userFavorites[otherName]={};
     profileTargetUser=otherName;
     renderProfileView(container);
-    const otherCount=container.querySelectorAll('.anime-card').length;
+    const otherCount=container.querySelectorAll('[data-komi-profile-card-grid] > .komi-catalog-card').length;
     const otherNotice=container.querySelector('.komi-profile-notice')?.textContent||'';
     return {before,loaded,savedCards,noticeAfter,otherCount,otherNotice};
    }finally{

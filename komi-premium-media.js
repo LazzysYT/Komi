@@ -49,7 +49,7 @@ async function save(file,type,input){
        .insert({user_id:user.id,...patch}).select('user_id').maybeSingle();
   if(write.error)throw Error('Ошибка сохранения: '+write.error.message);
   if(!write.data)throw Error('Нет доступа для изменения оформления профиля.');
-  await window.KomiPremium?.refresh(true);
+  await window.KomiPremium?.refreshAfterWrite();
   feedback(input,'Готово! Анимация видна в твоём профиле.');
  }catch(error){
   feedback(input,error?.message||'Не удалось загрузить GIF.');

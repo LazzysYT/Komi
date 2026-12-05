@@ -183,12 +183,38 @@ test('confirmed languages appear next to players and stay separate from subtitle
     assert.notEqual(playbackVoiceIdentity('UKR · Team'),playbackVoiceIdentity('UKR SUB · Team'));
 });
 
-test('a prefixed subtitle label does not pass the preferred-audio filter',()=>{
+test('a verified Ukrainian team rename keeps episode preference without merging source keys', () => {
+    const {playbackGroups, playbackGroupSource, playbackVoiceIdentity, nextEpisodeTranslation} = require('../player-core');
+    const previous = 'UKR · Робота Голосом (Плеер Fenix)';
+    const current = 'UKR · Рідний Голос (Плеер Fenix)';
+    const sub = 'UKR SUB · Рідний Голос (Плеер Fenix)';
+    const other = 'UKR · Інша студія (Плеер Fenix)';
+    const anotherPlayer = 'UKR · Рідний Голос (Плеер Ashdi)';
+    const sources = {
+        [other]: 'https://fenixplay.xyz/embed/9-other',
+        [sub]: 'https://fenixplay.xyz/embed/9-sub',
+        [current]: 'https://fenixplay.xyz/embed/9-voice',
+        [anotherPlayer]: 'https://ashdi.vip/embed/9',
+    };
+    assert.equal(playbackVoiceIdentity(previous), playbackVoiceIdentity(current));
+    assert.notEqual(playbackVoiceIdentity(previous), playbackVoiceIdentity(sub));
+    assert.notEqual(playbackVoiceIdentity('Робота Голосом'), playbackVoiceIdentity('Рідний Голос'));
+    assert.notEqual(playbackVoiceIdentity(previous), playbackVoiceIdentity('UKR · Рідний Голос + Інша студія'));
+    const groups = playbackGroups(sources, Object.keys(sources));
+    const fenix = groups.find(group => group.key === 'fenix');
+    assert.deepEqual(fenix.voices.map(voice => voice.name), [other, sub, current]);
+    assert.equal(playbackGroupSource(fenix, previous, 'UKR'), current);
+    assert.equal(nextEpisodeTranslation(sources, previous, false), null);
+    assert.ok(nextEpisodeTranslation({[sub]: sources[sub]}, previous, false));
+    assert.deepEqual(groups.find(group => group.key === 'ashdi').voices.map(voice => voice.name), [anotherPlayer]);
+});
+
+test('Ukrainian subtitles are distinct from voice tracks but take priority over another language',()=>{
     const {playbackTrack,selectPlaybackSource}=require('../player-core.js');
     assert.deepEqual(playbackTrack('UKR · Субтитри'),{language:'UKR',subtitles:true,prefix:'UKR · '});
     assert.equal(playbackTrack('RUS · Субтитры').subtitles,true);
     const sources={'RUS · Дубляж':'https://test.example/rus','UKR · Субтитри':'https://test.example/sub'};
-    assert.equal(selectPlaybackSource(sources,{preferredAudioLanguage:'UKR'}).name,'RUS · Дубляж');
+    assert.equal(selectPlaybackSource(sources,{preferredAudioLanguage:'UKR'}).name,'UKR · Субтитри');
 });
 test('preferred language chooses eligible confirmed audio, falls back safely and never overrides explicit selection',()=>{
  const {selectPlaybackSource}=require('../player-core');
@@ -204,9 +230,46 @@ test('preferred language chooses eligible confirmed audio, falls back safely and
  assert.equal(name({preferredAudioLanguage:'RUS',requestedSource:'UKR · Українська студія'}),'UKR · Українська студія');
  assert.equal(name({preferredAudioLanguage:'ZXX'}),'Неизвестная дорожка');
  delete choices['UKR · Українська студія'];
+ assert.equal(name({preferredAudioLanguage:'UKR'}),'UKR SUB · Субтитри');
+ delete choices['UKR SUB · Субтитри'];
  assert.equal(name({preferredAudioLanguage:'UKR'}),'Неизвестная дорожка');
  choices['Без рекламы · RUS · Студия']='https://test.example/approved.mp4';
  choices['UKR · Українська студія']='https://test.example/uk';
  assert.equal(name({preferredAudioLanguage:'UKR',adFreeOnly:true}),'Без рекламы · RUS · Студия');
  assert.equal(name({preferredAudioLanguage:'UKR',adFreeOnly:true,requestedSource:'UKR · Українська студія'}),'Без рекламы · RUS · Студия');
+});
+
+test('the common voice selector retains all actual sources and disambiguates equal names by player', () => {
+ const {playbackGroups,playbackVoiceChoices,playbackGroupSource} = require('../player-core');
+ const sources = {
+   'RUS · Studio (Плеер Kodik)':'https://kodikplayer.com/serial/1',
+   'RUS · Studio (Плеер Alloha)':'https://alloha.yani.tv/serial/1',
+   'UKR SUB · Studio (Плеер Kodik)':'https://kodikplayer.com/serial/2',
+   'UKR · Wrong':'javascript:alert(1)'
+ };
+ const groups=playbackGroups(sources,Object.keys(sources));
+ assert.deepEqual(playbackVoiceChoices(groups).map(({label,playerKey})=>[label,playerKey]),[
+   ['Studio · RU · Kodik','kodik'],['Studio · UA субтитры','kodik'],['Studio · RU · Alloha','alloha']
+ ]);
+ assert.equal(playbackGroupSource(groups[0],'','UKR'),'UKR SUB · Studio (Плеер Kodik)');
+});
+
+test('legacy parenthetical subtitle labels do not outrank an eligible dub', () => {
+    const {playbackTrack, playbackVoiceIdentity, playbackGroups, selectPlaybackSource} = require('../player-core');
+    const sub = 'UKR · Рідний Голос (субтитри) (Плеер Ashdi) (2)';
+    const dub = 'UKR · Рідний Голос (Плеер Ashdi)';
+    const sources = {[sub]:'https://ashdi.vip/embed/10-sub', [dub]:'https://ashdi.vip/embed/10-voice'};
+    const options = {preferredAudioLanguage:'UKR'};
+    assert.equal(playbackTrack(sub).subtitles,true);
+    assert.equal(playbackTrack('RUS · Team (субтитры)').subtitles,true);
+    assert.equal(playbackTrack('UKR · Studio (Sub) Special Edit').subtitles,false);
+    assert.equal(playbackTrack('UKR · Studio Subs').subtitles,false);
+    assert.equal(playbackTrack('Studio (субтитри)').language,'');
+    assert.notEqual(playbackVoiceIdentity(sub),playbackVoiceIdentity(dub));
+    assert.equal(playbackVoiceIdentity(sub),playbackVoiceIdentity('UKR SUB · Рідний Голос'));
+    assert.equal(selectPlaybackSource(sources,options).name,dub);
+    assert.equal(selectPlaybackSource(sources,{...options,requestedSource:sub}).name,sub);
+    assert.equal(selectPlaybackSource({[sub]:sources[sub]},options).name,sub);
+    assert.deepEqual(playbackGroups(sources,Object.keys(sources))[0].voices.map(x=>x.label),
+        ['Рідний Голос (2) · UA субтитры','Рідний Голос · UA']);
 });

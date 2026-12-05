@@ -19,6 +19,7 @@ function imageUrl(bucket,path){
  const value=client.storage.from(bucket).getPublicUrl(path).data?.publicUrl||'';
  try{const parsed=new URL(value);return parsed.protocol==='https:'?parsed.href:'';}catch{return '';}
 }
+const getAvatarUrlForId=id=>isActiveId(id)?imageUrl('avatars',getMediaForId(id)?.avatar_path):'';
 function swapImage(img,url){
  if(!img)return;
  if(url){
@@ -34,7 +35,7 @@ function swapImage(img,url){
 function applyFriendAvatar(img){
  const id=img.getAttribute('data-komi-friend-avatar-id')||
    uid(img.getAttribute('data-komi-friend-avatar'));
- const premium=isActiveId(id)?imageUrl('avatars',media.get(id)?.avatar_path):'';
+ const premium=getAvatarUrlForId(id);
  let state=friendAvatarStates.get(img);
  if(!state){
   state={base:img.getAttribute('src')||'',failed:new Set(),current:null};
@@ -114,7 +115,7 @@ function apply(root){
  }
  let owner='';
  try{owner=typeof currentUser==='undefined'?'':currentUser?.authUserId||'';}catch{}
- const url=isActiveId(owner)?imageUrl('avatars',media.get(owner)?.avatar_path):'';
+ const url=getAvatarUrlForId(owner);
  for(const image of document.querySelectorAll('#sidebarAvatarIcon img,.user-avatar-small'))swapImage(image,url);
 }
 function perk(symbol,title,description){
@@ -192,10 +193,15 @@ async function refresh(force){
   }catch(e){
    if(activeClient!==client||epoch!==authEpoch)return;
    activeIds=new Set();names=new Map();rewards=new Map();media=new Map();last=0;loaded=false;
-   apply(document);console.warn('Premium status unavailable',e?.message||String(e));
+   apply(document);window.dispatchEvent(new CustomEvent('komi:premium-refreshed'));
+   console.warn('Premium status unavailable',e?.message||String(e));
   }finally{pending=null;}
  })();
  return pending;
+}
+async function refreshAfterWrite(){
+ await pending;
+ return refresh(true);
 }
 function setClient(c){
  authSubscription?.unsubscribe();authSubscription=null;authEpoch++;
@@ -230,6 +236,9 @@ function start(){
  setInterval(()=>{if(!document.hidden)refresh(false);},30000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-reducedMotion?.addEventListener?.('change',()=>apply(document));
-window.KomiPremium={setClient,refresh,apply,renderPage,isActiveId,isActiveName,xpForUsername,getMediaForId,idForUsername:uid};
+reducedMotion?.addEventListener?.('change',()=>{
+ apply(document);
+ window.dispatchEvent(new CustomEvent('komi:premium-refreshed'));
+});
+window.KomiPremium={setClient,refresh,refreshAfterWrite,apply,renderPage,isActiveId,isActiveName,xpForUsername,getMediaForId,getAvatarUrlForId,idForUsername:uid};
 })(window);
