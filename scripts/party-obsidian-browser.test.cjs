@@ -228,16 +228,16 @@ test('390px Watch Party keeps playback and the composer inside the keyboard-adju
                 else assert.ok(current.input.top>=0 && current.input.bottom<=current.screen);
                 assert.equal(await field.isEnabled(),true);
             };
-            const pending=async count=>{
+            const pending=async (count,recovering=false)=>{
                 await page.waitForFunction(count=>chatFixture.sent.length===count,count);
                 assert.equal(await field.inputValue(),'');
                 assert.equal(await send.isEnabled(),false);
-                await assertStable();
+                await assertStable(recovering);
             };
             const finish=async ok=>{
                 await page.evaluate(result=>chatFixture.finish(result),ok);
                 await modal.getByRole('button',{name:'Отправить',exact:true}).waitFor();
-                await assertStable(!ok);
+                await assertStable(!ok || await modal.locator('#partyChatRecovery').isVisible());
             };
             await field.fill('Первое сообщение');
             await send.tap();
@@ -265,6 +265,28 @@ test('390px Watch Party keeps playback and the composer inside the keyboard-adju
             await field.fill('Новый черновик пока сеть отвечает');
             await finish(false);
             assert.equal(await field.inputValue(),'Новый черновик пока сеть отвечает');
+            const restore=modal.getByRole('button',{name:'Вернуть неотправленный текст'});
+            await restore.waitFor({timeout:1500});
+            assert.equal(await restore.isEnabled(),false);
+            await field.press('Enter');
+            await pending(6,true);
+            await field.fill('Временный текст');
+            await field.clear();
+            await finish(false);
+            assert.equal(await field.inputValue(),'');
+            assert.equal(await restore.isEnabled(),true);
+            await restore.tap();
+            assert.equal(await field.inputValue(),'Черновик без ответа');
+            await assertStable(true);
+            await field.press('Enter');
+            await pending(7,true);
+            await finish(true);
+            await restore.tap();
+            assert.equal(await field.inputValue(),'Новый черновик пока сеть отвечает');
+            assert.equal(await restore.isVisible(),false);
+            assert.equal(await page.evaluate(()=>chatFixture.sent.length),7);
+            await assertStable(true);
+
 
             // Closing the keyboard restores controls and normal height.
             await field.blur();

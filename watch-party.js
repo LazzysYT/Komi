@@ -447,7 +447,13 @@ async function enterParty(room) {
                         <button class="btn-secondary" type="submit" disabled>Отправить</button>
                     </form>
                     <div class="komi-party-chat-tools">
-                        <p id="partyChatStatus" role="status"></p>
+                        <div>
+                            <p id="partyChatStatus" role="status"></p>
+                            <div id="partyChatRecovery" hidden>
+                                <span id="partyChatRecoveryNote" role="status"></span>
+                                <button type="button" id="partyChatRestore" class="btn-secondary" aria-describedby="partyChatRecoveryNote">Вернуть неотправленный текст</button>
+                            </div>
+                        </div>
                         <small id="partyChatLength" aria-label="Число символов">0 / 300</small>
                     </div>
                     <div>
@@ -535,6 +541,9 @@ async function enterParty(room) {
     const chatButton = chatForm.querySelector('button[type="submit"]');
     const chatStatus = document.getElementById('partyChatStatus');
     const chatLength = document.getElementById('partyChatLength');
+    const chatRecovery = document.getElementById('partyChatRecovery');
+    const chatRecoveryNote = document.getElementById('partyChatRecoveryNote');
+    const chatRestore = document.getElementById('partyChatRestore');
     const chatLatest = document.getElementById('partyChatLatest');
     const memberList=document.getElementById('partyParticipants');
     const avatarStack=memberList.querySelector('.komi-party-avatar-stack');
@@ -662,6 +671,7 @@ async function enterParty(room) {
     let chatWritesOverlap = false;
     let chatSending = false;
     let chatEditRevision = 0;
+    const failedDrafts = [];
     const nearChatEnd = () => chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
     chatLatest.addEventListener('click',()=>{
         chatBox.scrollTop=chatBox.scrollHeight;
@@ -744,6 +754,12 @@ async function enterParty(room) {
         chatLength.textContent=chatField.value.length+' / '+chatField.maxLength;
         chatButton.disabled=chatSending || !chatField.value.trim();
         chatButton.textContent=chatSending?'Отправляем…':'Отправить';
+        chatRecovery.hidden=!failedDrafts.length;
+        chatRestore.disabled=chatSending || !!chatField.value;
+        const recoveryNote = !failedDrafts.length ? '' : (failedDrafts.length===1
+            ? 'Неотправленный текст сохранён.' : 'Сохранено неотправленных: '+failedDrafts.length+'.')
+            +(chatField.value ? ' Его можно вернуть, когда поле будет пустым.' : '');
+        if(chatRecoveryNote.textContent!==recoveryNote)chatRecoveryNote.textContent=recoveryNote;
     }
     chatField.addEventListener('input',()=>{
         chatEditRevision++;
@@ -756,6 +772,16 @@ async function enterParty(room) {
     };
     chatButton.addEventListener('pointerdown',keepChatFocus);
     chatButton.addEventListener('mousedown',keepChatFocus);
+    chatRestore.addEventListener('pointerdown',keepChatFocus);
+    chatRestore.addEventListener('mousedown',keepChatFocus);
+    chatRestore.addEventListener('click',()=>{
+        if(!failedDrafts.length || chatSending || chatField.value)return;
+        chatField.value=failedDrafts.shift();
+        chatEditRevision++;
+        chatStatus.textContent='';
+        if(document.activeElement!==chatField)chatField.focus({preventScroll:true});
+        updateChatComposer();
+    });
     chatField.addEventListener('keydown',event=>{
         if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
         event.preventDefault();
@@ -802,8 +828,12 @@ async function enterParty(room) {
         updateChatComposer();
         try{
             const sent=await postMessage(message);
-            if(!sent && isActive() && chatEditRevision===editAtSubmit && !chatField.value) {
-                chatField.value=draft;
+            if(!sent && isActive()) {
+                if(chatEditRevision===editAtSubmit && !chatField.value) chatField.value=draft;
+                else {
+                    failedDrafts.push(draft);
+                    chatStatus.textContent='';
+                }
             }
         }finally{
             chatSending=false;

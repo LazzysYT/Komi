@@ -68,6 +68,10 @@ body:has(#watchPartyModal.active) #sideFriendsBtn{visibility:hidden!important;po
 #watchPartyModal #partyChat button:disabled{opacity:.6;cursor:default}
 #watchPartyModal .komi-party-chat-tools{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:-5px;color:var(--pt-muted);font-size:11px}
 #watchPartyModal #partyChatStatus{margin:0;color:#eee;overflow-wrap:anywhere}
+#watchPartyModal #partyChatRecovery{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:#eee;font-size:11px}
+#watchPartyModal #partyChatRecovery[hidden]{display:none}
+#watchPartyModal #partyChatRestore{min-height:32px;padding:4px 8px;font-size:11px}
+#watchPartyModal #partyChatRestore:disabled{opacity:.6;cursor:default}
 #watchPartyModal #partyChatLength{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:400px){
  #watchPartyModal #partyChat button{min-width:78px;font-size:12px}
