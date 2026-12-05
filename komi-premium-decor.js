@@ -37,8 +37,8 @@ function syncMusicUI(){
  const label=playing?'Остановить музыкальную тему':'Воспроизвести музыкальную тему';
  if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
  const icon=button.querySelector('[data-komi-profile-music-icon]');
- const symbol=playing?'Ⅱ':'▶';
- if(icon&&icon.textContent!==symbol)icon.textContent=symbol;
+ const symbol='/assets/navigation-icons.svg#'+(playing?'pause':'play');
+ icon?.querySelector('use')?.setAttribute('href',symbol);
 }
 function stopAudio(){
  if(!audio)return;

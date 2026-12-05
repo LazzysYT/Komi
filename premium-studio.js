@@ -310,7 +310,7 @@
     player = null;
     if (old.timer) clearTimeout(old.timer);
     if (old.ctx) void old.ctx.close().catch(()=>{});
-    document.querySelectorAll('.audio-test').forEach(btn=>{btn.textContent='▶ Тест';});
+    document.querySelectorAll('.audio-test').forEach(btn=>{btn.innerHTML='<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg> Тест';});
   }
   async function previewAudio(index,button) {
     if (player?.index === index) { stopAudio();return; }
@@ -366,7 +366,7 @@
       card.append(top,pick);
       if (preset.id) {
         const test=document.createElement('button');
-        test.className='audio-test';test.type='button';test.textContent='▶ Тест';
+        test.className='audio-test';test.type='button';test.innerHTML='<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg> Тест';
         test.setAttribute('aria-label','Послушать '+preset.name);
         test.addEventListener('click',()=>{void previewAudio(preset.id,test);});
         card.append(test);

@@ -192,7 +192,7 @@ async function refreshReferralBadge(){
  }
  const label=badgeCache.get(user);
  if(!label||owner()!==user||!profile.isConnected)return;
- const badge=node('span','✧ '+label,'komi-lab-note');
+ const badge=node('span',label,'komi-lab-note');
  badge.dataset.komiReferralBadge='1';
  badge.style.cssText='display:inline-block;padding:8px;border:1px solid #ffffff2b;border-radius:9px';
  profile.append(badge);

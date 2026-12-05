@@ -150,14 +150,12 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
         render();
         startHeroAutoSlide();
       },registry);
-      const dock=page.getByRole('navigation',{name:'Нижняя навигация'});
+      const dock=page.getByRole('navigation',{name:'Основная навигация'});
       await dock.waitFor();
-      assert.deepEqual(await dock.locator('a,button').allTextContents(),['Главная','Каталог','Watch Party','Списки','Профиль']);
+      assert.deepEqual(await dock.locator('a,button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Watch Party','Магазин']);
       assert.equal(await dock.getByRole('link',{name:'Главная'}).getAttribute('aria-current'),'page');
-      assert.equal(await page.locator('.komi-journey-nav > [data-komi-route=home]').isVisible(),false);
-      assert.equal(await page.getByRole('link',{name:'Магазин AniCoin'}).isVisible(),true);
-      assert.equal(await dock.evaluate(el=>getComputedStyle(el).backdropFilter),width===375?'blur(16px)':'none');
-      if(width!==375)assert.equal(await page.locator('.komi-winter-flake').count(),0);
+      assert.equal(await page.locator('.komi-mobile-bar,.komi-winter-flake').count(),0);
+      assert.equal(await page.getByRole('link',{name:'Магазин',exact:true}).isVisible(),true);
       const hero=page.locator('#heroSlider');
       await hero.waitFor();
       assert.ok(await hero.locator('.hero-slide').count()>1);
@@ -183,9 +181,10 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await page.locator('#komiSearchPanel:modal').waitFor();
       await viewportFits(page,'search '+width);
       await page.keyboard.press('Escape');
-      await page.getByRole('button',{name:'Быстрый доступ',exact:true}).tap();
-      await viewportFits(page,'quick access '+width);
-      await page.getByRole('button',{name:'Пользователи',exact:true}).tap();
+      await page.locator('#komiJourneyAccount').tap();
+      await viewportFits(page,'account menu '+width);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button',{name:'Люди и друзья',exact:true}).tap();
       await page.locator('#komiFriendsDrawer.open').waitFor();
       await viewportFits(page,'people drawer '+width);
       await page.locator('#komiFriendsDrawer .komi-friends-close').tap();
@@ -202,14 +201,15 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await viewportFits(page,'catalog '+width);
       await link.locator('.komi-discovery-poster').tap();
       await page.waitForURL(url=>url.pathname===titleUrl);
-      await page.getByRole('navigation',{name:'Нижняя навигация'}).waitFor();
+      await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();
       await viewportFits(page,'title '+width);
-      await page.getByRole('navigation',{name:'Нижняя навигация'}).getByRole('link',{name:'Watch Party'}).tap();
+      await page.getByRole('navigation',{name:'Основная навигация'}).getByRole('link',{name:'Watch Party'}).tap();
       await page.locator('#authModal.active').waitFor();
       await viewportFits(page,'standalone Watch Party link '+width);
       await page.evaluate(()=>closeAuthModal());
 
-      await dock.getByRole('button',{name:'Профиль'}).tap();
+      await page.locator('#komiJourneyAccount').tap();
+      await page.locator('#komiProfileMenuLink').tap();
       await page.locator('#authModal.active').waitFor();
       await viewportFits(page,'auth '+width);
       await page.evaluate(()=>closeAuthModal());
@@ -227,7 +227,7 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       },{host,registry});
       await dock.getByRole('button',{name:'Watch Party'}).tap();
       await page.locator('#partyLobbyTitle').waitFor();
-      assert.equal(await page.locator('[data-komi-mobile-tab=party]').getAttribute('aria-current'),'page');
+      assert.equal(await dock.getByRole('button',{name:'Watch Party'}).getAttribute('aria-pressed'),'true');
       await viewportFits(page,'party lobby '+width);
       await page.evaluate(()=>enterParty(window.checkRoom));
       await page.locator('#partyRoomTitle').waitFor();
@@ -247,7 +247,7 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await viewportFits(page,'packs '+width);
       await page.goto(origin+'/premium.html',{waitUntil:'domcontentloaded'});
       await page.getByRole('table',{name:'Что даёт Komi Premium'}).waitFor();
-      await page.getByRole('navigation',{name:'Нижняя навигация'}).waitFor();
+      await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();
       await viewportFits(page,'premium '+width);
       await page.close();
     }

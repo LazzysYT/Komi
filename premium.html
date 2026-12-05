@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09090D">
+  <meta name="theme-color" content="#050505">
   <meta name="description" content="Komi Premium — студия оформления профиля, значки Premium, темы и магазин AniCoin.">
   <title>Студия оформления · Komi Premium | KomiAnime</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/komi-theme.css?v=20261205-ui-polish">
+  <link rel="stylesheet" href="/komi-theme.css?v=20261205-obsidian">
   <link rel="stylesheet" href="/premium-studio.css?v=20261205-ui-polish">
   <link rel="stylesheet" href="/komi-shop-cosmetics.css?v=20261125-shop-v7-fix1">
   <link rel="stylesheet" href="/komi-shop-visual.css?v=20261122d">
@@ -19,26 +19,22 @@
   <link rel="stylesheet" href="/komi-shop-profile-editions.css?v=20261130-profile-editions">
   <link rel="stylesheet" href="/komi-profile-display-v17.css?v=20261130-display">
   <link rel="stylesheet" href="/komi-comment-design-v17.css?v=20261130-display">
-  <link rel="stylesheet" href="/komi-checkout.css?v=20261205-ui-polish">
+  <link rel="stylesheet" href="/komi-checkout.css?v=20261205-obsidian">
   <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
   <link rel="stylesheet" href="/button-animations.css?v=20261123a">
   <link rel="stylesheet" href="/komi-collect-motion.css?v=20261205-collector">
-  <link rel="stylesheet" href="/komi-mobile.css?v=20261205-mobile-qa">
+  <link rel="stylesheet" href="/komi-mobile.css?v=20261205-obsidian">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
   <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
-  <script defer src="/mobile-nav.js?v=20261205-mobile"></script>
-  <script defer src="/komi-collect-motion.js?v=20261205-mobile"></script>
+    <script defer src="/komi-collect-motion.js?v=20261205-mobile"></script>
   <script defer src="/komi-shop-reactions.js?v=20261125-shop-v7-fix1"></script>
   <script defer src="/komi-shop-catalog.js?v=20261130-profile-editions"></script>
-  <script defer src="/premium-studio.js?v=20261205-collector"></script>
+  <script defer src="/premium-studio.js?v=20261205-obsidian"></script>
   <script defer src="/komi-ref-capture.js?v=20261121"></script>
   <script defer src="/komi-checkout.js?v=20261122e"></script>
 </head>
 <body data-komi-standalone-nav>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="KomiAnime — главная"><span class="brand-mark" aria-hidden="true">K</span><span>Komi<span class="brand-soft">Anime</span></span></a>
-    <div class="header-actions"><a href="/#profile" class="subtle-link">Мой профиль</a><a href="/" class="back">← На главную</a></div>
-  </header>
+  <header class="komi-hub-overlay komi-standalone-header" aria-label="KomiAnime"><a href="/" class="komi-journey-brand" data-komi-route="home" aria-label="KomiAnime — на главную"><img src="/komi-obsidian-mark.svg" width="34" height="34" alt=""><span>KOMI</span></a><nav class="komi-journey-nav" aria-label="Основная навигация"><a href="/" aria-label="Главная"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#house"/></svg><span>Главная</span></a><a href="/catalog" aria-label="Каталог"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#library-big"/></svg><span>Каталог</span></a><a href="/#mine" aria-label="Мои списки"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bookmark"/></svg><span>Мои списки</span></a><a href="/?watch-party=1" aria-label="Watch Party"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></a><a href="/shop" aria-label="Магазин"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shopping-bag"/></svg><span>Магазин</span></a></nav><div class="komi-top-account"><a class="komi-top-control" href="/?panel=search" aria-label="Быстрый поиск" title="Быстрый поиск"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#search"/></svg></a><a class="komi-top-control" href="/?panel=friends" aria-label="Люди и друзья" title="Люди и друзья"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#users"/></svg></a><a class="komi-top-control" href="/?panel=notifications" aria-label="Уведомления" title="Уведомления"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bell"/></svg></a><details class="komi-standalone-account"><summary aria-label="Аккаунт"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg></summary><div class="komi-standalone-panel"><a href="/profile"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg>Профиль</a><a href="/collection"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#layers"/></svg>Коллекции и паки</a><a href="/premium.html"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#crown"/></svg>Komi Premium</a><a href="/partners"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#handshake"/></svg>Партнёры</a><a href="/?panel=random"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shuffle"/></svg>Случайное аниме</a><a href="/?panel=settings"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#settings"/></svg>Настройки</a><a href="/schedule"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>Календарь серий</a></div></details></div></header>
 
   <main>
     <section class="intro" aria-labelledby="studio-title">

@@ -409,7 +409,7 @@ async function checkNotifications(page) {
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
      const top=page.locator('.komi-journey-nav');
-     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Магазин AniCoin']);
+     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Магазин']);
      assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
@@ -549,7 +549,7 @@ async function checkNotifications(page) {
    await quickDialog.waitFor();
    const uiPolish = await page.evaluate(() => {
      const details = document.querySelector('#komiQuickAccess');
-     const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
+     const socials = [...document.querySelectorAll('.komi-public-footer .komi-obsidian-socials a')].map(link => {
        const rect = link.getBoundingClientRect();
        return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
                 width: link.offsetWidth, height: link.offsetHeight };
@@ -565,7 +565,7 @@ async function checkNotifications(page) {
      return {socials, initial, muted, soundButtons, stored, restored};
    });
    await quickDialog.getByRole('button',{name:'Закрыть',exact:true}).click();
-   assert.deepEqual(uiPolish.socials.map(x=>x.label), ['Telegram', 'TikTok']);
+   assert.deepEqual(uiPolish.socials.map(x=>x.label), ['TikTok', 'Telegram']);
    assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.height >= 44),
              'Social accounts must have separate, readable targets '+JSON.stringify(uiPolish));
    assert.ok(Math.abs(uiPolish.socials[1].top - uiPolish.socials[0].top) < 1 &&
@@ -643,7 +643,7 @@ async function checkNotifications(page) {
        hasCommunity:!!document.querySelector('#komiTopFriends[aria-controls="komiFriendsDrawer"]')
      };
    });
-   assert.equal(shell.logo,'/icon.svg');
+   assert.equal(shell.logo,'/komi-obsidian-mark.svg');
    assert.ok(shell.hasOverlay && shell.hasSearch && shell.hasCommunity,'New hub shell must expose search and community controls');
 
    await page.waitForSelector('#animeVideoPlayer');
@@ -663,7 +663,7 @@ async function checkNotifications(page) {
    assert.equal(await settings.getAttribute('open'),null);
    await page.waitForFunction(() => {
      const episode = document.querySelector('#watchModal .komi-episode-number.active');
-     return episode && getComputedStyle(episode,'::before').backgroundColor === 'rgb(243, 116, 126)';
+     return episode && getComputedStyle(episode,'::before').backgroundColor === 'rgb(250, 250, 250)';
    });
    const cinema = await page.evaluate(() => {
      const modal=document.getElementById('watchModalContent');
@@ -704,7 +704,7 @@ async function checkNotifications(page) {
    assert.ok(cinema.titleGap>=-2 && cinema.titleGap<=48,JSON.stringify(cinema));
    assert.ok(width>=768 ? cinema.sidebarBesideVideo : cinema.sidebarAfterControls,JSON.stringify(cinema));
    assert.equal(cinema.current,'true');
-   assert.equal(cinema.markerWidth,'3px','Active episode has a thin red marker');
+   assert.equal(cinema.markerWidth,'3px','Active episode has a thin white marker');
    assert.notEqual(cinema.background,cinema.inactiveBackground,'Active episode has a distinct surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');

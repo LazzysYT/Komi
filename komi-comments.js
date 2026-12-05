@@ -243,7 +243,7 @@
             const promoted=expiry && Date.parse(expiry)>Date.now();
             if(promoted){
                 card.classList.add('komi-comment-promoted');
-                card.append(element('span','komi-comment-promo-label','✧ Выделено за AniCoin · до '+formatDate(expiry)));
+                card.append(element('span','komi-comment-promo-label','Выделено за AniCoin · до '+formatDate(expiry)));
             }
             const head = element('div', 'komi-comment-header komi-written-head');
             const author = String(item.author_name || 'Участник Komi').slice(0, 60);

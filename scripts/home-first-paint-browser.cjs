@@ -367,12 +367,12 @@ const make=(id,year,score)=>({
         const marker=getComputedStyle(el.querySelector('.komi-hero-track'));
         const meter=getComputedStyle(el.querySelector('.komi-hero-meter'));
         return {hitTarget:getComputedStyle(el).backgroundColor,height:marker.height,
-          fill:marker.backgroundColor,progress:meter.backgroundImage};
+          fill:marker.backgroundColor,progress:meter.backgroundColor};
       });
       assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
       assert.equal(paint.height,'3px');
       assert.equal(paint.fill,'rgba(255, 255, 255, 0.48)');
-      assert.match(paint.progress,/linear-gradient.*rgb\(255, 69, 79\).*rgb\(145, 71, 255\)/);
+      assert.equal(paint.progress,'rgb(250, 250, 250)','The active progress bar is porcelain white');
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
       assert.equal(await dot.getAttribute('aria-label'),'Показать слайд '+(index+1));
       const counter=String(index+1).padStart(2,'0')+' / '+String(await heroDots.count()).padStart(2,'0');
@@ -388,7 +388,7 @@ const make=(id,year,score)=>({
     await page.keyboard.press('Tab');
     await heroDots.first().focus();
     assert.equal(await heroDots.first().evaluate(el=>el.matches(':focus-visible')),true);
-    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(255, 69, 79)');
+    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(250, 250, 250)');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await assertMarker(0);
     await page.evaluate(()=>document.documentElement.classList.remove('komi-winter'));
