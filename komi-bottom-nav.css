@@ -1,5 +1,5 @@
 /* One visible primary navigation per breakpoint; five direct links on phones. */
-.komi-bottom-nav, .komi-mobile-shop-link { display: none !important; }
+.komi-bottom-nav, body #komiMasthead #komiQuickAccess .komi-mobile-shop-link { display: none !important; }
 body #komiMasthead #komiHeaderAniCoin:not([hidden]) {
   flex: 0 1 auto; width: auto; min-width: 43px; max-width: 105px;
   white-space: nowrap; overflow: hidden;

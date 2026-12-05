@@ -54,7 +54,8 @@ function routeOffline(route) {
       assert.equal(brand.winter.mainTop, brand.plain.mainTop, 'The seasonal shortcut must not push down the home banner');
       assert.ok(brand.winter.logo.width > 0);
       assert.equal(brand.capVisible,false,'No seasonal decorations on the logo');
-      assert.equal(await page.getByRole('button', { name: 'Профиль', exact: true }).count(), 1);
+      assert.equal(await page.getByRole('navigation', {name:'Основная навигация'}).count(),1);
+      assert.equal(await page.locator('#komiJourneyAccount:visible').count(),1);
       assert.equal(await page.locator('#sideFriendsBtn').isVisible(), false);
       const snow = page.locator('.komi-winter-snow');
       const jump = page.locator('#komiQuickAccess').getByRole('link', { name: 'Зимняя подборка', exact: true });

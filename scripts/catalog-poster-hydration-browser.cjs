@@ -73,14 +73,14 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
           originalGrid:window.firstGrid===current?.parentNode,
           originalImage:window.firstPoster===current?.querySelector('img'),
           loaded:current?.querySelector('img')?.naturalWidth>0,
-          watch:!!current?.querySelector('.komi-catalog-watch'),
+          watch:current?.querySelector('.komi-catalog-watch')?.getAttribute('aria-label') || null,
           focus:current?.contains(document.activeElement)
         };
       },{mode,rows});
-      assert.deepEqual(await normalize('partial',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:false,focus:false});
+      assert.deepEqual(await normalize('partial',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:null,focus:false});
       await page.locator('#komiCatalogGrid > article a').first().focus();
-      assert.deepEqual(await normalize('cached',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:false,focus:true});
-      assert.deepEqual(await normalize('final',[...oldRows,...orderedRows.slice().reverse()]),{first:'5001',originalGrid:false,originalImage:true,loaded:true,watch:true,focus:true});
+      assert.deepEqual(await normalize('cached',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:'Смотреть: Доступный тайтл 0',focus:true});
+      assert.deepEqual(await normalize('final',[...oldRows,...orderedRows.slice().reverse()]),{first:'5001',originalGrid:false,originalImage:true,loaded:true,watch:'Смотреть: Доступный тайтл 0',focus:true});
       assert.equal(await first.getAttribute('fetchpriority'),'high');
       assert.equal(await first.getAttribute('loading'),'eager');
       assert.equal(requests.filter(id=>id==='5001').length,1);

@@ -18,12 +18,18 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765/';
       assert.equal(await page.locator(selector).isVisible(),false,'Guest control visible: '+selector+' at '+width);
     }
     assert.equal(await page.locator('#addAnimeBtn,#adminPanelBtn,#adminModal,#addModal').count(),0);
-    const profile=page.getByRole('button',{name:'Профиль',exact:true});
+    const profile=page.locator('#komiJourneyAccount');
     assert.equal(await profile.count(),1);
     await profile.click();
     await page.locator('#komiQuickAccess[open] #komiProfileMenuLink').click();
     assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
     await page.evaluate(()=>closeAuthModal());
+    if(width<768){
+      const profileTab=page.getByRole('navigation',{name:'Основная навигация'}).getByRole('button',{name:'Профиль',exact:true});
+      await profileTab.click();
+      await page.locator('#authModal.active').waitFor();
+      await page.evaluate(()=>closeAuthModal());
+    }
     // Exercise the no-results branch in this isolated browser only; no DB writes.
     await page.evaluate(()=>{
       animeList=[];

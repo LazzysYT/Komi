@@ -28,7 +28,6 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
         "showMoreCatalog()",
         "showKomiYear('2026')",
         "navigate('catalog')",
-        "document.getElementById('komiCalendarSection')?.scrollIntoView({behavior:'smooth',block:'start'})",
         "randomAnimeWithAnimation()",
         "playSound(); openAuthModal('login')",
         "loadDataFromCloud(); render()",
@@ -104,6 +103,7 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
       for(const value of values)
         if(!KomiDynamicEvents.supports(type,value))unsupported.push(type+': '+value);
     const malicious=[
+      ["click","document.getElementById('komiCalendarSection')?.scrollIntoView({behavior:'smooth',block:'start'})"],
       ["click","alert(document.cookie)"],
       ["click","openWatchModal('52991');alert(1)"],
       ["click","profileActiveTab='admin'; render()"],
