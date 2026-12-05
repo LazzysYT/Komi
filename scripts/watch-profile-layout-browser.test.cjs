@@ -108,7 +108,7 @@ async function capture(page,name,width) {
 test('real episode route uses the shared header and preserves episode, source and keyboard controls', {timeout:100000}, async()=>{
   const browser=await launch();
   try {
-    for(const width of [1440,1024,390,320]){
+    for(const width of [1920,1440,1024,768,390,320]){
       const page=await fixture(browser,width);
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -126,6 +126,8 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.equal(await masthead.getByRole('textbox',{name:/Поиск по сайту/}).isVisible(),true);
       assert.equal(await screen.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
       assert.equal(await page.locator('#mainContainer').isVisible(),false);
+      const atmosphere=page.locator('.komi-winter-atmosphere');
+      if(await atmosphere.count()) assert.equal(await atmosphere.evaluate(el=>getComputedStyle(el).display),'none');
       assert.match(await heading.locator('..').innerText(),/Сезон 1 · Серия 2 из 3/);
       assert.equal(await sidebar.locator('[aria-current="true"] img').getAttribute('src'),episodes[1].preview);
       assert.equal(await sidebar.locator('[data-episode-number="3"] img').count(),0);
@@ -134,17 +136,38 @@ test('real episode route uses the shared header and preserves episode, source an
       const [videoBox,sideBox,headBox,headerBox]=await Promise.all([rect(frame),rect(sidebar),rect(heading),rect(masthead)]);
       assert.ok(Math.abs(videoBox.w/videoBox.h-16/9)<.06,JSON.stringify({width,videoBox}));
       assert.ok(headerBox.b<=headBox.y+1 && headBox.b<=videoBox.y+1,JSON.stringify({width,headerBox,headBox,videoBox}));
-      if(width>=768)assert.ok(videoBox.r<=sideBox.x+1 && Math.abs(videoBox.y-sideBox.y)<4,JSON.stringify({width,videoBox,sideBox}));
+      if(width>=768) {
+        assert.ok(videoBox.r<=sideBox.x+1 && Math.abs(videoBox.y-sideBox.y)<4,JSON.stringify({width,videoBox,sideBox}));
+        assert.ok(videoBox.x<=width*.04 && sideBox.r>=width*.95,
+          'The desktop layout should use the window rather than a centered fixed-width column');
+      }
       else{
         const [player,voice,next]=await Promise.all([rect(screen.locator('.komi-mobile-watch-player')),rect(screen.locator('.komi-mobile-watch-source')),rect(screen.locator('#komiNextEpisode'))]);
         assert.ok(videoBox.b<=player.y+1&&player.b<=next.y+1&&voice.b<=next.y+1&&next.b<=sideBox.y+1,JSON.stringify({width,videoBox,player,voice,next,sideBox}));
         const actions=await rect(screen.locator('.komi-watch-quick-actions'));
         assert.ok(sideBox.b<=actions.y+1,JSON.stringify({width,sideBox,actions}));
       }
+      if(width===1920 || width===390){
+        const extras=screen.locator('.komi-clean-extras');
+        await extras.locator('summary').first().click();
+        const card=extras.locator('.komi-journey-related .komi-discovery-card').first();
+        const poster=card.locator('.komi-discovery-poster');
+        const image=poster.locator('img');
+        await poster.scrollIntoViewIfNeeded();
+        await page.waitForFunction(()=>document.querySelector('#watchModal .komi-journey-related img')?.complete);
+        assert.equal(await card.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+        assert.ok(await image.evaluate(el=>el.naturalWidth>1&&!el.src.endsWith('/anime-artwork.svg')));
+        assert.equal(await card.getAttribute('href'),'/anime/'+empty.id);
+        const bounds=await rect(poster);
+        assert.ok(Math.abs(bounds.w/bounds.h-2/3)<.06,JSON.stringify({width,bounds}));
+        await noOverflow(page);
+        await extras.locator('summary').first().click();
+      }
       await capture(page,'watch',width);
       await page.evaluate(()=>document.documentElement.style.fontSize='125%');
       await noOverflow(page);
       const back=screen.getByRole('link',{name:'К карточке аниме'});
+      await page.keyboard.press('Tab');
       await back.focus();
       assert.equal(await back.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
       await page.keyboard.press('Shift+Tab');

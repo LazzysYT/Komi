@@ -30,6 +30,11 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
             startedLate();
             await lateGate;
           }
+          if (url.pathname.endsWith('.gif')) {
+            if (url.pathname.endsWith('/bad.gif')) return route.fulfill({status:404,body:''});
+            return route.fulfill({contentType:'image/gif',body:Buffer.from(
+              'R0lGODlhBAAEAIEAAP8AAAAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFwAAACwAAAAABAAEAAAICQABCBxIsCCAgAAh+QQBFwABACwAAAAABAAEAIEAAP8AAAAAAAAAAAAICQABCBxIsCCAgAA7','base64')});
+          }
           return route.fulfill({ contentType: 'image/svg+xml', body:
             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="blue"/></svg>' });
         }
@@ -58,6 +63,54 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
       assert.equal(await hasAvatar(), '');
       assert.equal(await avatar().getAttribute('alt'), '');
       assert.equal(await avatar().getAttribute('referrerpolicy'), 'no-referrer');
+
+      // The ordinary avatar and Studio GIF are separate Supabase records.
+      // Exercise the actual Premium refresh and ID-based friend image renderer.
+      await page.evaluate(async ({one,two,media}) => {
+        window.KomiPremiumThemes=window.KomiPremiumDecor=window.KomiPremiumStore=undefined;
+        const friend=document.createElement('img');friend.id='test-public-friend';
+        friend.src=media+'other.svg';friend.alt='';
+        friend.setAttribute('data-komi-friend-avatar','');
+        friend.setAttribute('data-komi-friend-avatar-id',two);
+        document.body.append(friend);
+        const data=window.avatarFixture={
+          komi_profiles:[{user_id:one,username:'viewer'}],
+          komi_premium_badges:[{user_id:one},{user_id:two}],komi_premium_rewards:[],
+          komi_premium_media:[{user_id:one,avatar_path:one+'/first.gif'},{user_id:two,avatar_path:two+'/friend.gif'}]
+        };
+        const client={
+          auth:{getSession:async()=>({data:{session:{user:{id:one}}}}),onAuthStateChange:()=>({})},
+          from:name=>({select:()=>({limit:async()=>({data:data[name]||[],error:null})})}),
+          storage:{from:()=>({getPublicUrl:path=>({data:{publicUrl:media+path}})})}
+        };
+        window.KomiPremium.setClient(client);
+        await window.KomiPremium.refreshAfterWrite();
+      }, {one,two,media});
+      await expectSrc(media+one+'/first.gif');
+      assert.equal(await avatar().evaluate(img=>img.naturalWidth),4);
+      await page.waitForFunction(url=>{
+        const img=document.getElementById('test-public-friend');
+        return img?.src===url && img.complete && img.naturalWidth===4;
+      },media+two+'/friend.gif');
+      await page.evaluate(async ({one})=>{
+        window.avatarFixture.komi_premium_media[0].avatar_path=one+'/second.gif';
+        await window.KomiPremium.refreshAfterWrite();
+      },{one});
+      await expectSrc(media+one+'/second.gif');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await expectSrc(media+'cached.svg');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await expectSrc(media+one+'/second.gif');
+      await page.evaluate(async ({one})=>{
+        window.avatarFixture.komi_premium_media[0].avatar_path=one+'/bad.gif';
+        await window.KomiPremium.refreshAfterWrite();
+      },{one});
+      await expectSrc(media+'cached.svg');
+      await page.evaluate(async ()=>{
+        window.avatarFixture.komi_premium_badges=[];
+        await window.KomiPremium.refreshAfterWrite();
+      });
+      await page.waitForFunction(url=>document.getElementById('test-public-friend')?.src===url,media+'other.svg');
 
       await button.focus();
       await page.evaluate(url => {

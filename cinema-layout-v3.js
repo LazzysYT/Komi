@@ -517,8 +517,12 @@
     }
     const party = button('◇ Watch Party','komi-cinema-party','Создать комнату на текущей серии');
     party.title = 'Для управляемых MP4/HLS можно передать позицию просмотра. Для внешнего iframe — только серию и источник.';
+    if (settings.partySourceAvailable === false) {
+      party.disabled = true;
+      party.title = 'Эта дорожка недоступна для совместного просмотра. Выберите другой перевод.';
+    }
     party.addEventListener('click', () => {
-      if (!currentContext(context) || typeof root.createWatchPartyFromAnime !== 'function') return;
+      if (party.disabled || !currentContext(context) || typeof root.createWatchPartyFromAnime !== 'function') return;
       const time = context.video && Number.isFinite(context.video.currentTime) ? context.video.currentTime : 0;
       root.createWatchPartyFromAnime(context.animeId,'',false,
         Number.isInteger(settings.originalIndex) ? settings.originalIndex : context.index,

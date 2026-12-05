@@ -33,7 +33,7 @@ const assert=require('node:assert/strict');
       poster:'/anime-artwork.svg',year:2026,episodeCount:1,shikiRating:7.3}];
     renderProfileView(container);
     return {missing,empty,count,
-      shownCards:container.querySelectorAll('.anime-card').length,
+      shownCards:container.querySelectorAll('[data-komi-profile-card-grid] > .komi-catalog-card').length,
       titleShown:container.textContent.includes('Тестовое сохранённое аниме'),
       noticeAfter:!!container.querySelector('.komi-profile-notice')};
    } finally {

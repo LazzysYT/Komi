@@ -1792,6 +1792,10 @@ body.komi-media-hub #mainAppLayoutContainer:has(> .komi-watch-page.active) > hea
   content: none;
 }
 body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { display: none !important; }
+/* The watch surface now lives inside the app layout rather than directly under body. */
+body:has(#mainAppLayoutContainer > #watchModal.komi-watch-page.active) .komi-winter-atmosphere {
+  display: none !important;
+}
 #watchModal.komi-watch-page {
   --watch-bg: #151515;
   --watch-panel: #1c1c1c;
@@ -1807,7 +1811,9 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
 #watchModal.komi-watch-page #watchModalContent {
   position: relative !important;
   display: block !important;
-  width: min(100%, 1440px) !important;
+  width: 100% !important;
+  max-width: none !important;
+  --komi-watch-gutter: clamp(12px, 2.55vw, 52px);
   height: auto !important;
   max-height: none !important;
   margin: 0 auto !important;
@@ -1817,10 +1823,14 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
 }
 #watchModal.komi-watch-page:not(.komi-lights-off) #watchModalContent { background: #151515 !important; }
 #watchModal.komi-watch-page #watchModalContent .watch-cinema-layout {
-  padding: 18px clamp(12px, 3vw, 36px) 0 !important;
+  padding: 18px var(--komi-watch-gutter) 0 !important;
 }
 #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 {
-  grid-template-columns: minmax(0, min(73%, max(32rem, calc((100dvh - 310px) * 16 / 9)))) minmax(245px, 27%) !important;
+  --komi-watch-gap: clamp(14px, 1.7vw, 30px);
+  /* On short displays the sidebar takes the spare width so the first player
+     controls stay in view; native fullscreen still uses the entire screen. */
+  grid-template-columns: minmax(0, min(calc(100% - clamp(238px, 25vw, 420px) - var(--komi-watch-gap)), max(25rem, calc((100dvh - 310px) * 16 / 9)))) minmax(238px, 1fr) !important;
+  column-gap: var(--komi-watch-gap) !important;
   grid-template-rows: auto auto auto auto !important;
   justify-content: center;
 }
@@ -1979,7 +1989,7 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
   background: transparent;
 }
 #watchModal.komi-watch-page #komiAnimeComments {
-  margin: 20px clamp(12px, 3vw, 36px) 0 !important;
+  margin: 20px var(--komi-watch-gutter) 0 !important;
   padding: 20px 0 0 !important;
   border: 0 !important;
   border-top: 1px solid #343434 !important;
@@ -1988,6 +1998,8 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
 #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7:has(> .komi-player-support) > #komiAnimeComments {
   grid-column: 1 / -1 !important;
   grid-row: 8 !important;
+  width: 100% !important;
+  max-width: none !important;
   margin-inline: 0 !important;
 }
 #watchModal.komi-watch-page.komi-episodes-collapsed #watchModalContent .komi-watch-stage.komi-cinema-v7 {
@@ -2041,4 +2053,58 @@ body:has(.komi-watch-page.active) :is(.komi-side-nav, #komiMobileTabBar) { displ
     width: auto !important;
   }
   #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7 .komi-cinema-next-text { font-size: .8rem !important; white-space: normal; }
+}
+
+/* These cards render inside the player, not inside the homepage's scoped stylesheet. */
+#watchModal.komi-watch-page .komi-clean-extras > summary { min-height: 44px; padding: 12px 1px; }
+#watchModal.komi-watch-page .komi-clean-extras-body { min-width: 0; padding: 0; }
+#watchModal.komi-watch-page :is(.komi-journey-related, .komi-journey-related > div) { min-width: 0; }
+#watchModal.komi-watch-page .komi-journey-related { margin: 12px 0 0; }
+#watchModal.komi-watch-page .komi-journey-related > div {
+  max-width: min(100%, 65rem);
+  gap: clamp(10px, 1.2vw, 18px);
+}
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-card {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  color: #f3f3f4;
+  text-decoration: none;
+  background: #19191b;
+  border: 1px solid #2d2d31;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-card:hover { background: #242427; }
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-card:focus-visible { outline: 2px solid #f4f4f6; outline-offset: 2px; }
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-poster {
+  display: block;
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #202023;
+}
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-rating {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  color: #fff;
+  background: #131317e8;
+  font-size: .75rem;
+}
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-copy { display: grid; align-content: start; gap: 4px; padding: 9px; overflow-wrap: anywhere; }
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-copy strong { font-size: .9rem; }
+#watchModal.komi-watch-page .komi-journey-related .komi-discovery-copy small { color: #b7b7bd; font-size: .75rem; }
+#watchModal.komi-watch-page :is(.komi-cinema-bigplay, .player-wrapper .komi-cinema-bigplay):focus:not(:focus-visible) { outline: none !important; }
+#watchModal.komi-watch-page .komi-cinema-bigplay:focus-visible { outline: 2px solid #fff !important; outline-offset: 4px; }
+@media (max-width: 767px) {
+  #watchModal.komi-watch-page .komi-journey-related > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

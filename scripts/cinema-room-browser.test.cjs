@@ -212,7 +212,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
     await openWatchModal('61967',1,0,'Озвучка AniLibria');
    });
    assert.equal(await allow.count(),0);
-   assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria']);
+   assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria · media.test','AniLibria · CVH','Субтитры']);
    if (width<=767) {
     await dock.getByRole('button',{name:/^Плеер:/}).click();
     const dialog=p.getByRole('dialog',{name:'Плеер',exact:true});
@@ -220,7 +220,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    } else await playerChoice.selectOption('cvh');
    assert.match(await frame.getAttribute('src'),/cvh=1/);
    assert.equal(await voice.inputValue(),cvhVoice);
-   assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria','Субтитры']);
+   assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria · media.test','AniLibria · CVH','Субтитры']);
    assert.equal(await p.evaluate(()=>localStorage.getItem('komi_source_61967')),'Озвучка AniLibria');
    await next.click();
    assert.equal(await allow.count(),0,'the next ordinary episode also needs no extra click');
