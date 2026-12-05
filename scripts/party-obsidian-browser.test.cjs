@@ -203,10 +203,12 @@ test('390px Watch Party keeps playback and the composer inside the keyboard-adju
 
             // Closing the keyboard restores controls and normal height.
             await field.blur();
-            if(visualOnly)await page.evaluate(()=>shiftKeyboard(844,0,'resize'));
+            if(visualOnly)await page.evaluate(()=>shiftKeyboard(844,24,'resize'));
             else await page.setViewportSize({width:390,height:844});
             await modal.getByRole('heading',{name:'Очередь серий'}).waitFor();
             assert.ok(await modal.evaluate(el=>el.getBoundingClientRect().height)>=800);
+            assert.equal(await modal.getAttribute('data-wp-keyboard'),null);
+            if(visualOnly)await page.evaluate(()=>shiftKeyboard(844,0,'scroll'));
             await modal.getByRole('button',{name:'Закрыть комнату'}).click();
             await modal.waitFor({state:'hidden'});
             if(visualOnly)await page.evaluate(()=>shiftKeyboard(480,56,'scroll'));

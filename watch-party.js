@@ -74,7 +74,8 @@ function useVisualViewportHeight(modal, field, messages) {
         const focused = document.activeElement === field;
         if (Math.abs(window.innerWidth - lastWidth) > 32) restingHeight = visible;
         lastWidth = window.innerWidth;
-        const occluded = restingHeight - visible > 65 || top > 12 || window.innerHeight - visible > 65;
+        // A residual Safari offset is not evidence that the keyboard is still open.
+        const occluded = restingHeight - visible > 65 || window.innerHeight - visible > 65;
         const nextKeyboard = (focused || keyboard) && occluded;
         if (!focused && !nextKeyboard) restingHeight = visible;
         const opening = nextKeyboard && !keyboard;
@@ -86,12 +87,12 @@ function useVisualViewportHeight(modal, field, messages) {
         modal.toggleAttribute('data-wp-keyboard', nextKeyboard);
         keyboard = nextKeyboard;
 
+        if (focused && (nextKeyboard || top > 12) && window.scrollY > 0) {
+            resetPageScroll = true;
+            window.scrollTo({left: 0, top: 0, behavior: 'instant'});
+        }
         if (nextKeyboard) {
             layout.scrollTop = 0;
-            if (focused && window.scrollY > 0) {
-                resetPageScroll = true;
-                window.scrollTo({left: 0, top: 0, behavior: 'instant'});
-            }
         } else if (closing) {
             layout.scrollTop = roomTop;
             cancelAnimationFrame(chatFrame);
