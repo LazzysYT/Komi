@@ -384,7 +384,10 @@ async function enterParty(room) {
     const syncMode = document.getElementById('partySyncMode');
     const syncBadge = document.getElementById('partySyncBadge');
     function paintSync(mode) {
-        const text = {full:'LIVE SYNC',limited:'ВНЕШНИЙ ПЛЕЕР',missing:'ОЖИДАНИЕ',offline:'НЕТ СВЯЗИ'}[mode];
+        const text = {
+            full:'LIVE SYNC', limited:'ВНЕШНИЙ ПЛЕЕР', missing:'ОЖИДАНИЕ',
+            loading:'ЗАГРУЗКА', failed:'ВИДЕО НЕДОСТУПНО', offline:'НЕТ СВЯЗИ'
+        }[mode];
         if (syncBadge.textContent !== text) syncBadge.textContent = text;
         syncBadge.dataset.live = String(mode === 'full');
     }
@@ -416,6 +419,7 @@ async function enterParty(room) {
             if (!isActive()) return;
             manualLink.value = url.href;
             manualLink.hidden = false;
+            manualLink.focus({preventScroll:true});
             manualLink.select();
             toast('Скопируйте ссылку из поля.');
         }
@@ -449,7 +453,7 @@ async function enterParty(room) {
     const memberCount=memberList.querySelector('.komi-party-count');
     const memberNames=memberList.querySelector('.komi-party-member-list');
     const queueList=document.getElementById('partyQueueList');
-    let lastQueueRefresh=0,lastPresenceRefresh=performance.now();
+    let lastQueueRefresh=0,lastPresenceRefresh=performance.now(),presencePending=false;
     let membersSignature = '';
     const memberAvatars = new Map();
     const hasAvatar = member => komiSafeAvatarUrl(member.avatarUrl || member.avatar_url || memberAvatars.get(member.username));
@@ -763,28 +767,55 @@ async function enterParty(room) {
     let sampling = false;
     let switchingSource = false;
     let latestState = room;
+    let mediaReady = false;
+    let mediaFailed = false;
+    let roomOnline = true;
+
+    function refreshSyncBadge() {
+        if (!isActive()) return;
+        const mode = !roomOnline ? 'offline'
+            : !loadedOption ? 'missing'
+            : !loadedOption.synchronized ? 'limited'
+            : mediaFailed ? 'failed'
+            : mediaReady ? 'full' : 'loading';
+        paintSync(mode);
+        const notice = {
+            full:'Полная синхронизация: воспроизведение, пауза, перемотка и серия (MP4/HLS).',
+            limited:'Ограниченная синхронизация: только серия и озвучка. Пауза и перемотка внешнего плеера не синхронизируются.',
+            missing:'Источник недоступен: синхронизация этой серии невозможна.',
+            loading:'Готовим встроенный плеер. Синхронизация начнётся после загрузки видео.',
+            failed:'Не удалось загрузить встроенное видео. Ведущий может выбрать другой источник.',
+            offline:'Нет связи с комнатой. Синхронизация временно приостановлена.'
+        }[mode];
+        if (syncMode.textContent !== notice) syncMode.textContent = notice;
+    }
+
+    function markMediaError(option) {
+        if (!isActive() || !option || loadedOption !== option || !option.synchronized) return;
+        mediaReady = false;
+        mediaFailed = true;
+        switchingSource = false;
+        refreshSyncBadge();
+    }
 
     function applyState(state) {
         latestState = state;
         const option = options.find(item => item.episode === state.episode && item.source === state.source);
         if (!option) {
             status.textContent = 'Этот источник отсутствует в вашем каталоге.';
+            loadedOption = null;
+            mediaReady = mediaFailed = false;
             disposeKomiMedia(video);
             embed.removeAttribute('src');
-            loadedOption = null;
             syncMode.dataset.mode = 'missing';
-            paintSync('missing');
-            syncMode.textContent = 'Источник недоступен: синхронизация этой серии невозможна.';
+            refreshSyncBadge();
             return;
         }
         syncMode.dataset.mode = option.synchronized ? 'full' : 'limited';
-        paintSync(syncMode.dataset.mode);
-        syncMode.textContent = option.synchronized
-            ? 'Полная синхронизация: воспроизведение, пауза, перемотка и серия (MP4/HLS).'
-            : 'Ограниченная синхронизация: только серия и озвучка. Пауза и перемотка внешнего плеера не синхронизируются.';
         if (loadedOption !== option) {
             switchingSource = true;
             loadedOption = option;
+            mediaReady = mediaFailed = false;
             const external = option.kind === 'iframe';
             video.pause();
             video.style.display = external ? 'none' : 'block';
@@ -794,10 +825,11 @@ async function enterParty(room) {
                 embed.src = option.url;
             } else {
                 embed.removeAttribute('src');
-                attachKomiMedia(video, option.url, () => { status.textContent = 'Не удалось загрузить видео. Выберите другой источник.'; });
+                attachKomiMedia(video, option.url, () => markMediaError(option));
             }
             if (external) switchingSource = false;
         }
+        refreshSyncBadge();
         if (option.kind === 'iframe') {
             if (unlock) unlock.hidden = true;
             setRoomControls(option);
@@ -823,8 +855,16 @@ async function enterParty(room) {
             if (!isActive()) return;
             const elapsed = playing ? (performance.now() - sampledAt) / 1000 : 0;
             await partyCall('state', room.id, { episode: option.episode, source: option.source, position: position + elapsed, playing });
+            if (!isActive()) return;
+            roomOnline = true;
+            refreshSyncBadge();
             status.textContent = '';
-        }, error => { if (isActive()) status.textContent = 'Синхронизация: ' + error.message; });
+        }, error => {
+            if (!isActive()) return;
+            roomOnline = false;
+            refreshSyncBadge();
+            status.textContent = 'Синхронизация: ' + error.message;
+        });
     function publish(option, position, playing) {
         partyWrites = writer.enqueue(room.id, {option, position, playing, sampledAt: performance.now()});
     }
@@ -843,19 +883,25 @@ async function enterParty(room) {
             const mayApplyMessages = chatWrites === 0;
             const state = await partyCall(heartbeat ? 'heartbeat' : 'read', room.id);
             if (!isActive()) return;
+            roomOnline = true;
             status.textContent = '';
             if(mayApplyMessages && chatWrites===0 && messageRevisionAtRead===chatRevision && Array.isArray(state.messages))showMessages(state.messages);
-            if (host) paintSync(syncMode.dataset.mode);
+            if (host) refreshSyncBadge();
             if (!host) {
                 partyRoom = state;
                 sampleAt = (requestAt + performance.now()) / 2;
                 applyState(state);
             }
             if (heartbeat) partyHeartbeat = performance.now();
-            if (performance.now()-lastPresenceRefresh>12000) {
-                const members=await partyPresenceCall(room.id);
-                if(isActive())showMembers(members);
+            if (!presencePending && performance.now()-lastPresenceRefresh>12000) {
                 lastPresenceRefresh=performance.now();
+                presencePending=true;
+                // Member avatars are optional; a slow or failed refresh must not interrupt playback.
+                void partyPresenceCall(room.id).then(members=>{
+                    if(isActive())showMembers(members);
+                }).catch(error=>{
+                    if(isActive())console.warn('Komi Party presence:',error?.message||String(error));
+                }).finally(()=>{presencePending=false;});
             }
             if (performance.now()-lastQueueRefresh>12000) {
                 try{await refreshQueue();}catch(error){
@@ -864,7 +910,8 @@ async function enterParty(room) {
             }
         } catch (error) {
             if (!isActive()) return;
-            paintSync('offline');
+            roomOnline = false;
+            refreshSyncBadge();
             status.textContent = 'Связь с комнатой: ' + error.message;
             if (!host && loadedOption?.kind !== 'iframe') video.pause();
         } finally {
@@ -873,7 +920,15 @@ async function enterParty(room) {
         }
     }
 
-    video.onerror = () => { status.textContent = 'Не удалось загрузить видео.'; };
+    video.onerror = () => markMediaError(loadedOption);
+    function onMediaReady() {
+        if (!isActive() || loadedOption?.kind !== 'video' || video.readyState < 1) return false;
+        mediaReady = true;
+        mediaFailed = false;
+        switchingSource = false;
+        refreshSyncBadge();
+        return true;
+    }
     if (host) {
         const episodes = new Map();
         for (const option of options) if (!episodes.has(option.episode)) episodes.set(option.episode,option);
@@ -896,8 +951,7 @@ async function enterParty(room) {
             });
         }
         video.onloadedmetadata = () => {
-            switchingSource = false;
-            if (loadedOption) {
+            if (onMediaReady()) {
                 if (latestState.position > 0) video.currentTime = Math.min(latestState.position, video.duration || Infinity);
                 publish(loadedOption, video.currentTime, false);
             }
@@ -982,7 +1036,7 @@ async function enterParty(room) {
             } catch (error) { status.textContent = error.message; }
         };
     } else {
-        video.onloadedmetadata = () => { switchingSource = false; if (isActive()) applyState(partyRoom); };
+        video.onloadedmetadata = () => { if (onMediaReady()) applyState(partyRoom); };
         unlock.onclick = () => { if (isActive()) applyState(partyRoom); };
     }
     applyState(room);

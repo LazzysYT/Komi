@@ -279,6 +279,18 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   await hostPage.locator('#partyAnimeSearch').fill('несуществующее');
   assert.equal(await hostPage.getByRole('button',{name:'Создать комнату',exact:true}).isEnabled(),false);
   assert.equal(await hostPage.locator('#partyAnimePick').isEnabled(),false);
+  // Disabled state is immediate, but its background transition can still be
+  // painting the enabled color in this frame. Sample the settled surface.
+  await hostPage.waitForFunction(()=>{
+    const button=document.querySelector('#partyCreateForm button[type="submit"]');
+    if(!button?.disabled)return false;
+    const style=getComputedStyle(button);
+    const probe=document.createElement('span');
+    probe.style.color=style.getPropertyValue('--komi-panel').trim();
+    document.body.append(probe);
+    try{return style.backgroundColor===getComputedStyle(probe).color;}
+    finally{probe.remove();}
+  });
   const disabledPaint=await createButton.evaluate(el=>getComputedStyle(el).backgroundColor);
   await hostPage.locator('#partyAnimeSearch').fill('тест');
   await hostPage.locator('#partyRoomName').fill('Сохранённое название');

@@ -40,6 +40,10 @@
     }
     if (typeof module !== 'undefined' && module.exports) module.exports = {renderStatusToggle};
     if (typeof window === 'undefined') return;
+    window.KomiListStatusVisual = Object.freeze({renderStatusToggle});
+    // The standalone title page shares the button's icons and labels but uses
+    // its own authenticated list controller, not the storefront handlers.
+    if (!document.getElementById('mainContainer')) return;
     const motion = {duration:260, easing:'cubic-bezier(0.22, 1, 0.36, 1)'};
     const cards = ':scope > [data-komi-anime-id]';
     window.KomiCatalogMotion = {

@@ -376,7 +376,6 @@ body #mainAppLayoutContainer > #komiMasthead .komi-top-account, .komi-standalone
 .komi-header-friends #onlineCountValue { display: none; }
 #komiMasthead .komi-shortcut-mac, .komi-mac-shortcut #komiMasthead .komi-shortcut-pc { display: none; }
 .komi-mac-shortcut #komiMasthead .komi-shortcut-mac { display: inline; }
-#komiMasthead #komiHeaderAniCoin { display: none !important; }
 .komi-standalone-account summary { list-style: none; }
 .komi-standalone-account summary::-webkit-details-marker { display: none; }
 body #komiMasthead #komiQuickAccess.komi-profile-menu[open], .komi-standalone-panel {

@@ -1,0 +1,109 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path');
+const titleRoute=require('../api/anime');
+const root=path.resolve(__dirname,'..'),origin='https://komianime.online',id='990007';
+const name='Длинное название аниме для проверки шапки KomiAnime';
+const accountFixture=`
+window.__titleStatus='Смотрю';
+window.__titleAuth=null;
+window.__titleWrites=[];
+window.supabase={createClient:()=>({
+  auth:{onAuthStateChange(cb){window.__titleAuth=cb;cb('INITIAL_SESSION',{user:{id:'fixture-user'}});}},
+  from:()=>({
+    select(){return this},eq(){return this},maybeSingle(){return Promise.resolve({data:{status:window.__titleStatus}})},
+    upsert(value){
+      window.__titleWrites.push(value);
+      return {select(){return this},single:async()=>{
+        if(window.__titleFail)return {error:new Error('fixture rejection')};
+        window.__titleStatus=value.status;return {data:value};
+      }};
+    },
+    delete(){return {eq(){return this},select:async()=>{
+      window.__titleWrites.push(null);window.__titleStatus='';return {data:[{anime_id:${id}}]};
+    }};}
+  })
+})};
+`;
+async function buildTitleHTML() {
+ const previous=global.fetch;
+ global.fetch=async()=>Response.json([{shikimori_id:Number(id),data:{title:name,year:2026,type:'TV',shikiRating:9,
+   poster:origin+'/anime-artwork.svg',desc:'Тест описания.',episodeCount:1}}]);
+ try {
+  let body;const headers={};const res={setHeader(name,value){headers[name]=value},end(value){body=value}};
+  await titleRoute({method:'GET',query:{id}},res);
+  assert.equal(res.statusCode,200);
+  return body;
+ } finally{global.fetch=previous;}
+}
+test('standalone title keeps original art, neutral franchise and shared list controls at 320/390', {timeout:55000},async()=>{
+ const initial=await buildTitleHTML();
+ const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+ try{
+  for(const width of [320,390,1440]){
+   const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});
+   page.setDefaultTimeout(7000);
+   await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('supabase-js'))return route.fulfill({contentType:'application/javascript',body:accountFixture});
+    if(url.hostname==='graphql.anilist.co'){
+     const node=(id,format,title,year)=>({id,idMal:id,type:'ANIME',format,seasonYear:year,title:{romaji:title}});
+     return route.fulfill({json:{data:{Media:{id:Number(id),relations:{edges:[
+      {relationType:'PREQUEL',node:node(81,'TV','Приквел теста',2022)},
+      {relationType:'SEQUEL',node:node(82,'OVA','OVA теста',2027)},
+      {relationType:'SUMMARY',node:node(83,'MOVIE','Фильм теста',2027)},
+      {relationType:'OTHER',node:node(84,'TV','Посторонняя часть',2027)}
+     ]}}}}});
+    }
+    if(url.origin!==origin)return route.abort();
+    if(url.pathname==='/anime/'+id)return route.fulfill({contentType:'text/html',body:initial});
+    if(url.pathname.startsWith('/anime/'))return route.fulfill({status:200,body:''});
+    const file=path.resolve(root,url.pathname.startsWith('/api/poster')?'anime-artwork.svg':url.pathname.replace(/^\//,''));
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
+    return route.fulfill({path:file});
+   });
+   await page.goto(origin+'/anime/'+id,{waitUntil:'load'});
+   const toggle=page.locator('#komiTitleStatus .komi-title-status-button');
+   const menu=page.locator('#komiTitleStatusMenu');
+   await toggle.waitFor();
+   assert.equal(await toggle.getAttribute('data-komi-status-kind'),'watching');
+   assert.match(await toggle.locator('use').getAttribute('href'),/#check$/);
+   assert.match(await page.locator('.komi-title-backdrop img').evaluate(el=>getComputedStyle(el).filter),/grayscale\(1\) blur\(48px\)/);
+   assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.15)']);
+   assert.match(await page.locator('.komi-title-metadata li').first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
+   const current=page.locator('#komiSeoRelations [aria-current=page]');
+   await current.waitFor();
+   assert.deepEqual(await current.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color];}),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
+   await page.getByRole('link',{name:/Фильм теста/}).waitFor({state:'attached'});
+   assert.equal(await page.getByRole('link',{name:/Посторонняя часть/}).count(),0);
+   await toggle.click();
+   assert.equal(await menu.getByRole('button',{name:'Смотрю',exact:true}).getAttribute('aria-pressed'),'true');
+   await menu.getByRole('button',{name:'В планах',exact:true}).click();
+   await page.locator('#komiTitleStatusFeedback').getByText(/Статус сохранён/).waitFor();
+   assert.equal(await toggle.getAttribute('data-komi-status-kind'),'planned');
+   assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
+   await page.evaluate(()=>window.__titleFail=true);
+   await toggle.click();
+   await menu.getByRole('button',{name:'Просмотрено',exact:true}).click();
+   await page.locator('#komiTitleStatusFeedback').getByText(/Не удалось сохранить/).waitFor();
+   assert.equal(await toggle.getAttribute('data-komi-status-kind'),'planned');
+   await page.evaluate(()=>window.__titleFail=false);
+   await toggle.click();
+   await menu.getByRole('button',{name:'Убрать из списка',exact:true}).click();
+   assert.equal(await toggle.getAttribute('data-komi-status-kind'),null);
+   assert.equal(await page.evaluate(()=>window.__titleStatus),'');
+   await toggle.click();
+   await page.keyboard.press('Escape');
+   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+   assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.evaluate(()=>window.__titleAuth('SIGNED_OUT',null));
+   await page.locator('#komiTitleListLink').waitFor();
+   assert.equal(await toggle.isVisible(),false);
+   console.log('PASS title art, compact franchise, focus, status change/removal and no overflow at '+width+'px');
+   await page.close();
+  }
+ }finally{await browser.close();}
+});

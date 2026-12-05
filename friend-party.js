@@ -7,7 +7,7 @@
     let requestNumber = 0;
     const drawerUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-    function friendRoomCards(rooms, idsByName, catalog,limit=12) {
+    function friendRoomCards(rooms, idsByName, catalog,limit=12,{requireTitle=false}={}) {
         if (!Array.isArray(rooms) || !(idsByName instanceof Map)) return [];
         const namesById = new Map([...idsByName].map(([name,id])=>[String(id),String(name)]));
         const animeById = new Map((Array.isArray(catalog)?catalog:[]).map(a=>[String(a.id),a]));
@@ -19,10 +19,12 @@
             if (!name || seen.has(key)) return [];
             seen.add(key);
             const anime=animeById.get(String(room.anime_id));
-            const numericEpisode=Number(room.episode);
+            const animeTitle=typeof anime?.title==='string'?anime.title.trim():'';
+            if(requireTitle&&!animeTitle)return [];
+            const numericEpisode=room.episode==null||room.episode===''?NaN:Number(room.episode);
             const episodeLabel=Number.isInteger(numericEpisode)&&numericEpisode>=0&&numericEpisode<9999
                 ? ' · Серия '+(numericEpisode+1) : '';
-            return [{id:String(room.id),friendName:name,animeTitle:String(anime?.title||'Аниме'),episodeLabel}];
+            return [{id:String(room.id),friendName:name,animeTitle:animeTitle||'Watch Party',episodeLabel}];
         }).slice(0,limit);
     }
 
@@ -45,29 +47,42 @@
     function visibleName(name) {
         if (typeof komiVisibleUsername === 'function')
             return komiVisibleUsername(name,typeof userProfiles==='undefined'?null:userProfiles[name]);
-        return /^google(?:_[a-f0-9]+)?$/i.test(name)?'Пользователь Komi':name;
+        const label=String(name??'').trim();
+        return !label||/^google(?:_[a-f0-9]*)?$/i.test(label)?'Пользователь Komi':label;
     }
 
-    function roomButton(room) {
+    function roomButton(room,owner,inline=false) {
         const join=document.createElement('button');
         join.type='button';
         join.className='komi-friend-room-join';
-        join.textContent='Присоединиться';
-        join.setAttribute('aria-label','Присоединиться к комнате '+visibleName(room.friendName));
-        join.addEventListener('click',()=>{
+        join.textContent=inline?'Войти':'Присоединиться';
+        join.setAttribute('aria-label',inline?'Войти в Watch Party: '+room.animeTitle:
+            'Присоединиться к комнате '+visibleName(room.friendName));
+        join.addEventListener('click',event=>{
+            event.stopPropagation();
+            if(!owner||currentUser?.authUserId!==owner||!join.isConnected)return;
             closeFriendsDrawer();
             joinWatchPartyRoom(room.id);
         });
         return join;
     }
 
-    let drawerRevision=0;
+    let drawerRevision=0,presenceOwner=null;
     async function refreshPeople() {
         const revision=++drawerRevision;
         const drawer=document.getElementById('komiFriendsDrawer');
         const owner=typeof currentUser==='undefined'?null:currentUser?.authUserId;
-        if(!drawer?.classList.contains('open')||!owner)return;
-        const rows=[...drawer.querySelectorAll('[data-komi-drawer-user]')].filter(row=>drawerUuid.test(row.dataset.komiDrawerUser));
+        if(!drawer)return;
+        const isOpen=drawer.classList.contains('open');
+        if(!isOpen||!owner||presenceOwner!==owner){
+            drawer.querySelectorAll('.komi-drawer-live').forEach(badge=>badge.remove());
+            drawer.querySelectorAll('.komi-drawer-online').forEach(dot=>{dot.hidden=true;});
+            presenceOwner=isOpen?owner:null;
+        }
+        if(!isOpen||!owner)return;
+        // The RPC accepts at most 1,000 candidate UUIDs. Do not fabricate
+        // presence for other rows or fall back to public room/catalog data.
+        const rows=[...drawer.querySelectorAll('[data-komi-drawer-user]')].filter(row=>drawerUuid.test(row.dataset.komiDrawerUser)).slice(0,1000);
         const ids=new Map(rows.map((row,index)=>[String(index),row.dataset.komiDrawerUser]));
         if(!ids.size)return;
         let online=[],memberships=[];
@@ -77,30 +92,43 @@
                 const {data,error}=await (query.abortSignal?.(AbortSignal.timeout(7000))??query);
                 if(!error&&Array.isArray(data?.online)&&Array.isArray(data?.rooms)){
                     online=data.online;
-                    memberships=data.rooms.map(room=>({...room,host:room.user_id}));
+                    memberships=data.rooms.filter(room=>room&&drawerUuid.test(room.user_id))
+                        .map(room=>({...room,host:room.user_id}));
                 }
             }
         } catch {}
         if(revision!==drawerRevision||!drawer.classList.contains('open')||currentUser?.authUserId!==owner)return;
         const active=new Set(online);
-        const rooms=friendRoomCards(memberships,ids,typeof animeList==='undefined'?[]:animeList,ids.size);
+        const rooms=friendRoomCards(memberships,ids,typeof animeList==='undefined'?[]:animeList,ids.size,{requireTitle:true});
         const byRow=new Map(rooms.map(room=>[room.friendName,room]));
         rows.forEach((row,index)=>{
-            row.querySelector('.komi-drawer-online').hidden=!active.has(row.dataset.komiDrawerUser);
+            if(!row.isConnected)return;
+            const dot=row.querySelector('.komi-drawer-online');
+            if(dot)dot.hidden=!active.has(row.dataset.komiDrawerUser);
             const room=byRow.get(String(index));
             const previous=row.querySelector('.komi-drawer-live');
-            if(previous&&room?.id===previous.dataset.roomId&&previous.title===room.animeTitle)return;
+            if(previous&&room?.id===previous.dataset.roomId&&previous.dataset.roomOwner===owner
+                &&previous.title===room.animeTitle)return;
+            const refocus=previous?.contains(document.activeElement);
             previous?.remove();
+            if(refocus)row.querySelector('.komi-friends-identity')?.focus({preventScroll:true});
             if(!room)return;
             const badge=document.createElement('div');
             badge.className='komi-drawer-live';
             badge.dataset.roomId=room.id;
+            badge.dataset.roomOwner=owner;
             badge.title=room.animeTitle;
+            const mark=document.createElement('span');
+            mark.className='komi-drawer-live-label';
+            mark.textContent='Watch Party';
             const copy=document.createElement('span');
             copy.className='komi-drawer-live-title';
             copy.textContent=room.animeTitle;
-            const join=roomButton({...room,friendName:row.querySelector('.komi-friends-copy strong')?.textContent||'Watch Party'});
-            badge.append(copy,join);
+            const details=document.createElement('span');
+            details.className='komi-drawer-live-copy';
+            details.append(mark,copy);
+            const join=roomButton(room,owner,true);
+            badge.append(details,join);
             row.append(badge);
         });
     }
@@ -154,7 +182,7 @@
                 const anime=document.createElement('small');
                 anime.textContent=room.animeTitle+room.episodeLabel;
                 description.append(friend,anime);
-                const join=roomButton(room);
+                const join=roomButton(room,owner);
                 row.append(dot,description,join);
                 list.append(row);
             }
@@ -187,7 +215,7 @@
         if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initialize,{once:true});
         else initialize();
     }
-    const api={refresh,friendRoomCards};
+    const api={refresh,refreshPeople,friendRoomCards};
     if(typeof module==='object' && module.exports) module.exports=api;
     else root.KomiFriendRooms=api;
 })(globalThis);

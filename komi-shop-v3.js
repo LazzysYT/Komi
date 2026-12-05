@@ -399,9 +399,9 @@ function card(p,ctx,avatar,name){
  const action=label+(owner||locked?': ':', чтобы купить: ')+p.label;
  const badge=equipped?'<span class="sv3-owned">Надето</span>':owned?'<span class="sv3-owned">Куплено</span>':'';
  const context=(sceneLabels[p.type]||'Профиль')+(!onSale(p)?' · Архив':'');
- return '<article class="komi-coin-card sv3-item '+(equipped?'is-equipped ':'')+(chosen?'is-trying':'')+'" data-rarity="'+esc(p.rarity||'common')+'" data-item-id="'+esc(p.id)+'" data-item-type="'+esc(p.type)+'">'+
+ return '<article class="komi-coin-card sv3-item kc-obsidian-card '+(equipped?'is-equipped ':'')+(chosen?'is-trying':'')+'" data-rarity="'+esc(p.rarity||'common')+'" data-item-id="'+esc(p.id)+'" data-item-type="'+esc(p.type)+'">'+
  '<div class="sv3-item-badges"><span class="komi-shop-rarity">'+esc(rarityLabels[p.rarity]||rarityLabels.common)+'</span>'+badge+'</div>'+
- '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name,ctx.favorites)+'</div>'+
+ '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name,ctx.favorites)+'</div><span class="kc-card-glare" aria-hidden="true"></span>'+
  '<div class="sv3-item-copy"><p class="sv3-unit-price">'+icon('coins',16)+' <strong>'+fmt(p.cost)+'</strong> <span>AniCoin</span></p>'+
  '<h3>'+esc(p.label)+'</h3><p class="sv7-item-kind">'+esc(p.shopWave||p.profileEdition?p.description||context:context)+'</p>'+
  (p.character&&p.anime?'<p class="sv13-title-origin">'+esc(p.character)+' <span>· '+esc(p.anime)+'</span></p>':'')+'</div>'+
@@ -766,6 +766,7 @@ function render(container,ctx){
  resetPreviewScroll=false;
  container.innerHTML=layout(ctx);const section=container.querySelector('#shop.komi-shop-v3');
  root.KomiCollectMotion?.paintBalance(section?.querySelector('[data-shop-wallet]'),ctx.store?.balance??ctx.wallet?.balance,ctx.owner,'shop');
+ root.KomiCollection?.bindCardTilt?.(container);
  if(section){
   mount(section,ctx);
   const previewRegion=section.querySelector?.('.sv7-fitting-scroll');

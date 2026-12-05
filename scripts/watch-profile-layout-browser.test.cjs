@@ -134,17 +134,40 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Выбрана/);
       assert.equal(await sidebar.locator('[aria-current="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 250, 250)');
       if(width<768) assert.equal(await masthead.getByRole('navigation',{name:'Основная навигация'}).isVisible(),false);
-      if(width===1440){
-        const lights=screen.locator('.komi-cinema-lights').first();
-        // The control may be in the secondary controls menu.
-        if(!await lights.isVisible()) await screen.locator('.komi-deck-more > summary').click();
+      if([1440,390,320].includes(width)){
+        // Paint all three episode states in the real grid and list; the guest
+        // fixture must not write an actual watch-history entry to Supabase.
+        const watched=sidebar.locator('.komi-episode-number[data-episode-number="1"]');
+        const future=sidebar.locator('.komi-episode-number[data-episode-number="3"]');
+        const numberStyle=el=>{const css=getComputedStyle(el); return [css.backgroundColor,css.color];};
+        for(const mode of ['list','grid']){
+          await sidebar.locator('[data-view="'+mode+'"]').click();
+          await page.mouse.move(2,2);
+          await watched.evaluate(el=>el.classList.add('komi-episode-watched'));
+          await page.waitForFunction(()=>{
+            const css=getComputedStyle(document.querySelector('#watchModal .komi-watch-sidebar .komi-episode-number[data-episode-number="1"]'));
+            return css.backgroundColor==='rgba(255, 255, 255, 0.02)' && css.color==='rgba(255, 255, 255, 0.35)';
+          });
+          assert.deepEqual(await sidebar.locator('[aria-current="true"].komi-episode-number').evaluate(numberStyle),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
+          assert.deepEqual(await watched.evaluate(numberStyle),['rgba(255, 255, 255, 0.02)','rgba(255, 255, 255, 0.35)']);
+          assert.deepEqual(await future.evaluate(numberStyle),['rgba(255, 255, 255, 0.06)','rgb(250, 250, 250)']);
+        }
+        await sidebar.locator('[data-view="list"]').click();
+        const lights=screen.getByRole('button',{name:'Режим кинотеатра',exact:true});
+        assert.match(await lights.locator('use').getAttribute('href'),/navigation-icons\.svg#tv$/);
         await lights.click();
         await page.mouse.move(2,2);
         await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#watchModal .komi-watch-sidebar')).opacity)===.1);
         assert.equal(await frame.evaluate(el=>getComputedStyle(el).opacity),'1');
-        await lights.click();
-        const more=screen.locator('.komi-deck-more > summary');
-        if(await more.evaluate(el=>el.parentElement.open)) await more.click();
+        assert.equal(await lights.getAttribute('aria-pressed'),'true');
+        await noOverflow(page);
+        await page.keyboard.press('Escape');
+        assert.equal(await lights.getAttribute('aria-pressed'),'false');
+        assert.equal(await screen.locator('.player-wrapper iframe').isVisible(),true);
+        assert.equal(await lights.evaluate(el=>el===document.activeElement),true);
+        // On phones the exit button is below the episode list; Playwright's
+        // real click scrolls it into view before the layout measurements.
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
       }
       await noOverflow(page);
       const [videoBox,sideBox,headBox,headerBox]=await Promise.all([rect(frame),rect(sidebar),rect(heading),rect(masthead)]);
@@ -202,6 +225,15 @@ test('real episode route uses the shared header and preserves episode, source an
         assert.ok(await page.evaluate(()=>!document.fullscreenElement||!document.fullscreenElement.querySelector('.komi-hub-overlay')));
         await page.evaluate(()=>document.fullscreenElement ? document.exitFullscreen() : document.querySelector('#watchModal').classList.remove('komi-watch-fullscreen'));
         await screen.getByRole('button',{name:/^Субтитры · /}).click();
+        const colors=el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).color];
+        await page.waitForFunction(()=>{
+          const selected=getComputedStyle(document.querySelector('#watchModalContent .komi-track-tab[aria-pressed="true"]'));
+          const unselected=getComputedStyle(document.querySelector('#watchModalContent .komi-track-tab[aria-pressed="false"]'));
+          return selected.backgroundColor==='rgb(250, 250, 250)' && selected.color==='rgb(5, 5, 5)' &&
+            unselected.backgroundColor==='rgba(255, 255, 255, 0.05)' && unselected.color==='rgba(255, 255, 255, 0.75)';
+        },undefined,{timeout:2500});
+        assert.deepEqual(await screen.locator('.komi-track-tab[aria-pressed="true"]').evaluate(colors),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
+        assert.deepEqual(await screen.locator('.komi-track-tab[aria-pressed="false"]').evaluate(colors),['rgba(255, 255, 255, 0.05)','rgba(255, 255, 255, 0.75)']);
         await screen.getByLabel('Выбрать перевод для текущей серии').selectOption('UKR SUB · Команда');
         assert.match(await frame.getAttribute('src'),/subtitles=2/);
         await page.reload({waitUntil:'domcontentloaded'});
@@ -220,10 +252,15 @@ test('real episode route uses the shared header and preserves episode, source an
         assert.match(await page.locator('.komi-title-backdrop img').evaluate(el=>getComputedStyle(el).filter),/grayscale\(1\) blur/);
         assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).filter),'none');
       }
-      if(width===390){
+      if([390,320].includes(width)){
         const control=screen.getByRole('button',{name:/^Озвучка:/});
         await control.click();
-        await page.getByRole('dialog').getByRole('button',{name:/Студия.*RU/}).waitFor();
+        const sheet=page.getByRole('dialog',{name:'Озвучка и субтитры'});
+        await sheet.getByRole('button',{name:/Студия.*RU/}).waitFor();
+        assert.equal(await sheet.locator('.komi-track-tab[aria-pressed="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 250, 250)');
+        await sheet.getByRole('button',{name:/^Субтитры · /}).click();
+        assert.equal(await sheet.getByRole('button',{name:/^Субтитры · /}).getAttribute('aria-pressed'),'true');
+        await noOverflow(page);
         await page.keyboard.press('Escape');
         assert.equal(await control.evaluate(el=>el===document.activeElement),true);
         await page.evaluate(async id=>openWatchModal(id),empty.id);
@@ -245,13 +282,14 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
       await ready(page);
       await page.getByRole('button',{name:'Войти в профиль'}).waitFor();
       await page.evaluate(async ({owner,uid,id,portrait,cover})=>{
-        const personal={avatar:location.origin+portrait,banner:location.origin+cover,displayName:'Наблюдатель звёзд',title:'Хранитель историй',status:'Люблю приключения и хорошие истории.',regDate:'4 декабря 2026'};
+        const personal={avatar:location.origin+portrait,banner:location.origin+cover,displayName:'Наблюдатель звёзд',title:'Хранитель историй',frame:'white',status:'Люблю приключения и хорошие истории.',regDate:'4 декабря 2026'};
         let edits=[];
         const user={id:uid};
         const data={
           komi_profiles:[{user_id:uid,username:owner}],
           komi_premium_badges:[{user_id:uid}],
           komi_premium_media:[{user_id:uid,avatar_path:'profile.gif',background_path:'cover.gif'}],
+          komi_premium_cosmetic_equips:[{user_id:uid,frame_id:'frame_ghoul_seal'}],
         };
         function query(table,values=null){
           let saved=null;
@@ -276,21 +314,49 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
         userProfiles[owner]=personal;
         userProfiles.qa_visitor={displayName:'Другой пользователь',avatar:personal.avatar};
         userFavorites[owner]={[id]:'Любимые'};
-        userAnimeStatuses[owner]={[id]:'Просмотрено'};
+        userAnimeStatuses[owner]={[id]:'Просмотрено','99003':'Смотрю','99004':'Смотрю',
+          '99005':'В планах','99006':'В планах','99007':'В планах','99008':'Отложено','99009':'Брошено'};
         komiEpisodeProgress[owner+'_'+id]={index:0,season:1,time:420,duration:1440,updated:Date.now()};
         komiResumeReadyUid=uid;
         _supabase=client;
         window.KomiPremium.setClient(client);
         await window.KomiPremium.refresh(true);
         openProfile(owner);
+        await window.KomiPremiumStore.refresh();
       },{owner,uid,id,portrait,cover});
       const profile=page.locator('#profile');
       await profile.getByText('Premium',{exact:true}).waitFor();
-      assert.equal(await profile.locator('.komi-profile-avatar-halo').evaluate(el=>getComputedStyle(el,'::before').animationName),'komi-collector-orbit');
-      const avatar=profile.locator('.profile-avatar-box');
+      const halo=profile.locator('.komi-profile-avatar-halo');
+      assert.equal(await halo.evaluate(el=>getComputedStyle(el).borderColor),'rgb(237, 237, 237)');
+      assert.match(await halo.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(184, 184, 184\).*3px/);
+      assert.equal(await halo.evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
+      const avatar=profile.locator('.profile-avatar-box'), coverImage=profile.locator('[data-profile-cover] img');
       assert.match(await avatar.getAttribute('src'),/profile\.gif/);
+      assert.match(await coverImage.getAttribute('src'),/cover\.gif/);
+      assert.equal(await avatar.evaluate(el=>getComputedStyle(el).filter),'none');
+      assert.equal(await profile.locator('[data-profile-cover]').evaluate(el=>getComputedStyle(el).filter),'grayscale(1)');
+      const wash=profile.locator('.profile-cover-wash');
+      assert.equal(await wash.evaluate(el=>getComputedStyle(el).backdropFilter),'blur(24px)');
+      const washBounds=await rect(wash), coverBounds=await rect(profile.locator('[data-profile-cover]'));
+      assert.ok(['x','y','w','h'].every(k=>Math.abs(washBounds[k]-coverBounds[k])<1),
+        JSON.stringify({width,washBounds,coverBounds}));
+      assert.equal(await profile.locator('.profile-avatar-frame').getAttribute('data-profile-frame'),'white');
+      await profile.locator('.profile-avatar-frame.komi-store-frame-ghoul-seal').waitFor();
+      assert.notEqual(await profile.locator('.profile-avatar-frame').evaluate(el=>getComputedStyle(el,'::before').content),'none');
+      for(const [name,count,color] of [['Смотрю',2,'rgb(250, 250, 250)'],['Просмотрено',1,'rgb(222, 222, 222)'],['В планах',3,'rgb(188, 188, 188)']]){
+        const meter=profile.getByRole('meter',{name:name+' · доля от всех тайтлов в списках'});
+        assert.equal(await meter.getAttribute('aria-valuemax'),'8');
+        assert.equal(await meter.getAttribute('aria-valuenow'),String(count));
+        const paint=await meter.locator('i').evaluate(el=>{
+          const css=getComputedStyle(el);
+          return [Number(css.getPropertyValue('--profile-insight')),css.backgroundColor];
+        });
+        assert.deepEqual(paint,[count/8,color]);
+      }
       await page.emulateMedia({reducedMotion:'reduce'});
       await page.waitForFunction(()=>!document.querySelector('.profile-avatar-box').src.endsWith('.gif'));
+      assert.match(await coverImage.getAttribute('src'),/\.webp/);
+      assert.equal(await profile.getByRole('meter').first().locator('i').evaluate(el=>getComputedStyle(el).animationName),'none');
       await page.evaluate(()=>profileFixture.data.komi_premium_media=[]);
       await page.evaluate(()=>KomiPremium.refresh(true));
       await page.emulateMedia({reducedMotion:'no-preference'});
@@ -340,6 +406,9 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
         await profile.getByRole('button',{name:'История',exact:true}).click();
         await profile.getByRole('heading',{name:'История просмотра'}).waitFor();
         await page.evaluate(()=>openProfile('qa_visitor'));
+        assert.equal(await profile.getByRole('meter').count(),0);
+        assert.equal(await halo.evaluate(el=>getComputedStyle(el).borderColor),'rgb(184, 184, 184)');
+        assert.equal(await halo.evaluate(el=>getComputedStyle(el).boxShadow),'none');
         assert.equal(await profile.locator('[data-profile-edit],[data-profile-share],[data-profile-preview-toggle]').count(),0);
         assert.equal(await profile.getByRole('heading',{name:'Любимые аниме'}).count(),0);
         assert.equal(await profile.getByRole('heading',{name:'Недавнее'}).count(),0);

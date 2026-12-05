@@ -24,7 +24,7 @@ let aniCoinWatchQueue = Promise.resolve();
 async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?.authUserId, accessToken = null) {
     const owner = currentUser?.authUserId;
     if (!owner || owner !== expectedOwner || !_supabase) return;
-    const previousBalance = aniCoinOwner === owner && Number.isSafeInteger(Number(aniCoinWallet?.balance))
+    const previousBalance = aniCoinOwner === owner && aniCoinWallet?.balance != null && Number.isSafeInteger(Number(aniCoinWallet.balance))
         ? Number(aniCoinWallet.balance) : null;
     const request = _supabase.rpc('komi_anicoin', { p_action: action, ...options });
     const { data, error } = await (accessToken ? request.setHeader('Authorization', 'Bearer ' + accessToken) : request);
@@ -37,7 +37,8 @@ async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?
         if (window.KomiCollectMotion) window.KomiCollectMotion.paintBalance(headerCoinValue,data?.balance,owner,'header');
         else {
             const balance = Number(data?.balance);
-            headerCoinValue.textContent = Number.isSafeInteger(balance) && balance >= 0 ? balance.toLocaleString('ru-RU') : '—';
+            const next = data?.balance != null && Number.isSafeInteger(balance) && balance >= 0 ? balance.toLocaleString('ru-RU') : '—';
+            if (headerCoinValue.textContent !== next) headerCoinValue.textContent = next;
         }
         window.komiHeaderAniCoinOwner = owner;
     }
@@ -312,7 +313,7 @@ function renderAniCoinShop(container) {
             ${!id ? '<button type="button" class="btn-glow" data-komi-onclick="openAuthModal(\'login\')">Войти в Komi</button>' : ''}
             ${id && !wallet && !aniCoinStatus ? '<p role="status" aria-live="polite">Загружаем кошелёк…</p>' : ''}
             ${wallet ? `<div class="anicoin-wallet">
-                <div><span>Баланс</span><strong>${Number(wallet.balance).toLocaleString('ru-RU')} AniCoin</strong></div>
+                <div><span>Баланс</span><strong><span class="anicoin-wallet-number" data-shop-wallet>${Number(wallet.balance).toLocaleString('ru-RU')}</span> AniCoin</strong></div>
                 <div><label for="anicoin-progress">До следующего коина · ${Math.floor(wallet.seconds / 60)} мин ${wallet.seconds % 60} сек из 20 мин</label>
                     <progress id="anicoin-progress" value="${wallet.seconds}" max="1200"></progress></div>
             </div>` : ''}
@@ -364,6 +365,7 @@ function renderAniCoinShop(container) {
             ${id && aniCoinShopFailedFor===id ? '<button type="button" class="btn-secondary" data-shop-retry>Повторить загрузку товаров</button>' : ''}
             ${id && !store && aniCoinShopLoading ? '<p>Загружаем покупки и коллекцию…</p>' : ''}
         </section>`;
+    window.KomiCollectMotion?.paintBalance(container.querySelector('[data-shop-wallet]'),wallet?.balance,id,'shop');
     for(const img of container.querySelectorAll('[data-komi-shop-avatar]')){
         if(aniCoinShopAvatar && id===aniCoinShopOwner){
             img.src=aniCoinShopAvatar;img.hidden=false;

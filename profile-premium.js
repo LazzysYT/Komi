@@ -61,9 +61,12 @@
     var listMeters=['Смотрю','Просмотрено','В планах'].map((name,index)=>{
       var count=number(ctx.listCounts?.[name]);
       var share=total ? count/total : 0;
+      var meter=total
+        ? 'role="meter" aria-label="'+name+' · доля от всех тайтлов в списках" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+count+'" aria-valuetext="'+format(count)+' из '+format(total)+'"'
+        : 'aria-hidden="true"';
       return '<div class="profile-summary-item profile-list-meter" data-profile-meter="'+index+'">'+
         '<strong'+(ctx.listCounts?'':' class="is-missing"')+'>'+(ctx.listCounts?format(count):'—')+'</strong><span>'+name+'</span>'+
-        '<span class="profile-insight-track" aria-hidden="true"><i style="--profile-insight:'+share+'"></i></span></div>';
+        '<span class="profile-insight-track" '+meter+'><i style="--profile-insight:'+share+'"></i></span></div>';
     }).join('');
     return '<section class="profile-summary komi-profile-insights" aria-label="Статистика профиля">'+
       '<div class="komi-level-progress profile-xp-capsule" aria-label="Уровень '+level+', '+xp+' из 500 XP, множитель '+multiplier+'x">'+

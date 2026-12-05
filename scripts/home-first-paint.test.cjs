@@ -112,8 +112,10 @@ test('home never paints the first catalog batch and keeps SEO first paint withou
     const href=card.match(/\bhref="(\/anime\/[1-9][0-9]{0,11})"/)?.[1];
     assert.ok(href,'A static recommendation must reach its anime without JavaScript');
     destinations.add(href);
-    assert.match(card,/aria-label="Подробнее: [^"]+"/);
-    assert.match(card,/<strong>[^<]+<\/strong>/);
+    const label=card.match(/aria-label="([^"]+)"/)?.[1];
+    const title=card.match(/<strong>([^<]+)<\/strong>/)?.[1];
+    assert.ok(title);
+    assert.equal(label,title,"A recommendation is named for its title");
     assert.doesNotMatch(card,/<button\b|data-komi-onclick/);
   }
   assert.equal(destinations.size,12,'Static recommendations must not duplicate the same title');

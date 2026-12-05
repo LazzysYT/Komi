@@ -965,11 +965,14 @@ function pointerRatio(element,event){
  const bound=value=>Math.max(0,Math.min(1,value));
  return [bound((event.clientX-rect.left)/rect.width),bound((event.clientY-rect.top)/rect.height)];
 }
-/* Delegate to the current render: cards in the album and in the profile may be replaced. */
-const obsidianBound=new WeakSet();
-function bindCardTilt(container,selector='.kcs-tile.kc-obsidian-card'){
- if(!container||obsidianBound.has(container))return;
- obsidianBound.add(container);
+/* One delegated controller, including when navigating between shop, album
+   and a remounted profile. Locked cards are never an eligible surface. */
+let obsidianBound=false;
+function bindCardTilt(container){
+ if(!container||obsidianBound)return;
+ obsidianBound=true;
+ container=document;
+ const selector=':is(.kc-page .kc-card.kc-owned,.kcs-tile,#shop.komi-shop-v3 .sv3-item).kc-obsidian-card';
  const motion=root.matchMedia?.('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
  let active=null, frame=0, ratio=null, rect=null;
  const stop=()=>{
@@ -998,11 +1001,17 @@ function bindCardTilt(container,selector='.kcs-tile.kc-obsidian-card'){
   });
  },{passive:true});
  container.addEventListener('pointerout',event=>{
-  if(active?.contains(event.target)&&!active.contains(event.relatedTarget))stop();
+  if(active?.contains(event.target)&&(!event.relatedTarget?.nodeType||!active.contains(event.relatedTarget)))stop();
  },{passive:true});
  container.addEventListener('pointerleave',stop,{passive:true});
  container.addEventListener('pointercancel',stop,{passive:true});
  container.addEventListener('click',()=>{if(active?.classList.contains('kc-flipped'))stop();});
+ // A resize or scroll invalidates the cached untransformed card rect.
+ root.addEventListener('resize',stop,{passive:true});
+ root.addEventListener('blur',stop);
+ container.addEventListener('scroll',stop,{capture:true,passive:true});
+ motion?.addEventListener?.('change',stop);
+ root.addEventListener('komi:motion-preference',stop);
 }
 function bindInspectorTilt(stage,reset){
  const control=stage.querySelector('.kc-inspect-control');
@@ -1659,7 +1668,7 @@ function render(container){
   const listeners={click,keydown,input:inputSearch,change:changeCollectionControl,compositionstart:startSearchComposition,compositionend:endSearchComposition,pointerdown:pointerStart,pointermove:pointerMove,pointerup:pointerEnd,pointercancel:pointerCancel,lostpointercapture:pointerCancel};
   for(const [name,handle] of Object.entries(listeners)){host?.removeEventListener(name,handle);container.addEventListener(name,handle);}
   host=container;
-  bindCardTilt(container,'.kc-card.kc-obsidian-card');
+  bindCardTilt(container);
  }
  syncCollectionTab();
  const id=owner();if(!state||state.owner!==id){if(state?.reel){clearTimeout(state.reel.timer);}resetFilters();state=fresh(id);}

@@ -25,39 +25,96 @@
   body.komi-journey-detail main .komi-journey-detail-art { display: block; width: clamp(100px,34vw,152px); }
 }
 
-/* Keep the video and the cinema exit bright. Controls come back with hover/focus. */
+/* Fade the surrounding interface, not the video or the cinema exit button.
+   Recovery affordances and keyboard focus remain usable in cinema mode. */
+body #watchModal.komi-watch-page,
 body #watchModal.komi-watch-page #watchModalContent { background: #050505 !important; }
-body #watchModal.komi-watch-page :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
-  .komi-watch-playback-notes,.komi-journey-related,#komiAnimeRelations,.komi-player-report,#komiAnimeBanner,#komiMikaiSlot) {
-  transition: opacity .32s cubic-bezier(.22,1,.36,1);
+body #watchModal.komi-watch-page {
+  --watch-bg: #050505; --watch-panel: #0d0d0d; --watch-raised: #161616;
+  --watch-current: #fafafa; --watch-selection: #fafafa; --cinema-dim: .1;
 }
-body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
-  .komi-watch-playback-notes,.komi-journey-related,#komiAnimeRelations,.komi-player-report,#komiAnimeBanner,#komiMikaiSlot) { opacity: .1; }
-body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
-  .komi-journey-related,#komiAnimeRelations,.komi-player-report):is(:focus-within,:hover) { opacity: 1; }
+body #watchModal.komi-watch-page :is(
+  .watch-cinema-layout > :not(.komi-watch-stage),
+  .komi-watch-stage > :not(.komi-watch-main,.player-wrapper,.komi-watch-controls,.komi-watch-quick-actions,.komi-cinema-toolbar),
+  .komi-watch-main > :not(.player-wrapper,.komi-watch-controls,.komi-cinema-toolbar),
+  .komi-watch-controls > :not(.komi-deck-actions,.komi-cinema-lights),
+  .komi-deck-actions > :not(.komi-cinema-lights),
+  .komi-watch-quick-actions > :not(.komi-cinema-lights),
+  .komi-cinema-toolbar > :not(.komi-cinema-lights)
+),
 body #komiMasthead { transition: opacity .32s cubic-bezier(.22,1,.36,1); }
-body:has(#watchModal.active.komi-lights-off) header#komiMasthead { opacity: .1; }
-body:has(#watchModal.active.komi-lights-off) header#komiMasthead:is(:hover,:focus-within) { opacity: 1; }
-body #watchModal.komi-watch-page.komi-lights-off .komi-cinema-toolbar { opacity: 1; }
-body #watchModal .komi-cinema-lights[aria-pressed="true"] { color: #050505 !important; background: #fafafa !important; border-color: #fafafa !important; }
+body #watchModal.komi-watch-page.komi-lights-off #watchModalContent :is(
+  .watch-cinema-layout > :not(.komi-watch-stage),
+  .komi-watch-stage > :not(.komi-watch-main,.player-wrapper,.komi-watch-controls,.komi-watch-quick-actions,.komi-cinema-toolbar),
+  .komi-watch-main > :not(.player-wrapper,.komi-watch-controls,.komi-cinema-toolbar),
+  .komi-watch-controls > :not(.komi-deck-actions,.komi-cinema-lights),
+  .komi-deck-actions > :not(.komi-cinema-lights),
+  .komi-watch-quick-actions > :not(.komi-cinema-lights),
+  .komi-cinema-toolbar > :not(.komi-cinema-lights)
+):not(:hover,:focus-within),
+body:has(#watchModal.active.komi-lights-off) header#komiMasthead:not(:hover,:focus-within) { opacity: var(--cinema-dim,.1) !important; }
+body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-controls,.komi-cinema-toolbar,.komi-watch-quick-actions,.komi-cinema-lights,.player-wrapper) { opacity: 1; }
+body #watchModal #watchModalContent .komi-cinema-lights { gap: 6px; min-width: 0; }
+body #watchModal #watchModalContent .komi-cinema-lights svg { flex: 0 0 auto; }
+body #watchModal.komi-watch-page #watchModalContent .komi-cinema-lights[aria-pressed="true"] {
+  color: #050505 !important; background: #fafafa !important; border-color: #fafafa !important;
+}
+body #watchModal.komi-watch-page #watchModalContent .komi-cinema-lights[aria-pressed="true"]:focus-visible {
+  outline: 2px dashed #050505 !important; outline-offset: -4px !important;
+}
 
-body :is(#watchModal #watchModalContent,#komiMobileSheet) :is(.komi-watch-source select,.komi-episode-season select,.komi-track-tabs,.komi-mobile-watch-actions button) {
-  color: #fafafa !important; border-color: rgb(255 255 255 / .15) !important; background-color: #161616 !important;
+body :is(#watchModal #watchModalContent,#watchModal #komiMobileSheet) :is(
+  .komi-watch-source select,.komi-episode-season select,.komi-track-tabs,.komi-mobile-watch-actions button
+) {
+  min-width: 0; max-width: 100%;
+  color: #fafafa !important; border-color: rgb(255 255 255 / .15) !important; background-color: #0d0d0d !important;
   color-scheme: dark;
 }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-source option { color: #fafafa; background: #0d0d0d; }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number:not(.active) {
-  background: #0d0d0d !important; border-color: #fff1 !important; color: #eaeaea !important;
+body #watchModal .komi-watch-source option { color: #fafafa; background: #0d0d0d; }
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-track-tabs { gap: 3px; }
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-track-tabs::before { content: none; }
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) :is(.komi-track-tab,.komi-mobile-sheet-option):not([aria-pressed="true"]) {
+  color: rgb(255 255 255 / .75) !important;
+  background: rgb(255 255 255 / .05) !important;
+  border-color: rgb(255 255 255 / .10) !important;
+  box-shadow: none !important;
 }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number:not(.active):is(:hover,:focus-visible) { background: #161616 !important; border-color: #fff5 !important; }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.komi-episode-watched:not(.active),
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.komi-episode-watched:not(.active) :is(.komi-list-label,strong,small,.komi-watched-icon) { color: #ffffff59 !important; }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active {
-  background: #fafafa !important; color: #050505 !important; border-color: #fafafa !important; font-weight: 650 !important;
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) :is(.komi-track-tab,.komi-mobile-sheet-option)[aria-pressed="true"] {
+  color: #050505 !important; background: #fafafa !important; border-color: #fafafa !important;
 }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active :is(.komi-list-label,strong,small,.komi-watched-icon) { color: #050505 !important; }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active::before { display: none !important; }
-body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active:focus-visible { outline: 2px dashed #050505 !important; outline-offset: -4px; }
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-track-tab[aria-pressed="true"] span {
+  color: inherit; background: rgb(0 0 0 / .08);
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) :is(.komi-track-tab,.komi-mobile-sheet-option):focus-visible {
+  outline: 2px solid #fafafa !important; outline-offset: 2px !important;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) :is(.komi-track-tab,.komi-mobile-sheet-option)[aria-pressed="true"]:focus-visible {
+  outline: 2px dashed #050505 !important; outline-offset: -4px !important;
+}
+
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:not(.active):not([aria-current="true"]) {
+  background: rgb(255 255 255 / .06) !important; border-color: #fff1 !important; color: #fafafa !important;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:not(.active):not([aria-current="true"]):is(:hover,:focus-visible) {
+  border-color: #fff5 !important;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]) {
+  background: rgb(255 255 255 / .02) !important; opacity: 1;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]),
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]) :is(.komi-list-label,strong,small,.komi-watched-icon) {
+  color: rgb(255 255 255 / .35) !important;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"]) {
+  background: #fafafa !important; color: #050505 !important; border-color: #fafafa !important; font-weight: 600 !important;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"]) :is(.komi-list-label,strong,small,.komi-watched-icon) {
+  color: #050505 !important;
+}
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"])::before { display: none !important; }
+body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"]):focus-visible {
+  outline: 2px dashed #050505 !important; outline-offset: -4px !important;
+}
 #watchModal .komi-order-v2 .kw-card[aria-current] { border-color: #fafafa; background: #161616; box-shadow: inset 0 0 0 1px #fff2; }
 #watchModal .komi-order-v2 :is(.kw-card,.kw-summary,.kw-extra > summary) { background-color: #0d0d0d; }
 #watchModal .komi-order-v2 .kw-card[aria-current] { background-color: #161616; }

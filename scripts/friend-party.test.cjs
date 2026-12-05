@@ -25,6 +25,14 @@ test('only rooms hosted by verified friends may be displayed',()=>{
   assert.deepEqual(friendRoomCards([{}],new Map(),[]),[]);
 });
 
+test('inline presence does not guess a title or episode when catalog data is missing',()=>{
+  const rows=[{id:roomA,host:idA,anime_id:'42',episode:null}];
+  const requested=new Map([['0',idA]]);
+  assert.deepEqual(friendRoomCards(rows,requested,[],12,{requireTitle:true}),[]);
+  assert.equal(friendRoomCards(rows,requested,[],12)[0].animeTitle,'Watch Party');
+  assert.equal(friendRoomCards(rows,requested,[{id:'42',title:'Тайтл'}],12,{requireTitle:true})[0].episodeLabel,'');
+});
+
 test('friend room UI reads server-filtered rooms and uses textContent rather than raw HTML',()=>{
   const js=fs.readFileSync(path.join(__dirname,'../friend-party.js'),'utf8');
   const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');

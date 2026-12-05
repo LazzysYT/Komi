@@ -6,12 +6,10 @@ const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 test('no dynamic HTML template emits raw inline event handlers',()=>{
  const files=['app-main.js','watch-party.js','anicoin.js','anime-details.js'];
- let total=0;
  for(const file of files){
    const source=fs.readFileSync(path.join(root,file),'utf8');
    assert.doesNotMatch(source,/(?<!-)\bon(?:click|input|change|keydown|keyup|error|focus|submit)="[^"]/i,
      file+' still emits executable HTML attributes');
-   total+=(source.match(/\bdata-komi-on(?:click|input|change|keydown|error)=/g)||[]).length;
  }
  const app=fs.readFileSync(path.join(root,'app-main.js'),'utf8');
  // Watch controls deliberately moved from delegated attributes to
@@ -22,8 +20,9 @@ test('no dynamic HTML template emits raw inline event handlers',()=>{
    assert.ok(app.includes("getElementById('"+id+"')?.addEventListener('"+event+"'"),id+' has a direct '+event+' listener');
  }
  assert.match(app,/getElementById\('watchModal'\)\?\.addEventListener\('click',[\s\S]+?closest\('\.komi-watch-title-back'\)[\s\S]+?komiExitWatch\(\)/);
- // The watch page replaces five copies of the legacy close button with a shared link.
- assert.ok(total+direct.length+1>=94,'Legacy and direct event patterns remain covered');
+ // Assert concrete remaining delegated controls rather than counting duplicate markup.
+ assert.match(app,/data-komi-onclick="showMoreCatalog\(\)"/);
+ assert.match(app,/data-komi-onclick="komiResetCatalogFilters\(\)"/);
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.match(html,/<script defer src="\.\/dynamic-ui-events\.js(?:\?v=[\w-]+)?"><\/script>/);
 });
