@@ -106,3 +106,84 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
  }
  }finally{await b.close();}
 });
+
+test('selected list statuses stay visible without hover and use the same menu on touch and desktop', {timeout:60000},async()=>{
+ const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+ const records=[...sample,{...sample[0],id:'990003',shikimoriId:990003,title:'Третий тайтл'}];
+ const intersects=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
+ try{
+  for(const [width,hasTouch] of [[320,true],[390,true],[1440,false]]){
+   const p=await b.newPage({viewport:{width,height:870},hasTouch,reducedMotion:'reduce'});
+   p.setDefaultTimeout(7500);
+   await p.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(u.origin!==origin) return r.abort();
+    if(u.pathname.startsWith('/api/'))return r.fulfill({json:[]});
+    const file=path.resolve(root,['/','/catalog'].includes(u.pathname)?'index.html':u.pathname.slice(1));
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404});
+    return r.fulfill({path:file});
+   });
+   await p.goto(origin+'/catalog',{waitUntil:'load'});
+   await p.evaluate(items=>{
+    animeList=items;
+    currentView='catalog';
+    komiHomeCatalogReady=catalogInitialLoadComplete=komiCatalogDubsLive=true;
+    ++komiCatalogRevision;
+    currentUser={username:'fixture',authUserId:'fixture-owner'};
+    userAnimeStatuses.fixture={'990001':'Смотрю','990002':'В планах','990003':'Просмотрено'};
+    setAnimeStatus=(id,status)=>{
+     const statuses=userAnimeStatuses.fixture;
+     if(statuses[id]===status)delete statuses[id];else statuses[id]=status;
+     render();
+    };
+    render();
+   },records);
+   await p.mouse.move(1,1);
+   const c=id=>p.locator('.komi-editorial-card[data-komi-anime-id="'+id+'"]');
+   const pin=id=>c(id).locator(':scope > .komi-card-pinned-status button[data-komi-quick-open]');
+   const expected=[['990001','watching','Смотрю','rgb(250, 250, 250)'],['990002','planned','В планах','rgba(255, 255, 255, 0.2)'],['990003','completed','Просмотрено','rgba(0, 0, 0, 0.8)']];
+   for(const [id,kind,label,color] of expected){
+    const tile=c(id),toggle=pin(id);
+    await toggle.waitFor();
+    a.equal(await toggle.getAttribute('data-komi-status-kind'),kind);
+    a.equal(await toggle.getAttribute('title'),label);
+    a.match(await toggle.getAttribute('aria-label'),/^Смотрю: |^В планах: |^Просмотрено: /);
+    a.equal(await toggle.evaluate(el=>getComputedStyle(el).backgroundColor),color);
+    a.equal(await toggle.evaluate(el=>Number(getComputedStyle(el).opacity)),1);
+    a.equal(await tile.locator('[data-komi-quick-open]').count(),1);
+    const rect=await toggle.boundingBox(),rating=await tile.locator('.komi-discovery-rating').boundingBox();
+    a.ok(rect.width>=40&&rect.height>=40);
+    a.equal(intersects(rect,rating),false);
+    if(hasTouch)a.equal(intersects(rect,await tile.locator('[data-komi-card-actions]').boundingBox()),false);
+   }
+   const tile=c('990001'),toggle=pin('990001'),url=p.url();
+   await (hasTouch?toggle.tap():toggle.click());
+   a.equal(p.url(),url);
+   const menu=tile.getByRole('group',{name:'Выбрать статус'});
+   a.deepEqual(await menu.locator('[aria-pressed=true]').allTextContents(),['Смотрю']);
+   a.equal(await menu.locator('[data-komi-quick-status="Смотрю"]').evaluate(e=>{
+    const r=e.getBoundingClientRect();
+    return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }),true);
+   await (hasTouch?toggle.tap():toggle.click());
+   a.equal(await menu.count(),0);
+   await (hasTouch?toggle.tap():toggle.click());
+   await menu.locator('[data-komi-quick-status="Смотрю"]').click();
+   await toggle.waitFor({state:'detached'});
+   a.equal(p.url(),url);
+   const plus=tile.getByRole('button',{name:'В список: Белый свет над городом'});
+   if(hasTouch){
+    const ellipsis=tile.locator('[data-komi-card-actions]');
+    if(await ellipsis.getAttribute('aria-expanded')!=='true')await ellipsis.tap();
+   } else await tile.hover();
+   await plus.waitFor();
+   a.equal(await plus.getAttribute('data-komi-status-kind'),null);
+   a.equal(await plus.locator('path').getAttribute('d'),'M12 5v14M5 12h14');
+   // No pinned indicators can persist across logout or a later guest render.
+   await p.evaluate(()=>{currentUser=null;window.KomiCardStatus.refresh();});
+   a.equal(await p.locator('.komi-card-pinned-status').count(),0);
+   console.log('PASS saved states, no overlap, reopen, removal and logout at '+width+'px');
+   await p.close();
+  }
+ }finally{await b.close();}
+});
