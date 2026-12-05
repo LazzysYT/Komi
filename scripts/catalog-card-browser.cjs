@@ -49,13 +49,13 @@ const style=node=>{
    await plain.route('https://**/*',r=>r.abort());
    await plain.goto(base);
    const homeStyle=await plain.locator('.komi-discovery-card').first().evaluate(style);
-   assert.deepEqual(homeStyle,['2 / 3','16px','15px','999px']);
+   assert.deepEqual(homeStyle,['2 / 3','12px','15px','8px']);
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
    assert.deepEqual(await stat.evaluate(style),homeStyle);
    assert.equal(await stat.locator('small').textContent(),'2026 · Фильм');
    assert.equal(await stat.locator('a').getAttribute('href'),'/anime/4001');
-   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
+   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · 64 сер. + 4 доп.');
    await plain.close();
    const page=await browser.newPage({viewport:{width,height:850},hasTouch:touch,isMobile:touch});
    const errors=[];
@@ -78,11 +78,13 @@ const style=node=>{
    assert.equal(await list.count(),touch?24:48);
    assert.deepEqual(await first.evaluate(style),homeStyle);
    assert.equal(await first.locator('small').textContent(),'2026 · Фильм');
-   assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
+   assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'2026 · 64 сер. + 4 доп.');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.getByRole('button',{name:/Смотреть:/});
-   if (!touch) await first.hover();
+   assert.equal(await first.locator('[data-komi-quick-open], .komi-catalog-watch, [data-komi-quick-status]').count(),0);
+   if (touch) await first.locator('[data-komi-card-actions]').tap();
+   else await first.hover();
    await quick.click();
    assert.equal(await quick.getAttribute('aria-expanded'),'true');
    if (!touch) {
@@ -103,7 +105,10 @@ const style=node=>{
      assert.equal(await quick.evaluate(n=>getComputedStyle(n).opacity),'1','Touch users can reopen the menu without hover');
    }
    await first.locator('a').focus();
-   await page.keyboard.press('Tab');
+   for(let i=0;i<3;i++){
+     await page.keyboard.press('Tab');
+     if(await quick.evaluate(n=>document.activeElement===n)) break;
+   }
    assert.equal(await quick.evaluate(n=>document.activeElement===n&&n.matches(':focus-visible')),true);
    await page.waitForFunction(()=>{
      const el=document.activeElement;
@@ -146,7 +151,10 @@ const style=node=>{
      const filters=page.getByRole('dialog',{name:'Фильтры каталога'});
      await filters.getByRole('combobox',{name:'Доступность',exact:true}).selectOption('movies');
      await filters.getByRole('button',{name:'Применить',exact:true}).click();
-   }else await page.getByRole('button',{name:'Фильмы',exact:true}).click();
+   }else {
+     await page.getByRole('button',{name:/Ещё фильтры/}).click();
+     await page.locator('#komiCatalogCategory').selectOption('movies');
+   }
    assert.equal(await list.count(),1);
    assert.equal(await list.first().locator('a').getAttribute('href'),'/anime/4001');
    assert.deepEqual(errors,[]);

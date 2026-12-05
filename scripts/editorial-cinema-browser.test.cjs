@@ -51,10 +51,12 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   a.ok(await hero.locator('.hero-slide.active .hero-meta').evaluate(el=>!!(el.compareDocumentPosition(el.parentElement.querySelector('h2'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   a.equal(await hero.locator('.hero-slide.active .line-clamp-3').count(),1);
   a.equal(await hero.locator('.hero-slide.active .komi-hub-description').evaluate(el=>getComputedStyle(el).webkitLineClamp),'3');
+  a.equal(await hero.locator('[data-komi-quick-status]').count(),0);
   const heroToggle=hero.locator('.hero-slide.active [data-komi-quick-open]');
   await heroToggle.click();
   await hero.locator('.hero-slide.active [data-komi-quick-status="В планах"]').click();
   a.equal((await p.evaluate(()=>window.chosen)).status,'В планах');
+  await p.mouse.move(1,1);
   await p.evaluate(()=>navigate('catalog'));
   const isekaiOptions=p.locator('select option').filter({hasText:/^Ис[еэ]кай$/});
   a.deepEqual(await isekaiOptions.allTextContents(),['Исекай']);
@@ -70,8 +72,9 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   await p.waitForFunction(()=>document.querySelector('.komi-editorial-card[data-komi-anime-id="990002"] img')?.dataset.komiPosterState==='fallback');
   a.ok((await missing.getAttribute('src')).endsWith('/anime-artwork.svg'));
   const panel=card.locator('.komi-motion-quick-panel');
-  await card.scrollIntoViewIfNeeded();
+  a.equal(await card.locator('[data-komi-quick-status], .komi-catalog-watch, [data-komi-quick-open]').count(),0);
   await p.mouse.move(1,1);
+  await card.scrollIntoViewIfNeeded();
   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.komi-editorial-card[data-komi-anime-id="990001"] .komi-motion-quick-panel')).opacity)===0);
   if(hasTouch) await card.getByRole('button',{name:'Действия: Белый свет над городом'}).tap();
   else await card.locator('a.komi-discovery-card').hover();
@@ -87,7 +90,9 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
    a.equal(await panel.evaluate(el=>el.contains(document.activeElement)),true);
    await toggle.press('Enter');
   }else await toggle.click();
+  a.equal(await card.locator('[data-komi-quick-status]').count(),3);
   await card.getByRole('button',{name:'Смотрю',exact:true}).click();
+  a.equal(await card.locator('[data-komi-quick-status]').count(),0);
   a.deepEqual(await p.evaluate(()=>window.chosen),{animeId:'990001',status:'Смотрю'});
   await toggle.click();
   await p.keyboard.press('Escape');

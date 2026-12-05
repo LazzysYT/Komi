@@ -131,6 +131,7 @@
 
   function render({ animeList = [], genre = 'Все', availableGenres = [], artwork, deferImages = false, navigation = false }) {
     const items = Array.isArray(animeList) ? animeList : [];
+    const activeGenre = norm(canonicalName(genre));
     const genres = [...new Set([...availableGenres, ...MOODS.map(item => item[0])].map(canonicalName))];
     const cards = MOODS.map(([name, description], index) => {
       // Once a genre thumbnail is chosen, never rescan 8,000+ anime on
@@ -162,9 +163,7 @@
           if (art?.src) moodArtworkCache.set(name, art);
         }
       }
-      const selected = norm(genre) === norm(name) ||
-        (name === 'Исекай' && isekaiLabels.has(norm(genre))) ||
-        (name === 'Ужасы' && norm(genre) === 'хоррор');
+      const selected = activeGenre === norm(name);
       if (!art?.src || art.src === '/anime-artwork.svg') {
         const seed = seedArtwork.get(name);
         art = seed ? compactArtwork({banner: seed}) || {src: seed, direct: seed} : null;
@@ -185,10 +184,10 @@
         '" alt="" width="360" height="160" loading="lazy" decoding="async" fetchpriority="' +
         (index < 4 ? 'auto' : 'low') + '" referrerpolicy="no-referrer"' + upgrade + '>' +
         '<span class="komi-mood-gradient" aria-hidden="true"></span>' +
-        '<span class="komi-mood-copy"><strong>' + escape(name) + '</strong><small>' + escape(description) + '</small></span></' + tag + '>';
+        '<span class="komi-mood-copy"><strong>' + escape(name) + '</strong> <small>' + escape(description) + '</small></span></' + tag + '>';
     }).join('');
     const choices = genres.map(name => '<button type="button" data-komi-mood-genre="' + escape(name) + '"' +
-      ' aria-pressed="' + (norm(genre) === norm(name)) + '">' + escape(name) + '</button>').join('');
+      ' aria-pressed="' + (activeGenre === norm(name)) + '">' + escape(name) + '</button>').join('');
     return '<section class="komi-moods" aria-labelledby="komiMoodTitle">' +
       '<div class="komi-moods-heading"><div><h2 id="komiMoodTitle">Жанры</h2>' +
       '<p>Аниме по жанрам</p></div>' +

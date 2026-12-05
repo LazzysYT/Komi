@@ -86,7 +86,8 @@ assert.match(app, /nextId <= lastUpdatedId/);
 assert.match(app, /document.hidden \|\| navigator.onLine === false \|\| !catalogInitialLoadComplete/);
 assert.equal((html.match(/rel="preconnect" href="https:\/\/wsrv\.nl"/g)||[]).length,1);
 
-assert.match(app,/function komiCalendarPosterMarkup\(anime\)/);
+assert.doesNotMatch(app,/komiCalendarSection|function komiReleaseCalendar/);
+assert.match(app,/KomiHomeReleases.updateUpcoming\(/);
 assert.match(app,/data-komi-lazy-src/);
 const snapshot = require('../komi-home-snapshot.js');
 const cards = Array.from({length:1000},(_,i)=>({id:String(i+1),title:'Anime '+i,poster:'https://example.test/'+i+'.jpg',year:String(2000+i%27),type:i%2?'Фильм':'Сериал',shikiRating:7+(i%30)/10,episodeCount:12,lastEpisodeAddedAt:'2026-11-22T00:00:00Z'}));

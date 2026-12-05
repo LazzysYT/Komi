@@ -43,7 +43,7 @@ function isExternalPoster(source) {
   return url.origin !== CANONICAL && !url.username && !url.password;
 }
 
-function card(row, original, eager, high) {
+function card(row, original, eager, high, interactive) {
   const data = row.data;
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
   const year = titleReleaseYear(data);
@@ -55,14 +55,22 @@ function card(row, original, eager, high) {
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
   const image = cachedPosterUrl(original);
   const metadata = [year, episodeText || type].filter(Boolean).join(' · ');
-  return '<article class="komi-catalog-card komi-editorial-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
+  const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
+  const touchButton = '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + html(name) +
+    '" aria-expanded="false" data-komi-card-actions>' +
+    '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>';
+  return '<article class="komi-catalog-card' + (interactive ? ' komi-motion-card' : '') +
+    ' komi-editorial-card" data-komi-anime-id="' + row.shikimori_id + '"' +
+    (interactive && watchReady ? ' data-komi-card-watch="link"' : '') +
+    '><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
     + '<span class="komi-discovery-poster"><img src="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')
     + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster>'
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
-    + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong><small>' + html(metadata) + '</small>'
-    + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a></article>';
+    + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
+    + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ? touchButton +
+      '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div>' : '') + '</article>';
 }
 
 function catalogMarkup(rows, ordered, checkingDub) {
@@ -74,7 +82,7 @@ function catalogMarkup(rows, ordered, checkingDub) {
     const eager = index < EAGER_POSTER_WINDOW && isExternalPoster(original);
     const high = eager && !issuedHigh;
     if (high) issuedHigh = true;
-    return card(row, original, eager, high);
+    return card(row, original, eager, high, ordered);
   });
   const toolbar = '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
     + '<div class="komi-catalog-head-row"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
