@@ -95,7 +95,10 @@ test('registration language reaches the account and direct episode playback, inc
   if(width<768){
    await p.getByRole('button',{name:/^Озвучка:/}).click();
    await p.getByRole('dialog',{name:'Озвучка и субтитры',exact:true}).getByRole('button',{name:'Русская студия · RU',exact:true}).click();
-  } else await voice.selectOption('RUS · Русская студия');
+  } else {
+   await p.getByRole('group',{name:'Тип перевода'}).getByRole('button',{name:/^Озвучка/}).click();
+   await p.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).selectOption('RUS · Русская студия');
+  }
   await assertFrame('ru=3');
   await next.click();await assertFrame('ru=4');
   await p.evaluate(()=>{closeWatchModal();openAudioFixture('91002');});

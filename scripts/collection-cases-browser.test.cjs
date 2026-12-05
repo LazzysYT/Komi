@@ -135,12 +135,15 @@ test('Tokyo Ghoul collection desktop and phone', {skip:!chromium,timeout:150000}
   if(width===390)await arena.screenshot({path:path.join(root,'browser-test-results','collector-pick-390.png'),animations:'disabled'});
   assert.equal(await p.evaluate(()=>buyCalls),0);
   await arena.getByRole('button',{name:/Открыть карточку 1 из 5/}).press('Enter');
-  if(width===1024)await p.getByRole('button',{name:'Паки',exact:true}).focus();
+  if(width===1024){
+   await p.locator('.komi-pack-stage[data-phase="reveal"]:modal').waitFor();
+   await p.locator('.kc-tabs [data-kc-action="cases"]').focus();
+   assert.equal(await p.locator('.komi-pack-stage').evaluate(stage=>stage.contains(document.activeElement)),true,'the modal keeps focus during the reveal');
+  }
  }
  const result=p.locator('.kc-result h3');
  await p.waitForFunction(()=>document.querySelector('.kc-result h3')?.textContent==='Тока Кирисима');
- if(width===1024)assert.equal(await focused(p.getByRole('button',{name:'Паки',exact:true})),true);
- else assert.equal(await focused(result),true,'result receives keyboard focus');
+ assert.equal(await focused(result),true,'result receives keyboard focus');
  assert.equal(await p.locator('.kc-reel-panel').count(),0);assert.equal(await p.evaluate(()=>window.buyCalls),1);assert.equal(await p.locator('.kc-case [data-kc-action=confirm-buy]').isDisabled(),true);assert.equal(await p.locator('.kc-grid').count(),0);assert.match(await p.locator('.kc-wallet').textContent(),/Баланс: 0 AniCoin/);
  const inspectReward=p.locator('.kc-result').getByRole('button',{name:/Досье CCG/});
  await inspectReward.click();
