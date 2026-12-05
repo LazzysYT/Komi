@@ -132,6 +132,20 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.equal(await sidebar.locator('[aria-current="true"] img').getAttribute('src'),episodes[1].preview);
       assert.equal(await sidebar.locator('[data-episode-number="3"] img').count(),0);
       assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Выбрана/);
+      assert.equal(await sidebar.locator('[aria-current="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 250, 250)');
+      if(width<768) assert.equal(await masthead.getByRole('navigation',{name:'Основная навигация'}).isVisible(),false);
+      if(width===1440){
+        const lights=screen.locator('.komi-cinema-lights').first();
+        // The control may be in the secondary controls menu.
+        if(!await lights.isVisible()) await screen.locator('.komi-deck-more > summary').click();
+        await lights.click();
+        await page.mouse.move(2,2);
+        await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#watchModal .komi-watch-sidebar')).opacity)===.1);
+        assert.equal(await frame.evaluate(el=>getComputedStyle(el).opacity),'1');
+        await lights.click();
+        const more=screen.locator('.komi-deck-more > summary');
+        if(await more.evaluate(el=>el.parentElement.open)) await more.click();
+      }
       await noOverflow(page);
       const [videoBox,sideBox,headBox,headerBox]=await Promise.all([rect(frame),rect(sidebar),rect(heading),rect(masthead)]);
       assert.ok(Math.abs(videoBox.w/videoBox.h-16/9)<.06,JSON.stringify({width,videoBox}));
@@ -202,6 +216,9 @@ test('real episode route uses the shared header and preserves episode, source an
         await back.click();
         await page.waitForURL(origin+'/anime/'+id);
         assert.equal(await page.getByRole('heading',{name:longTitle,exact:true}).isVisible(),true);
+        assert.equal(await page.locator('#komiSeoRelations .komi-title-relation-current[aria-current="page"]').isVisible(),true);
+        assert.match(await page.locator('.komi-title-backdrop img').evaluate(el=>getComputedStyle(el).filter),/grayscale\(1\) blur/);
+        assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).filter),'none');
       }
       if(width===390){
         const control=screen.getByRole('button',{name:/^Озвучка:/});

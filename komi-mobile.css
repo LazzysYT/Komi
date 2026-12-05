@@ -737,6 +737,17 @@ body .komi-editorial-card .komi-motion-quick-panel .komi-card-quick-menu {
   inset: auto 0 calc(100% + 6px) auto;
   width: min(148px,calc(100cqw - 12px));
 }
+/* Mouse focus after closing the status menu must not pin the poster shade. */
+@media (hover: hover) and (pointer: fine) {
+  .komi-editorial-card:is(:hover,:has(:focus-visible),:has(.komi-card-quick.is-open)) .komi-motion-quick-panel {
+    transform: translateY(0); opacity: 1; pointer-events: auto;
+  }
+  .komi-editorial-card:is(:hover,:has(:focus-visible),:has(.komi-card-quick.is-open)) .komi-discovery-poster::after { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .komi-editorial-card:is(:hover,:has(:focus-visible),:has(.komi-card-quick.is-open)) { transform: translateY(-6px); }
+    .komi-editorial-card:is(:hover,:has(:focus-visible),:has(.komi-card-quick.is-open)) .komi-discovery-poster img { transform: scale(1.05); }
+  }
+}
 .komi-card-touch-actions { display: none; }
 @media (hover: none), (pointer: coarse) {
   body .komi-editorial-card .komi-card-touch-actions {

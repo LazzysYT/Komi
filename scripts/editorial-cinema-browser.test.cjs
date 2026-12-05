@@ -39,6 +39,11 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
    window.chosen=null;
    window.setAnimeStatus=(animeId,status)=>{window.chosen={animeId,status};};
   },sample);
+  const nav=p.getByRole('navigation',{name:'Основная навигация'});
+  a.equal(await nav.locator(':scope > :is(a,button) > svg').count(),5);
+  const navBox=await nav.boundingBox();
+  if(hasTouch){ a.ok(navBox.y>800,JSON.stringify(navBox)); a.ok(navBox.y+navBox.height>=929); }
+  else a.ok(navBox.y<100);
   const hero=p.locator('#heroSlider');
   await hero.locator('.hero-slide.active').waitFor();
   a.equal(await hero.locator('.hero-slide').count(),5);
@@ -67,7 +72,17 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   if(hasTouch) await card.getByRole('button',{name:'Действия: Белый свет над городом'}).tap();
   else await card.locator('a.komi-discovery-card').hover();
   const toggle=card.getByRole('button',{name:'В список: Белый свет над городом'});
-  await toggle.click();
+  if(!hasTouch){
+   // Pointer focus on the + must not hold the dark overlay after two presses.
+   await toggle.dblclick();
+   a.equal(await toggle.getAttribute('aria-expanded'),'false');
+   await p.mouse.move(1,1);
+   await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.komi-editorial-card[data-komi-anime-id="990001"] .komi-motion-quick-panel')).opacity)===0);
+   await card.locator('a.komi-discovery-card').focus();
+   await p.keyboard.press('Tab');
+   a.equal(await panel.evaluate(el=>el.contains(document.activeElement)),true);
+   await toggle.press('Enter');
+  }else await toggle.click();
   await card.getByRole('button',{name:'Смотрю',exact:true}).click();
   a.deepEqual(await p.evaluate(()=>window.chosen),{animeId:'990001',status:'Смотрю'});
   await toggle.click();

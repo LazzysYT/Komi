@@ -1119,14 +1119,14 @@ body.komi-media-hub #mainContainer #heroSlider .hero-buttons .komi-hero-party {
     opacity: 0;
     pointer-events: none;
   }
-  .komi-motion-card:is(:hover, :focus-within) .komi-motion-quick-panel {
+  .komi-motion-card:is(:hover, :focus-within):not(.komi-editorial-card) .komi-motion-quick-panel {
     transform: translateY(0);
     opacity: 1;
     pointer-events: auto;
     backdrop-filter: blur(12px);
   }
-  .komi-motion-card:is(:hover, :focus-within)::before { opacity: 1; }
-  .komi-motion-card:is(:hover, :focus-within) .komi-discovery-poster::after { opacity: 1; }
+  .komi-motion-card:is(:hover, :focus-within):not(.komi-editorial-card)::before { opacity: 1; }
+  .komi-motion-card:is(:hover, :focus-within):not(.komi-editorial-card) .komi-discovery-poster::after { opacity: 1; }
   .komi-journey-resume-art .komi-resume-play {
     opacity: 0;
     transform: translate(-50%, -44%) scale(.94);
@@ -1139,8 +1139,8 @@ body.komi-media-hub #mainContainer #heroSlider .hero-buttons .komi-hero-party {
     .komi-motion-card, .komi-motion-card .komi-discovery-poster img {
       transition: transform 320ms var(--komi-motion-ease);
     }
-    .komi-motion-card:is(:hover, :focus-within) { transform: translateY(-6px); }
-    .komi-motion-card:is(:hover, :focus-within) .komi-discovery-poster img { transform: scale(1.05); }
+    .komi-motion-card:is(:hover, :focus-within):not(.komi-editorial-card) { transform: translateY(-6px); }
+    .komi-motion-card:is(:hover, :focus-within):not(.komi-editorial-card) .komi-discovery-poster img { transform: scale(1.05); }
     .komi-motion-card::before,
     .komi-motion-card .komi-discovery-poster::after { transition: opacity 220ms var(--komi-motion-ease); }
     .komi-motion-card .komi-motion-quick-panel,

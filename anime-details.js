@@ -29,8 +29,9 @@ function mountKomiSeoRelations(id, disclosure) {
     const relationNames = {PREQUEL:'Приквел', SEQUEL:'Сиквел', SIDE_STORY:'Дополнительная история',
         PARENT:'Основная история', SPIN_OFF:'Спин-офф'};
     const formats = {OVA:'OVA', ONA:'ONA', MOVIE:'Фильм', SPECIAL:'Спецвыпуск'};
+    const current = list.querySelector('[data-komi-current-relation]');
     let pending = false, loaded = false;
-    disclosure.addEventListener('toggle', async () => {
+    async function loadRelations() {
         if (!disclosure.open || pending || loaded) return;
         pending = true;
         status.textContent = 'Ищем связанные части…';
@@ -51,6 +52,7 @@ function mountKomiSeoRelations(id, disclosure) {
                     } catch {}
                 }
                 const item = document.createElement('li');
+                item.dataset.komiRelationType = relationType;
                 const link = document.createElement('a');
                 link.href = href;
                 const title = node.title?.romaji || node.title?.native || 'Связанное аниме';
@@ -80,14 +82,18 @@ function mountKomiSeoRelations(id, disclosure) {
                 item.append(link);
                 return item;
             }));
-            list.replaceChildren(...links);
-            list.hidden = !links.length;
-            status.textContent = links.length ? '' : 'Связанные части не найдены.';
+            const prequels = links.filter(item => item.dataset.komiRelationType === 'PREQUEL');
+            const other = links.filter(item => item.dataset.komiRelationType !== 'PREQUEL');
+            list.replaceChildren(...prequels, ...(current ? [current] : []), ...other);
+            list.hidden = !list.children.length;
+            status.textContent = links.length ? '' : 'Других частей пока не найдено.';
             loaded = true;
         } catch {
             status.textContent = 'Связанные части временно недоступны. Закрой и открой раздел, чтобы повторить.';
         } finally { pending = false; }
-    });
+    }
+    disclosure.addEventListener('toggle', loadRelations);
+    if (disclosure.open) void loadRelations();
 }
 
 function animeArtwork(anime) {

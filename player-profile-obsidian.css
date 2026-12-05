@@ -1,0 +1,114 @@
+/* Obsidian: viewing, account and shop. Art and equipped cosmetics stay in color. */
+.komi-journey-detail .komi-title-backdrop img { filter: grayscale(1) blur(48px); opacity: .20; }
+.komi-journey-detail .komi-title-backdrop::after {
+  background: linear-gradient(0deg,#050505 1%,transparent 68%),linear-gradient(90deg,#050505,transparent 22%,transparent 78%,#050505);
+}
+.komi-journey-detail main .komi-journey-detail-art img { box-shadow: 0 20px 46px -18px #000; }
+.komi-journey-detail :is(.komi-title-metadata li,#komiSeoRelations,.komi-title-status select option) { background: #0d0d0d; color: #e5e5e5; }
+.komi-journey-detail #komiSeoRelations { background: rgb(13 13 13 / .83); }
+.komi-journey-detail .komi-title-status[data-tone] { --title-status-tint: #fff; }
+.komi-journey-detail .komi-title-status:focus-within { outline-color: #fafafa; }
+#komiSeoRelations :is(a,.komi-title-relation-current) {
+  display: flex; gap: 8px; align-items: center; height: 100%; padding: 7px;
+  border: 1px solid rgb(255 255 255 / .12); border-radius: 10px; line-height: 1.3;
+  background: #0d0d0d; min-width: 0;
+  transition: background-color .22s var(--komi-cinema-ease),border-color .22s var(--komi-cinema-ease);
+}
+#komiSeoRelations :is(a:hover,a:focus-visible) { border-color: rgb(255 255 255 / .45); background: #161616; }
+#komiSeoRelations :is(a,.komi-title-relation-current) small { display: block; margin-bottom: 4px; color: #aaa; font-size: .72rem; }
+#komiSeoRelations .komi-title-relation-current { border-color: #fafafa; background: #1a1a1a; box-shadow: inset 0 0 0 1px #fff2; }
+#komiSeoRelations .komi-title-relation-current small { color: #f5f5f5; }
+#komiSeoRelations .komi-title-relation-art { background: #161616; color: #c8c8c8; }
+.komi-journey-detail #komiSeoRelations ul:not([hidden]) { grid-auto-columns: minmax(146px, 36%); }
+.komi-journey-detail .komi-journey-seasons a.action[aria-current="true"] { border-color: #fafafa !important; color: #050505 !important; background: #fafafa !important; }
+@media (max-width: 650px) {
+  body.komi-journey-detail main .komi-journey-detail-art { display: block; width: clamp(100px,34vw,152px); }
+}
+
+/* Keep the video and the cinema exit bright. Controls come back with hover/focus. */
+body #watchModal.komi-watch-page #watchModalContent { background: #050505 !important; }
+body #watchModal.komi-watch-page :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
+  .komi-watch-playback-notes,.komi-journey-related,#komiAnimeRelations,.komi-player-report,#komiAnimeBanner,#komiMikaiSlot) {
+  transition: opacity .32s cubic-bezier(.22,1,.36,1);
+}
+body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
+  .komi-watch-playback-notes,.komi-journey-related,#komiAnimeRelations,.komi-player-report,#komiAnimeBanner,#komiMikaiSlot) { opacity: .1; }
+body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
+  .komi-journey-related,#komiAnimeRelations,.komi-player-report):is(:focus-within,:hover) { opacity: 1; }
+body #watchModal.komi-watch-page.komi-lights-off .komi-cinema-toolbar { opacity: 1; }
+body #watchModal .komi-cinema-lights[aria-pressed="true"] { color: #050505 !important; background: #fafafa !important; border-color: #fafafa !important; }
+
+body :is(#watchModal #watchModalContent,#komiMobileSheet) :is(.komi-watch-source select,.komi-episode-season select,.komi-track-tabs,.komi-mobile-watch-actions button) {
+  color: #fafafa !important; border-color: rgb(255 255 255 / .15) !important; background-color: #161616 !important;
+  color-scheme: dark;
+}
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-source option { color: #fafafa; background: #0d0d0d; }
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number:not(.active) {
+  background: #0d0d0d !important; border-color: #fff1 !important; color: #eaeaea !important;
+}
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number:not(.active):is(:hover,:focus-visible) { background: #161616 !important; border-color: #fff5 !important; }
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.komi-episode-watched:not(.active) :is(.komi-list-label,strong,small,.komi-watched-icon) { color: #ffffff59 !important; }
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active {
+  background: #fafafa !important; color: #050505 !important; border-color: #fafafa !important; font-weight: 650 !important;
+}
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active :is(.komi-list-label,strong,small,.komi-watched-icon) { color: #050505 !important; }
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active::before { display: none !important; }
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active:focus-visible { outline: 2px dashed #050505 !important; outline-offset: -4px; }
+#watchModal .komi-order-v2 .kw-card[aria-current] { border-color: #fafafa; background: #161616; box-shadow: inset 0 0 0 1px #fff2; }
+#watchModal .komi-order-v2 :is(.kw-card,.kw-summary,.kw-extra > summary) { background-color: #0d0d0d; }
+#watchModal .komi-order-v2 .kw-card[aria-current] { background-color: #161616; }
+
+/* Store surfaces and controls. Avoid filtering product artwork or user-provided graphics. */
+body #shop.komi-shop-v3 :is(.sv3-topbar,.sv3-toolbar,.sv3-item,.sv3-fitting),
+body #profile.komi-profile-studio :is(.komi-profile-panel,.komi-profile-section,.komi-profile-insights) {
+  background-color: #0d0d0d !important;
+  border-color: rgb(255 255 255 / .08) !important;
+}
+body #shop.komi-shop-v3 :is(.sv7-select,.sv3-try-btn,.sv3-wallet-actions button,.sv3-category-tabs button):not([aria-pressed="true"]) {
+  color: #ededed; border-color: rgb(255 255 255 / .15); background: #161616;
+}
+body #shop.komi-shop-v3 :is(.sv3-primary-buy,.sv3-category-tabs button[aria-pressed="true"],.sv3-try-btn[aria-pressed="true"]):not(:disabled) {
+  color: #050505; border-color: #fafafa; background: #fafafa;
+}
+body #shop.komi-shop-v3 :is(.sv3-price,.sv3-unit-price,.sv3-tabular),
+body #profile.komi-profile-studio :is(.profile-stats,.komi-profile-insights) { font-variant-numeric: tabular-nums; }
+body #shop.komi-shop-v3 .sv3-item:is(:hover,:focus-within) { border-color: rgb(255 255 255 / .25) !important; }
+body #shop.komi-shop-v3 .sv3-item.is-trying { border-color: #fafafa !important; }
+body #profile.komi-profile-studio :is(button,[role="tab"]):focus-visible,
+body #shop.komi-shop-v3 :is(a,button,input,select):focus-visible { outline: 2px solid #fafafa; outline-offset: 2px; }
+
+/* Reposition the same five controls on phones: no duplicate DOM or route wiring. */
+@media (max-width: 767px) {
+  :root { --obs-header-height: 55px; --obs-mobile-bar: calc(59px + env(safe-area-inset-bottom,0px)); }
+  body #mainAppLayoutContainer:has(> #mainContainer) > #komiMasthead.komi-hub-overlay,
+  body > .komi-hub-overlay.komi-standalone-header {
+    grid-template-areas: "brand tools" !important; grid-template-rows: 1fr !important;
+    transform: none !important; filter: none !important; backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav,
+  body > .komi-standalone-header .komi-journey-nav {
+    position: fixed !important; inset: auto 0 0 !important; z-index: 1;
+    width: 100% !important; max-width: none !important; height: var(--obs-mobile-bar) !important;
+    grid-area: auto !important; padding: 4px max(6px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px)) !important;
+    margin: 0 !important; border: 0 !important; border-top: 1px solid #ffffff1a !important;
+    border-radius: 0 !important; background: rgb(5 5 5 / .90) !important;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  body .komi-journey-nav::before { display: none !important; }
+  body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is(a,button),
+  body > .komi-standalone-header .komi-journey-nav > a {
+    flex-direction: column; gap: 3px; height: 49px !important; font-size: clamp(8px,2.4vw,11px);
+    color: #fafafa !important;
+  }
+  body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is([aria-current],[aria-pressed="true"]),
+  body > .komi-standalone-header .komi-journey-nav > a[aria-current="page"] { background: #262626 !important; color: #fafafa !important; box-shadow: inset 0 0 0 1px #fff4 !important; }
+  body #komiMasthead .komi-journey-nav :is([aria-current],[aria-pressed="true"]):focus-visible { outline-color: #fafafa !important; }
+  body #komiMasthead .komi-journey-nav > :is(a,button) > svg,
+  body .komi-standalone-header .komi-journey-nav > a > svg { width: 20px; height: 20px; flex: 0 0 20px; }
+  body:has(> .komi-standalone-header), body #mainAppLayoutContainer:has(> #komiMasthead) { padding-bottom: var(--obs-mobile-bar) !important; }
+  body:has(:is(#watchModal,#watchPartyModal,#authModal).active) #komiMasthead .komi-journey-nav { visibility: hidden; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body #watchModal.komi-watch-page #watchModalContent *, #komiSeoRelations :is(a,.komi-title-relation-current) { transition: none !important; }
+}
