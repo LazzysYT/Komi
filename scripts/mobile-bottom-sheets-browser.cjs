@@ -61,8 +61,8 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
           content.replaceChildren();
           content.innerHTML='<div class="komi-watch-stage">'+
             '<div class="komi-watch-controls"><button id="fakeEpisodeTrigger">Серии</button></div>'+
-            '<select id="komiWatchSourceSelect"><option value="Kodik">Kodik</option>'+
-            '<option value="AniLibria">AniLibria</option></select>'+
+            '<select id="komiWatchSourceSelect" data-audio-count="2" data-subtitles-count="1"><optgroup label="Озвучка"><option value="Kodik">Kodik</option>'+
+            '<option value="AniLibria">AniLibria</option></optgroup><optgroup label="Субтитры"><option value="UA">UA SUB</option></optgroup></select>'+
             '<aside class="komi-watch-sidebar"><div class="komi-episode-number-grid">'+
             '<button class="komi-episode-number active" aria-current="true">1</button>'+
             '<button class="komi-episode-number">2</button></div></aside></div>';
@@ -70,6 +70,9 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
           content.querySelector('#komiWatchSourceSelect').addEventListener('change',()=>window.__sheetChanges++);
         });
         await page.evaluate(()=>window.KomiMobileSheets.openSource(document.getElementById('fakeEpisodeTrigger')));
+        await page.getByRole('button',{name:/^Субтитры/}).click();
+        assert.equal(await page.locator('.komi-mobile-sheet-option').allTextContents().then(items=>items.join(',')),'UA SUB');
+        await page.locator('#komiMobileSheet').getByRole('button',{name:/^Озвучка/}).click();
         await page.locator('.komi-mobile-sheet-option').filter({hasText:'AniLibria'}).click();
         assert.equal(await page.evaluate(()=>window.__sheetChanges),1,
           'source change should reuse the original select handler');

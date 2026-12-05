@@ -1934,8 +1934,12 @@ async function komiLoadCatalogPages() {
                 if (authenticated) control.style.removeProperty('display');
                 else control.style.setProperty('display','none','important');
             }
-            document.getElementById('komiHeaderNotifications')?.setAttribute('aria-expanded',
-                String(authenticated && document.getElementById('notifDropdown')?.classList.contains('active')));
+            const headerNotifications = document.getElementById('komiHeaderNotifications');
+            if (headerNotifications) {
+                headerNotifications.hidden = !authenticated;
+                headerNotifications.setAttribute('aria-expanded',
+                    String(authenticated && document.getElementById('notifDropdown')?.classList.contains('active')));
+            }
             if (!authenticated) {
                 document.getElementById('notifDropdown')?.classList.remove('active');
                 if (komiFriendsTab === 'friends') {
@@ -7015,8 +7019,13 @@ async function komiLoadCatalogPages() {
                 const recovery = document.getElementById('komiPlayerRecovery');
                 if (recovery) recovery.hidden = true;
                 document.getElementById('komiPlayerHelp')?.setAttribute('aria-expanded','false');
-                select.focus();
-                try { select.showPicker?.(); } catch {}
+                const picker = document.querySelector('#watchModalContent .komi-filtered-track') || select;
+                if (picker.disabled) {
+                    document.querySelector('#watchModalContent .komi-track-tab[aria-pressed="true"]')?.focus();
+                    return;
+                }
+                picker.focus();
+                try { picker.showPicker?.(); } catch {}
             });
             document.getElementById('komiFallbackExternal')?.addEventListener('click', () => acceptExternalSource(unverifiedFallback), {once:true});
             const reportInput = document.getElementById('komiPlayerReportText');

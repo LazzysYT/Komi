@@ -56,8 +56,8 @@ const root=path.join(__dirname,'..');
    assert.equal(await noJsLink.getAttribute('href'),'/catalog');
    assert.match(await page.locator('meta[name="komi-ui-revision"]').getAttribute('content'),
      /^20[0-9]{6}-[a-z0-9-]+$/,'The UI revision metadata must be present and versioned');
-   assert.equal(await page.locator('aside.komi-side-nav').evaluate(el=>getComputedStyle(el).display),
-     'none','Inert fixed sidebar must not cover static links without JavaScript');
+   assert.equal(await page.locator('aside.komi-side-nav:visible,.komi-mobile-bar:visible').count(),
+     0,'An interactive rail must not cover static links without JavaScript');
    const socials=page.locator('nav[aria-label="Социальные сети Komi Anime"] a');
    assert.equal(await socials.count(),2);
    for(const link of await socials.all())assert.equal(await link.locator('svg path').count(),1);

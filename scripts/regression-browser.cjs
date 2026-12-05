@@ -381,7 +381,7 @@ async function checkNotifications(page) {
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
-       focused:shell.borderTopColor==='rgb(245, 245, 245)',
+       focused:document.activeElement===el && (shell.outlineStyle==='solid' && parseFloat(shell.outlineWidth)>=2 || shell.borderTopColor==='rgb(245, 245, 245)'),
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
        fieldInside:field.left>=glass.left&&field.right<=glass.right+1,
        clearSeparated:clearStyle.display==='none'||(right.left>=field.right+6&&right.right<=glass.right+1&&getComputedStyle(clearIcon).position==='static'&&Math.abs(clearIcon.getBoundingClientRect().left+clearIcon.getBoundingClientRect().width/2-right.left-right.width/2)<=2),
@@ -409,7 +409,7 @@ async function checkNotifications(page) {
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
      const top=page.locator('.komi-journey-nav');
-     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Каталог','Моё','Календарь','Магазин','Коллекции']);
+     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Магазин AniCoin']);
      assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
@@ -713,7 +713,7 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('header.komi-hub-overlay #notifDropdown').isVisible(),false,'Guest header must not expose private notices');
    assert.equal(await page.locator('.komi-v4-picker').isVisible(),false,
      'Only the compact support strip is visible outside fullscreen');
-   for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','#komiWatchSourceSelect']]) {
+   for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','.komi-filtered-track']]) {
      assert.equal(await page.locator(width<=767?phone:desk).isVisible(),true, 'Player and voice selection are separate, reachable controls');
    }
    assert.equal(await page.getByRole('button',{name:'Видео не работает?',exact:true}).isVisible(),true,
