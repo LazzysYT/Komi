@@ -2135,6 +2135,7 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            window.KomiCardStatus?.schedule();
             window.KomiPageMeta?.sync(currentView);
             window.KomiMobileNav?.syncSelectedTabs();
             renderHeaderUser();
@@ -3919,10 +3920,9 @@ async function komiLoadCatalogPages() {
                 '</span><span class="komi-discovery-copy"><strong>' + name + '</strong> <small>' + metadata + '</small>' +
                 (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>';
             if (watchRelated) return link;
-            const status=inCatalog && currentUser?.authUserId ? userAnimeStatuses[currentUser.username]?.[id] || '' : '';
             const hideWatch=(KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) && !komiCatalogPlayable(anime);
             return '<article class="komi-catalog-card komi-motion-card komi-editorial-card" data-komi-anime-id="' + id +
-                '" data-komi-card-selected="' + escapeFriendHtml(status) + '"' + (hideWatch ? '' : ' data-komi-card-watch="inline"') + '>' + link +
+                '"' + (hideWatch ? '' : ' data-komi-card-watch="inline"') + '>' + link +
                 '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + name + '" aria-expanded="false" data-komi-card-actions>' +
                 '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>' +
                 '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div></article>';

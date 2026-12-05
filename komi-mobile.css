@@ -741,6 +741,49 @@ body .komi-editorial-card .komi-motion-quick-panel .komi-card-quick-menu {
   inset: auto 0 calc(100% + 6px) auto;
   width: min(148px,calc(100cqw - 12px));
 }
+/* Selected statuses stay visible independently of the hover/touch action panel. */
+body .komi-editorial-card > .komi-card-pinned-status {
+  position: absolute; inset: 5px auto auto 5px; z-index: 3;
+}
+body .komi-editorial-card:has(> .komi-card-pinned-status.is-open) { z-index: 4; }
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind] {
+  display: grid; place-items: center; box-sizing: border-box;
+  width: 42px; height: 42px; padding: 0; border: 1px solid;
+  border-radius: 9px; cursor: pointer;
+  /* The generic desktop rule fades unsaved card actions outside hover. */
+  opacity: 1 !important;
+  transform: none;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind="watching"] {
+  background: #fafafa; color: #050505; border-color: #fff;
+}
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind="planned"] {
+  background: rgb(255 255 255 / .20); color: #fff; border-color: rgb(255 255 255 / .40);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind="completed"] {
+  background: rgb(0 0 0 / .80); color: rgb(255 255 255 / .75); border-color: rgb(255 255 255 / .25);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind]:active { transform: scale(.9); }
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle svg {
+  display: block; width: 19px; height: 19px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-menu {
+  inset: calc(100% + 5px) auto auto 0;
+  box-sizing: border-box; width: min(148px, calc(100cqw - 10px));
+}
+@media (hover: none), (pointer: coarse) {
+  body .komi-editorial-card > .komi-card-pinned-status { inset-block-start: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind],
+  body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-toggle[data-komi-status-kind]:active {
+    transform: none; transition: none;
+  }
+}
 /* Mouse focus after closing the status menu must not pin the poster shade. */
 @media (hover: hover) and (pointer: fine) {
   .komi-editorial-card:is(:hover,:has(:focus-visible),:has(.komi-card-quick.is-open)) .komi-motion-quick-panel {

@@ -1,7 +1,45 @@
 /* Quick list selection from catalog cards. No inline handlers or new database writes. */
 (function () {
     'use strict';
-    const allowed = new Set(['Смотрю', 'В планах', 'Просмотрено']);
+    const definitions = Object.freeze({
+        watching: Object.freeze({label:'Смотрю', icon:'check'}),
+        planned: Object.freeze({label:'В планах', icon:'bookmark'}),
+        completed: Object.freeze({label:'Просмотрено', icon:'check-check'})
+    });
+    const statusKinds = new Map(Object.entries(definitions).flatMap(([kind, info]) => [[kind,kind],[info.label,kind]]));
+    const allowed = new Set(Object.values(definitions).map(info => info.label));
+    const sprite = '/assets/navigation-icons.svg?v=20261205-card-status';
+    function renderStatusToggle(toggle, title, status) {
+        const kind = statusKinds.get(status);
+        const info = definitions[kind];
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = toggle.ownerDocument.createElementNS(ns,'svg');
+        svg.setAttribute('viewBox','0 0 24 24');
+        svg.setAttribute('aria-hidden','true');
+        svg.setAttribute('fill','none');
+        svg.setAttribute('stroke','currentColor');
+        svg.setAttribute('stroke-width','1.7');
+        svg.setAttribute('stroke-linecap','round');
+        svg.setAttribute('stroke-linejoin','round');
+        if (info) {
+            const use = toggle.ownerDocument.createElementNS(ns,'use');
+            use.setAttribute('href',sprite+'#'+info.icon);
+            svg.append(use);
+            toggle.dataset.komiStatusKind = kind;
+        } else {
+            const path = toggle.ownerDocument.createElementNS(ns,'path');
+            path.setAttribute('d','M12 5v14M5 12h14');
+            svg.append(path);
+            delete toggle.dataset.komiStatusKind;
+        }
+        const label = info?.label || 'В список';
+        toggle.title = label;
+        toggle.setAttribute('aria-label',label + ': ' + title + (info ? '. Изменить статус' : ''));
+        toggle.replaceChildren(svg);
+        return kind;
+    }
+    if (typeof module !== 'undefined' && module.exports) module.exports = {renderStatusToggle};
+    if (typeof window === 'undefined') return;
     const motion = {duration:260, easing:'cubic-bezier(0.22, 1, 0.36, 1)'};
     const cards = ':scope > [data-komi-anime-id]';
     window.KomiCatalogMotion = {
@@ -63,12 +101,94 @@
     function cardTitle(card) {
         return card.querySelector('.komi-discovery-copy > strong')?.textContent.trim() || 'Аниме';
     }
+    const ownedStatus = id => {
+        const user = typeof currentUser === 'undefined' ? null : currentUser;
+        const raw = user?.authUserId && typeof userAnimeStatuses !== 'undefined'
+            ? userAnimeStatuses[user.username]?.[id] : null;
+        return definitions[statusKinds.get(raw)]?.label || '';
+    };
+    function makeStatusHost(card) {
+        const host = document.createElement('div');
+        host.className = 'komi-card-quick';
+        host.dataset.komiQuickId = card.dataset.komiAnimeId;
+        const toggle = button('komi-card-quick-toggle');
+        toggle.dataset.komiQuickOpen = '';
+        toggle.setAttribute('aria-expanded','false');
+        host.append(toggle);
+        return host;
+    }
+    function syncCardStatus(card) {
+        const panel = card?.querySelector('[data-komi-card-panel]');
+        const id = card?.dataset.komiAnimeId;
+        if (!panel || !/^[1-9][0-9]{0,14}$/.test(id || '')) return;
+        const selected = ownedStatus(id);
+        const pinned = card.querySelector(':scope > .komi-card-pinned-status');
+        if (!selected && !pinned) return;
+        const host = pinned || panel.querySelector(':scope > .komi-card-quick') || makeStatusHost(card);
+        const toggle = host.querySelector('[data-komi-quick-open]');
+        if (!toggle || (pinned && host.dataset.komiQuickSelected === selected)) return;
+        const restoreFocus = host.contains(document.activeElement);
+        closeMenu(host);
+        host.dataset.komiQuickSelected = selected;
+        renderStatusToggle(toggle,cardTitle(card),selected);
+        host.classList.toggle('komi-card-pinned-status',Boolean(selected));
+        if (selected) card.append(host);
+        else {
+            panel.append(host);
+            if (restoreFocus && !desktop.matches) {
+                card.classList.add('komi-actions-open');
+                card.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','true');
+            }
+        }
+        if (restoreFocus) toggle.focus({preventScroll:true});
+    }
+    function refreshStatusCards(root = document.getElementById('mainContainer')) {
+        if (root?.matches?.(cardSelector)) syncCardStatus(root);
+        root?.querySelectorAll?.(cardSelector).forEach(syncCardStatus);
+    }
+    let refreshPending = false;
+    window.KomiCardStatus = {
+        refresh: refreshStatusCards,
+        schedule() {
+            if (refreshPending) return;
+            refreshPending = true;
+            const previous = document.activeElement?.closest?.('[data-komi-quick-open]');
+            const previousCard = previous?.closest(cardSelector);
+            const previousId = previousCard?.dataset.komiAnimeId;
+            queueMicrotask(() => {
+                refreshPending = false;
+                refreshStatusCards();
+                if (!previousId || previous.isConnected || document.activeElement !== document.body) return;
+                const next = [...(document.getElementById('mainContainer')?.querySelectorAll(cardSelector) || [])]
+                    .find(card => card.dataset.komiAnimeId === previousId && card.querySelector('[data-komi-card-panel]'));
+                if (!next) return;
+                ensureCardActions(next);
+                if (!desktop.matches && !next.querySelector(':scope > .komi-card-pinned-status')) {
+                    next.classList.add('komi-actions-open');
+                    next.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','true');
+                }
+                next.querySelector('[data-komi-quick-open]')?.focus({preventScroll:true});
+            });
+        }
+    };
+    // Home shelves often mount after scrolling. Touch only newly added card
+    // nodes, not the entire catalog on each insertion or menu operation.
+    const cardRoot = document.getElementById('mainContainer');
+    if (cardRoot) {
+        new MutationObserver(records => {
+            for (const record of records) for (const node of record.addedNodes)
+                if (node.nodeType === 1) refreshStatusCards(node);
+        }).observe(cardRoot,{childList:true,subtree:true});
+    }
+    refreshStatusCards(cardRoot);
     function ensureCardActions(card) {
         const panel = card?.querySelector('[data-komi-card-panel]');
-        if (!panel || panel.firstElementChild) return;
+        if (!panel || panel.dataset.komiControlsMounted === 'true') return;
         const id = card.dataset.komiAnimeId;
         if (!/^[1-9][0-9]{0,14}$/.test(id)) return;
+        panel.dataset.komiControlsMounted = 'true';
         const name = cardTitle(card);
+        syncCardStatus(card);
         const mode = card.dataset.komiCardWatch;
         if (mode === 'inline' || mode === 'link') {
             const watch = mode === 'link' ? document.createElement('a') : button('komi-catalog-watch');
@@ -79,19 +199,14 @@
             const label = document.createElement('span');
             label.textContent = 'Смотреть';
             watch.append(icon('M8 5v14l11-7z',true),label);
-            panel.append(watch);
+            panel.prepend(watch);
         }
-        const host = document.createElement('div');
-        host.className = 'komi-card-quick';
-        host.dataset.komiQuickId = id;
-        host.dataset.komiQuickSelected = card.dataset.komiCardSelected || '';
-        const toggle = button('komi-card-quick-toggle');
-        toggle.dataset.komiQuickOpen = '';
-        toggle.setAttribute('aria-expanded','false');
-        toggle.setAttribute('aria-label','В список: ' + name);
-        toggle.append(icon('M12 5v14M5 12h14',false));
-        host.append(toggle);
-        panel.append(host);
+        if (!card.querySelector(':scope > .komi-card-pinned-status') &&
+            !panel.querySelector(':scope > .komi-card-quick')) {
+            const host = makeStatusHost(card);
+            renderStatusToggle(host.firstElementChild,name,null);
+            panel.append(host);
+        }
     }
     function mountStatusMenu(host) {
         if (host.querySelector('.komi-card-quick-menu')) return;
@@ -103,9 +218,9 @@
             const choice = button('');
             choice.dataset.komiQuickStatus = status;
             choice.textContent = status;
+            choice.setAttribute('aria-label',status);
             const user = typeof currentUser === 'undefined' ? null : currentUser;
-            const selected = user?.authUserId && typeof userAnimeStatuses !== 'undefined'
-                ? userAnimeStatuses[user.username]?.[host.dataset.komiQuickId] : host.dataset.komiQuickSelected;
+            const selected = user?.authUserId ? ownedStatus(host.dataset.komiQuickId) : '';
             choice.setAttribute('aria-pressed',String(selected === status));
             menu.append(choice);
         }
@@ -141,6 +256,8 @@
         const card = event.target.closest?.(cardSelector);
         closeTouchCards(card);
         if (target && card) {
+            event.preventDefault();
+            event.stopPropagation();
             closeMenus();
             ensureCardActions(card);
             const open = card.classList.toggle('komi-actions-open');
