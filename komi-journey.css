@@ -1166,7 +1166,10 @@ body.komi-media-hub #mainContainer #heroSlider .hero-buttons .komi-hero-party {
 }
 
 html:has(#komiSearchPanel[open]) { overflow: hidden; }
-body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay #komiSearchPanel[open] {
+/* Native dialog lives directly in body and enters the browser top layer. */
+body.komi-media-hub > #komiSearchPanel[open] {
+  z-index: 60;
+  background: rgb(13 13 13 / .98);
   position: fixed !important;
   inset: min(16vh, 120px) 0 auto !important;
   grid-area: auto !important;
@@ -1184,7 +1187,23 @@ body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay #komiSearchPanel
   overflow: hidden;
   transform-origin: top center;
 }
-body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay #komiSearchPanel:not([open]) { display: none !important; }
+body.komi-media-hub > #komiSearchPanel:not([open]) { display: none !important; }
+body.komi-media-hub > #komiSearchPanel .search-bar {
+  display: flex; position: relative; align-items: center; gap: 8px;
+  min-width: 0; min-height: 44px; padding: 0 6px 0 10px;
+  border: 1px solid var(--journey-border); border-radius: 10px; background: #161616;
+}
+body.komi-media-hub > #komiSearchPanel .search-bar:focus-within { border-color: #fafafa; }
+body.komi-media-hub > #komiSearchPanel .search-bar > svg {
+  position: static; transform: none; flex: 0 0 18px; width: 18px; height: 18px; color: #b7b7b7;
+}
+body.komi-media-hub > #komiSearchPanel #searchInput {
+  flex: 1; min-width: 0; min-height: 42px; padding: 0 !important;
+  border: 0; outline: none; background: transparent; box-shadow: none;
+  color: #fafafa; font-size: 16px; text-overflow: ellipsis;
+}
+body.komi-media-hub > #komiSearchPanel #searchInput::placeholder { color: #b7b7b7; }
+body.komi-media-hub > #komiSearchPanel .komi-search-shortcut { display: none; }
 body.komi-media-hub #komiSearchPanel .komi-journey-clear > svg {
   position: static !important;
   margin: 0;
@@ -1192,6 +1211,7 @@ body.komi-media-hub #komiSearchPanel .komi-journey-clear > svg {
 body.komi-media-hub #komiSearchPanel[open] #searchDropdown {
   grid-column: 1 / -1;
   position: static !important;
+  background: #121212 !important;
   width: 100% !important;
   max-height: min(52dvh, 480px) !important;
   margin: 0;
@@ -1200,7 +1220,7 @@ body.komi-media-hub #komiSearchPanel[open] #searchDropdown {
 }
 @layer komi-glass {
   #komiSearchPanel::backdrop {
-    background: rgb(0 0 0 / .75) !important;
+    background: rgb(5 5 5 / .90) !important;
     backdrop-filter: blur(24px);
   }
 }

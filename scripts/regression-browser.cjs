@@ -639,7 +639,8 @@ async function checkNotifications(page) {
      return {
        logo:document.querySelector('.komi-journey-brand img')?.getAttribute('src'),
        hasOverlay:!!document.querySelector('header.komi-hub-overlay'),
-       hasSearch:!!document.querySelector('header.komi-hub-overlay #searchInput'),
+       hasSearch:!!document.querySelector('header.komi-hub-overlay #komiSearchTrigger[aria-controls="komiSearchPanel"]') &&
+         !!document.querySelector('body > #komiSearchPanel #searchInput'),
        hasCommunity:!!document.querySelector('#komiTopFriends[aria-controls="komiFriendsDrawer"]')
      };
    });

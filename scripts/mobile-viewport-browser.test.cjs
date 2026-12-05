@@ -264,3 +264,58 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
     assert.deepEqual(errorNames,[]);
   }finally{await browser.close();}
 });
+
+test('mobile dock is fully hidden while body-level quick search is open and restores on every exit',{
+  skip:!chromium,timeout:50000
+},async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  try {
+    for (const width of [320,390,767]) {
+      const page=await setup(browser,width,{reduce:width===390});
+      await page.goto(origin+'/',{waitUntil:'load'});
+      await page.waitForFunction(()=>typeof window.KomiHybridSearch?.openHeaderSearch==='function');
+      await page.evaluate(rows=>{animeList=rows;},registry);
+      const dock=page.locator('.komi-bottom-nav');
+      const panel=page.locator('body > #komiSearchPanel');
+      const trigger=page.locator('#komiSearchTrigger');
+      const assertRestored=async({focus=true}={})=>{
+        await panel.waitFor({state:'hidden'});
+        await dock.waitFor({state:'visible'});
+        await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.komi-bottom-nav')).opacity)===1);
+        assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+        if(focus)assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
+      };
+      const open=async(useKey)=>{
+        if(useKey)await page.keyboard.press('Control+k');
+        else await trigger.tap();
+        await panel.waitFor();
+        assert.equal(await panel.evaluate(el=>el.matches(':modal')),true);
+        assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+        assert.equal(await dock.isVisible(),false);
+        assert.deepEqual(await dock.evaluate(el=>{
+          const css=getComputedStyle(el);
+          return [css.visibility,css.opacity,css.pointerEvents];
+        }),['hidden','0','none']);
+        assert.match(await panel.evaluate(el=>getComputedStyle(el,'::backdrop').backgroundColor),/^rgba\(5, 5, 5, 0.9\)$/);
+        assert.equal(await panel.locator('#searchInput').evaluate(el=>document.activeElement===el),true);
+      };
+      await dock.waitFor();
+      const motion=await dock.evaluate(el=>getComputedStyle(el).transitionDuration);
+      assert.equal(motion,width===390?'0s':'0.16s');
+      await open(true);
+      await page.keyboard.press('Escape');
+      await assertRestored();
+      await open(false);
+      await page.touchscreen.tap(5,40);
+      await assertRestored();
+      await open(true);
+      const first=panel.locator('.search-dropdown-item').filter({hasText:registry[0].title}).first();
+      await first.waitFor();
+      await Promise.all([page.waitForURL(origin+'/anime/'+registry[0].id),first.tap()]);
+      await dock.waitFor();
+      assert.equal(await panel.isVisible(),false);
+      assert.equal(await dock.evaluate(el=>getComputedStyle(el).opacity),'1');
+      await page.close();
+    }
+  }finally{await browser.close();}
+});

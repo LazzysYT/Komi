@@ -54,6 +54,13 @@ body #komiHeaderAniCoinValue { min-width: 0; overflow: hidden; text-overflow: el
   body:has(:is(#watchModal,#watchPartyModal,#authModal).active) #komiMasthead .komi-bottom-nav {
     visibility: hidden; pointer-events: none;
   }
+  /* Use the dialog's own open state so every dismissal path restores the bar. */
+  @media (prefers-reduced-motion: no-preference) {
+    body #komiMasthead .komi-bottom-nav { transition: opacity 160ms ease-out; }
+  }
+  body:has(> #komiSearchPanel[open]) #komiMasthead .komi-bottom-nav {
+    visibility: hidden; opacity: 0; pointer-events: none; transition: none;
+  }
   body #komiMasthead #komiQuickAccess .komi-mobile-shop-link { display: flex !important; }
   body #komiMasthead .komi-top-account { min-width: 0; }
   body #komiMasthead #komiHeaderAniCoin:not([hidden]) { max-width: 70px; padding: 0 6px; }

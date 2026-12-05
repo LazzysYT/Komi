@@ -48,7 +48,7 @@
     <meta name="komi-seo-revision" content="20261128-brand-discovery">
     <meta name="google-site-verification" content="Nzv_eECGzk4WUEI3NHG6YX6nwstJ8jVuypU15341JGA">
     <meta name="theme-color" content="#050505">
-    <meta name="komi-ui-revision" content="20261205-profile-finish">
+    <meta name="komi-ui-revision" content="20261205-search-overlay">
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
     <meta name="komi-profile-revision" content="20261205-profile-porcelain">
@@ -90,7 +90,7 @@
     <script defer src="/komi-ads-loader.js?v=20261127-engagement-startup"></script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
-    <link rel="stylesheet" href="/komi.production.css?v=20261205-profile-finish">
+    <link rel="stylesheet" href="/komi.production.css?v=20261205-search-overlay">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
     <link rel="stylesheet" href="/komi-collection.css?v=20261205-collection-porcelain" media="print" data-komi-collection-style>
     <link rel="stylesheet" href="/komi-shop-v5.css?v=20261203-palette" media="print" data-komi-deferred-style="shop">
@@ -109,7 +109,7 @@
     <link rel="stylesheet" href="/komi-party-menu.css?v=20261203-winter-coral">
     <link rel="stylesheet" href="/komi-browse.css?v=20261205-chrome">
     <link rel="stylesheet" href="/home-cinema.css?v=20261205-ui-polish">
-    <link rel="stylesheet" href="/komi-journey.css?v=20261205-chrome">
+    <link rel="stylesheet" href="/komi-journey.css?v=20261205-search-overlay">
     <link rel="stylesheet" href="/komi-collect-motion.css?v=20261205-profile-finish">
     <link rel="stylesheet" href="/komi-mobile.css?v=20261205-profile-finish">
     <link rel="stylesheet" href="/friends-obsidian.css?v=20261205-friends-obsidian">
@@ -140,10 +140,19 @@
     
     
     
-    <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261205-profile-finish">
+    <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261205-search-overlay">
 </head>
 <body class="komi-media-hub">
 <a class="komi-skip-link" href="#mainContainer">К содержанию</a>
+    <dialog class="search-container" id="komiSearchPanel" aria-label="Быстрый поиск">
+        <div class="search-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#search"/></svg>
+            <input type="text" id="searchInput" autofocus autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="120" aria-label="Поиск по сайту: аниме или пользователь" placeholder="Аниме или @ник" data-komi-input="search-input" data-komi-focus="search-focus">
+            <button type="button" id="komiSearchClear" class="komi-journey-clear" aria-label="Очистить запрос" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#x"/></svg></button>
+        </div>
+        <button type="button" id="komiSearchClose" class="komi-journey-close" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#x"/></svg></button>
+        <div class="search-dropdown" id="searchDropdown"></div>
+    </dialog>
 <div id="komiWatchEntry"><p id="komiWatchEntryStatus" role="status">Открываем просмотр…</p><a href="/catalog">В каталог</a></div>
     <!-- The fixed interactive sidebar cannot navigate without JavaScript.
          Hide it only for no-JS visitors so it cannot cover SEO links on mobile. -->
@@ -172,15 +181,6 @@
                 <button type="button" data-komi-click="watch-party" aria-label="Watch Party"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></button>
                 <a href="/shop" data-komi-route="shop" aria-label="Магазин"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shopping-bag"/></svg><span>Магазин</span></a>
             </nav>
-            <dialog class="search-container" id="komiSearchPanel" aria-label="Быстрый поиск">
-                <div class="search-bar">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#search"/></svg>
-                    <input type="text" id="searchInput" autofocus autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="120" aria-label="Поиск по сайту: аниме или пользователь" placeholder="Аниме или @ник" data-komi-input="search-input" data-komi-focus="search-focus">
-                    <button type="button" id="komiSearchClear" class="komi-journey-clear" aria-label="Очистить запрос" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#x"/></svg></button>
-                </div>
-                <button type="button" id="komiSearchClose" class="komi-journey-close" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#x"/></svg></button>
-                <div class="search-dropdown" id="searchDropdown"></div>
-            </dialog>
             <div class="komi-top-account">
                 <a href="/shop" data-komi-route="shop" id="komiHeaderAniCoin" class="komi-top-control" hidden><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#coins"/></svg><span class="komi-a11y-text">Баланс AniCoin: </span><span id="komiHeaderAniCoinValue"></span></a>
                 <button type="button" id="komiSearchTrigger" class="komi-top-control" aria-label="Быстрый поиск" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="komiSearchPanel" aria-expanded="false">
