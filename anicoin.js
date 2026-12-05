@@ -34,9 +34,11 @@ async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?
     aniCoinWallet = data;
     const headerCoinValue = document.getElementById('komiHeaderAniCoinValue');
     if (headerCoinValue) {
-        const balance = Number(data && data.balance);
-        headerCoinValue.textContent = Number.isSafeInteger(balance) && balance >= 0
-            ? balance.toLocaleString('ru-RU') : '—';
+        if (window.KomiCollectMotion) window.KomiCollectMotion.paintBalance(headerCoinValue,data?.balance,owner,'header');
+        else {
+            const balance = Number(data?.balance);
+            headerCoinValue.textContent = Number.isSafeInteger(balance) && balance >= 0 ? balance.toLocaleString('ru-RU') : '—';
+        }
         window.komiHeaderAniCoinOwner = owner;
     }
     if (currentView === 'shop') renderAniCoinShop(document.getElementById('mainContainer'));
@@ -122,7 +124,7 @@ async function aniCoinLoadStore(id) {
         if(currentUser?.authUserId===id && !profile.error && profile.data){
             const url=profile.data.avatar_url;
             aniCoinShopRegularAvatar=typeof url==='string' && /^https:\/\//i.test(url) ? url : '';
-            aniCoinShopDisplayName=String(profile.data.display_name||profile.data.username||'Пользователь Komi').slice(0,50);
+            aniCoinShopDisplayName=komiVisibleUsername(profile.data.username,{displayName:profile.data.display_name});
         }
         // Premium profile media may load after the wallet; read its verified
         // public avatar before painting the fitting room to avoid stale GIFs.

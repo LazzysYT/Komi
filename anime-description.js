@@ -53,7 +53,9 @@
     61967:'Аста и Юно всё ещё мечтают стать Королём магов, но теперь им предстоит столкнуться с новой угрозой из Пикового королевства.'
   });
   function hero(id, value) {
-    return Object.prototype.hasOwnProperty.call(featured,String(id)) ? featured[id] : excerpt(value);
+    if (Object.prototype.hasOwnProperty.call(featured,String(id))) return featured[id];
+    const text = clean(value);
+    return /^(?:аниме|anime)$/i.test(text) ? '' : text;
   }
   const api = Object.freeze({clean,excerpt,hero,HERO_LIMIT});
   root.KomiDescription = api;

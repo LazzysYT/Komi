@@ -46,6 +46,11 @@
         }
         return openAuthModal('login');
       });
+      case 'click:profile-settings': return withSound(() => {
+        if (!currentUser?.authUserId) return openAuthModal('login');
+        openProfile(currentUser.username);
+        document.querySelector('[data-profile-edit][aria-expanded="false"]')?.click();
+      });
       case 'click:friends-close': return closeFriendsDrawer();
       case 'click:friends-login': closeFriendsDrawer(); return openAuthModal('login');
       case 'click:friends-retry': return loadKomiCommunityProfiles();
@@ -91,44 +96,20 @@
     event.preventDefault();
     navigate(route);
   });
-  const masthead = document.querySelector('.komi-journey-nav');
-  if (masthead) {
-    const icon = target => target?.closest?.('a[aria-label],button[aria-label]');
-    for (const type of ['pointerout','focusout']) masthead.addEventListener(type, event => {
-      const control = icon(event.target);
-      if (control && !control.contains(event.relatedTarget)) control.removeAttribute('data-komi-tip-dismissed');
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape') return;
-      const control = masthead.querySelector(':is(a,button):focus-visible') ?? masthead.querySelector(':is(a,button):hover');
-      control?.setAttribute('data-komi-tip-dismissed','');
-    });
-  }
   const quickAccess = document.getElementById('komiQuickAccess');
   if (quickAccess) {
-    const menu = quickAccess.closest('details');
-    const trigger = document.getElementById('komiQuickAccessTrigger');
-    const phoneTrigger = document.getElementById('sideMenuBtn');
-    let opener = trigger;
+    const trigger = document.getElementById('komiJourneyAccount');
     function closeQuickAccess() {
       if (!quickAccess.open) return;
       quickAccess.close();
-      menu.open = false;
       trigger.setAttribute('aria-expanded', 'false');
-      phoneTrigger?.setAttribute('aria-expanded', 'false');
-      opener.focus({preventScroll:true});
+      trigger.focus({preventScroll:true});
     }
-    function openQuickAccess(event) {
-      event.preventDefault();
+    trigger.addEventListener('click', () => {
       if (quickAccess.open) return;
-      opener = event.currentTarget;
-      menu.open = true;
       quickAccess.showModal();
       trigger.setAttribute('aria-expanded', 'true');
-      phoneTrigger?.setAttribute('aria-expanded','true');
-    }
-    trigger.addEventListener('click', openQuickAccess);
-    phoneTrigger?.addEventListener('click', openQuickAccess);
+    });
     quickAccess.addEventListener('cancel', event => {
       event.preventDefault();
       closeQuickAccess();

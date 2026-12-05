@@ -9,7 +9,7 @@ try{({chromium}=require('playwright'));}catch{}
 const source=path.resolve(__dirname,'..');
 const origin='http://localhost:8767';
 const preferences='komi.collection.pack-preferences';
-const fixture='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/komi-collection.css"><body style="background:#09090b"><main></main><script src="/komi-ui-sound.js"></script><script src="/komi-collection.js"></script></body></html>';
+const fixture='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/komi-collection.css"><link rel="stylesheet" href="/komi-collect-motion.css"><body style="background:#09090b"><main></main><script src="/komi-ui-sound.js"></script><script src="/komi-collection.js"></script></body></html>';
 
 async function mount(page){
  await page.evaluate(()=>{
@@ -62,7 +62,7 @@ test('the eight pack improvements work through the same server-confirmed choices
    const url=new URL(route.request().url()),file=url.pathname.slice(1);
    if(url.origin!==origin)return route.abort();
    if(file==='collection')return route.fulfill({contentType:'text/html',body:fixture});
-   if(!/^(?:komi-(?:collection|ui-sound)\.(?:js|css)|assets\/collection\/[a-z0-9/-]+\.(?:webp|svg))$/.test(file))return route.abort();
+   if(!/^(?:komi-(?:collection|collect-motion|ui-sound)\.(?:js|css)|assets\/collection\/[a-z0-9/-]+\.(?:webp|svg))$/.test(file))return route.abort();
    const type=file.endsWith('.webp')?'image/webp':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.css')?'text/css':'application/javascript';
    return route.fulfill({path:path.join(source,file),contentType:type});
   });
@@ -85,6 +85,8 @@ test('the eight pack improvements work through the same server-confirmed choices
   await begin();
   const foil=page.getByRole('button',{name:'Сорвать печать с бустера'});
   await foil.waitFor();
+  const stage=page.locator('.komi-pack-stage:modal');
+  assert.equal(await stage.evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter),'blur(14px)');
   assert.equal(await foil.locator('[data-kc-wrapper=envelope]').count(),2);
   await preview(foil,'envelope');
   const bounds=await foil.boundingBox();

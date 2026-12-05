@@ -3,20 +3,46 @@
 /* Shared interface colors for the app shell and standalone Komi pages. */
 :root {
   color-scheme: dark;
-  --komi-bg: #0b0b0b;
-  --komi-card: rgb(255 255 255 / .035);
-  --komi-panel: rgb(255 255 255 / .065);
+  --komi-bg: #09090D;
+  --komi-surface: #111118;
+  --komi-card: rgb(17 17 24 / .88);
+  --komi-panel: var(--komi-surface);
   --komi-hover: rgb(255 255 255 / .115);
   --komi-ink: #f5f5f5;
   --komi-muted: #b8b8b8;
-  --komi-divider: rgb(255 255 255 / .13);
+  --komi-divider: rgb(255 255 255 / .10);
   --komi-line: rgb(255 255 255 / .28);
-  --komi-accent: #f5f5f5;
+  --komi-accent: #FF454F;
+  --komi-social-accent: #9147FF;
   --komi-accent-hover: color-mix(in srgb, var(--komi-accent), white 14%);
   --komi-accent-ink: var(--komi-bg);
-  --komi-floating: rgb(17 17 17 / .9);
+  --komi-floating: rgb(17 17 24 / .92);
   --komi-scrim: rgb(0 0 0 / .58);
   background: var(--komi-bg);
+}
+
+img[data-komi-poster-state="loading"] {
+  background-image: linear-gradient(110deg, #12121A 30%, #1C1C28 50%, #12121A 70%) !important;
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  animation: komi-poster-shimmer 1.45s ease-in-out infinite;
+  object-position: -100vw -100vh !important;
+  color: transparent;
+}
+
+img[data-komi-poster-state="fallback"] {
+  outline: 1px solid var(--komi-divider);
+  outline-offset: -1px;
+  background-color: var(--komi-surface);
+  object-position: center !important;
+}
+
+@keyframes komi-poster-shimmer {
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img[data-komi-poster-state="loading"] { animation: none; }
 }
 
 @layer komi-glass {

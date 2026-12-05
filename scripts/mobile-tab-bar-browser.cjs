@@ -20,144 +20,79 @@ async function assertCanonicalRoute(page,pathname,view){
       await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
       await page.waitForFunction(()=>!!document.querySelector('link[href^="/komi-genre-moods.css?"]')?.sheet);
       await page.waitForFunction(()=>typeof openAuthModal==='function' && typeof navigate==='function');
-      const menu=page.locator('.komi-hub-tools-menu');
-      const mobile=width<=767;
-      const trigger=mobile ? page.locator('#sideMenuBtn') : menu.locator('summary');
-      await trigger.waitFor({state:'visible'});
-      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).filter), 'none',
-        'The page root must not desaturate anime artwork');
-      const header = page.locator('.komi-hub-overlay');
-      assert.equal(await header.evaluate(node=>getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
-      assert.equal(await header.evaluate(node=>getComputedStyle(node).position), 'sticky');
-      const topMenu = header.locator('#komiQuickAccessTrigger');
-      await topMenu.focus();
-      await page.keyboard.press('Enter');
-      await menu.locator('dialog').waitFor({state:'visible'});
-      await page.keyboard.press('Escape');
-      await menu.locator('dialog').waitFor({state:'hidden'});
-      assert.equal(await topMenu.evaluate(el=>document.activeElement===el),true);
+      const menu=page.locator('#komiQuickAccess');
+      const header=page.locator('.komi-hub-overlay');
+      const mobile=width<768;
+      const nav=mobile?page.getByRole('navigation',{name:'Нижняя навигация'}):
+        header.getByRole('navigation',{name:'Основная навигация'});
+      const trigger=header.getByRole('button',{name:mobile?'Быстрый доступ':'Профиль',exact:true});
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).filter), 'none');
       assert.equal(await header.locator('.komi-journey-brand img').getAttribute('src'), '/icon.svg');
-      assert.equal(await page.locator('.komi-icon-rail .komi-side-account').isVisible(), false);
-      const state=await page.evaluate(()=>{
-        const visible=el=>!!el&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'&&el.getClientRects().length>0;
-        const rail=document.querySelector('.komi-side-nav');
-        const children=[...rail.querySelectorAll('.komi-side-button')].filter(visible);
-        const extra=document.querySelector('.komi-hub-tools-menu > summary');
-        return {
-          navCount:children.length,
-          labels:children.map(el=>el.getAttribute('aria-label') || el.getAttribute('title')),
-          moreVisible:visible(extra),
-          railWidth:rail.getBoundingClientRect().width,
-          railTop:rail.getBoundingClientRect().top,
-          documentWidth:document.documentElement.scrollWidth,
-          windowWidth:window.innerWidth,
-        };
-      });
-      assert.equal(await page.locator('#sideListsBtn, .komi-rail-text').count(),0,
-        'There must be no sidebar lists shortcut or permanent captions');
-      assert.equal(await page.locator('#sideScheduleLink').isVisible(),false);
-      if(mobile){
-        const geometry=await page.evaluate(()=>{
-          const selectors=['#sideHomeBtn','#sideCatalogBtn','#sideMineBtn','#sideMenuBtn'];
-          return selectors.map(selector=>{
-            const el=document.querySelector('.komi-side-nav '+selector);
-            const rect=el.getBoundingClientRect();
-            const label=el.querySelector('.komi-rail-tooltip');
-            const labelRect=label?.getBoundingClientRect();
-            return {selector,left:rect.left,right:rect.right,top:rect.top,
-              bottom:rect.bottom,labelLeft:labelRect?.left,labelRight:labelRect?.right,
-              labelWidth:label?.clientWidth,scrollWidth:label?.scrollWidth};
-          });
-        });
-        for(let i=0;i<geometry.length;i++){
-          const item=geometry[i];
-          assert.ok(item.left>=-1 && item.right<=width+1,'Dock button leaves screen: '+JSON.stringify(item));
-          assert.ok(item.labelLeft>=item.left-1 && item.labelRight<=item.right+1,
-            'Label spills outside its button: '+JSON.stringify(item));
-          if(i>0)assert.ok(geometry[i-1].right<=item.left+2,'Adjacent mobile dock items overlap: '+JSON.stringify(geometry));
-        }
-        // A signed-in notification control must not create a phantom extra
-        // grid item, even if account hydration sets it inline.
-        await page.evaluate(()=>{
-          document.body.classList.add('komi-authenticated');
-          document.getElementById('notifBellBtn').style.display='flex';
-        });
-        assert.equal(await page.locator('#notifBellBtn').isVisible(),false,
-          'Signed-in notifications belong in the masthead, not in the bottom dock');
-        await page.evaluate(()=>{
-          document.body.classList.remove('komi-authenticated');
-          document.getElementById('notifBellBtn').style.removeProperty('display');
-        });
-        assert.equal(state.navCount,4,'Guest navigation exposes four tabs at '+width+': '+JSON.stringify(state));
-        assert.deepEqual(state.labels,['Главная','Каталог','Моё','Меню']);
-        assert.equal(state.moreVisible,true,'Mobile header exposes the same main menu');
-        assert.ok(state.railWidth<=width+2,'Mobile bar overflows the viewport');
-        assert.ok(state.railTop>650,'Mobile navigation must stay at the bottom of the screen');
-        assert.equal(await page.getByRole('button',{name:'Войти',exact:true}).count(),1);
-        await page.locator('#komiJourneyAccount').click();
-        await page.locator('#authModal.active').waitFor({state:'visible'});
-        assert.equal(await page.locator('#loginFormContainer').isVisible(),true);
-        await page.locator('#authModal .modal-close').click();
-        assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),false);
-        await trigger.click();
-        assert.equal(await menu.evaluate(el=>el.open),true);
-        await menu.locator('[data-komi-click="collection"]').waitFor({state:'visible'});
-        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),1);
-        await menu.locator('[data-komi-click="collection"]').click();
-        await assertCanonicalRoute(page,'/collection','collection');
-        await page.locator('.kc-grid .kc-card').first().waitFor({state:'visible'});
-        const expectedCards=await page.evaluate(()=>window.KomiCollection.roster.length);
-        assert.ok(expectedCards>0,'The initial collection series must have a roster');
-        assert.equal(await page.locator('.kc-grid .kc-card.kc-locked').count(),expectedCards,
-          'Guest collection shows a locked slot for every card in the initial series');
-        await trigger.click();
-        const soundToggle=menu.locator('#komiSoundToggle');
-        assert.equal(await soundToggle.getAttribute('aria-pressed'),'true');
-        await soundToggle.click();
-        assert.equal(await soundToggle.getAttribute('aria-pressed'),'false');
-        await soundToggle.click();
-        assert.equal(await soundToggle.getAttribute('aria-pressed'),'true');
-        await page.keyboard.press('Escape');
-        assert.equal(await menu.evaluate(el=>el.open),false);
-        assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
-        await trigger.click();
-        await menu.locator('[data-komi-click="partners"]').click();
-        await assertCanonicalRoute(page,'/partners','partners');
-        assert.equal(await menu.evaluate(el=>el.open),false);
-        await page.locator('#sideCatalogBtn').click();
-        await assertCanonicalRoute(page,'/catalog','catalog');
-        await page.locator('#sideMineBtn').click();
-        await page.locator('.komi-journey-library h1').waitFor();
-        assert.equal(new URL(page.url()).hash,'#mine');
-        await page.locator('#sideHomeBtn').click();
-        await assertCanonicalRoute(page,'/','home');
-      }else{
-        assert.equal(state.moreVisible,true,'Desktop retains the shared header menu');
-        await trigger.click();
-        await menu.locator('dialog').waitFor({state:'visible'});
-        assert.equal(await menu.locator('.komi-tools-mobile-section:visible').count(),1);
-        assert.equal(state.navCount,0);
-        await page.keyboard.press('Escape');
-        const calendar=header.getByRole('link',{name:'Календарь',exact:true});
-        assert.equal(await calendar.getAttribute('href'),'/schedule');
-        assert.equal(await calendar.isVisible(), true);
-        await calendar.focus();
-        await calendar.press('Enter');
-        await page.waitForURL('**/schedule');
-        await assertCanonicalRoute(page,'/schedule','schedule');
-        await page.locator('.komi-journey-nav [data-komi-route="catalog"]').click();
-        await assertCanonicalRoute(page,'/catalog','catalog');
+      assert.equal(await page.locator('.komi-side-nav:visible').count(), 0);
+      const geometry=await nav.locator('a,button').evaluateAll(elements=>elements.map(element=>({
+        label:element.getAttribute('aria-label')||element.textContent.trim(),
+        box:element.getBoundingClientRect().toJSON(),
+        textWidth:element.clientWidth,
+        scrollWidth:element.scrollWidth
+      })));
+      assert.deepEqual(geometry.map(item=>item.label),mobile?['Главная','Каталог','Watch Party','Списки','Профиль']:
+        ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
+      for(const [index,item] of geometry.entries()){
+        assert.ok(item.box.width>=44&&item.box.height>=44&&item.box.left>=0&&item.box.right<=width+1,JSON.stringify(item));
+        assert.ok(item.scrollWidth<=item.textWidth+1,JSON.stringify(item));
+        if(index>0)assert.ok(geometry[index-1].box.right<=item.box.left+1);
       }
+      await trigger.press('Enter');
+      await menu.waitFor();
+      await page.keyboard.press('Escape');
+      await menu.waitFor({state:'hidden'});
+      assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
+      await trigger.click();
+      assert.equal(await menu.locator('a[href="/shop"],[data-komi-click="watch-party"]').count(),0);
+      await menu.locator('#komiProfileMenuLink').click();
+      await page.locator('#authModal.active').waitFor();
+      assert.ok(await page.locator('#loginFormContainer').isVisible());
+      await page.locator('#authModal .modal-close').click();
+      await trigger.click();
+      await menu.getByRole('link',{name:'Коллекции и паки'}).click();
+      await assertCanonicalRoute(page,'/collection','collection');
+      await page.locator('.kc-grid .kc-card').first().waitFor();
+      const expectedCards=await page.evaluate(()=>window.KomiCollection.roster.length);
+      assert.ok(expectedCards>0);
+      assert.equal(await page.locator('.kc-grid .kc-card.kc-locked').count(),expectedCards);
+      await trigger.click();
+      const soundToggle=menu.locator('#komiSoundToggle');
+      assert.equal(await soundToggle.getAttribute('aria-pressed'),'true');
+      await soundToggle.click();
+      assert.equal(await soundToggle.getAttribute('aria-pressed'),'false');
+      await soundToggle.click();
+      assert.equal(await soundToggle.getAttribute('aria-pressed'),'true');
+      await page.keyboard.press('Escape');
+      assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
+      await trigger.click();
+      await menu.getByRole('button',{name:'Партнёры',exact:true}).click();
+      await assertCanonicalRoute(page,'/partners','partners');
+      await trigger.click();
+      await menu.getByRole('link',{name:'Календарь серий'}).click();
+      await assertCanonicalRoute(page,'/schedule','schedule');
+      await nav.getByRole('link',{name:'Каталог'}).click();
+      await assertCanonicalRoute(page,'/catalog','catalog');
+      await nav.getByRole('link',{name:mobile?'Списки':'Мои списки'}).click();
+      await page.locator('.komi-journey-library h1').waitFor();
+      assert.equal(new URL(page.url()).hash,'#mine');
+      await nav.getByRole('link',{name:'Главная'}).click();
+      await assertCanonicalRoute(page,'/','home');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
       assert.equal(errors.length,0,'Unexpected page error at '+width+': '+errors.join('; '));
-      console.log('PASS mobile navigation '+width,JSON.stringify(state));
+      console.log('PASS mobile navigation '+width,JSON.stringify(geometry));
       await page.close();
     }
     for(const viewport of [{width:667,height:375},{width:568,height:320}]){
       const page=await browser.newPage({viewport,hasTouch:true,isMobile:true,deviceScaleFactor:1,reducedMotion:'reduce'});
       await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
-      const trigger=page.locator('#sideMenuBtn');
+      const trigger=page.locator('#komiJourneyAccount');
       await trigger.tap();
-      await page.locator('.komi-hub-tools-panel [data-komi-click="collection"]').tap();
+      await page.locator('.komi-hub-tools-panel a[href="/collection"]').tap();
       await assertCanonicalRoute(page,'/collection','collection');
       await page.locator('.kc-grid .kc-card').first().waitFor();
       await trigger.tap();

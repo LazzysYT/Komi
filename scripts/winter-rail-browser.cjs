@@ -54,7 +54,7 @@ function routeOffline(route) {
       assert.equal(brand.winter.mainTop, brand.plain.mainTop, 'The seasonal shortcut must not push down the home banner');
       assert.ok(brand.winter.logo.width > 0 && brand.capVisible && brand.cap.startsWith('url("data:image/svg+xml,'));
       assert.equal(brand.pointerEvents, 'none');
-      assert.equal(await page.getByRole('button', { name: 'Войти', exact: true }).count(), 1);
+      assert.equal(await page.getByRole('button', { name: 'Профиль', exact: true }).count(), 1);
       assert.equal(await page.locator('#sideFriendsBtn').isVisible(), false);
       const snow = page.locator('.komi-winter-snow');
       const jump = page.locator('#komiQuickAccess').getByRole('link', { name: 'Зимняя подборка', exact: true });
@@ -66,7 +66,7 @@ function routeOffline(route) {
       });
       assert.ok(winterInset <= 1, 'Winter heading shares the banner text inset');
 
-      const menuTrigger = page.locator(width < 768 ? '#sideMenuBtn' : '#komiQuickAccessTrigger');
+      const menuTrigger = page.locator('#komiJourneyAccount');
       const friendsButton = page.locator('#komiQuickAccess').getByRole('button', { name: 'Пользователи', exact: true });
       await menuTrigger.click();
       await jump.waitFor();

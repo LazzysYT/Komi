@@ -388,9 +388,9 @@
       }
     }
     const wallet=state.wallet, active=Boolean(state.userId);
-    const balance=Number(wallet?.balance);
-    message('store-balance',wallet && Number.isFinite(balance)
-      ? '◈ '+balance.toLocaleString('ru-RU')+' AniCoin' : '◈ — AniCoin');
+    const balanceNode=$('premium-store-value');
+    if(window.KomiCollectMotion)window.KomiCollectMotion.paintBalance(balanceNode,wallet?.balance,state.userId,'premium-shop');
+    else if(balanceNode)balanceNode.textContent=wallet?Number(wallet.balance).toLocaleString('ru-RU'):'—';
     products.filter(p=>!['entry','aura','commentfx','party'].includes(p.type)&&(storeCategory==='owned'?owns(p.id):window.KomiShopCatalog?.isOnSale?.(p.id)&&(storeCategory==='all'||p.type===storeCategory))).forEach(product => {
       const item=document.createElement('article');
       item.className='store-item';
@@ -607,9 +607,9 @@
       state.entitled=Boolean(val(1)?.user_id);
       state.accountLoading=false;state.entitlementChecked=true;
       const profile=val(0);
-      state.displayName=String(profile?.display_name || profile?.username ||
-        auth.data.user.user_metadata?.display_name ||
-        auth.data.user.user_metadata?.full_name || 'Пользователь Komi').slice(0,60);
+      state.displayName=[profile?.display_name,profile?.username,auth.data.user.user_metadata?.display_name,
+        auth.data.user.user_metadata?.full_name].map(value=>String(value||'').trim())
+        .find(value=>value&&!/^google(?:_[a-f0-9]+)?$/i.test(value))?.slice(0,60) || 'Пользователь Komi';
       state.saved=normalizedPrefs({...val(2),...val(3)});
       state.draft={...state.saved};
       state.equipped={frame_id:val(5)?.frame_id||null,title_id:val(5)?.title_id||null,banner_id:val(5)?.banner_id||null,overlay_id:val(5)?.overlay_id||null,showcase_id:val(5)?.showcase_id||null,card_id:val(5)?.card_id||null,icon_id:val(5)?.icon_id||null,shape_id:val(5)?.shape_id||null,plate_id:val(5)?.plate_id||null,mascot_id:val(5)?.mascot_id||null,xp_id:val(5)?.xp_id||null,name_id:val(5)?.name_id||null};

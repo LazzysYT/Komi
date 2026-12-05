@@ -6,7 +6,7 @@ const app=fs.readFileSync(path.join(root,'app-main.js'),'utf8');
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fixture(){
  const scope={URL,Date,Map,Set,escapeFriendHtml:escape,
-  komiAnimeYear:a=>String(a.year),komiCatalogType:a=>a.type,
+  komiAnimeYear:a=>String(a.year),komiCatalogType:a=>a.type,komiCatalogPlayable:a=>a.syncStatus==='synced',
   komiCardPosterSource:raw=>({preferred:raw}),currentView:'home'};
  scope.window=scope;vm.createContext(scope);
  for(const name of ['anime-description.js','player-core.js','komi-genre-moods.js','home-release-shelves.js','home-discovery.js'])
@@ -49,7 +49,7 @@ test('valid daily lineups never compute a discarded full-catalog featured select
  f.scope.KomiHeroDaily={lineup:()=>f.animeList.slice(5),artwork:()=>''};
  f.scope.KomiHomeSnapshot={featured(){featuredCalls++;return f.animeList.slice(0,5);}};
  f.context.year=anime=>{yearCalls.push(anime.id);return f.scope.komiAnimeYear(anime);};
- const heroIds=html=>[...html.matchAll(/<article\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]);
+ const heroIds=html=>[...html.matchAll(/<article class="hero-slide\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]);
  for(const revision of [1,1,2]){
   f.context.catalogRevision=revision;
   yearCalls.length=0;
@@ -67,7 +67,7 @@ test('an insufficient daily lineup computes and caches the original featured fal
  const before=f.render();
  daily=f.animeList.slice(0,1);
  const after=f.render();
- const ids=[...after.matchAll(/<article\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]);
+ const ids=[...after.matchAll(/<article class="hero-slide\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]);
  assert.deepEqual(ids,Array.from(featured(f.animeList,f.context.year),anime=>String(anime.id)));
  assert.equal(featuredCalls,1,'fallback must be available without a catalog revision change');
  const recommendations=html=>html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular"[^>]*>[\s\S]*?<\/section>/)?.[0];
@@ -93,7 +93,7 @@ test('the legacy hero fallback preserves year/rating order, stable ties and epis
   .sort((a,b)=>Number(b.year)-Number(a.year)||Number(b.shikiRating)-Number(a.shikiRating))
   .slice(0,5).map(anime=>anime.id);
  const html=f.render();
- assert.deepEqual([...html.matchAll(/<article\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]),expected);
+ assert.deepEqual([...html.matchAll(/<article class="hero-slide\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]),expected);
  assert.deepEqual(expected,['7','3','5','6','8']);
 });
 test('bounded recommendations equal the previous stable sort for ties, invalid data and date boundaries',()=>{
@@ -143,14 +143,16 @@ test('cached owner snapshot applies same unfinished boundary before limiting',()
  assert.deepEqual(Array.from(f.scope.KomiHomeDiscovery.recentProgress(f.context,[]),x=>x.anime.id),['3']);
  f.context.currentUser=null;assert.equal(f.scope.KomiHomeDiscovery.recentProgress(f.context,[]).length,0);
 });
-test('discovery cards are native detail links with rating-only overlay and metadata; text is escaped',()=>{
+test('discovery cards keep a native detail link with separate quick actions and escaped metadata',()=>{
  const f=fixture(),anime={...f.animeList[0],title:'<img onerror=alert(1)> & название'};
  const card=f.scope.renderCard(anime,{variant:'discovery'});
- assert.match(card,/^<a class="komi-discovery-card" href="\/anime\/1"/);
+ assert.match(card,/<a class="komi-discovery-card" href="\/anime\/1"/);
+ assert.match(card,/<\/a><div class="komi-catalog-card-actions">/);
+ assert.match(card,/data-komi-quick-status="Смотрю"/);
  assert.match(card,/width="240" height="360"/);
  assert.match(card,/2026 · Сериал · 12 сер\./);
  assert.match(card,/&lt;img onerror=alert\(1\)&gt; &amp; название/);
- assert.doesNotMatch(card,/<button|komi-card-status|data-komi-quick|Watch Party|role="button"|onerror="alert/);
+ assert.doesNotMatch(card,/komi-card-status|Watch Party|role="button"|onerror="alert/);
  assert.equal(f.scope.renderCard({...anime,id:'bad"id'},{variant:'discovery'}),'');
 });
 test('anime hero slides offer watching and details and only active artwork has priority',()=>{
@@ -162,7 +164,8 @@ test('anime hero slides offer watching and details and only active artwork has p
  assert.equal(animeSlides.length,5);
  for(const article of animeSlides) {
   const row=article.match(/<div class="hero-buttons">[\s\S]*?<\/div>/)?.[0]||'';
-  assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,2);
+  assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,3);
+  assert.match(row,/class="komi-hero-party"/);
   assert.match(row,/\/anime\/[1-9]\d*#player/);
   assert.match(row,/<a class="komi-hub-info" href="\/anime\/[1-9]\d*"><span>Подробнее<\/span>/);
  }

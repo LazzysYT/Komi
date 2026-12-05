@@ -319,6 +319,7 @@ test('an old inventory read releases the new account load without applying old d
      window:{KomiShopCatalog:{checkPricing:async()=>true},KomiPremium:{refresh:async()=>{}}},
      document:{getElementById:()=>null},
      aniCoinCurrentProfileAvatar:(id,avatar)=>id===ctx.currentUser?.authUserId?avatar:'',
+     komiVisibleUsername:(_username,profile)=>profile.displayName,
      renderAniCoinShop(){
        const owner=ctx.currentUser?.authUserId;
        const store=owner===ctx.aniCoinShopOwner?ctx.aniCoinShopWallet:null;

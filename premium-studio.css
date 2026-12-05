@@ -4,7 +4,7 @@
   --bg: var(--komi-bg);
   --surface: var(--komi-card);
   --raised: var(--komi-panel);
-  --border: rgba(255,255,255,.08);
+  --border: var(--komi-divider);
   --border-hover: rgba(255,255,255,.22);
   --text: var(--komi-ink);
   --soft: #D3D3D6;
@@ -132,8 +132,8 @@ h1 span { color: var(--muted); }
 .comment-time { color: var(--muted); font-size: 10px; }
 .preview-actions { margin-top: 17px; }
 .preview-actions .feedback { margin-bottom: 8px; }
-.primary-button, #premium-checkout { min-height: 47px; padding: 13px 17px; border: 0; border-radius: 999px; display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; background: var(--komi-accent); color: var(--komi-accent-ink); font-size: 13px; font-weight: 800; text-decoration: none; transition: transform .18s,background .18s; }
-.primary-button:not(:disabled):hover, #premium-checkout:hover { background: var(--komi-accent-hover); transform: translateY(-1px); }
+.primary-button, #premium-checkout { min-height: 47px; padding: 13px 17px; border: 0; border-radius: 999px; display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; background: var(--komi-social-accent); color: #fff; font-size: 13px; font-weight: 800; text-decoration: none; transition: transform .18s,background .18s; }
+.primary-button:not(:disabled):hover, #premium-checkout:hover { background: color-mix(in srgb, var(--komi-social-accent), black 15%); transform: translateY(-1px); }
 .primary-button:disabled { opacity: .48; }
 #premium-guest-login { background: var(--raised); color: var(--text); border: 1px solid var(--komi-line); }
 #premium-guest-login:hover { background: var(--komi-hover); }

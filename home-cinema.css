@@ -98,7 +98,11 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta {
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide p.komi-hub-description {
   max-width: 47ch;
   margin-top: 13px !important;
-  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons {

@@ -116,9 +116,14 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   if(width<=767){
    await p.keyboard.press('Escape');
    await dock.getByRole('button',{name:'Озвучка: AniLibria',exact:true}).click();
-   await p.getByRole('dialog').getByRole('button',{name:'Субтитры',exact:true}).click();
+   const sheet=p.getByRole('dialog',{name:'Озвучка и субтитры'});
+   await sheet.getByRole('button',{name:'Субтитры · 64 сер.'}).click();
+   await sheet.getByRole('button',{name:'Субтитры',exact:true}).click();
   }
-  else await dock.getByRole('combobox',{name:'Озвучка',exact:true}).selectOption('Субтитры');
+  else {
+   await dock.getByRole('button',{name:'Субтитры · 64 сер.'}).click();
+   await dock.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).selectOption('Субтитры');
+  }
   assert.match(await frame.getAttribute('src'),/sub=1/);
   assert.ok(Math.abs((await frame.evaluate(layout)).h-player.h)<=1);
   await next.click();
@@ -136,7 +141,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   await p.waitForFunction(()=>document.querySelector('#animeVideoPlayer')?.readyState>=1);
   assert.equal(await p.locator('.komi-v4-picker').isVisible(),false);
   assert.equal(await p.locator('#komiWatchPlayerSelect').isVisible(),width>=768);
-  assert.equal(await p.locator('#komiWatchSourceSelect').isVisible(),width>=768);
+  assert.equal(await dock.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).isVisible(),width>=768);
   assert.equal(await native.count(),1);
   if(width>1050){
     const playback=await dock.evaluate(layout);

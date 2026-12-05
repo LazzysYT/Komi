@@ -26,8 +26,9 @@ function mountKomiSeoRelations(id, disclosure) {
     if (!disclosure) return;
     const status = disclosure.querySelector('[role="status"]');
     const list = disclosure.querySelector('ul');
-    const relationNames = {PREQUEL:'Предыдущая часть', SEQUEL:'Продолжение', SIDE_STORY:'Дополнительная история',
+    const relationNames = {PREQUEL:'Приквел', SEQUEL:'Сиквел', SIDE_STORY:'Дополнительная история',
         PARENT:'Основная история', SPIN_OFF:'Спин-офф'};
+    const formats = {OVA:'OVA', ONA:'ONA', MOVIE:'Фильм', SPECIAL:'Спецвыпуск'};
     let pending = false, loaded = false;
     disclosure.addEventListener('toggle', async () => {
         if (!disclosure.open || pending || loaded) return;
@@ -37,7 +38,8 @@ function mountKomiSeoRelations(id, disclosure) {
             const media = await loadKomiAniListTitle(id,true);
             const entries = (media.relations?.edges || []).filter(({relationType,node}) =>
                 Object.hasOwn(relationNames,relationType) && node?.type === 'ANIME' && Number.isSafeInteger(node.id) && node.id > 0)
-                .sort((a,b)=>(a.node.seasonYear || 9999) - (b.node.seasonYear || 9999)).slice(0,10);
+                .sort((a,b)=>(a.node.seasonYear || 9999) - (b.node.seasonYear || 9999) ||
+                    (a.relationType === 'SEQUEL') - (b.relationType === 'SEQUEL')).slice(0,10);
             const links = await Promise.all(entries.map(async ({node,relationType}) => {
                 const localId = Number(node.idMal);
                 let href = 'https://anilist.co/anime/' + node.id;
@@ -52,14 +54,35 @@ function mountKomiSeoRelations(id, disclosure) {
                 const link = document.createElement('a');
                 link.href = href;
                 const title = node.title?.romaji || node.title?.native || 'Связанное аниме';
-                link.textContent = [relationNames[relationType],title,node.seasonYear].filter(Boolean).join(' · ');
-                if (href.startsWith('https:')) link.textContent += ' · AniList';
+                const art = document.createElement('span');
+                art.className = 'komi-title-relation-art';
+                art.setAttribute('aria-hidden', 'true');
+                art.textContent = 'K';
+                const cover = node.coverImage?.large;
+                if (typeof cover === 'string' && /^https:\/\/s4\.anilist\.co\//i.test(cover)) {
+                    const image = document.createElement('img');
+                    image.alt = '';
+                    image.loading = 'lazy';
+                    image.decoding = 'async';
+                    image.referrerPolicy = 'no-referrer';
+                    image.addEventListener('error', () => image.remove(), {once:true});
+                    image.src = cover;
+                    art.append(image);
+                }
+                const copy = document.createElement('span');
+                const detail = document.createElement('small');
+                detail.textContent = [relationNames[relationType], Object.hasOwn(formats,node.format) ? formats[node.format] : '',
+                    Number.isInteger(node.seasonYear) ? node.seasonYear : '', href.startsWith('https:') ? 'AniList' : ''].filter(Boolean).join(' · ');
+                const name = document.createElement('strong');
+                name.textContent = title;
+                copy.append(detail,name);
+                link.append(art,copy);
                 item.append(link);
                 return item;
             }));
             list.replaceChildren(...links);
             list.hidden = !links.length;
-            status.textContent = links.length ? 'Связи по данным AniList.' : 'Связанные части не найдены.';
+            status.textContent = links.length ? '' : 'Связанные части не найдены.';
             loaded = true;
         } catch {
             status.textContent = 'Связанные части временно недоступны. Закрой и открой раздел, чтобы повторить.';

@@ -14,13 +14,14 @@ const base = process.env.KOMI_TEST_URL || 'http://127.0.0.1:8765/';
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForFunction(()=>typeof randomAnimeWithAnimation==='function'&&typeof renderHeaderUser==='function');
     await page.evaluate(()=>renderHeaderUser());
-    for(const selector of ['#notifBellBtn','#notifDropdown','#komiFriendsMyTab','#komiHeaderAniCoin','#komiHeaderNotifications']) {
+    for(const selector of ['#notifBellBtn','#notifDropdown','#komiFriendsMyTab','#komiHeaderAniCoin']) {
       assert.equal(await page.locator(selector).isVisible(),false,'Guest control visible: '+selector+' at '+width);
     }
     assert.equal(await page.locator('#addAnimeBtn,#adminPanelBtn,#adminModal,#addModal').count(),0);
-    const profile=page.getByRole('button',{name:'Войти',exact:true});
+    const profile=page.getByRole('button',{name:'Профиль',exact:true});
     assert.equal(await profile.count(),1);
     await profile.click();
+    await page.locator('#komiProfileMenuLink').click();
     assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
     await page.evaluate(()=>closeAuthModal());
     // Exercise the no-results branch in this isolated browser only; no DB writes.

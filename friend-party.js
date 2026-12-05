@@ -1,29 +1,38 @@
 /*
- * Accessible Watch Party rooms from verified friends only.
- * This is NOT passive viewing surveillance: rooms are already visible through
- * the existing authenticated komi_party('list') RPC, which enforces private
- * room invitations on the server. A friend viewing outside a room stays private.
+ * The drawer uses the authenticated room list and privacy-filtered online state.
+ * Inline Watch Party badges use current presence in rooms the viewer can join.
  */
 (function (root) {
     'use strict';
     let requestNumber = 0;
+    const drawerUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-    function friendRoomCards(rooms, idsByName, catalog) {
+    function friendRoomCards(rooms, idsByName, catalog,limit=12) {
         if (!Array.isArray(rooms) || !(idsByName instanceof Map)) return [];
         const namesById = new Map([...idsByName].map(([name,id])=>[String(id),String(name)]));
         const animeById = new Map((Array.isArray(catalog)?catalog:[]).map(a=>[String(a.id),a]));
         const seen = new Set();
         return rooms.flatMap(room => {
-            if (!room || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(room.id || ''))) return [];
+            if (!room || !drawerUuid.test(String(room.id || ''))) return [];
             const name=namesById.get(String(room.host));
-            if (!name || seen.has(room.id)) return [];
-            seen.add(room.id);
+            const key=room.id+':'+name;
+            if (!name || seen.has(key)) return [];
+            seen.add(key);
             const anime=animeById.get(String(room.anime_id));
             const numericEpisode=Number(room.episode);
             const episodeLabel=Number.isInteger(numericEpisode)&&numericEpisode>=0&&numericEpisode<9999
                 ? ' · Серия '+(numericEpisode+1) : '';
             return [{id:String(room.id),friendName:name,animeTitle:String(anime?.title||'Аниме'),episodeLabel}];
-        }).slice(0,12);
+        }).slice(0,limit);
+    }
+
+    let roomRead;
+    function readRooms(owner) {
+        if(roomRead?.owner===owner)return roomRead.promise;
+        const request={owner,promise:Promise.resolve().then(()=>partyCall('list'))};
+        roomRead=request;
+        request.promise=request.promise.finally(()=>{if(roomRead===request)roomRead=null;});
+        return request.promise;
     }
 
     function clearRooms() {
@@ -31,6 +40,69 @@
         const list=document.getElementById('komiFriendRoomsList');
         if (list) list.replaceChildren();
         if (section) section.hidden=true;
+    }
+
+    function visibleName(name) {
+        if (typeof komiVisibleUsername === 'function')
+            return komiVisibleUsername(name,typeof userProfiles==='undefined'?null:userProfiles[name]);
+        return /^google(?:_[a-f0-9]+)?$/i.test(name)?'Пользователь Komi':name;
+    }
+
+    function roomButton(room) {
+        const join=document.createElement('button');
+        join.type='button';
+        join.className='komi-friend-room-join';
+        join.textContent='Присоединиться';
+        join.setAttribute('aria-label','Присоединиться к комнате '+visibleName(room.friendName));
+        join.addEventListener('click',()=>{
+            closeFriendsDrawer();
+            joinWatchPartyRoom(room.id);
+        });
+        return join;
+    }
+
+    let drawerRevision=0;
+    async function refreshPeople() {
+        const revision=++drawerRevision;
+        const drawer=document.getElementById('komiFriendsDrawer');
+        const owner=typeof currentUser==='undefined'?null:currentUser?.authUserId;
+        if(!drawer?.classList.contains('open')||!owner)return;
+        const rows=[...drawer.querySelectorAll('[data-komi-drawer-user]')].filter(row=>drawerUuid.test(row.dataset.komiDrawerUser));
+        const ids=new Map(rows.map((row,index)=>[String(index),row.dataset.komiDrawerUser]));
+        if(!ids.size)return;
+        let online=[],memberships=[];
+        try {
+            if(typeof _supabase!=='undefined'&&_supabase){
+                const query=_supabase.rpc('komi_drawer_presence',{p_candidates:[...new Set(ids.values())]});
+                const {data,error}=await (query.abortSignal?.(AbortSignal.timeout(7000))??query);
+                if(!error&&Array.isArray(data?.online)&&Array.isArray(data?.rooms)){
+                    online=data.online;
+                    memberships=data.rooms.map(room=>({...room,host:room.user_id}));
+                }
+            }
+        } catch {}
+        if(revision!==drawerRevision||!drawer.classList.contains('open')||currentUser?.authUserId!==owner)return;
+        const active=new Set(online);
+        const rooms=friendRoomCards(memberships,ids,typeof animeList==='undefined'?[]:animeList,ids.size);
+        const byRow=new Map(rooms.map(room=>[room.friendName,room]));
+        rows.forEach((row,index)=>{
+            row.querySelector('.komi-drawer-online').hidden=!active.has(row.dataset.komiDrawerUser);
+            const room=byRow.get(String(index));
+            const previous=row.querySelector('.komi-drawer-live');
+            if(previous&&room?.id===previous.dataset.roomId&&previous.title===room.animeTitle)return;
+            previous?.remove();
+            if(!room)return;
+            const badge=document.createElement('div');
+            badge.className='komi-drawer-live';
+            badge.dataset.roomId=room.id;
+            badge.title=room.animeTitle;
+            const copy=document.createElement('span');
+            copy.className='komi-drawer-live-title';
+            copy.textContent=room.animeTitle;
+            const join=roomButton({...room,friendName:row.querySelector('.komi-friends-copy strong')?.textContent||'Watch Party'});
+            badge.append(copy,join);
+            row.append(badge);
+        });
     }
 
     async function refresh() {
@@ -59,7 +131,7 @@
         try {
             // Intentionally use the server-filtered list, not a public room
             // table SELECT. The RPC knows which private invites this user has.
-            const rooms=await partyCall('list');
+            const rooms=await readRooms(owner);
             if(token!==requestNumber || currentUser?.authUserId!==owner ||
                !drawer.classList.contains('open')) return;
             const cards=friendRoomCards(rooms,protectedFriendList.idsByName,animeList);
@@ -78,20 +150,11 @@
                 const description=document.createElement('span');
                 description.className='komi-friend-room-description';
                 const friend=document.createElement('strong');
-                friend.textContent=room.friendName;
+                friend.textContent=visibleName(room.friendName);
                 const anime=document.createElement('small');
                 anime.textContent=room.animeTitle+room.episodeLabel;
                 description.append(friend,anime);
-                const join=document.createElement('button');
-                join.type='button';
-                join.className='komi-friend-room-join';
-                join.textContent='Присоединиться';
-                join.setAttribute('aria-label','Присоединиться к комнате '+room.friendName);
-                join.addEventListener('click',()=>{
-                    // Joining still calls the RPC read and checks invite state.
-                    closeFriendsDrawer();
-                    joinWatchPartyRoom(room.id);
-                });
+                const join=roomButton(room);
                 row.append(dot,description,join);
                 list.append(row);
             }
@@ -108,10 +171,16 @@
         const drawer=document.getElementById('komiFriendsDrawer');
         document.getElementById('komiFriendRoomsRefresh')?.addEventListener('click',refresh);
         if (!drawer) return;
-        new MutationObserver(()=>refresh()).observe(drawer,{attributes:true,attributeFilter:['class']});
+        new MutationObserver(()=>{void refresh();void refreshPeople();}).observe(drawer,{attributes:true,attributeFilter:['class']});
+        const people=document.getElementById('komiFriendsDrawerList');
+        let peopleTimer;
+        if(people)new MutationObserver(()=>{
+            clearTimeout(peopleTimer);
+            peopleTimer=setTimeout(()=>refreshPeople(),120);
+        }).observe(people,{childList:true});
         // Only query while a user is actually viewing the friends panel.
         setInterval(()=>{
-            if(!document.hidden && drawer.classList.contains('open')) refresh();
+            if(!document.hidden && drawer.classList.contains('open')){void refresh();void refreshPeople();}
         },30000);
     }
     if (typeof document!=='undefined') {

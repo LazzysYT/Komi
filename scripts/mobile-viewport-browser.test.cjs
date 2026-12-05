@@ -1,0 +1,262 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const animePage = require('../api/anime');
+let chromium;
+try { ({chromium}=require('playwright')); } catch {}
+
+const origin = 'https://komianime.online';
+const root = path.resolve(__dirname,'..');
+const art = '/assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiS.webp';
+const host = 'cdcc511a-e4a0-4fe1-8707-a81ad6bcaa72';
+const registry = [5114,61967,61316,61469,59903,56885,21,11061,16498,41467].map((id,index)=>({
+  id:String(id),shikimoriId:id,title:'Приключения Komi '+(index+1),year:2026,type:'Сериал',shikiRating:8.1,
+  genres:['Приключения'],poster:origin+art,banner:origin+art,desc:'Друзья отправляются в путешествие и открывают новые миры.',
+  komiDetailsLoaded:true,episodeCount:2,episodes:[1,2].map(number=>({season:1,number,sources:{
+    'Озвучка AniLibria':'https://media.test/episode.mp4','Субтитры':'https://media.test/embed'
+  }}))
+}));
+const errorNames = [];
+
+async function setup(browser, width, {weak=false,reduce=false}={}) {
+  const page = await browser.newPage({viewport:{width,height:820},isMobile:true,hasTouch:true,deviceScaleFactor:1,
+    reducedMotion:reduce?'reduce':'no-preference'});
+  page.setDefaultTimeout(7500);
+  page.on('pageerror',error=>errorNames.push(error.message));
+  await page.addInitScript(weak=>{
+    Object.defineProperty(navigator,'deviceMemory',{configurable:true,value:weak?4:8});
+    Object.defineProperty(navigator,'hardwareConcurrency',{configurable:true,value:weak?4:8});
+  },weak);
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='cdn.jsdelivr.net')return route.fulfill({contentType:'text/javascript',body:''});
+    if(url.hostname==='media.test')return url.pathname==='/embed'?
+      route.fulfill({contentType:'text/html',body:'<!doctype html><title>Плеер</title>'}):route.fulfill({status:404,body:''});
+    if(url.origin!==origin||url.pathname.startsWith('/api/'))return route.fulfill({json:{}});
+    if(/^\/anime\/\d+$/.test(url.pathname)&&url.hash!=='#player'){
+      const valid=registry.find(item=>item.id===url.pathname.split('/').at(-1));
+      const prior=global.fetch;
+      global.fetch=async()=>Response.json(valid?[{shikimori_id:valid.shikimoriId,data:valid}]:[]);
+      try{
+        let html;
+        const response={setHeader(){},end(value){html=value;}};
+        await animePage({method:'GET',query:{id:valid?.id}},response);
+        return await route.fulfill({status:response.statusCode,contentType:'text/html; charset=utf-8',body:html});
+      } finally {global.fetch=prior;}
+    }
+    const routeFile=url.pathname.slice(1);
+    const filename=['','catalog','profile','shop','collection','packs','partners','schedule'].includes(routeFile)
+      ? 'index.html' : routeFile;
+    const target=path.resolve(root,filename);
+    if(!target.startsWith(root+path.sep)||!fs.existsSync(target)||!fs.statSync(target).isFile())return route.abort();
+    return route.fulfill({path:target});
+  });
+  return page;
+}
+
+async function viewportFits(page, name) {
+  const result = await page.evaluate(()=>{
+    const width=document.documentElement.clientWidth;
+    const overflow=[...document.querySelectorAll('.komi-mobile-bar,.komi-hub-overlay,#komiSearchPanel[open],#komiQuickAccess[open],#komiFriendsDrawer.open,#watchPartyModal.active #watchPartyModalContent,#watchModal.active #watchModalContent,#authModal.active .modal-content,#shop,.kc-page')].flatMap(el=>{
+      const box=el.getBoundingClientRect();
+      return box.width&&(box.left < -1 || box.right > width+1)?[[el.id||el.className,Math.round(box.left),Math.round(box.right)]]:[];
+    });
+    return {width,scrollWidth:document.documentElement.scrollWidth,overflow};
+  });
+  assert.ok(result.scrollWidth<=result.width+1&&result.overflow.length===0,name+' '+JSON.stringify(result));
+}
+
+async function swipe(page, axis, distance, during) {
+  const box=await page.locator('#heroSlider').boundingBox();
+  const cdp=await page.context().newCDPSession(page);
+  try{
+    const x=box.x+box.width*.65,y=box.y+box.height*.41;
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for(let step=1;step<=8;step++)
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
+        x:x+(axis==='x'?distance*step/8:0),y:y+(axis==='y'?distance*step/8:0)
+      }]});
+    if(during)await during();
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }finally{await cdp.detach();}
+}
+
+async function sampleFrames(page,width) {
+  const cdp=await page.context().newCDPSession(page);
+  const cpuThrottle=Number(process.env.KOMI_MOBILE_CPU_RATE||4);
+  try{
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpuThrottle});
+    await page.evaluate(()=>{
+      let last;
+      window.komiFrameTimes=[];
+      window.komiLongFrames=[];
+      window.komiSampleFrames=true;
+      if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
+        window.komiFrameObserver=new PerformanceObserver(list=>{
+          for(const entry of list.getEntries())window.komiLongFrames.push({
+            ms:Math.round(entry.duration),scripts:entry.scripts.map(script=>[
+              script.sourceURL?.split('/').at(-1)?.split('?')[0]||script.invoker,
+              Math.round(script.duration)
+            ])
+          });
+        });
+        window.komiFrameObserver.observe({type:'long-animation-frame'});
+      }
+      function frame(at){
+        if(!window.komiSampleFrames)return;
+        if(last!==undefined)window.komiFrameTimes.push(at-last);
+        last=at;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+    await swipe(page,'x',-128);
+    await swipe(page,'y',-125);
+    await page.waitForTimeout(450);
+    const {frames,longFrames}=await page.evaluate(()=>{
+      window.komiSampleFrames=false;
+      window.komiFrameObserver?.disconnect();
+      return {frames:window.komiFrameTimes.toSorted((a,b)=>a-b),longFrames:window.komiLongFrames};
+    });
+    const pct=p=>frames[Math.floor((frames.length-1)*p)]?.toFixed(1);
+    console.log('Mobile motion',JSON.stringify({width,cpuThrottle,samples:frames.length,
+      medianMs:pct(.5),p95Ms:pct(.95),over25ms:frames.filter(value=>value>25).length,longFrames}));
+    await page.evaluate(()=>scrollTo(0,0));
+  } finally {
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
+    await cdp.detach();
+  }
+}
+
+test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 and 414 px',{
+  skip:!chromium,timeout:115000
+},async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+  try{
+    for(const width of [320,375,414]){
+      const page=await setup(browser,width,{weak:width===320,reduce:width===414});
+      await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>window.KomiMobileMotion&&typeof startHeroAutoSlide==='function');
+      await page.evaluate(registry=>{
+        window.KomiHeroDaily=null;
+        animeList=registry;
+        komiHomePreviewCatalog=false;
+        komiHomeCatalogReady=true;
+        komiCatalogSearchReady=true;
+        catalogInitialLoadComplete=true;
+        if(typeof catalogInitialLoadFailed!=='undefined')catalogInitialLoadFailed=false;
+        render();
+        startHeroAutoSlide();
+      },registry);
+      const dock=page.getByRole('navigation',{name:'Нижняя навигация'});
+      await dock.waitFor();
+      assert.deepEqual(await dock.locator('a,button').allTextContents(),['Главная','Каталог','Watch Party','Списки','Профиль']);
+      assert.equal(await dock.getByRole('link',{name:'Главная'}).getAttribute('aria-current'),'page');
+      assert.equal(await page.locator('.komi-journey-nav > [data-komi-route=home]').isVisible(),false);
+      assert.equal(await page.getByRole('link',{name:'Магазин AniCoin'}).isVisible(),true);
+      assert.equal(await dock.evaluate(el=>getComputedStyle(el).backdropFilter),width===375?'blur(16px)':'none');
+      if(width!==375)assert.equal(await page.locator('.komi-winter-flake').count(),0);
+      const hero=page.locator('#heroSlider');
+      await hero.waitFor();
+      assert.ok(await hero.locator('.hero-slide').count()>1);
+      assert.ok(Math.abs((await hero.boundingBox()).height-820*.62)<2);
+      const rail=page.locator('.komi-home-rail').first();
+      assert.equal(await rail.evaluate(el=>getComputedStyle(el).scrollSnapType),'x mandatory');
+      const active=()=>hero.locator('.hero-slide.active').getAttribute('aria-label');
+      const before=await active();
+      await swipe(page,'x',-119,async()=>{
+        assert.equal(await hero.getAttribute('data-komi-swipe'),'dragging');
+        if(width!==414)assert.match(await hero.locator('[data-komi-swipe-front]').evaluate(el=>el.style.transform),/translate3d\(-/);
+      });
+      assert.notEqual(await active(),before,'one horizontal drag advances exactly one slide');
+      const selected=await active();
+      await swipe(page,'y',-102);
+      assert.equal(await active(),selected,'vertical movement scrolls the page');
+      assert.ok(await page.evaluate(()=>scrollY>20));
+      await page.evaluate(()=>scrollTo(0,0));
+      await viewportFits(page,'home '+width);
+      if(process.env.KOMI_MOBILE_TRACE&&width!==414)await sampleFrames(page,width);
+
+      await page.getByRole('button',{name:'Быстрый поиск'}).tap();
+      await page.locator('#komiSearchPanel:modal').waitFor();
+      await viewportFits(page,'search '+width);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button',{name:'Быстрый доступ',exact:true}).tap();
+      await viewportFits(page,'quick access '+width);
+      await page.getByRole('button',{name:'Пользователи',exact:true}).tap();
+      await page.locator('#komiFriendsDrawer.open').waitFor();
+      await viewportFits(page,'people drawer '+width);
+      await page.locator('#komiFriendsDrawer .komi-friends-close').tap();
+      await dock.getByRole('link',{name:'Каталог'}).tap();
+      await page.locator('.komi-catalog-v6').waitFor();
+      assert.equal(await dock.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
+      const card=page.locator('.komi-motion-card').first();
+      await card.waitFor();
+      const link=card.locator('a.komi-discovery-card');
+      const titleUrl=await link.getAttribute('href');
+      assert.match(titleUrl,/^\/anime\/\d+/);
+      assert.equal(await card.locator('.komi-motion-quick-panel').evaluate(el=>getComputedStyle(el).opacity),'1');
+      assert.ok((await card.locator('.komi-catalog-watch').boundingBox()).height>=44);
+      await viewportFits(page,'catalog '+width);
+      await link.locator('.komi-discovery-poster').tap();
+      await page.waitForURL(url=>url.pathname===titleUrl);
+      await page.getByRole('navigation',{name:'Нижняя навигация'}).waitFor();
+      await viewportFits(page,'title '+width);
+      await page.getByRole('navigation',{name:'Нижняя навигация'}).getByRole('link',{name:'Watch Party'}).tap();
+      await page.locator('#authModal.active').waitFor();
+      await viewportFits(page,'standalone Watch Party link '+width);
+      await page.evaluate(()=>closeAuthModal());
+
+      await dock.getByRole('button',{name:'Профиль'}).tap();
+      await page.locator('#authModal.active').waitFor();
+      await viewportFits(page,'auth '+width);
+      await page.evaluate(()=>closeAuthModal());
+      await page.evaluate(({host,registry})=>{
+        animeList=registry;
+        currentUser={authUserId:host,username:'mobile_viewer'};
+        const room={id:'cfcfc450-2a5a-4dcf-9173-6bee7caaadcf',host,anime_id:registry[0].id,name:'Мобильная комната',
+          episode:0,source:'Озвучка AniLibria',playing:false,position:0,messages:[],changed_at:new Date().toISOString()};
+        window.checkRoom=room;
+        _supabase={rpc:async(name,params)=>{
+          if(name==='komi_party_presence')return {data:[{username:'mobile_viewer',displayName:'Зритель Komi',host:true}]};
+          if(name==='komi_party_queue')return {data:{items:[]}};
+          return {data:params?.action==='list'?[]:room};
+        }};
+      },{host,registry});
+      await dock.getByRole('button',{name:'Watch Party'}).tap();
+      await page.locator('#partyLobbyTitle').waitFor();
+      assert.equal(await page.locator('[data-komi-mobile-tab=party]').getAttribute('aria-current'),'page');
+      await viewportFits(page,'party lobby '+width);
+      await page.evaluate(()=>enterParty(window.checkRoom));
+      await page.locator('#partyRoomTitle').waitFor();
+      await viewportFits(page,'party room '+width);
+      await page.evaluate(async()=>{
+        await leaveWatchPartyRoom();
+        _supabase=null;
+        currentUser=null;
+      });
+
+      for(const route of ['mine','collection','schedule','partners','shop','profile']){
+        await page.evaluate(route=>navigate(route),route);
+        await viewportFits(page,route+' '+width);
+      }
+      await page.goto(origin+'/packs',{waitUntil:'domcontentloaded'});
+      await page.locator('.kc-packs-page').waitFor();
+      await viewportFits(page,'packs '+width);
+      await page.goto(origin+'/premium.html',{waitUntil:'domcontentloaded'});
+      await page.getByRole('table',{name:'Что даёт Komi Premium'}).waitFor();
+      await page.getByRole('navigation',{name:'Нижняя навигация'}).waitFor();
+      await viewportFits(page,'premium '+width);
+      await page.close();
+    }
+    const tablet=await setup(browser,768);
+    await tablet.goto(origin+'/',{waitUntil:'domcontentloaded'});
+    assert.equal(await tablet.locator('.komi-mobile-bar').isVisible(),false);
+    assert.equal(await tablet.getByRole('button',{name:'Профиль',exact:true}).isVisible(),true);
+    await viewportFits(tablet,'768 px breakpoint');
+    await tablet.close();
+    assert.deepEqual(errorNames,[]);
+  }finally{await browser.close();}
+});

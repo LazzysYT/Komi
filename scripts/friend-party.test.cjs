@@ -29,8 +29,8 @@ test('friend room UI reads server-filtered rooms and uses textContent rather tha
   const js=fs.readFileSync(path.join(__dirname,'../friend-party.js'),'utf8');
   const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   const app=fs.readFileSync(path.join(__dirname,'../app-main.js'),'utf8');
-  assert.match(js,/await partyCall\('list'\)/);
-  assert.match(js,/friend\.textContent=room\.friendName/);
+  assert.match(js,/partyCall\('list'\)/);
+  assert.match(js,/friend\.textContent=visibleName\(room\.friendName\)/);
   assert.match(js,/anime\.textContent=room\.animeTitle\+room\.episodeLabel/);
   assert.match(js,/joinWatchPartyRoom\(room\.id\)/);
   assert.match(js,/protectedFriendList\.idsByName/);

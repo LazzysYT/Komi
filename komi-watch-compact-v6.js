@@ -26,14 +26,17 @@
     if (navigation) {
       navigation.querySelectorAll('.komi-watch-navbtn').forEach((btn, index) => {
         const text = btn.textContent.trim();
-        btn.replaceChildren(create('span','komi-cinema-nav-glyph',index ? '›' : '‹'));
-        btn.firstChild.setAttribute('aria-hidden','true');
+        const arrow = root.KomiPlayerUX.playerIcon(index ? 'M5 12h14m-7-7 7 7-7 7' : 'M19 12H5m7-7-7 7 7 7');
+        arrow.classList.add('komi-cinema-nav-arrow');
+        btn.replaceChildren(arrow);
         if (index) btn.prepend(create('span','komi-cinema-next-text',text));
         btn.title = index ? 'Следующая серия' : 'Предыдущая серия';
       });
     }
 
     const actions = create('div', 'komi-watch-quick-actions');
+    const lights = content.querySelector('.komi-cinema-lights');
+    if (lights) actions.append(lights);
     const status = titleActions?.querySelector('.komi-status-picker');
     const favorite = titleActions?.querySelector(':scope > button');
     if (status) {
@@ -69,6 +72,33 @@
     // A group containing the menu cannot be appended inside that menu.
     actions.append(more);
     const source = controls.querySelector('.komi-watch-source');
+    const translation = source?.querySelector('#komiWatchSourceSelect');
+    if (translation) {
+      const field = translation.parentElement;
+      const filtered = create('select','komi-filtered-track');
+      filtered.setAttribute('aria-label','Выбрать перевод для текущей серии');
+      const tabs = root.KomiPlayerUX.createTrackTabs(translation, options => {
+        filtered.replaceChildren(...options.map(option => new Option(option.textContent,option.value)));
+        filtered.value = translation.value;
+        if (filtered.selectedIndex < 0) {
+          const placeholder = new Option(options.length ? 'Выбрать перевод' : 'Для этой серии недоступно','',true,true);
+          placeholder.disabled = true;
+          filtered.prepend(placeholder);
+        }
+        filtered.disabled = !options.length;
+      });
+      filtered.addEventListener('change', () => {
+        if (!filtered.value || filtered.value === translation.value) return;
+        translation.value = filtered.value;
+        translation.dispatchEvent(new Event('change',{bubbles:true}));
+        const replacement = content.querySelector('.komi-filtered-track');
+        if (replacement !== filtered) replacement?.focus({preventScroll:true});
+      });
+      field.classList.add('komi-track-field');
+      translation.hidden = true;
+      field.querySelector('label').hidden = true;
+      field.append(tabs,filtered);
+    }
     // One persistent bar: desktop uses the original select, while phones
     // keep the existing sheets. Neither relies on a hover-only iframe HUD.
     let mobileDock = controls.querySelector('.komi-mobile-watch-actions');

@@ -27,10 +27,21 @@
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = soundSetting ? 'komi-tools-row komi-winter-toggle' : 'komi-winter-toggle komi-winter-title-toggle';
-    const icon = document.createElement('span');
-    icon.className = 'komi-winter-toggle-icon';
-    icon.textContent = '❄︎';
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(svgNamespace, 'svg');
+    icon.setAttribute('class', 'komi-winter-toggle-icon');
     icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('width', '17');
+    icon.setAttribute('height', '17');
+    icon.setAttribute('fill', 'none');
+    icon.setAttribute('stroke', 'currentColor');
+    icon.setAttribute('stroke-width', '2');
+    icon.setAttribute('stroke-linecap', 'round');
+    icon.setAttribute('stroke-linejoin', 'round');
+    const snowflake = document.createElementNS(svgNamespace, 'use');
+    snowflake.setAttribute('href', '/assets/navigation-icons.svg#snowflake');
+    icon.append(snowflake);
     const label = document.createElement('span');
     label.textContent = 'Снегопад';
     const indicator = document.createElement('span');
@@ -47,11 +58,15 @@
     try { enabled = localStorage.getItem(preferenceKey) !== 'off'; } catch {}
 
     function updateSnow() {
-      const animating = enabled && !reducedMotion.matches;
-      toggle.hidden = reducedMotion.matches;
+      const limited = reducedMotion.matches || window.KomiMobileMotion?.limited();
+      const animating = enabled && !limited;
+      toggle.hidden = !!limited;
       toggle.setAttribute('aria-pressed', String(animating));
       snow.hidden = !animating;
-      if (!animating) return;
+      if (!animating) {
+        if (snow.childElementCount) snow.replaceChildren();
+        return;
+      }
 
       const count = compact.matches ? 6 : 12;
       if (snow.childElementCount === count) return;
@@ -79,6 +94,7 @@
     });
     reducedMotion.addEventListener('change', updateSnow);
     compact.addEventListener('change', updateSnow);
+    window.addEventListener('komi:motion-preference',updateSnow);
     document.addEventListener('visibilitychange', () => {
       snow.classList.toggle('komi-winter-paused', document.hidden);
     });

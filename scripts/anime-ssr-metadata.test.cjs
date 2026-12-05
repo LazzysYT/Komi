@@ -106,7 +106,7 @@ test('anime preview keeps ONA type and preserves a long synopsis with a short sn
   try {
     const res=mockRes();
     await handler({method:'GET',query:{id:'56885'}},res);
-    assert.match(res.body,/<small>2023 · ONA<\/small>/);
+    assert.match(res.body,/<li>2023<\/li><li>ONA<\/li>/);
     assert.match(res.body,/"@type":"CreativeWork"/);
     assert.ok(res.body.match(/name="description" content="([^"]+)"/)[1].length <= 155);
     assert.match(res.body,/<details><summary>Полное описание<\/summary>/);

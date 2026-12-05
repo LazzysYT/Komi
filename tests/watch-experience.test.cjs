@@ -340,6 +340,7 @@ test('selecting the current voice closes the mobile sheet with focus restoration
   const select = { value: 'A', options, isConnected: true, dispatchEvent(event) { changed.push([event.type, this.value]); } };
   function element() {
     return { children: [], attrs: {}, listeners: {}, append(child) { this.children.push(child); },
+      replaceChildren() { this.children.length = 0; },
       setAttribute(key, value) { this.attrs[key] = value; }, addEventListener(type, fn) { this.listeners[type] = fn; } };
   }
   const context = vm.createContext({

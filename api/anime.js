@@ -29,7 +29,7 @@ function needsExternalPlayerNotice(episodes, animeId) {
 }
 function notFound(req,res) {
   res.setHeader('X-Robots-Tag','noindex, follow');
-  const page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0b"><link rel="stylesheet" href="/komi-theme.css?v=20261203-monochrome"><meta name="robots" content="noindex,follow"><title>Аниме не найдено — KomiAnime</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box}body{background:var(--komi-bg);color:#fff;font:16px/1.5 system-ui;margin:0;padding:24px}main{max-width:540px;margin:12vh auto;padding:24px;background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:24px}h1{font-size:clamp(24px,6vw,38px);margin:12px 0}p{color:var(--komi-muted)}a,button,input{font:inherit}a,button{display:inline-flex;align-items:center;justify-content:center;background:var(--komi-accent);color:var(--komi-accent-ink);padding:12px 16px;border-radius:12px;border:0;text-decoration:none;font-weight:700}a.secondary{background:var(--komi-panel);color:white}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{min-width:0;flex:1 1 180px;padding:12px;border:1px solid var(--komi-line);border-radius:12px;color:white;background:var(--komi-panel)}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:var(--komi-muted)}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--komi-accent);outline-offset:3px}</style></head><body><main><small>KomiAnime · 404</small><h1>Аниме не найдено</h1><p>Возможно, ссылка устарела или тайтл ещё не добавлен. Найди его по названию в каталоге.</p><form action="/catalog" method="get"><input type="search" name="q" aria-label="Название аниме" placeholder="Название аниме" maxlength="120"><button type="submit">Найти</button></form><nav><a href="/catalog">В каталог</a><a class="secondary" href="/">На главную</a></nav></main></body></html>';
+  const page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090D"><link rel="stylesheet" href="/komi-theme.css?v=20261205-ui-polish"><meta name="robots" content="noindex,follow"><title>Аниме не найдено — KomiAnime</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box}body{background:var(--komi-bg);color:#fff;font:16px/1.5 system-ui;margin:0;padding:24px}main{max-width:540px;margin:12vh auto;padding:24px;background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:24px}h1{font-size:clamp(24px,6vw,38px);margin:12px 0}p{color:var(--komi-muted)}a,button,input{font:inherit}a,button{display:inline-flex;align-items:center;justify-content:center;background:var(--komi-accent);color:var(--komi-accent-ink);padding:12px 16px;border-radius:12px;border:0;text-decoration:none;font-weight:700}a.secondary{background:var(--komi-panel);color:white}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{min-width:0;flex:1 1 180px;padding:12px;border:1px solid var(--komi-line);border-radius:12px;color:white;background:var(--komi-panel)}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:var(--komi-muted)}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--komi-accent);outline-offset:3px}</style></head><body><main><small>KomiAnime · 404</small><h1>Аниме не найдено</h1><p>Возможно, ссылка устарела или тайтл ещё не добавлен. Найди его по названию в каталоге.</p><form action="/catalog" method="get"><input type="search" name="q" aria-label="Название аниме" placeholder="Название аниме" maxlength="120"><button type="submit">Найти</button></form><nav><a href="/catalog">В каталог</a><a class="secondary" href="/">На главную</a></nav></main></body></html>';
   return send(res,404,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
 }
 module.exports = async function animePage(req,res) {
@@ -67,6 +67,7 @@ module.exports = async function animePage(req,res) {
     const format = player.titleTypeLabel(data);
     const movie = format === 'Фильм';
     const year = /^[0-9]{4}$/.test(String(data.year||'')) ? String(data.year) : '';
+    const rating = Number(data.shikiRating ?? data.rating);
     const genres = Array.isArray(data.genres) ? data.genres.slice(0,12).map(plainText).filter(Boolean) : [];
     const inventory = player.episodeInventory(Array.isArray(data.episodes)
       ? {episodes:data.episodes} : data, rawId);
@@ -97,6 +98,7 @@ module.exports = async function animePage(req,res) {
     const status = String(data.releaseStatus || data.status || '').toLowerCase();
     const release = /^(released|finished|вышло|завершено)$/.test(status) ? 'Вышло' :
       /^(ongoing|releasing|онгоинг|выходит)$/.test(status) ? 'Выходит' : player.announcedRelease(data,year) ? 'Анонс' : '';
+    const metadata = [rating > 0 && rating <= 10 ? rating.toFixed(1) + ' / 10' : '', year, format, release].filter(Boolean);
     const coverage = new Map();
     for (const episode of playable) {
       for (const voice of new Set(episode.voices.map(player.playbackVoiceLabel).filter(Boolean)))
@@ -128,11 +130,12 @@ module.exports = async function animePage(req,res) {
     const richTitle = html(share?.title || title+' — KomiAnime');
     const desc = html(metaDescription);
     const page = `<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0b"><link rel="stylesheet" href="/komi-theme.css?v=20261203-monochrome">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090D"><link rel="stylesheet" href="/komi-theme.css?v=20261205-ui-polish">
 <title>${richTitle}</title><meta name="description" content="${desc}">
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
-<link rel="stylesheet" href="/komi-journey.css?v=20261203-monochrome">
+<link rel="stylesheet" href="/komi-journey.css?v=20261205-cinema-party">
+<link rel="stylesheet" href="/komi-mobile.css?v=20261205-mobile">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">
@@ -146,15 +149,27 @@ module.exports = async function animePage(req,res) {
 <meta name="twitter:image" content="${html(coverUrl)}">
 <meta name="twitter:image:alt" content="Постер аниме «${html(title)}»">
 <meta name="komi-anime-id" content="${rawId}"><script defer src="/komi-ref-capture.js?v=20261121"></script>
-<script defer src="/anime-details.js?v=20261202-site-audit"></script><script defer src="/anime-watch-bridge.js?v=20261202-site-audit"></script>
-<script defer src="/komi-winter.js?v=20261204-winter-shelf"></script>
+<script defer src="/poster-cache-client.js?v=20261205-ui-polish"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+<script defer src="/komi-title-status.js?v=20261205-cinema-party"></script>
+<script defer src="/anime-details.js?v=20261205-cinema-party"></script><script defer src="/anime-watch-bridge.js?v=20261205-cinema-party"></script>
+<script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
+<script defer src="/mobile-nav.js?v=20261205-mobile"></script>
+<script defer src="/komi-winter.js?v=20261205-mobile"></script>
 <script type="application/ld+json">${jsonLd}</script>
 <style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:var(--komi-bg);color:var(--komi-ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid var(--komi-divider)}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:var(--komi-card);border:1px solid var(--komi-divider)}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:var(--komi-muted)}small{color:var(--komi-muted)}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid var(--komi-line);border-radius:12px;text-decoration:none;font-weight:700;background:var(--komi-card)}.primary{background:var(--komi-accent);color:var(--komi-accent-ink)}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
 <style>.watch-source-note{display:grid;gap:2px;margin:0 0 16px;padding:12px 15px;border:1px solid var(--komi-divider);border-radius:12px;background:var(--komi-card);color:var(--komi-muted);font-size:14px;line-height:1.45}.watch-source-note strong{color:var(--komi-ink);font-size:15px}.action:focus-visible,summary:focus-visible{outline:2px solid var(--komi-accent);outline-offset:4px}article summary{width:fit-content;padding:10px 0;font-weight:700;cursor:pointer}.page-footer{display:flex;flex-wrap:wrap;gap:18px;max-width:1080px;margin:0 auto 24px;padding:16px 24px;border-top:1px solid var(--komi-divider);color:var(--komi-muted)}</style>
-</head><body class="komi-journey-detail"><header data-komi-winter-header><a class="komi-journey-brand" href="/"><img src="/icon.svg" width="34" height="34" alt=""><span>KomiAnime</span></a><nav aria-label="Основная навигация"><a href="/catalog">Каталог</a><a href="/#mine">Моё</a></nav></header><main>
-<div class="komi-journey-detail-art"><img id="komiSeoPoster" src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
-<article><h1>${html(title)}</h1><small>${html([year,format,release].filter(Boolean).join(' · '))}</small>
-<nav class="actions komi-journey-title-actions" aria-label="Действия">${showWatchAction ? '<a class="action primary" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}<a class="action" href="/?anime=${rawId}&amp;list=1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>В список</a></nav>
+</head><body class="komi-journey-detail" data-komi-standalone-nav><header data-komi-winter-header><a class="komi-journey-brand" href="/"><img src="/icon.svg" width="34" height="34" alt=""><span>KomiAnime</span></a><nav aria-label="Основная навигация"><a href="/catalog">Каталог</a><a href="/#mine">Мои списки</a></nav></header><main>
+<div class="komi-title-backdrop" aria-hidden="true"><img src="${html(poster)}" alt="" referrerpolicy="no-referrer"></div>
+<div class="komi-journey-detail-art"><img id="komiSeoPoster" data-komi-poster src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
+<article><h1>${html(title)}</h1><ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
+<div class="actions komi-journey-title-actions">${showWatchAction ? '<a class="action primary" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}
+<a class="action" id="komiTitleListLink" href="/?anime=${rawId}&amp;list=1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>В список</a>
+<label class="action komi-title-status" id="komiTitleStatus" data-anime-id="${rawId}" hidden>
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
+<select aria-label="Статус просмотра"><option value="">В список</option><option>Смотрю</option><option>В планах</option><option>Просмотрено</option><option>Отложено</option><option>Брошено</option></select>
+</label></div>
+<p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p>
 <details id="komiSeoRelations"><summary>Сезоны и связанные фильмы</summary><p role="status"></p><ul hidden></ul></details>
 ${seasons.length > 1 ? '<nav class="komi-journey-seasons" aria-label="Сезоны">' + seasons.map(number => {
   const first=playable.find(episode=>episode.season===number);

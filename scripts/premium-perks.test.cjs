@@ -6,10 +6,9 @@ const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 
-test('Premium appears in Komi rail, SPA route and public features page',()=>{
+test('Premium appears in the profile menu, SPA route and public features page',()=>{
   const html=read('index.html'),app=read('app-main.js'),staticEvents=read('static-ui-events.js');
-  assert.match(html,/id="sidePremiumBtn"/);
-  assert.match(html,/data-komi-click="premium"/);
+  assert.match(html,/<dialog id="komiQuickAccess"[\s\S]*?href="\/premium\.html" class="komi-tools-row komi-tools-premium"/);
   assert.match(staticEvents,/case 'click:premium'/);
   assert.match(app,/currentView === 'premium'/);
   const ui=read('komi-premium.js');
@@ -66,8 +65,8 @@ test('watch-time rewards remain one coin per 1200 real playback seconds',()=>{
 });
 
 test('premium CSS bundle contains its generated last layer and checkout terms are clear',()=>{
-  const css=read('profile-premium-mono.css');
-  const bundle=read('komi.bundle.css');
+  const css=read('profile-premium-mono.css').replace(/\r\n/g,'\n');
+  const bundle=read('komi.bundle.css').replace(/\r\n/g,'\n');
   assert.ok(bundle.endsWith(css+'\n'));
   assert.match(css,/\.komi-premium-perks-grid/);
   assert.match(css,/\.komi-premium-media-inputs/);

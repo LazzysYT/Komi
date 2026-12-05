@@ -57,15 +57,25 @@
     var initial=ctx.canReadMetrics?'Загрузка…':'Недоступно';
     var reason=ctx.canReadMetrics?'Загружаем подтверждённую статистику':'Нет доступной статистики для этого профиля';
     if(ctx.preview)return '<section class="profile-widget profile-preview-summary" aria-label="Статистика профиля">Личная статистика доступна только владельцу.</section>';
-    return '<section class="profile-summary" aria-label="Статистика профиля">'+
+    var total=statusNames.reduce((sum,key)=>sum+number(ctx.listCounts?.[key]),0);
+    var listMeters=['Смотрю','Просмотрено','В планах'].map((name,index)=>{
+      var count=number(ctx.listCounts?.[name]);
+      var share=total ? count/total : 0;
+      return '<div class="profile-summary-item profile-list-meter" data-profile-meter="'+index+'">'+
+        '<strong'+(ctx.listCounts?'':' class="is-missing"')+'>'+(ctx.listCounts?format(count):'—')+'</strong><span>'+name+'</span>'+
+        '<span class="profile-insight-track" aria-hidden="true"><i style="--profile-insight:'+share+'"></i></span></div>';
+    }).join('');
+    return '<section class="profile-summary komi-profile-insights" aria-label="Статистика профиля">'+
       '<div class="komi-level-progress profile-xp-capsule" aria-label="Уровень '+level+', '+xp+' из 500 XP, множитель '+multiplier+'x">'+
       '<span class="profile-xp-level">Уровень <strong>'+format(level)+'</strong></span>'+
       '<span class="profile-xp-bar"><span>'+format(xp)+' / 500 XP</span><span class="profile-xp-progress-track" style="--komi-xp-percent:'+(xp/5).toFixed(2)+'%"><progress max="500" value="'+xp+'">'+xp+' из 500</progress><span class="komi-display-checkpoints" aria-hidden="true">'+[125,250,375,500].map(point=>'<i'+(xp>=point?' data-reached':'')+'></i>').join('')+'</span></span><small class="profile-xp-remaining">До уровня '+format(level+1)+': '+format(500-xp)+' XP</small></span>'+
       '<span class="profile-xp-multiplier'+(multiplier>1?' is-premium':'')+'">×'+format(multiplier)+'</span></div>'+
-      '<div class="profile-summary-item"><strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Серий посмотрено</span></div>'+
-      '<div class="profile-summary-item"><strong class="is-missing" data-profile-field="hours" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Время просмотра</span>'+(ctx.canReadMetrics?'<small class="profile-time-note">Точный учёт во встроенном плеере</small><small class="profile-time-note" data-profile-watch-pending role="status" hidden>Ожидает синхронизации</small><button type="button" class="profile-stat-retry" data-profile-stat-retry hidden>Повторить</button>':'')+'</div>'+
-      '<button type="button" class="profile-summary-item" data-profile-jump="friends"><strong data-profile-friends-total>'+
-      (ctx.friendCount==null?'—':format(ctx.friendCount))+'</strong><span>Друзей</span></button></section>';
+      listMeters+'<div class="profile-summary-item profile-list-meter" data-profile-meter="3"><strong class="is-missing" data-profile-field="hours" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Время просмотра</span>'+
+      '<span class="profile-insight-track" data-profile-time-bar aria-hidden="true"><i></i></span>'+
+      (ctx.canReadMetrics?'<small class="profile-time-note" data-profile-watch-pending role="status" hidden>Ожидает синхронизации</small><button type="button" class="profile-stat-retry" data-profile-stat-retry hidden>Повторить</button>':'')+'</div>'+
+      '<div class="profile-insight-details"><span>Серий посмотрено <strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong></span>'+
+      '<button type="button" data-profile-jump="friends">Друзей <strong data-profile-friends-total>'+
+      (ctx.friendCount==null?'—':format(ctx.friendCount))+'</strong></button></div></section>';
   }
   // Read only the authenticated owner's server-marked episodes and active time.
   // The AniCoin ledger is not a reconstruction of playback before it existed.
@@ -90,6 +100,12 @@
     if(retry)retry.hidden=state.loading||!(state.failed||state.pending);
     var pending=profile.querySelector('[data-profile-watch-pending]');
     if(pending)pending.hidden=!state.pending;
+    var track=profile.querySelector('[data-profile-time-bar]');
+    if(track && Number.isSafeInteger(state.seconds)){
+      var target=Math.max(36000,Math.ceil(state.seconds/36000)*36000);
+      track.title='Прогресс к '+(target/3600)+' ч';
+      track.firstElementChild.style.setProperty('--profile-insight',state.seconds/target);
+    }
   }
   async function readViewingStats(profile,force=false){
     var uid=profileStatsOwner(profile);
@@ -536,14 +552,6 @@
     var tabs=Array.from(button.parentElement.querySelectorAll('[data-profile-tab]')),idx=tabs.indexOf(button);
     var next=(event.key==='ArrowRight'||event.key==='ArrowDown')?tabs[(idx+1)%tabs.length]:(event.key==='ArrowLeft'||event.key==='ArrowUp')?tabs[(idx+tabs.length-1)%tabs.length]:event.key==='Home'?tabs[0]:event.key==='End'?tabs[tabs.length-1]:null;
     if(next){event.preventDefault();next.focus();next.scrollIntoView?.({block:'nearest',inline:'nearest'})}
-  });
-  document.addEventListener('pointermove',event=>{
-    var tile=event.target?.closest?.('[data-profile-tilt]');if(!tile||prefersLessMotion()||event.pointerType!=='mouse')return;
-    var rect=tile.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width-.5,y=(event.clientY-rect.top)/rect.height-.5;
-    tile.style.transform='perspective(500px) rotateX('+(-y*7)+'deg) rotateY('+(x*7)+'deg) translateY(-3px)';
-  });
-  document.addEventListener('pointerout',event=>{
-    var tile=event.target?.closest?.('[data-profile-tilt]');if(tile&&!tile.contains(event.relatedTarget))tile.style.transform='';
   });
   root.KomiProfileUI={guest,navigation,summary,content,favoriteShowcase,appearance,metrics,syncWallet,refreshFriends,genreCounts,paintOverviewGenres,viewingTime};
   root.KomiProfileUI.fullFriendRows=fullFriendRows;

@@ -486,10 +486,10 @@ function layout(ctx){
  (items.length?'<div class="sv3-checkout-info"><span>'+(total===0?'Уже в коллекции':'К оплате')+'</span><strong class="sv3-tabular">'+fmt(total)+' <small>AniCoin</small></strong></div>':frameDesign?'':'<p class="sv3-empty-selection">Нажми «Примерить» на понравившемся товаре.</p>')+
  '<button class="sv3-checkout" type="button" data-v3-checkout'+(!items.length?' hidden':'')+(disabled?' disabled':'')+'>'+icon('bag',18)+' '+esc(action)+'</button>'+(items.length?'<p class="sv3-checkout-note">'+(owner&&store&&total<=Number(store.balance)?'Останется '+fmt(Number(store.balance)-total)+' AniCoin · списание после подтверждения':'Списание только после подтверждения.')+'</p>':'')+'</div></div></aside></div>'+
  '<section class="sv7-shop-tools" id="sv7ShopTools" aria-labelledby="sv7ShopToolsTitle"><h2 id="sv7ShopToolsTitle" tabindex="-1">Кошелёк и настройки</h2>'+
- '<div class="sv3-top-actions"><div class="sv3-balance">'+icon('coins',28)+'<span><small>Твой баланс</small><strong class="sv3-tabular">'+balanceText+' <span>AniCoin</span></strong></span></div>'+
+ '<div class="sv3-top-actions"><div class="sv3-balance">'+icon('coins',28)+'<span><small>Твой баланс</small><strong class="sv3-tabular"><span data-shop-wallet>'+balanceText+'</span> <span>AniCoin</span></strong></span></div>'+
  '<div class="sv3-wallet-actions"><details class="sv3-earn"'+(state.earnOpen?' open':'')+'><summary>'+icon('chevron',14)+' Как заработать</summary><div class="sv3-earn-pop"><strong>Как получить AniCoin</strong><p>За каждые 20 минут подтверждённого просмотра — 1 AniCoin. Ежедневные задания тоже приносят награды.</p><p>При активации Premium начисляется разовый бонус 500 AniCoin.</p><a href="/premium.html">Возможности Premium</a></div></details><button type="button" class="sv3-promo-entry" data-v3-promo>'+icon('gift',16)+' Ввести код</button></div></div>'+
  (showWaveNav?'<nav class="sv-wave-nav" aria-label="Разделы оформления"><button type="button" data-wave-open-sets>Аниме-наборы</button><button type="button" data-wave-open-tools>Образы и анимация</button></nav>':'')+
- '<div class="sv7-shop-tools-content"></div></section>'+
+ '<div class="sv7-shop-tools-content"><a class="sv3-packs-entry" href="/packs">'+icon('gift',16)+' Паки персонажей</a></div></section>'+
  (showGallery?titleGallery(ctx.busy||state.busy):'')+gallery+(showWaveNav?appearanceTools(ctx):'')+
  (ctx.failedFor?'<button type="button" data-shop-retry class="sv3-retry">Повторить загрузку баланса и покупок</button>':'')+
  '<details class="sv7-extras"><summary>'+icon('gift',18)+' Подарки '+icon('chevron',16)+'</summary><div class="sv3-shop-extras"><div id="komiShopSocialArea" class="komi-shop-social"></div></div></details>'+cardOperationStatus+'</section>';
@@ -765,6 +765,7 @@ function render(container,ctx){
  const previewScroll=resetPreviewScroll?0:container.querySelector?.('.sv7-fitting-scroll')?.scrollTop||0;
  resetPreviewScroll=false;
  container.innerHTML=layout(ctx);const section=container.querySelector('#shop.komi-shop-v3');
+ root.KomiCollectMotion?.paintBalance(section?.querySelector('[data-shop-wallet]'),ctx.store?.balance??ctx.wallet?.balance,ctx.owner,'shop');
  if(section){
   mount(section,ctx);
   const previewRegion=section.querySelector?.('.sv7-fitting-scroll');

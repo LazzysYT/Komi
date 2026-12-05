@@ -79,7 +79,11 @@
         // Don't steal shortcuts from open dialogs or embedded players.
         if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey &&
             String(event.key).toLowerCase() === 'k') {
-            if (overlays.some(modal => modal.classList.contains('active'))) return;
+            if (overlays.some(modal => modal.classList.contains('active')) || document.querySelector('dialog:modal:not(#komiSearchPanel)')) return;
+            if (globalThis.KomiHybridSearch?.openHeaderSearch?.()) {
+                event.preventDefault();
+                return;
+            }
             const search = [document.getElementById('searchInput'),document.getElementById('komiCatalogSearchInput')]
                 .find(input => input && input.getClientRects().length && !input.closest('[inert]'));
             if (search) {

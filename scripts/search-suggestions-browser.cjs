@@ -80,6 +80,8 @@ const assert=require('node:assert/strict');
      ++komiCatalogRevision;komiCatalogSearchReady=true;komiHomeCatalogReady=true;currentView='home';window.scrollTo(0,0);
    });
    const field=page.locator('#searchInput'),dropdown=page.locator('#searchDropdown');
+   const trigger=page.locator('#komiSearchTrigger');
+   await trigger.click();
    await field.fill('Atack on Titan');
    await page.waitForFunction(()=>document.querySelector('#searchDropdown .search-dropdown-item b')?.textContent==='Атака титанов');
    await field.fill('Атака титанів');
@@ -103,13 +105,14 @@ const assert=require('node:assert/strict');
    assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('search-dropdown-item')),true);
    assert.ok(await dropdown.evaluate(el=>el.scrollTop<100),'Keyboard returns to first result');
    await field.press('Escape');await dropdown.waitFor({state:'hidden'});
+   await trigger.click();
    await field.fill('аниме 2');
    const close = page.locator('#komiSearchClose');
    await close.waitFor();
    await close.press('Escape');
    await dropdown.waitFor({state:'hidden'});
    assert.equal(await field.inputValue(),'аниме 2');
-   assert.equal(await field.evaluate(element=>document.activeElement===element),true);
+   assert.equal(await trigger.evaluate(element=>document.activeElement===element),true);
   }
   console.log('PASS safe popular and instant search suggestions, click handling, typo and localized search, and independent desktop/mobile scrolling');
  }finally{await browser.close();}

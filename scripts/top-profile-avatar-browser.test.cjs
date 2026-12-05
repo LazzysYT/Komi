@@ -48,8 +48,8 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
       const avatar = () => page.locator('#komiJourneyAccount > .komi-journey-account-avatar');
       const expectSrc = value => page.waitForFunction(url =>
         document.querySelector('#komiJourneyAccount > img')?.getAttribute('src') === url, value);
-      assert.equal(await button.getAttribute('aria-label'), 'Войти');
-      assert.equal(await button.locator('svg').count(), 1);
+      assert.equal(await button.getAttribute('aria-label'), 'Профиль');
+      assert.equal(await button.locator('.komi-profile-icon').count(), 1);
       assert.equal(await hasAvatar(), null);
 
       await page.evaluate(({ one, two, media }) => {
@@ -119,7 +119,7 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
       }, media + 'changed.svg');
       await expectSrc(media + 'changed.svg');
       assert.equal(await button.evaluate(node => node === document.activeElement), true);
-      assert.equal(await button.getAttribute('data-komi-click'), 'profile');
+      assert.equal(await button.getAttribute('aria-controls'), 'komiQuickAccess');
       await avatar().evaluate(node => { node.dataset.stable = 'true'; });
       await page.evaluate(() => renderHeaderUser());
       assert.equal(await avatar().getAttribute('data-stable'), 'true');
@@ -140,7 +140,7 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await avatar().count(), 0);
       assert.equal(await hasAvatar(), null);
-      assert.equal(await button.locator('svg').count(), 1);
+      assert.equal(await button.locator('.komi-profile-icon').count(), 1);
 
       await page.evaluate(() => {
         applySavedKomiProfile('second', { avatar_url: 'javascript:alert(1)' });
@@ -159,14 +159,15 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
       }, media + 'missing.svg?replacement=1');
       await avatar().waitFor({state:'detached'});
       assert.equal(await hasAvatar(), null);
-      assert.equal(await button.locator('svg').isVisible(), true);
+      assert.equal(await button.locator('.komi-profile-icon').isVisible(), true);
       await page.evaluate(url => {
         applySavedKomiProfile('second', { avatar_url: url });
         renderHeaderUser();
       }, media + 'other.svg');
       await expectSrc(media + 'other.svg');
-      assert.equal(await button.locator('svg').isVisible(), false);
+      assert.equal(await button.locator('.komi-profile-icon').isVisible(), false);
       await avatar().click();
+      await page.locator('#komiProfileMenuLink').click();
       await page.waitForURL(origin + '/profile');
       await page.evaluate(() => {
         applySavedKomiProfile('second', { avatar_url: null });
@@ -180,8 +181,8 @@ test('top profile button keeps an owner-scoped avatar, refreshes after editing, 
         renderHeaderUser();
       });
       assert.equal(await hasAvatar(), null);
-      assert.equal(await button.getAttribute('aria-label'), 'Войти');
-      assert.equal(await button.locator('svg').count(), 1);
+      assert.equal(await button.getAttribute('aria-label'), 'Профиль');
+      assert.equal(await button.locator('.komi-profile-icon').count(), 1);
       assert.equal(await avatar().count(), 0);
     } finally {
       releaseLate();

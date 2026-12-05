@@ -7,6 +7,46 @@
     const storagePrefix = 'komi_viewed_episodes_v1:';
     let active = null;
 
+    function playerIcon(path) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        for (const [name,value] of Object.entries({viewBox:'0 0 24 24',width:'17',height:'17',fill:'none',
+            stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round',
+            'aria-hidden':'true',focusable:'false'})) svg.setAttribute(name,value);
+        const line = document.createElementNS(svg.namespaceURI,'path');
+        line.setAttribute('d',path);
+        svg.append(line);
+        return svg;
+    }
+
+    function createTrackTabs(select, onMode) {
+        const tabs = document.createElement('div');
+        tabs.className = 'komi-track-tabs';
+        tabs.setAttribute('role','group');
+        tabs.setAttribute('aria-label','Тип перевода');
+        const labels = {audio:'Озвучка',subtitles:'Субтитры'};
+        const tabsByMode = new Map();
+        function changeMode(mode) {
+            tabs.dataset.mode = mode;
+            for (const [key,button] of tabsByMode) button.setAttribute('aria-pressed',String(key === mode));
+            const options = Array.from(select.options).filter(option => !option.disabled && option.parentElement.label === labels[mode]);
+            onMode(options);
+        }
+        for (const [mode,label] of Object.entries(labels)) {
+            const count = Number(select.dataset[mode+'Count']) || 0;
+            const control = makeButton(label,'komi-track-tab');
+            control.setAttribute('aria-label',label+' · '+count+' сер.');
+            const badge = document.createElement('span');
+            badge.setAttribute('aria-hidden','true');
+            badge.textContent = count;
+            control.append(badge);
+            control.addEventListener('click', () => changeMode(mode));
+            tabsByMode.set(mode,control);
+            tabs.append(control);
+        }
+        changeMode(select.selectedOptions[0]?.parentElement.label === labels.subtitles ? 'subtitles' : 'audio');
+        return tabs;
+    }
+
     function seekTarget(current, delta, duration) {
         const position = Number(current);
         const length = Number(duration);
@@ -141,13 +181,24 @@
                 ? (done ? 'Фильм отмечен' : 'Отметить фильм просмотренным')
                 : (done ? 'Серия отмечена' : 'Отметить серию просмотренной');
         }
-        for (const button of buttons) {
-            const idx = Array.prototype.indexOf.call(buttons, button);
+        buttons.forEach((button,idx) => {
             const slots = context.episodeSlots?.[idx] || [idx];
             const done = slots.some(slot => saved.has(context.season + ':' + slot));
             button.classList.toggle('komi-episode-watched', done);
-            if (done) button.title = context.authId ? 'Серия досмотрена · синхронизация с аккаунтом' : 'Серия досмотрена на этом устройстве';
-        }
+            let check = button.querySelector('.komi-watched-icon');
+            if (done && !check) {
+                check = playerIcon('m5 12 4 4L19 6');
+                check.classList.add('komi-watched-icon');
+                button.append(check);
+            } else if (!done) check?.remove();
+            if (done) {
+                button.setAttribute('aria-description','Серия просмотрена');
+                button.title = context.authId ? 'Серия досмотрена · синхронизация с аккаунтом' : 'Серия досмотрена на этом устройстве';
+            } else {
+                button.removeAttribute('aria-description');
+                button.removeAttribute('title');
+            }
+        });
     }
     function markCurrentWatched(context) {
         if (!context?.userId || (context.ownerIsCurrent && !context.ownerIsCurrent())) return;
@@ -308,14 +359,13 @@
         bar.className = 'komi-cinema-toolbar';
         bar.setAttribute('role', 'group');
         bar.setAttribute('aria-label', 'Управление просмотром');
-        const lights = makeButton('◐ Приглушить интерфейс', 'komi-cinema-lights', 'Переключить режим кинотеатра');
+        const lights = makeButton('Кинотеатр', 'komi-cinema-lights', 'Кинотеатр');
+        lights.prepend(playerIcon('M9 18h6m-5 4h4m-5-8a5 5 0 1 1 6 0c-.6.5-1 1.2-1 2h-4c0-.8-.4-1.5-1-2Z'));
         lights.setAttribute('aria-pressed', String(modal.classList.contains('komi-lights-off')));
         lights.addEventListener('click', () => {
             const enabled = modal.classList.toggle('komi-lights-off');
             lights.setAttribute('aria-pressed', String(enabled));
-            lights.textContent = enabled ? '◑ Вернуть интерфейс' : '◐ Приглушить интерфейс';
         });
-        if (modal.classList.contains('komi-lights-off')) lights.textContent = '◑ Вернуть интерфейс';
         bar.append(lights);
         if (video) {
             const skip = makeButton('Пропустить заставку', 'komi-cinema-skip', 'Пропустить заставку по таймкоду серии');
@@ -510,7 +560,7 @@
         }
     }
     if (typeof document !== 'undefined') document.addEventListener('keydown', handleKeyboard);
-    const api = {mount,cancelPendingNext,seekTarget,validSegment,watchedStorageKey,readWatched,addWatched,mergeWatched,validMarker,handleKeyboard,loadCloudWatched};
+    const api = {mount,cancelPendingNext,seekTarget,validSegment,watchedStorageKey,readWatched,addWatched,mergeWatched,validMarker,handleKeyboard,loadCloudWatched,playerIcon,createTrackTabs};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerUX = api;
 })(globalThis);
