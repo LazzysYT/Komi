@@ -35,6 +35,9 @@ body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-sidebar,.komi-c
   .komi-watch-playback-notes,.komi-journey-related,#komiAnimeRelations,.komi-player-report,#komiAnimeBanner,#komiMikaiSlot) { opacity: .1; }
 body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-sidebar,.komi-cinema-topbar,.komi-watch-controls,.komi-player-heading,
   .komi-journey-related,#komiAnimeRelations,.komi-player-report):is(:focus-within,:hover) { opacity: 1; }
+body #komiMasthead { transition: opacity .32s cubic-bezier(.22,1,.36,1); }
+body:has(#watchModal.active.komi-lights-off) header#komiMasthead { opacity: .1; }
+body:has(#watchModal.active.komi-lights-off) header#komiMasthead:is(:hover,:focus-within) { opacity: 1; }
 body #watchModal.komi-watch-page.komi-lights-off .komi-cinema-toolbar { opacity: 1; }
 body #watchModal .komi-cinema-lights[aria-pressed="true"] { color: #050505 !important; background: #fafafa !important; border-color: #fafafa !important; }
 
@@ -47,6 +50,7 @@ body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .k
   background: #0d0d0d !important; border-color: #fff1 !important; color: #eaeaea !important;
 }
 body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number:not(.active):is(:hover,:focus-visible) { background: #161616 !important; border-color: #fff5 !important; }
+body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.komi-episode-watched:not(.active),
 body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.komi-episode-watched:not(.active) :is(.komi-list-label,strong,small,.komi-watched-icon) { color: #ffffff59 !important; }
 body :is(#watchModal #watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number.active {
   background: #fafafa !important; color: #050505 !important; border-color: #fafafa !important; font-weight: 650 !important;
@@ -110,5 +114,5 @@ body #shop.komi-shop-v3 :is(a,button,input,select):focus-visible { outline: 2px 
   body:has(:is(#watchModal,#watchPartyModal,#authModal).active) #komiMasthead .komi-journey-nav { visibility: hidden; pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body #watchModal.komi-watch-page #watchModalContent *, #komiSeoRelations :is(a,.komi-title-relation-current) { transition: none !important; }
+  body #komiMasthead, body #watchModal.komi-watch-page #watchModalContent *, #komiSeoRelations :is(a,.komi-title-relation-current) { transition: none !important; }
 }
