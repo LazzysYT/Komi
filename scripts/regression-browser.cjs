@@ -143,7 +143,7 @@ async function checkNotifications(page) {
    }
    await page.evaluate(() => window.komiNotificationTest.switchAccount());
    assert.equal(await page.locator('#notifDropdown').isVisible(), false);
-   assert.equal(await page.locator('#notifBadge').isVisible(), false);
+   assert.equal(await page.locator('#komiTopNotifBadge').isVisible(), false);
  } finally {
    await page.evaluate(() => window.komiNotificationTest.restore());
  }
@@ -381,7 +381,7 @@ async function checkNotifications(page) {
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
-       focused:shell.borderTopColor==='rgb(245, 245, 245)',
+       focused:document.activeElement===el && (shell.outlineStyle==='solid' && parseFloat(shell.outlineWidth)>=2 || shell.borderTopColor==='rgb(245, 245, 245)'),
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
        fieldInside:field.left>=glass.left&&field.right<=glass.right+1,
        clearSeparated:clearStyle.display==='none'||(right.left>=field.right+6&&right.right<=glass.right+1&&getComputedStyle(clearIcon).position==='static'&&Math.abs(clearIcon.getBoundingClientRect().left+clearIcon.getBoundingClientRect().width/2-right.left-right.width/2)<=2),
@@ -409,7 +409,7 @@ async function checkNotifications(page) {
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
      const top=page.locator('.komi-journey-nav');
-     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Каталог','Моё','Календарь','Магазин','Коллекции']);
+     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Магазин AniCoin']);
      assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
@@ -512,7 +512,7 @@ async function checkNotifications(page) {
      return f&&f.getBoundingClientRect().bottom<=innerHeight+2;
    });
    const footerGeometry=await footer.evaluate(el=>{
-     const fab=document.querySelector('#sideFriendsBtn'), fr=fab.getBoundingClientRect();
+     const fab=document.querySelector('#komiTopFriends'), fr=fab.getBoundingClientRect();
      const overlaps=(r,s)=>r.width>0&&r.height>0&&s.width>0&&s.height>0&&r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top;
      const links=[...el.querySelectorAll('a')];
      return {links:links.map(a=>a.getAttribute('href')),
@@ -543,12 +543,12 @@ async function checkNotifications(page) {
    });
    assert.match(await page.locator('.hero-slide.active .komi-hub-title-text').textContent(), /<img data-komi-injected/);
    assert.equal(await page.locator('[data-komi-injected]').count(), 0);
-   const quickTrigger=page.locator(width<=767?'#sideMenuBtn':'#komiQuickAccessTrigger');
+   const quickTrigger=page.locator('#komiJourneyAccount');
    const quickDialog=page.locator('#komiQuickAccess');
    await quickTrigger.click();
    await quickDialog.waitFor();
    const uiPolish = await page.evaluate(() => {
-     const details = document.querySelector('.komi-hub-tools-menu');
+     const details = document.querySelector('#komiQuickAccess');
      const socials = [...details.querySelectorAll('.komi-header-socials a')].map(link => {
        const rect = link.getBoundingClientRect();
        return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
@@ -636,19 +636,14 @@ async function checkNotifications(page) {
    assert.ok(['#fff','#ffffff'].includes(mono.primary),'Komi monochrome accent must remain active');
    assert.ok(mono.link,'Global monochrome CSS must be loaded');
    const shell = await page.evaluate(() => {
-     const sideLogo = document.querySelector('.komi-side-logo');
-     const style = getComputedStyle(sideLogo);
      return {
-       logoBackground:style.backgroundColor,
-       logoInk:style.color,
+       logo:document.querySelector('.komi-journey-brand img')?.getAttribute('src'),
        hasOverlay:!!document.querySelector('header.komi-hub-overlay'),
        hasSearch:!!document.querySelector('header.komi-hub-overlay #searchInput'),
-       hasCommunity:!!document.querySelector('#sideFriendsBtn[aria-controls="komiFriendsDrawer"]')
+       hasCommunity:!!document.querySelector('#komiTopFriends[aria-controls="komiFriendsDrawer"]')
      };
    });
-   assert.match(shell.logoBackground,/^rgba\(255, 255, 255, 0\.035\)$/,
-     'The compact emblem uses the translucent card surface');
-   assert.equal(shell.logoInk,'rgb(245, 245, 245)','Sidebar emblem and favicon use a white K');
+   assert.equal(shell.logo,'/icon.svg');
    assert.ok(shell.hasOverlay && shell.hasSearch && shell.hasCommunity,'New hub shell must expose search and community controls');
 
    await page.waitForSelector('#animeVideoPlayer');
@@ -714,11 +709,11 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
    await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
    assert.equal(await page.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
-   assert.equal(await page.locator('header.komi-hub-overlay #searchInput').isVisible(),true);
-   assert.equal(await page.locator('header.komi-hub-overlay #komiHeaderNotifications').isVisible(),false,'Guest header must not expose notifications');
+   assert.equal(await page.locator('header.komi-hub-overlay #komiSearchTrigger').isVisible(),true);
+   assert.equal(await page.locator('header.komi-hub-overlay #notifDropdown').isVisible(),false,'Guest header must not expose private notices');
    assert.equal(await page.locator('.komi-v4-picker').isVisible(),false,
      'Only the compact support strip is visible outside fullscreen');
-   for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','#komiWatchSourceSelect']]) {
+   for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','.komi-filtered-track']]) {
      assert.equal(await page.locator(width<=767?phone:desk).isVisible(),true, 'Player and voice selection are separate, reachable controls');
    }
    assert.equal(await page.getByRole('button',{name:'Видео не работает?',exact:true}).isVisible(),true,
@@ -829,6 +824,7 @@ async function checkNotifications(page) {
    await page.evaluate(()=>delete window.komiFailedTestVideo);
    await page.evaluate(()=>closeWatchModal());
    const viewBeforeQuickSearch=await page.evaluate(()=>currentView);
+   await page.locator('#komiSearchTrigger').click();
    await page.locator('#searchInput').fill('Проверка');
    await page.locator('#searchDropdown.active .komi-search-view-all').waitFor();
    assert.equal(await page.evaluate(()=>currentView),viewBeforeQuickSearch,

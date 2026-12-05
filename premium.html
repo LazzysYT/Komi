@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0b0b">
+  <meta name="theme-color" content="#09090D">
   <meta name="description" content="Komi Premium — студия оформления профиля, значки Premium, темы и магазин AniCoin.">
   <title>Студия оформления · Komi Premium | KomiAnime</title>
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/komi-theme.css?v=20261203-color-glass">
-  <link rel="stylesheet" href="/premium-studio.css?v=20261203-palette">
+  <link rel="stylesheet" href="/komi-theme.css?v=20261205-ui-polish">
+  <link rel="stylesheet" href="/premium-studio.css?v=20261205-ui-polish">
   <link rel="stylesheet" href="/komi-shop-cosmetics.css?v=20261125-shop-v7-fix1">
   <link rel="stylesheet" href="/komi-shop-visual.css?v=20261122d">
   <link rel="stylesheet" href="/komi-living-profile.css?v=20261130-illustrated-frames">
@@ -19,17 +19,22 @@
   <link rel="stylesheet" href="/komi-shop-profile-editions.css?v=20261130-profile-editions">
   <link rel="stylesheet" href="/komi-profile-display-v17.css?v=20261130-display">
   <link rel="stylesheet" href="/komi-comment-design-v17.css?v=20261130-display">
-  <link rel="stylesheet" href="/komi-checkout.css?v=20261203-color-glass">
+  <link rel="stylesheet" href="/komi-checkout.css?v=20261205-ui-polish">
   <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
   <link rel="stylesheet" href="/button-animations.css?v=20261123a">
+  <link rel="stylesheet" href="/komi-collect-motion.css?v=20261205-collector">
+  <link rel="stylesheet" href="/komi-mobile.css?v=20261205-mobile-qa">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+  <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
+  <script defer src="/mobile-nav.js?v=20261205-mobile"></script>
+  <script defer src="/komi-collect-motion.js?v=20261205-mobile"></script>
   <script defer src="/komi-shop-reactions.js?v=20261125-shop-v7-fix1"></script>
   <script defer src="/komi-shop-catalog.js?v=20261130-profile-editions"></script>
-  <script defer src="/premium-studio.js?v=20261129-guest-audit-r2"></script>
+  <script defer src="/premium-studio.js?v=20261205-collector"></script>
   <script defer src="/komi-ref-capture.js?v=20261121"></script>
   <script defer src="/komi-checkout.js?v=20261122e"></script>
 </head>
-<body>
+<body data-komi-standalone-nav>
   <header class="topbar">
     <a class="brand" href="/" aria-label="KomiAnime — главная"><span class="brand-mark" aria-hidden="true">K</span><span>Komi<span class="brand-soft">Anime</span></span></a>
     <div class="header-actions"><a href="/#profile" class="subtle-link">Мой профиль</a><a href="/" class="back">← На главную</a></div>
@@ -65,6 +70,29 @@
       </div>
     </section>
 
+    <section class="subscription-grid" aria-labelledby="perks-title">
+      <div class="surface perks-card komi-premium-comparison">
+        <h2 id="perks-title">Что даёт Komi Premium</h2>
+        <table class="komi-premium-matrix" aria-labelledby="perks-title">
+          <thead><tr><th scope="col">Возможность</th><th scope="col">Бесплатно</th><th scope="col">Premium</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Каталог и списки</th><td>Доступно</td><td>Доступно</td></tr>
+            <tr><th scope="row">Стили из студии</th><td>Примерка</td><td>Примерка и сохранение</td></tr>
+            <tr><th scope="row">Значки Premium</th><td>Примерка</td><td>20 вариантов</td></tr>
+            <tr><th scope="row">GIF-аватар и обложка</th><td>Статичные изображения</td><td>Анимированные GIF</td></tr>
+            <tr><th scope="row">Музыка профиля</th><td>Прослушивание</td><td>Выбор и сохранение</td></tr>
+            <tr><th scope="row">Бонус первой активации</th><td>—</td><td>2000 XP и 500 AniCoin</td></tr>
+          </tbody>
+        </table>
+        <div class="komi-premium-faq" aria-labelledby="komi-faq-title">
+          <h3 id="komi-faq-title">Частые вопросы</h3>
+          <details><summary>Можно ли примерить стили до подписки?</summary><div>Да. В студии можно посмотреть, как выглядят стили, значки и анимации. Premium открывает сохранение настроек из студии.</div></details>
+          <details><summary>Когда появится Premium после оплаты?</summary><div>Автоматическая активация находится в бета-тестировании. После подтверждения оплаты обнови страницу студии, а при задержке проверь статус покупки.</div></details>
+          <details><summary>Как продлевается подписка?</summary><div>Месячная или годовая подписка продлевается автоматически. Выбранный период и итоговая сумма указаны при оформлении.</div></details>
+        </div>
+      </div>
+    </section>
+
     <section id="studio" class="studio-layout" aria-label="Настройки внешнего вида">
       <div class="studio-controls">
         <section class="surface" aria-labelledby="badge-title">
@@ -96,7 +124,7 @@
         <section class="surface" aria-labelledby="store-title">
           <div class="section-heading">
             <div><div class="step-number">04 / МАГАЗИН</div><h2 id="store-title">Магазин AniCoin</h2><p>Примеряй и покупай оформление за AniCoin. Ранее купленные предметы доступны в «Моих покупках».</p></div>
-            <div class="wallet-pill" id="store-balance" aria-live="polite">◈ — AniCoin</div>
+            <div class="wallet-pill" id="store-balance" aria-live="polite"><span aria-hidden="true">◈</span> <span id="premium-store-value">—</span> AniCoin</div>
           </div>
           <div id="store-filters" class="store-filters" aria-label="Категории магазина"></div>
           <div class="store-grid" id="store-grid"></div>
@@ -145,19 +173,6 @@
       </aside>
     </section>
 
-    <section class="subscription-grid" aria-labelledby="perks-title">
-      <div class="surface perks-card">
-        <div class="step-number">ВОЗМОЖНОСТИ</div>
-        <h2 id="perks-title">Всё для твоего профиля</h2>
-        <div class="perks-list">
-          <div><span>✦</span><p><strong>20 значков Premium</strong><small>Выбор оформления значка в профиле</small></p></div>
-          <div><span>▣</span><p><strong>GIF-аватар и обложка</strong><small>Загрузка в настройках профиля</small></p></div>
-          <div><span>✶</span><p><strong>+2000 XP и +500 AniCoin</strong><small>Разовые бонусы при первой активации</small></p></div>
-          <div><span>♫</span><p><strong>Оригинальные аудио-темы</strong><small>Музыка, создаваемая браузером</small></p></div>
-        </div>
-        <p class="fine-print">Автоматическая активация находится в бета-тестировании. После подтверждённой оплаты Premium должен активироваться в аккаунте при успешном уведомлении; при задержке проверь статус покупки. Бесплатный каталог остаётся доступным всем.</p>
-      </div>
-    </section>
     <footer>KomiAnime · Beta · Студия оформления</footer>
   </main>
 </body>

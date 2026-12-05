@@ -7,16 +7,28 @@ const vm = require('node:vm');
 const app = fs.readFileSync(path.join(__dirname, '..', 'app-main.js'), 'utf8');
 
 function timerFixture(count = 3, daily) {
-  let now = 0, nextTimer = 0, changes = 0, selected = 0, progress = '0%';
+  let now = 0, nextTimer = 0, changes = 0, selected = 0, progress;
   const timers = new Map();
   const state = {paused:false, reduced:false, hidden:false, complete:true};
-  const images = Array.from({length:count},(_,index)=>({index}));
+  const images = Array.from({length:count},(_,index)=>({index,classList:{add(){}}}));
+  const meter = {animate(keys, {duration}) {
+    assert.equal(keys[0].transform, 'scaleX(0)');
+    assert.equal(keys[1].transform, 'scaleX(1)');
+    let offset = 0, started = null;
+    return progress = {
+      get currentTime() { return Math.min(duration, offset + (started === null ? 0 : now - started)); },
+      set currentTime(value) { offset = value; },
+      get playState() { return started === null ? 'paused' : this.currentTime >= duration ? 'finished' : 'running'; },
+      play() { started = now; },
+      pause() { offset = this.currentTime; started = null; },
+      cancel() { started = null; offset = 0; }
+    };
+  }};
   const slider = {
     isConnected:true,
-    style:{setProperty:(key, value) => {if (key === '--komi-hero-progress') progress = value;}},
     matches:() => state.paused,
     querySelectorAll:() => images,
-    querySelector:() => ({complete:state.complete, naturalWidth:1920})
+    querySelector:selector => selector.includes('meter') ? meter : ({get complete(){return state.complete;}, naturalWidth:1920})
   };
   const context = vm.createContext({
     document:{getElementById:() => slider, get hidden() {return state.hidden;}, readyState:'complete'},
@@ -34,7 +46,7 @@ function timerFixture(count = 3, daily) {
   vm.runInContext(source + '\nstartHeroAutoSlide();', context);
   return {
     state, slider, timers, context,
-    get changes() {return changes;}, get progress() {return progress;}, get selected() {return selected;},
+    get changes() {return changes;}, get progress() {return progress?.currentTime;}, get selected() {return selected;},
     advance(ticks) {for (let i = 0; i < ticks; i++) {now += 100; for (const cb of [...timers.values()]) cb();}}
   };
 }
@@ -42,17 +54,19 @@ function timerFixture(count = 3, daily) {
 test('progress and slide use seven seconds of unpaused time', () => {
   const f = timerFixture();
   f.advance(35);
-  assert.equal(f.progress, '50.0%');
+  assert.equal(f.progress, 3500);
   f.state.paused = true;
+  f.advance(1);
+  const pausedTime = f.progress;
   f.advance(60);
-  assert.equal(f.progress, '50.0%');
+  assert.equal(f.progress, pausedTime);
   assert.equal(f.changes, 0);
   f.state.paused = false;
   f.advance(34);
   assert.equal(f.changes, 0);
   f.advance(1);
   assert.equal(f.changes, 1);
-  assert.equal(f.progress, '0%');
+  assert.equal(f.progress, 0);
 });
 
 test('manual selection resets progress without duplicating the timer', () => {
@@ -60,7 +74,7 @@ test('manual selection resets progress without duplicating the timer', () => {
   f.advance(30);
   f.context.setSlide(2);
   assert.equal(f.context.currentSlideIndex, 2);
-  assert.equal(f.progress, '0%');
+  assert.equal(f.progress, 0);
   assert.equal(f.timers.size, 1);
   f.advance(69);
   assert.equal(f.changes, 1);

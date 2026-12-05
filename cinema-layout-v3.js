@@ -279,6 +279,7 @@
       episodeButton.dataset.komiEpisodeLabel = label;
       const meta = context.episodeMeta?.[index];
       episodeButton.dataset.supplementalLabel = typeof meta?.supplementalLabel === 'string' ? meta.supplementalLabel : '';
+      const watchedIcon = episodeButton.querySelector('.komi-watched-icon');
       episodeButton.replaceChildren();
       if (list) {
         episodeButton.append(makeEpisodeThumb(context,index,label));
@@ -310,6 +311,7 @@
           episodeButton.classList.contains('active') ? 'Выбрана' : ''
         ].filter(Boolean).join('. '));
       }
+      if (watchedIcon) episodeButton.append(watchedIcon);
     });
     hydrateEpisodeFrames(context);
     context.viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === (list ? 'list' : 'grid'))));

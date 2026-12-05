@@ -19,7 +19,9 @@
     const anime = row?.anime, p = row?.p;
     const id = String(anime?.id || '');
     if (!ID.test(id) || !anime || !p || !Number.isFinite(Number(p.updated))) return null;
-    const screenshot = [row.preview, anime.screenshots?.[0]].map(safeUrl).find(Boolean);
+    const episode = root.KomiHomeDiscovery?.resumeEpisode(anime,p);
+    const episodeNumber = Math.max(0, Math.floor(finite(root.KomiPlayerCore?.episodeNumber(episode) || p.episodeNumber)));
+    const screenshot = [row.preview, root.KomiHomeReleases?.episodeStill(episode), anime.screenshots?.[0]].map(safeUrl).find(Boolean);
     return {
       anime: {
         id, title: String(anime.title || '').slice(0, 220),
@@ -29,6 +31,7 @@
       p: {
         season: Math.max(1, Math.floor(finite(p.season))),
         index: Math.max(0, Math.floor(finite(p.index))),
+        ...(episodeNumber ? {episodeNumber} : {}),
         time: Math.max(0, finite(p.time)),
         duration: Math.max(0, finite(p.duration)),
         updated: Math.max(0, finite(p.updated))

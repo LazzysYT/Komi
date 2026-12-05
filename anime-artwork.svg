@@ -1,15 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-label="Постер аниме пока недоступен">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#202020"/>
-      <stop offset=".55" stop-color="#101010"/>
-      <stop offset="1" stop-color="#252525"/>
+    <linearGradient id="surface" x2="1" y2="1">
+      <stop stop-color="#1C1C28"/>
+      <stop offset="1" stop-color="#111118"/>
     </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#FF454F" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#FF454F" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="960" height="540" rx="18" fill="url(#background)"/>
-  <g transform="translate(480 268)" text-anchor="middle">
-    <rect x="-68" y="-68" width="136" height="136" rx="31" fill="#080808" stroke="#777" stroke-width="2"/>
-    <path d="M-29-42h17v36L22-42h22L7-3l40 45H23L-12 2v40h-17z" fill="#fff"/>
-    <text x="0" y="105" fill="#b6b6b6" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="4">KOMI ANIME</text>
-  </g>
+  <rect width="720" height="480" fill="url(#surface)"/>
+  <ellipse cx="360" cy="235" rx="176" ry="158" fill="url(#glow)"/>
+  <rect x="318" y="198" width="84" height="84" rx="22" fill="#111118" fill-opacity=".72" stroke="#fff" stroke-opacity=".10"/>
+  <path d="M345 221h8v17l15-17h10l-16 18 17 20h-11l-15-18v18h-8z" fill="#fff" fill-opacity=".84"/>
 </svg>

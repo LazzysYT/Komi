@@ -151,19 +151,23 @@
     return state;
   }
 
-  function isPaused(slider) {
+  function isPaused(slider, paintControls = true) {
     const state = mountSlider(slider);
     const watching = Boolean(watchModal?.classList?.contains('active'));
     if (!state) return Boolean(document.hidden || watching || reducedMotion.matches || constrainedConnection());
     const focused = matches(slider,':focus-within');
     const focusPaused = focused && !(state.resumeFocus && buttonFocused(slider));
     const hoverPaused = finePointer.matches && matches(slider,':hover') && !state.ignoreHover;
-    const restricted = Boolean(document.hidden || watching || slider.isConnected === false || !state.visible || reducedMotion.matches || constrainedConnection());
+    const restricted = Boolean(document.hidden || watching || slider.isConnected === false || !state.visible ||
+      reducedMotion.matches || constrainedConnection() || (isStillSlider(slider) && root.KomiMobileMotion?.limited()));
     const paused = Boolean(restricted || state.userPaused || focusPaused || hoverPaused);
     if (slider.dataset) {
-      slider.dataset.komiHeroVisible = String(state.visible);
-      slider.dataset.komiHeroPaused = String(paused);
+      const visibleState = String(state.visible);
+      const pausedState = String(paused);
+      if (slider.dataset.komiHeroVisible !== visibleState) slider.dataset.komiHeroVisible = visibleState;
+      if (slider.dataset.komiHeroPaused !== pausedState) slider.dataset.komiHeroPaused = pausedState;
     }
+    if (!paintControls) return paused;
     const slides = Array.from(slider.querySelectorAll('.hero-slide'));
     const hasMotion = slides.length > 1 || (videoDeviceAllowed() && slides.some(slide => safeVideo(slide.dataset?.komiHeroVideo)));
     // Hover and focus briefly hold the timer. On the home carousel the

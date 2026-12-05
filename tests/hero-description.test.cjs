@@ -88,6 +88,7 @@ test('live public metadata cannot replace editorial descriptions with truncated 
   assert.equal(item.description,description.hero('60636',value));
   assert.match(item.description,/Яхве.*Ичиго Куросаки/);
   const other = await scope.window.komiFetchHeroMetadata('777');
-  assert.equal(other.description,description.excerpt(value));
+  assert.equal(other.description,description.clean(value));
+  assert.ok(other.description.length > description.HERO_LIMIT);
   assert.ok(item.description.length <= description.HERO_LIMIT);
 });

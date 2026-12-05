@@ -135,34 +135,31 @@
         if (!view) return;
         const list = document.createElement('div');
         list.className = 'komi-mobile-sheet-options';
-        let currentGroup = '';
-        for (const option of select.options) {
-            if (option.disabled) continue;
-            const group = option.parentElement?.label || '';
-            if (group && group !== currentGroup) {
-                const heading = document.createElement('h3');
-                heading.className = 'komi-mobile-source-group';
-                heading.textContent = group;
-                list.append(heading);
-                currentGroup = group;
+        function renderOptions(options) {
+            list.replaceChildren();
+            for (const option of options) {
+                const item = button(option.textContent, 'komi-mobile-sheet-option');
+                item.setAttribute('aria-pressed', String(option.value === select.value));
+                item.addEventListener('click', () => {
+                    const changed = option.value !== select.value;
+                    close(true);
+                    if (changed && select.isConnected) {
+                        select.value = option.value;
+                        select.dispatchEvent(new Event('change',{bubbles:true}));
+                    }
+                });
+                list.append(item);
             }
-            const item = button(option.textContent, 'komi-mobile-sheet-option');
-            item.setAttribute('aria-pressed', String(option.value === select.value));
-            item.addEventListener('click', () => {
-                const changed = option.value !== select.value;
-                close(true);
-                if (changed && select.isConnected) {
-                    select.value = option.value;
-                    select.dispatchEvent(new Event('change',{bubbles:true}));
-                }
-            });
-            list.append(item);
+            if (!list.children.length) {
+                const empty = document.createElement('p');
+                empty.textContent = player ? 'Плееры для этой серии пока недоступны.' : 'Перевод для этой серии пока недоступен.';
+                list.append(empty);
+            }
         }
-        if (!list.children.length) {
-            const empty = document.createElement('p');
-            empty.textContent = player ? 'Плееры для этой серии пока недоступны.' : 'Перевод для этого плеера пока недоступен.';
-            view.body.append(empty);
-        } else view.body.append(list);
+        if (!player && globalThis.KomiPlayerUX?.createTrackTabs)
+            view.body.append(globalThis.KomiPlayerUX.createTrackTabs(select,renderOptions));
+        else renderOptions(Array.from(select.options).filter(option => !option.disabled));
+        view.body.append(list);
         const originalAdFree = document.getElementById('komiAdFreeOnlyToggle');
         if (player && originalAdFree && !originalAdFree.hidden) {
             const strict = button(originalAdFree.textContent.trim(), 'komi-mobile-sheet-strict');

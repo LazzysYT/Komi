@@ -98,7 +98,11 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta {
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide p.komi-hub-description {
   max-width: 47ch;
   margin-top: 13px !important;
-  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons {
@@ -273,8 +277,12 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .kom
   min-height: 138px;
 }
 
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-rail > :is(.komi-discovery-card, .komi-motion-card) {
+  flex: 0 0 clamp(134px, 13vw, 180px);
+  scroll-snap-align: start;
+}
+
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-discovery-card {
-  flex-basis: clamp(134px, 13vw, 180px);
   gap: 9px;
   border-radius: 9px;
 }

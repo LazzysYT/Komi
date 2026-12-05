@@ -10,6 +10,11 @@
 
   const poster = document.getElementById('komiSeoPoster');
   if (poster) {
+    const backdrop = document.querySelector('.komi-title-backdrop img');
+    const syncBackdrop = () => {
+      if (backdrop && backdrop.getAttribute('src') !== poster.getAttribute('src'))
+        backdrop.src = poster.src;
+    };
     const direct = poster.getAttribute('data-poster-direct') || '';
     let triedDirect = false;
     const fallback = () => {
@@ -17,11 +22,14 @@
       if (!triedDirect && /^https:\/\//i.test(direct)) {
         triedDirect = true;
         poster.src = direct;
+        syncBackdrop();
         return;
       }
       poster.src = '/anime-artwork.svg';
+      syncBackdrop();
     };
     poster.addEventListener('error', fallback);
+    poster.addEventListener('load', syncBackdrop);
     if (poster.complete && poster.naturalWidth === 0) fallback();
   }
 

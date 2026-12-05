@@ -151,6 +151,7 @@
     const promoActive = index === slides.length;
     const promoPoster = winter ? '/assets/hero/komi-winter-picks.webp' : '/assets/hero/komi-promo-first-frame.webp';
     const playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8a1 1 0 0 1 1.5-.86l11 7.2a1 1 0 0 1 0 1.72l-11 7.2A1 1 0 0 1 7 19.2V4.8Z"/></svg>';
+    const partyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#users"/></svg>';
 
     return '<section class="komi-home-hero" aria-label="Рекомендуем посмотреть">' +
       '<div class="hero-slider-container" id="heroSlider" data-komi-still-only role="group" aria-roledescription="карусель" aria-label="Подборка KomiAnime">' +
@@ -188,6 +189,8 @@
           '<div class="hero-buttons">' +
           (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' : '') +
           '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
+          (playable ? '<button type="button" class="komi-hero-party" aria-label="Смотреть вместе: ' + escape(anime.title) +
+            '" data-komi-onclick="playSound();createWatchPartyFromAnime(\'' + animeId + '\')">' + partyIcon + '<span>Party</span></button>' : '') +
           '</div></div></article>';
       }).join('') +
       '<article class="hero-slide komi-hd-wide' + (promoActive ? ' active' : '') + '"' +
@@ -206,12 +209,14 @@
       (winter ? 'M12 5v14M6 13l6 6 6-6' : 'M5 12h14M13 6l6 6-6 6') + '"/></svg>' +
       '</a></div></div></article></div>' +
       '<div class="komi-hub-carousel-controls" aria-label="Управление слайдером">' +
-      (slideCount > 1 ? '<div class="hero-dots" role="group" aria-label="Выбор слайда">' +
+      (slideCount > 1 ? '<div class="komi-hero-pagination"><span class="komi-hero-counter" data-komi-hero-counter aria-hidden="true">' +
+        String(index + 1).padStart(2, '0') + ' / ' + String(slideCount).padStart(2, '0') + '</span>' +
+        '<div class="hero-dots" role="group" aria-label="Выбор слайда">' +
         Array.from({length:slideCount}, (_, i) =>
           '<button type="button" class="hero-dot' + (i === index ? ' active' : '') +
           '" aria-label="Показать слайд ' + (i + 1) + '" aria-pressed="' +
-          (i === index ? 'true' : 'false') + '" data-komi-onclick="setSlide(' + i + ')"></button>'
-        ).join('') + '</div>' : '') +
+          (i === index ? 'true' : 'false') + '" data-komi-onclick="setSlide(' + i + ')"><span class="komi-hero-track" aria-hidden="true"><span class="komi-hero-meter"></span></span></button>'
+        ).join('') + '</div></div>' : '') +
       '<div class="komi-hub-arrows">' +
       '<button type="button" class="komi-hero-pause" data-komi-hero-toggle aria-label="Приостановить слайдер" aria-pressed="false" title="Приостановить слайдер">' +
         '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path data-komi-hero-pause-icon d="M6 5h4v14H6zM14 5h4v14h-4z"/><path data-komi-hero-play-icon hidden d="M8 5v14l11-7z"/></svg></button>' +
@@ -257,22 +262,37 @@
       .map(([key, p]) => ({anime: lookup.get(key.slice(prefix.length)), p}))
       .filter(({anime}) => id(anime)).slice(0, includeCompleted ? 40 : 8);
   }
+  function resumeEpisode(anime, progress) {
+    const episodes = root.KomiPlayerCore?.seasonEpisodes(anime.episodes || [], Number(progress.season)) || [];
+    const number = Number(progress.episodeNumber);
+    const index = Number(progress.index);
+    return (number > 0 ? episodes.find(item => root.KomiPlayerCore.episodeNumber(item) === number) : null) ||
+      episodes.find(item => item.slots.includes(index));
+  }
   function renderResume(context, history = false) {
+    if (!history && !context.currentUser?.authUserId) return '';
     const items = recentProgress(context, context.animeList || [], history);
     if (!items.length) return '';
     const cards = items.map(({anime,p}) => {
-      const episodes = root.KomiPlayerCore?.seasonEpisodes(anime.episodes,p.season) || [];
-      const episode = episodes.find(item => item.slots.includes(Number(p.index)));
+      const episode = resumeEpisode(anime, p);
       const number = root.KomiPlayerCore?.episodeNumber(episode) || Number(p.episodeNumber) || Number(p.index)+1;
-      const image = [episode?.still,anime.screenshots?.[0],anime.banner,anime.poster]
-        .find(url => typeof url === 'string' && /^(?:https:\/\/|\/[^/])/i.test(url)) || '/anime-artwork.svg';
+      const still = root.KomiHomeReleases?.episodeStill(episode);
+      const fallback = [anime.screenshots?.[0],anime.banner,anime.poster]
+        .find(url => typeof url === 'string' && /^(?:https:\/\/|\/[^/])/i.test(url));
+      const image = still || fallback || '/anime-artwork.svg';
       const seconds = Math.max(0,Math.floor(Number(p.time)||0));
       const clock = Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
       const completed = !unfinished(p) && p.duration > 0;
       const pct = p.duration > 0 ? Math.min(100,Math.round(100 * seconds/p.duration)) : 0;
-      return '<button type="button" class="komi-journey-resume-card" data-komi-onclick="resumeKomiAnime(\'' + id(anime) + '\')">' +
-        '<span class="komi-journey-resume-art"><img src="' + escape(image) + '" alt="" loading="lazy" decoding="async" data-komi-onerror="komiCardPosterFallback(this)">' +
-        '<span>Серия ' + number + '</span>' + (pct ? '<progress aria-label="Прогресс просмотра" max="100" value="' + pct + '"></progress>' : '') + '</span>' +
+      const artworkLookup = !history && !still ? ' data-komi-release-art="" data-komi-resume-season="' + Number(p.season) +
+        '" data-komi-resume-index="' + Number(p.index) + '"' + (Number(p.episodeNumber) > 0 ? ' data-komi-resume-number="' + Number(p.episodeNumber) + '"' : '') : '';
+      return '<button type="button" class="komi-journey-resume-card" data-komi-anime-id="' + id(anime) + '"' +
+        ' data-komi-onclick="resumeKomiAnime(\'' + id(anime) + '\')"' + artworkLookup + '>' +
+        '<span class="komi-journey-resume-art"><img src="' + escape(image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
+        (still && fallback ? ' data-poster-direct="' + escape(fallback) + '"' : '') + ' data-komi-onerror="komiCardPosterFallback(this)">' +
+        '<span class="komi-resume-episode">Серия ' + number + '</span>' +
+        '<span class="komi-resume-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' +
+        '<progress aria-label="Прогресс просмотра" max="100" value="' + pct + '"></progress></span>' +
         '<strong>' + escape(anime.title) + '</strong><small>Сезон ' + Number(p.season) + ' · ' +
         (completed ? 'Просмотрено' : seconds ? 'Продолжить с ' + clock : 'Продолжить') + '</small></button>';
     });
@@ -539,7 +559,10 @@
   let viewportObserver = null;
   const pendingViewport = new Set();
   const mountedRails = new WeakSet();
+  const railButtonsVisible = root.matchMedia?.('(min-width: 768px)');
   function updateRail(rail) {
+    // Mobile uses native scroll snapping. Its hidden arrows need no layout reads.
+    if (railButtonsVisible?.matches === false) return;
     const [back, forward] = rail.parentElement?.querySelectorAll('[data-komi-rail-scroll]') || [];
     back?.setAttribute('aria-disabled', String(rail.scrollLeft <= 1));
     forward?.setAttribute('aria-disabled', String(rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1));
@@ -625,11 +648,13 @@
       mountRail(recentRail);
       root.KomiHomeReleases?.mountRecentArtwork(recentRail, loadReleaseStill);
     }
+    const resumeRail = container.querySelector('.komi-journey-resume-grid');
+    if (resumeRail) root.KomiHomeReleases?.mountRecentArtwork(resumeRail, loadReleaseStill);
     observeViewport(container);
     if (initialWinterLink) {
       initialWinterLink = false;
       if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
     }
   }
-  root.KomiHomeDiscovery = {render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,renderResume,unfinished};
+  root.KomiHomeDiscovery = {render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,renderResume,resumeEpisode,unfinished};
 })(globalThis);

@@ -41,6 +41,49 @@
   }
   const catalogPosterPlaceholder = '/anime-artwork.svg';
   const catalogPosterSelector = 'img[data-komi-catalog-poster],img[data-komi-release-poster]:not([data-komi-lazy-src])';
+  const posterSelector = [
+    'img[data-komi-poster]', '.komi-discovery-poster img', 'img.anime-poster',
+    'img.komi-home-release-poster', 'img.komi-calendar-poster',
+    '.komi-journey-resume-art img', '.komi-recent-card img', 'img.crunchy-hero-poster'
+  ].join(',');
+
+  // PosterImage is shared by SSR cards and dynamically rendered posters.
+  // Source selection and retries stay with each image's existing loader.
+  function PosterImage(img) {
+    const src = img.getAttribute('src');
+    const deferred = img.hasAttribute('data-komi-lazy-src');
+    if (!src && !deferred) img.src = catalogPosterPlaceholder;
+    img.dataset.komiPosterState = (!src && !deferred) || (src === catalogPosterPlaceholder && !deferred) ? 'fallback' :
+      !deferred && img.complete && img.naturalWidth > 0 ? 'ready' : 'loading';
+  }
+
+  function mountPosterImages(document) {
+    function sync(img) {
+      if (!img.matches?.(posterSelector)) return;
+      const src = img.getAttribute('src');
+      if (src && src !== catalogPosterPlaceholder && img.complete && img.naturalWidth === 0 &&
+          !img.hasAttribute('data-komi-lazy-src') && !img.matches(catalogPosterSelector)) {
+        img.src = catalogPosterPlaceholder;
+      }
+      PosterImage(img);
+    }
+    function mount(node) {
+      sync(node);
+      node.querySelectorAll?.(posterSelector).forEach(sync);
+    }
+    document.addEventListener('load', event => sync(event.target), true);
+    document.addEventListener('error', event => {
+      if (event.target.matches?.(posterSelector)) queueMicrotask(() => sync(event.target));
+    }, true);
+    new root.MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes') sync(record.target);
+        else record.addedNodes.forEach(mount);
+      }
+    }).observe(document.body, {subtree:true, childList:true, attributes:true,
+      attributeFilter:['src', 'data-komi-lazy-src']});
+    mount(document.body);
+  }
   const catalogPosterStates = new WeakMap();
   const catalogPosterHedgeMs = 1500;
   const catalogPosterDeadlineMs = 8500;
@@ -328,7 +371,10 @@
     // This deferred local helper runs before the third-party auth SDK. SSR
     // posters can recover even when that SDK delays application startup.
     if (root.document) {
-      const observeFirstPaint = () => observeCatalogPosters(root.document.getElementById('mainContainer'));
+      const observeFirstPaint = () => {
+        mountPosterImages(root.document);
+        observeCatalogPosters(root.document.getElementById('mainContainer'));
+      };
       if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', observeFirstPaint, {once:true});
       else observeFirstPaint();
     }

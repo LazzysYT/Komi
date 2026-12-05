@@ -27,7 +27,7 @@
     return entries.filter(entry => !ids.has(entry.id) && ids.add(entry.id));
   }
   function episodeStill(episode) {
-    return [episode?.preview, episode?.thumbnail, episode?.screenshot].find(url =>
+    return [episode?.still, episode?.preview, episode?.thumbnail, episode?.screenshot].find(url =>
       typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(url)) || '';
   }
   function selectRecent(animeList, options = {}) {
@@ -152,7 +152,8 @@
   async function showRecentStill(card, url) {
     if (!url || !card.isConnected) return;
     const image = new root.Image();
-    image.className = 'komi-home-release-still';
+    const resumePoster = card.querySelector('.komi-journey-resume-art img');
+    image.className = resumePoster ? 'komi-resume-still' : 'komi-home-release-still';
     image.alt = '';
     image.width = 480;
     image.height = 270;
@@ -162,8 +163,11 @@
     image.src = url;
     try { await image.decode(); } catch { return; }
     if (!card.isConnected || image.naturalWidth / image.naturalHeight < 1.4) return;
-    card.querySelector('.komi-home-release-cover')?.replaceChildren(image);
-    card.classList.add('komi-home-release-has-still');
+    if (resumePoster) resumePoster.replaceWith(image);
+    else {
+      card.querySelector('.komi-home-release-cover')?.replaceChildren(image);
+      card.classList.add('komi-home-release-has-still');
+    }
   }
   const queuedArtwork = new WeakSet();
   let artworkObserver;
@@ -260,7 +264,7 @@
       '<button type="button" data-schedule-refresh hidden>Обновить</button></div></header>' +
       '<div class="komi-schedule-columns"><section aria-labelledby="komiScheduleAirings">' +
       '<h2 id="komiScheduleAirings">Эфиры на неделю</h2><div class="komi-schedule-days" role="group" aria-label="День эфира"></div>' +
-      '<p class="komi-schedule-status" data-schedule-status role="status">Загружаем расписание…</p><div data-schedule-nearest></div><div data-schedule-airings></div>' +
+      '<p class="komi-schedule-status komi-schedule-day-status" data-schedule-status role="status">Загружаем расписание…</p><div data-schedule-nearest hidden></div><div data-schedule-airings hidden></div>' +
       '<noscript><p>Включите JavaScript, чтобы увидеть расписание в вашем часовом поясе.</p><a href="/catalog">Открыть каталог</a></noscript></section>' +
       '<section aria-labelledby="komiScheduleRecent"><h2 id="komiScheduleRecent">Уже можно смотреть</h2><div data-schedule-recent></div></section></div></section>';
   }
@@ -322,14 +326,27 @@
         '<button type="button" data-day="' + keys[index] + '" aria-label="' + escape(full.format(date)) + '">' +
         '<span>' + escape(index === 0 ? 'Сегодня' : label.format(date)) + '</span><strong>' + date.getDate() + '</strong></button>').join('');
     }
-    for (const button of state.days.querySelectorAll('button'))
-      button.setAttribute('aria-pressed', String(button.dataset.day === state.selected));
     const busy = context.scheduleLoading || (!context.scheduleReady && !context.scheduleFailed) ||
       (!context.catalogReady && !context.catalogFailed);
     state.refresh.setAttribute('aria-disabled', String(busy));
     const upcoming = upcomingEntries(context.animeList, context);
+    const dayOf = entry => localDayKey(new Date(entry.date));
+    const availableDays = new Set(upcoming.map(dayOf));
+    if (!busy && state.selected && !availableDays.has(state.selected)) {
+      const selectedIndex = keys.indexOf(state.selected);
+      const closest = keys.map((key, index) => ({key, index}))
+        .filter(({key}) => availableDays.has(key))
+        .sort((a, b) => Math.abs(a.index - selectedIndex) - Math.abs(b.index - selectedIndex) || b.index - a.index)[0];
+      if (closest) {
+        const restoreFocus = state.days.contains(state.days.ownerDocument.activeElement);
+        state.selected = closest.key;
+        if (restoreFocus) state.days.querySelector('[data-day="' + state.selected + '"]')?.focus({preventScroll:true});
+      }
+    }
+    for (const button of state.days.querySelectorAll('button'))
+      button.setAttribute('aria-pressed', String(button.dataset.day === state.selected));
     const airings = upcoming.filter(entry => {
-      const key = localDayKey(new Date(entry.date));
+      const key = dayOf(entry);
       return state.selected ? key === state.selected : keys.includes(key);
     });
     const recent = selectRecent(context.animeList, context);
@@ -340,23 +357,22 @@
       state.selected === keys[0] ? 'На сегодня нет подтверждённых эфиров.' :
       state.selected ? 'На выбранную дату нет подтверждённых эфиров.' : 'На эту неделю нет подтверждённых эфиров.';
     state.status.textContent = message;
-    state.status.classList.toggle('komi-a11y-text', !message);
-    // Keep the filter selected. A known upcoming date is a separate suggestion,
-    // never a row masquerading as an airing on the selected day.
+    state.status.hidden = !message;
     const next = !busy && !airings.length && upcoming[0];
-    const nearest = next ? '<p class="komi-schedule-status">Ближайший из известных эфиров</p>' +
+    const nearest = next ? '<p class="komi-schedule-status komi-schedule-day-status">Ближайший из известных эфиров</p>' +
       cards([next], context, true, true) : '';
     for (const [node, markup] of [[state.nearest,nearest],[state.airings, airings.length ? cards(airings, context, true, true) : ''],
       [state.recent, recent.length ? cards(recent, context, false, true) :
         '<p class="komi-schedule-status">' + (context.catalogFailed ? 'Не удалось обновить список серий.' :
           !context.catalogReady ? 'Проверяем новые серии…' : 'Недавно добавленных серий пока нет.') + '</p>']]) {
+      node.hidden = !markup;
       if (node.komiScheduleMarkup === markup) continue;
       node.komiScheduleMarkup = markup;
       node.innerHTML = markup;
       root.komiObserveCatalogPosters?.(node);
     }
   }
-  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule, mountRecentArtwork};
+  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule, mountRecentArtwork, episodeStill};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.KomiHomeReleases = api;
 })(globalThis);

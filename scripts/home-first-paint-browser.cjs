@@ -359,22 +359,24 @@ const make=(id,year,score)=>({
     await page.evaluate(()=>window.scrollTo(0,0));
     const originalViewport=page.viewportSize();
     const heroDots=page.locator('#heroSlider .hero-dot');
-    async function assertMarker(index,withMotion=false) {
+    async function assertMarker(index) {
       const dot=heroDots.nth(index);
       await page.waitForFunction(i=>document.querySelectorAll('#heroSlider .hero-dot')[i]
         ?.getAttribute('aria-pressed')==='true',index);
       const paint=await dot.evaluate(el=>{
-        const marker=getComputedStyle(el,'::before');
+        const marker=getComputedStyle(el.querySelector('.komi-hero-track'));
+        const meter=getComputedStyle(el.querySelector('.komi-hero-meter'));
         return {hitTarget:getComputedStyle(el).backgroundColor,height:marker.height,
-          fill:marker.backgroundColor,progress:marker.backgroundImage,seasonal:document.documentElement.classList.contains('komi-winter')};
+          fill:marker.backgroundColor,progress:meter.backgroundImage};
       });
       assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
       assert.equal(paint.height,'3px');
-      if(withMotion){
-        assert.match(paint.progress,paint.seasonal ? /linear-gradient.*rgb\(255, 82, 99\)/ : /linear-gradient.*rgb\(245, 245, 245\).*color\(srgb/);
-      }else assert.equal(paint.fill,paint.seasonal ? 'rgb(255, 82, 99)' : 'rgb(245, 245, 245)');
+      assert.equal(paint.fill,'rgba(255, 255, 255, 0.48)');
+      assert.match(paint.progress,/linear-gradient.*rgb\(255, 69, 79\).*rgb\(145, 71, 255\)/);
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
       assert.equal(await dot.getAttribute('aria-label'),'Показать слайд '+(index+1));
+      const counter=String(index+1).padStart(2,'0')+' / '+String(await heroDots.count()).padStart(2,'0');
+      assert.equal(await page.locator('#heroSlider [data-komi-hero-counter]').innerText(),counter);
     }
     for(const size of [{width:1280,height:800},{width:390,height:844}]){
       await page.setViewportSize(size);
@@ -386,11 +388,11 @@ const make=(id,year,score)=>({
     await page.keyboard.press('Tab');
     await heroDots.first().focus();
     assert.equal(await heroDots.first().evaluate(el=>el.matches(':focus-visible')),true);
-    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(245, 245, 245)');
+    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(255, 69, 79)');
     await page.emulateMedia({reducedMotion:'no-preference'});
-    await assertMarker(0,true);
+    await assertMarker(0);
     await page.evaluate(()=>document.documentElement.classList.remove('komi-winter'));
-    await assertMarker(0,true);
+    await assertMarker(0);
     await page.evaluate(()=>document.documentElement.classList.add('komi-winter'));
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize(originalViewport);

@@ -114,6 +114,7 @@ async function run(){
     });
     assert.deepEqual(reconcile,{same:true,updated:true,isolated:true,publicOnly:true},'reuse unchanged DOM without crossing account boundary');
 
+    if(name==='desktop')await card.hover();
     await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
     await page.locator('#watchModal.active').waitFor({state:'visible',timeout:20000});
     if (name.startsWith('mobile')) {

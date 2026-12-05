@@ -7,9 +7,8 @@ test('catalog unique, no duplicate characters and same IDs in DB',()=>{assert.eq
 test('payload rejects corrupt data and unknown/duplicate IDs',()=>{assert.throws(()=>c.normalizePayload({}));const v=c.normalizePayload({owned:['kaneki','kaneki','fake'],can_open:true,result:'fake'});assert.equal(JSON.stringify(v.owned),'["kaneki"]');assert.equal(v.result,null);assert.equal(v.canOpen,undefined);assert.equal(c.normalizePayload({owned:c.roster.map(x=>x.id),can_open:true}).canOpen,undefined);});
 test('route, assets and navigation wiring',()=>{
  const html=read('index.html');
- assert.match(html,/id="sideCollectionBtn"/);
- const menu=html.match(/<details class="komi-hub-tools-menu">[\s\S]*?<\/details>/)?.[0];
- assert.match(menu,/<button\b[^>]*data-komi-click="collection"[^>]*komi-tools-mobile-section/);
+ const menu=html.match(/<dialog id="komiQuickAccess"[\s\S]*?<\/dialog>/)?.[0];
+ assert.match(menu,/<a\b[^>]*href="\/collection"[^>]*data-komi-route="collection"/);
  assert.ok(html.indexOf('komi-collection.js')<html.indexOf('app-main.js'));
  assert.ok(JSON.parse(read('vercel.json')).rewrites.some(r=>r.source==='/collection'&&r.destination==='/index.html'));
  assert.match(read('app-main.js'),/KomiCollection\?\.render/);

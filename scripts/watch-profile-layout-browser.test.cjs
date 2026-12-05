@@ -123,7 +123,7 @@ test('real episode route uses the shared header and preserves episode, source an
       await heading.waitFor();
       await frame.waitFor();
       assert.equal(new URL(page.url()).hash,'#player');
-      assert.equal(await masthead.getByRole('textbox',{name:/Поиск по сайту/}).isVisible(),true);
+      assert.equal(await masthead.getByRole('button',{name:'Быстрый поиск',exact:true}).isVisible(),true);
       assert.equal(await screen.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
       assert.equal(await page.locator('#mainContainer').isVisible(),false);
       const atmosphere=page.locator('.komi-winter-atmosphere');
@@ -187,7 +187,8 @@ test('real episode route uses the shared header and preserves episode, source an
         await page.waitForFunction(()=>document.fullscreenElement?.classList.contains('player-wrapper') || document.querySelector('#watchModal').classList.contains('komi-watch-fullscreen'));
         assert.ok(await page.evaluate(()=>!document.fullscreenElement||!document.fullscreenElement.querySelector('.komi-hub-overlay')));
         await page.evaluate(()=>document.fullscreenElement ? document.exitFullscreen() : document.querySelector('#watchModal').classList.remove('komi-watch-fullscreen'));
-        await screen.locator('#komiWatchSourceSelect').selectOption('UKR SUB · Команда');
+        await screen.getByRole('button',{name:/^Субтитры · /}).click();
+        await screen.getByLabel('Выбрать перевод для текущей серии').selectOption('UKR SUB · Команда');
         assert.match(await frame.getAttribute('src'),/subtitles=2/);
         await page.reload({waitUntil:'domcontentloaded'});
         await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('anime')===id);
@@ -268,6 +269,7 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
       },{owner,uid,id,portrait,cover});
       const profile=page.locator('#profile');
       await profile.getByText('Premium',{exact:true}).waitFor();
+      assert.equal(await profile.locator('.komi-profile-avatar-halo').evaluate(el=>getComputedStyle(el,'::before').animationName),'komi-collector-orbit');
       const avatar=profile.locator('.profile-avatar-box');
       assert.match(await avatar.getAttribute('src'),/profile\.gif/);
       await page.emulateMedia({reducedMotion:'reduce'});
@@ -292,7 +294,7 @@ test('owner and public profile use real tab, privacy, statistics and cosmetics r
         }));
         assert.fail(JSON.stringify({width,banner,frame,name,styles}));
       }
-      assert.ok(nav.b<=stats.y+1,JSON.stringify({width,nav,stats}));
+      assert.ok(stats.b<=nav.y+1,JSON.stringify({width,nav,stats}));
       assert.equal(await profile.locator('.profile-premium-tabs').evaluate(el=>getComputedStyle(el).flexDirection),'row');
       assert.ok(width>=1024? tools.x>=name.x&&Math.abs(tools.y-name.y)<10 : tools.y>=name.b-1,JSON.stringify({width,name,tools}));
       await noOverflow(page);

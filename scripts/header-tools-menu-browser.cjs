@@ -18,7 +18,7 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     });
     await page.addScriptTag({content:read('komi-ui-sound.js')});
     await page.addScriptTag({content:read('static-ui-events.js')});
-    const details=page.locator('.komi-hub-tools-menu'),trigger=details.locator('summary'),panel=details.locator('.komi-hub-tools-panel');
+    const dialog=page.locator('#komiQuickAccess'),trigger=page.locator('#komiJourneyAccount'),panel=dialog.locator('.komi-hub-tools-panel');
     assert.equal(await panel.isVisible(),false);
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -32,12 +32,12 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.ok(geometry.every(r=>r.height>=44&&r.width>=105));
     assert.equal(await panel.locator('#adminPanelBtn,#addAnimeBtn').count(),0);
     assert.equal(await page.locator('header #komiHeaderAniCoin').isVisible(),false);
-    assert.equal(await panel.locator('.komi-tools-mobile-section:visible').count(),1);
+    assert.equal(await panel.locator('a[href="/collection"]:visible').count(),1);
+    assert.equal(await panel.locator('a[href="/shop"],[data-komi-click="watch-party"]').count(),0);
     await panel.locator('[data-komi-click="friends-all-open"]').click();
     assert.equal(await page.evaluate(()=>window.friendsTab),'all');
     await panel.waitFor({state:'hidden'});
     await trigger.click();
-    const dialog=details.locator('dialog');
     assert.equal(await dialog.evaluate(el=>el.matches(':modal')),true);
     const sound=panel.locator('#komiSoundToggle');
     await sound.click();
@@ -62,7 +62,7 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     }
     await sound.focus();
     await page.keyboard.press('Escape');
-    assert.equal(await details.evaluate(el=>el.open),false);
+    assert.equal(await dialog.evaluate(el=>el.open),false);
     await panel.waitFor({state:'hidden'});
     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
     await trigger.click();

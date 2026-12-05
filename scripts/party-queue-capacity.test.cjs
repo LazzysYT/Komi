@@ -28,5 +28,5 @@ test('Watch Party viewer joins checked presence and host controls server queue',
   assert.match(party,/partyQueueCall\(room\.id,'remove'/);
   assert.match(party,/partyQueueCall\(room\.id,'read'/);
   assert.match(party,/partyPresenceCall\(room\.id,'leave'\)/);
-  assert.match(party,/🔥 Класс/);
+  assert.match(party,/\['🔥','Класс'\]/u);
 });

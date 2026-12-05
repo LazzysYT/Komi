@@ -32,9 +32,9 @@ async function assertCanonicalRoute(page,pathname,view){
   const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:35000});
   assert.equal(response.status(),200);
   await page.waitForFunction(()=>typeof navigate==='function'&&
-    !!document.querySelector('#sideCatalogBtn[data-komi-click]') &&
-    !!document.querySelector('#sideHomeBtn[data-komi-click]') &&
-    !!document.querySelector('#sideFriendsBtn[data-komi-click]'),null,{timeout:15000});
+    !!document.querySelector('.komi-journey-nav [data-komi-route="catalog"]') &&
+    !!document.querySelector('.komi-journey-nav [data-komi-route="home"]') &&
+    !!document.querySelector('#komiTopFriends[data-komi-click]'),null,{timeout:15000});
   await page.locator('.komi-journey-nav [data-komi-route="catalog"]').click();
   await assertCanonicalRoute(page,'/catalog','catalog');
   await page.locator('.komi-journey-brand').click();
@@ -58,7 +58,7 @@ async function assertCanonicalRoute(page,pathname,view){
   await page.evaluate(()=>document.getElementById('komiStaticQuickFilterLinkFixture').remove());
   await page.locator('.komi-journey-brand').click();
   await assertCanonicalRoute(page,'/','home');
-  await page.locator('#komiQuickAccessTrigger').click();
+  await page.locator('#komiJourneyAccount').click();
   await page.locator('[data-komi-click="friends-all-open"]').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),true);
   assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false,
@@ -67,8 +67,9 @@ async function assertCanonicalRoute(page,pathname,view){
   assert.equal(await page.locator('#komiFriendsAllTab').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('.komi-friends-close').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),false);
-  assert.equal(await page.locator('#komiJourneyAccount').getAttribute('aria-label'),'Войти');
+  assert.equal(await page.locator('#komiJourneyAccount').getAttribute('aria-label'),'Профиль');
   await page.locator('#komiJourneyAccount').click();
+  await page.locator('#komiProfileMenuLink').click();
   assert.equal(await page.locator('#authModal').evaluate(el=>el.classList.contains('active')),true);
   await page.locator('#tabRegisterBtn').click();
   assert.equal(await page.locator('#registerFormContainer').isVisible(),true);

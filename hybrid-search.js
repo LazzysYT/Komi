@@ -75,6 +75,7 @@
     details.append(name,small);
     button.append(img,details);
     button.addEventListener('click',()=>{
+      closeHeaderSearch(false);
       dd()?.classList.remove('active');
       onProfile(handle); // The immutable database handle is still the profile route key.
     });
@@ -179,16 +180,46 @@
     return true;
   }
   function isUsers(query){return mode==='users' || String(query||'').trim().startsWith('@')}
-  root.KomiHybridSearch={decorate,showUsers,isUsers,get mode(){return mode}};
-  document.addEventListener('keydown',event=>{
-    if((event.ctrlKey||event.metaKey) && !event.altKey &&
-       String(event.key).toLowerCase()==='k'){
-      const field=input();
-      if(!field)return;
+  const trigger = document.getElementById('komiSearchTrigger');
+  const panel = document.getElementById('komiSearchPanel');
+  let searchRoute;
+  function openHeaderSearch() {
+    const field = input();
+    if (!field || !panel || !trigger || document.querySelector('dialog:modal:not(#komiSearchPanel)')) return false;
+    searchRoute = location.href;
+    if (!panel.open) panel.showModal();
+    trigger.setAttribute('aria-expanded', 'true');
+    if (document.activeElement === field) root.showSearchDropdown?.();
+    else field.focus({preventScroll:true});
+    field.select();
+    return true;
+  }
+  root.KomiHybridSearch={decorate,showUsers,isUsers,openHeaderSearch,closeHeaderSearch,get mode(){return mode}};
+  function closeHeaderSearch(restoreFocus = true) {
+    if (!panel?.open) return;
+    ++epoch;
+    clearTimeout(timer);
+    panel.close();
+    trigger.setAttribute('aria-expanded', 'false');
+    root.closeSearchDropdown?.();
+    if (restoreFocus) trigger.focus({preventScroll:true});
+  }
+  trigger?.addEventListener('click', openHeaderSearch);
+  document.getElementById('komiSearchClose')?.addEventListener('click', () => closeHeaderSearch(true));
+  panel?.addEventListener('click', event => {
+    if (event.target !== panel) return;
+    const rect = panel.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)
+      closeHeaderSearch();
+  });
+  const main = document.getElementById('mainContainer');
+  if (main && panel) new MutationObserver(() => {
+    if (location.href !== searchRoute) closeHeaderSearch(false);
+  }).observe(main, {childList:true});
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel?.open) {
       event.preventDefault();
-      field.focus();
-      field.select();
-      root.showSearchDropdown?.();
+      closeHeaderSearch(true);
     }
   });
   // Existing social links are preserved as DOM nodes and simply moved out

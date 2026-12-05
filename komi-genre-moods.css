@@ -516,10 +516,8 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-advanc
     -webkit-line-clamp: 3;
   }
   body.komi-media-hub .komi-home-hero #heroSlider .hero-slide p {
-    max-height: 2.9em !important;
     font-size: 12px !important;
     line-height: 1.45 !important;
-    -webkit-line-clamp: 2 !important;
   }
   body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons {
     display: flex !important;

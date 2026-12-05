@@ -92,10 +92,10 @@ test('collection, folders, friends, wall, history and achievements retain their 
 });
 test('profile summary distinguishes unavailable watch totals from a genuine empty collection',()=>{
  const h=fixture().html();
- assert.match(h,/class="profile-summary"/);
+ assert.match(h,/class="profile-summary komi-profile-insights"/);
  assert.match(h,/data-profile-field="episodes"[^>]*>Загрузка…/);
  assert.match(h,/data-profile-field="hours"[^>]*>Загрузка…/);
- assert.ok(h.indexOf('Разделы профиля')<h.indexOf('class="profile-summary"'));
+ assert.ok(h.indexOf('class="profile-summary komi-profile-insights"')<h.indexOf('Разделы профиля'));
 });
 test('unverified history is absent from overview and has a loading state in its owner section',()=>{
  assert.doesNotMatch(fixture({resumeReady:false}).html(),/data-profile-resume/);

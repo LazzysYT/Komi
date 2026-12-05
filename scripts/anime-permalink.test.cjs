@@ -17,12 +17,14 @@ function simulateBridge(hash = '', search = '', posterBroken = false) {
     getAttribute(name) { return name === 'src' ? this.src : null; },
     addEventListener(name,fn) { posterEvents.set(name,fn); }
   };
+  const backdrop = {src:image.src,getAttribute(){return this.src;}};
   const location = {
     hash, search,
     replace(url) { redirects.push(url); }
   };
   const document = {
     querySelector(selector) {
+      if (selector === '.komi-title-backdrop img') return backdrop;
       assert.equal(selector, 'meta[name="komi-anime-id"]');
       return { content:'52991' };
     },
@@ -40,7 +42,7 @@ function simulateBridge(hash = '', search = '', posterBroken = false) {
     }
   };
   vm.runInNewContext(bridge, ctx, {timeout:1000});
-  return { redirects,writes,storage,location,events,image,posterEvents };
+  return { redirects,writes,storage,location,events,image,backdrop,posterEvents };
 }
 
 test('SEO detail remains readable and does not open a player without request', () => {
@@ -71,6 +73,7 @@ test('clicking watch on an existing detail page via #player triggers handoff', (
 test('broken SEO poster uses local SVG; no external executable error handler', () => {
   const run = simulateBridge('', '', true);
   assert.equal(run.image.src, '/anime-artwork.svg');
+  assert.equal(run.backdrop.src, run.image.src);
   assert.ok(run.posterEvents.has('error'));
 });
 

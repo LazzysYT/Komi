@@ -201,12 +201,19 @@ try{const code=new URL(location.href).searchParams.get('ref');if(/^[a-f0-9]{32}$
 function mount(){
  for(const [host,selector] of [[document.querySelector('.komi-hub-tools-panel'),'panel'],[document.querySelector('#profile [data-profile-tools]'),'profile']]){
    if(!host||host.querySelector('[data-community-launch]'))continue;
-   const b=btn('✧ Подборки и импорт',()=>{
-     const menu=host.closest('details.komi-hub-tools-menu');
-     if(menu){menu.open=false;menu.querySelector('summary')?.focus({preventScroll:true});}
-     hub();
-   });
-   b.dataset.communityLaunch=selector;host.append(b);
+   const b=btn('Подборки и импорт',hub);
+   b.dataset.communityLaunch=selector;
+   if(selector==='panel'){
+     b.classList.add('komi-tools-row');
+     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+     const use=document.createElementNS(svg.namespaceURI,'use');
+     svg.setAttribute('viewBox','0 0 24 24');
+     svg.setAttribute('aria-hidden','true');
+     use.setAttribute('href','/assets/navigation-icons.svg#library-big');
+     svg.append(use);
+     b.prepend(svg);
+     host.insertBefore(b,host.querySelector('#komiTopFriends'));
+   } else host.append(b);
  }
  if(owner())void refreshReferralBadge();
 }

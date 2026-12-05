@@ -28,7 +28,7 @@ function adapter(){
   return {ui:scope.window.KomiProfileUI,ctx};
 }
 test('Premium monochrome reference is scoped to existing profile and bundled last',()=>{
- const css=read('profile-premium-mono.css'),bundle=read('komi.bundle.css'),html=read('index.html');
+ const css=read('profile-premium-mono.css').replace(/\r\n/g,'\n'),bundle=read('komi.bundle.css').replace(/\r\n/g,'\n'),html=read('index.html');
  assert.match(css,/#profile\.komi-profile-premium-mono/);
  assert.doesNotMatch(css,/#[A-Fa-f0-9]*FF454F/i);
  assert.match(css,/\.profile-summary-strip/);

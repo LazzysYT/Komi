@@ -242,7 +242,7 @@ test('guest inventory gives an explicit sign-in action without inventing a balan
  await f.click('data-v7-view','owned');
  assert.equal(f.ids.length,0);
  assert.match(f.html,/Войди, чтобы увидеть свои предметы/);
- assert.match(f.html,/class="sv3-tabular">— <span>AniCoin/);
+ assert.match(f.html,/class="sv3-tabular"><span data-shop-wallet>—<\/span> <span>AniCoin/);
  await f.click('data-v7-login');
  assert.deepEqual(f.logins,['login']);
  assert.equal(f.mutations.length,0);

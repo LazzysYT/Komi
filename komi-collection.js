@@ -968,6 +968,7 @@ function pointerRatio(element,event){
 function bindInspectorTilt(stage,reset){
  const control=stage.querySelector('.kc-inspect-control');
  const frame=control.firstElementChild;
+ const disabled=()=>reducedMotion()||root.KomiMobileMotion?.limited();
  let tilt=[0,0],drag=null;
  const clamp=value=>Math.max(-58,Math.min(58,value));
  const turn=(x,y,gx,gy)=>{
@@ -977,13 +978,13 @@ function bindInspectorTilt(stage,reset){
  const restore=()=>turn(0,0);
  reset.addEventListener('click',restore);
  control.addEventListener('pointerdown',event=>{
-  if(reducedMotion()||event.button!==0)return;
+  if(disabled()||event.button!==0)return;
   drag={id:event.pointerId,x:event.clientX,y:event.clientY,tilt:[...tilt]};
   control.setPointerCapture(event.pointerId);
  });
  control.addEventListener('lostpointercapture',()=>{drag=null;});
  control.addEventListener('pointermove',event=>{
-  if(reducedMotion())return;
+  if(disabled())return;
   const [x,y]=pointerRatio(control,event);
   if(drag?.id===event.pointerId){
    turn(drag.tilt[0]-(event.clientY-drag.y)*.46,drag.tilt[1]+(event.clientX-drag.x)*.46,x*100,y*100);
@@ -994,22 +995,11 @@ function bindInspectorTilt(stage,reset){
  control.addEventListener('pointerleave',()=>{if(!drag)restore();});
  control.addEventListener('keydown',event=>{
   const delta={ArrowUp:[8,0],ArrowDown:[-8,0],ArrowLeft:[0,-8],ArrowRight:[0,8]}[event.key];
-  if(!delta||reducedMotion())return;
+  if(!delta||disabled())return;
   event.preventDefault();
   turn(tilt[0]+delta[0],tilt[1]+delta[1]);
  });
- if(reducedMotion()){reset.hidden=true;stage.closest('dialog').querySelector('.kc-tilt-hint').hidden=true;control.removeAttribute('tabindex');}
-}
-function moveGridTilt(event){
- if(event.pointerType!=='mouse'||!active()||reducedMotion())return;
- const card=event.target.closest?.('.kc-grid .kc-owned:not(.kc-flipped)');
- if(!card)return;
- const [x,y]=pointerRatio(card,event);
- setTilt(card,(.5-y)*30,(x-.5)*30,x*100,y*100);
-}
-function leaveGridTilt(event){
- const card=event.target.closest?.('.kc-grid .kc-owned');
- if(card&&!card.contains(event.relatedTarget))setTilt(card,0,0);
+ if(disabled()){reset.hidden=true;stage.closest('dialog').querySelector('.kc-tilt-hint').hidden=true;control.removeAttribute('tabindex');}
 }
 async function issuedNumber(s,id){
  const {data,error}=await packRequest('komi_collection_card_number',{p_series_id:s.seriesKey,p_character_id:id});
@@ -1138,7 +1128,7 @@ function reelMarkup(s){
  const scene=seal?'<button type="button" class="kc-peel kc-foil-control" data-kc-action="peel" aria-label="Сорвать печать с бустера">'+wrapperMarkup(false,reel)+'<span class="kc-foil-label">Открыть пак</span></button><small class="kc-peel-help">Потяни край вправо или нажми «Открыть пак».</small>':tear&&!reel.offer?wrapperMarkup(true,reel):pickScene(reel,theme);
  const actions=!reel.offer||reveal?button('Показать результат','skip-reel'):button('Закрыть пак','close-pack',{unavailable:saving});
  const recovery=reel.error?'<p class="kc-pack-error" role="alert">'+esc(reel.error)+'</p>'+button('Повторить сохранение','retry-pick',{primary:true}):'';
- return '<section class="kc-reel-panel kc-manga-panel kc-pick-panel" aria-label="Открытие бустера"'+(reveal||tear?' aria-busy="true"':'')+'><div class="kc-reel-heading"><div><div class="kc-kicker">'+esc(theme.scene)+' · '+(reel.isReplay?'Повтор сцены':'Открытие')+'</div><h3 tabindex="-1" data-kc-focus="pack-heading">'+heading+'</h3></div><span role="status">'+hint+'</span></div>'+scene+recovery+actions+'</section>';
+ return '<dialog class="komi-pack-stage" data-phase="'+reel.phase+'" aria-labelledby="kc-pack-stage-title"><section class="kc-reel-panel kc-manga-panel kc-pick-panel" aria-label="Открытие бустера"'+(reveal||tear?' aria-busy="true"':'')+'><div class="kc-reel-heading"><div><div class="kc-kicker">'+esc(theme.scene)+' · '+(reel.isReplay?'Повтор сцены':'Открытие')+'</div><h3 id="kc-pack-stage-title" tabindex="-1" data-kc-focus="pack-heading">'+heading+'</h3></div><span role="status">'+hint+'</span></div>'+scene+recovery+actions+'</section></dialog>';
 }
 function peelReel(progress=0){
  const s=state,reel=s?.reel;
@@ -1242,7 +1232,6 @@ function pointerStart(event){
  try{target.setPointerCapture(event.pointerId);}catch{}
 }
 function pointerMove(event){
- moveGridTilt(event);
  const p=peelPointer;
  if(!p||p.id!==event.pointerId||!p.target.isConnected)return;
  const dx=event.clientX-p.x,dy=event.clientY-p.y;
@@ -1261,6 +1250,7 @@ function pointerEnd(event){
  const p=peelPointer;
  if(!p||p.id!==event.pointerId)return;
  const dx=event.clientX-p.x,dy=event.clientY-p.y;
+ if(Math.hypot(dx,dy)>12)suppressPeelClickUntil=performance.now()+500;
  pointerCancel(event);
  if(dx>=55&&Math.abs(dy)<Math.max(35,dx*.65))peelReel(Math.max(0,Math.min(1,dx/85)));
 }
@@ -1459,7 +1449,7 @@ function paint(nextFocus=null){
  const selection=previous==='album-search'?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
  if(activeDialog&&(!current(activeDialog.state)||!owned.has(activeDialog.id)))closeViewer(false);
  const inAlbum=albumTab(),tabBusy=s.status==='opening'||!!s.reel;
- const header='<header class="kc-header"><div><h1>'+(inAlbum?'Коллекция карточек':'Паки')+'</h1></div>'+(inAlbum?'<span class="kc-count" role="status">Собрано: '+(known?count+' / '+roster.length:'— / '+roster.length)+'</span>':known&&s.balance!==null?'<span class="kc-count kc-pack-header-wallet"><span aria-hidden="true">A</span>'+s.balance.toLocaleString('ru-RU')+' AniCoin</span>':'')+'</header>';
+ const header='<header class="kc-header"><div><h1>'+(inAlbum?'Коллекция карточек':'Паки')+'</h1></div>'+(inAlbum?'<span class="kc-count" role="status">Собрано: '+(known?count+' / '+roster.length:'— / '+roster.length)+'</span>':known&&s.balance!==null?'<span class="kc-count kc-pack-header-wallet"><span aria-hidden="true">A</span><span data-pack-wallet>'+s.balance.toLocaleString('ru-RU')+'</span> AniCoin</span>':'')+'</header>';
  const tabs='<nav class="kc-tabs" aria-label="Разделы коллекции">'+[['cases','Паки'],['mine','Моя коллекция'],['collection','Все карты']].map(([key,label])=>button(label,key,{pressed:tab===key,unavailable:tabBusy&&tab!==key})).join('')+'</nav>';
  let body='';
  const complete=known&&count===roster.length;
@@ -1490,6 +1480,16 @@ function paint(nextFocus=null){
   const template=document.createElement('template');template.innerHTML=markup;
   host.querySelector('.kc-page').replaceWith(template.content);
  }else host.innerHTML=markup;
+ root.KomiCollectMotion?.paintBalance(host.querySelector('[data-pack-wallet]'),s.balance,s.owner,'packs');
+ const stage=host.querySelector('.komi-pack-stage');
+ if(stage){
+  stage.addEventListener('cancel',event=>{
+   event.preventDefault();
+   if(s.reel?.offer&&s.reel.phase!=='reveal')closePack(s);
+   else finishReel(s,s.reel,true);
+  });
+  if(typeof stage.showModal==='function')stage.showModal();else stage.open=true;
+ }
  void root.KomiCollectionPerks?.mountCollection(host.querySelector('.kc-page'));
  root.KomiCommunityCinema?.mountCollection(host.querySelector('.kc-page'),viewerPrograms);
  programFocus?.focus?.({preventScroll:true});
@@ -1617,7 +1617,7 @@ function render(container){
  const style=document.querySelector('link[data-komi-collection-style]');if(style&&style.media!=='all')style.media='all';
  if(host!==container){
   closeViewer(false);searchComposing=false;deferredPaint=false;
-  const listeners={click,keydown,input:inputSearch,change:changeCollectionControl,compositionstart:startSearchComposition,compositionend:endSearchComposition,pointerdown:pointerStart,pointermove:pointerMove,pointerout:leaveGridTilt,pointerup:pointerEnd,pointercancel:pointerCancel,lostpointercapture:pointerCancel};
+  const listeners={click,keydown,input:inputSearch,change:changeCollectionControl,compositionstart:startSearchComposition,compositionend:endSearchComposition,pointerdown:pointerStart,pointermove:pointerMove,pointerup:pointerEnd,pointercancel:pointerCancel,lostpointercapture:pointerCancel};
   for(const [name,handle] of Object.entries(listeners)){host?.removeEventListener(name,handle);container.addEventListener(name,handle);}
   host=container;
  }
