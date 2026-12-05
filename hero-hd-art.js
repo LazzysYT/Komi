@@ -423,7 +423,7 @@
       let description = content.querySelector('p');
       if (!description && hasDescription) {
         description = document.createElement('p');
-        description.className = 'komi-hub-description';
+        description.className = 'komi-hub-description line-clamp-3';
         content.insertBefore(description,content.querySelector('.hero-buttons') || null);
       }
       if (description) {

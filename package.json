@@ -1,0 +1,11 @@
+{
+  "name": "komianime",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-home-shell.cjs --check && node scripts/minify-static.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "postcss": "8.5.6"
+  }
+}

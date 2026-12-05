@@ -72,13 +72,13 @@
     id, title, year, type, poster: 'https://shikimori.io/uploads/poster/animes/' + id + '/' + poster + '.jpeg'
   }));
   const genreOptions = [
-    {name:'Экшен',subtitle:'Бои и приключения',symbol:'↗',choices:['Экшен']},
-    {name:'Романтика',subtitle:'Любовь и отношения',symbol:'♡',choices:['Романтика']},
-    {name:'Фэнтези',subtitle:'Магия и приключения',symbol:'✧',choices:['Фэнтези']},
-    {name:'Комедия',subtitle:'Юмор и пародии',symbol:'☺',choices:['Комедия']},
-    {name:'Исэкай',subtitle:'Другие миры',symbol:'◇',choices:['Исэкай','Исекай']},
-    {name:'Детектив',subtitle:'Тайны и расследования',symbol:'⌕',choices:['Детектив']},
-    {name:'Повседневность',subtitle:'Обычная жизнь',symbol:'☼',choices:['Повседневность']}
+    {name:'Экшен',subtitle:'Бои и приключения',icon:'shuffle',choices:['Экшен']},
+    {name:'Романтика',subtitle:'Любовь и отношения',icon:'bookmark',choices:['Романтика']},
+    {name:'Фэнтези',subtitle:'Магия и приключения',icon:'sparkles',choices:['Фэнтези']},
+    {name:'Комедия',subtitle:'Юмор и пародии',icon:'users',choices:['Комедия']},
+    {name:'Исекай',subtitle:'Другие миры',icon:'layers',choices:['Исекай','Исэкай','Isekai']},
+    {name:'Детектив',subtitle:'Тайны и расследования',icon:'search',choices:['Детектив']},
+    {name:'Повседневность',subtitle:'Обычная жизнь',icon:'calendar-days',choices:['Повседневность']}
   ];
   function genreShelf(animeList) {
     const genres = new Set();
@@ -92,17 +92,17 @@
         return '<button type="button" class="komi-home-genre-card"' +
           (genre ? ' data-komi-genre="' + escape(genre) + '"' :
             ' disabled title="Тайтлов в этой категории пока нет"') +
-          '><span class="komi-home-genre-symbol" aria-hidden="true">' + option.symbol + '</span>' +
+          '><span class="komi-home-genre-symbol" aria-hidden="true">' + homeIcon(option.icon) + '</span>' +
           '<span class="komi-home-genre-name">' + escape(option.name) + '</span>' +
           '<span class="komi-home-genre-caption">' + escape(option.subtitle) + '</span></button>';
       }).join('') + '</div></section>';
   }
-  function heroChevron(direction) {
-    const path = direction === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6';
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="' + path + '"></path></svg>';
+  function homeIcon(name) {
+    return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#' +
+      name + '"/></svg>';
   }
+  function heroChevron(direction) { return homeIcon(direction === 'left' ? 'chevron-left' : 'chevron-right'); }
   function railControls(railId, label) {
     const button = (direction, name) => '<button class="komi-home-rail-button" type="button" data-komi-rail-scroll="' +
       direction + '" aria-label="' + name + '" aria-controls="' + railId + '" aria-disabled="true">' + heroChevron(direction) + '</button>';
@@ -146,7 +146,7 @@
     if (!slides.length) return '';
     const slideCount = slides.length;
     const index = ((Number(context.currentSlideIndex) || 0) % slideCount + slideCount) % slideCount;
-    const playSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8a1 1 0 0 1 1.5-.86l11 7.2a1 1 0 0 1 0 1.72l-11 7.2A1 1 0 0 1 7 19.2V4.8Z"/></svg>';
+    const playSvg = homeIcon('play');
     const plus = '<svg class="komi-ui-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
 
     return '<section class="komi-home-hero" aria-label="Рекомендуем посмотреть">' +
@@ -182,7 +182,7 @@
           '<div class="komi-home-hero-content">' +
           (facts.length ? '<div class="hero-meta">' + facts.join(' / ') + '</div>' : '') +
           '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text"><a href="' + route + '">' + escape(anime.title) + '</a></h2></div>' +
-          '<p class="komi-hub-description"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
+          '<p class="komi-hub-description line-clamp-3"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
           (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' :
             '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>') +

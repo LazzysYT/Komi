@@ -92,8 +92,14 @@ test('guest catalog filter executes the real result pipeline on card-shaped data
   assert.deepEqual(ids(), ['31240','30831']);
 });
 
-test('home genre link keeps the deep link used by visitors', () => {
+test('the visible genre is unique while historic URLs still resolve', () => {
   const {window: {KomiGenreMoods}} = makeContext();
   const link = KomiGenreMoods.render({navigation:true});
-  assert.ok(link.includes(`href="/catalog?genre=${encodeURIComponent('Исэкай')}"`));
+  assert.ok(link.includes(`href="/catalog?genre=${encodeURIComponent('Исекай')}"`));
+  assert.ok(!link.includes(`href="/catalog?genre=${encodeURIComponent('Исэкай')}"`));
+  for (const oldValue of ['Исэкай', 'Исекай', ' ISEKAI '])
+    assert.equal(KomiGenreMoods.canonicalName(oldValue), 'Исекай');
+  const genres = app.match(/const availableGenresList = \[(.*?)\];/)[1];
+  assert.equal((genres.match(/'Исекай'/g) || []).length, 1);
+  assert.ok(!genres.includes('Исэкай'));
 });

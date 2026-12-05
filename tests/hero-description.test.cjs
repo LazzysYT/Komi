@@ -52,7 +52,7 @@ test('the actual first-paint seed renders five complete editorial summaries and 
   const featured = scope.KomiHomeSnapshot.featured(scope.KomiHomeSeed,a=>a.year);
   assert.equal(slides.length,5);
   slides.forEach((slide,i) => {
-    const text = slide.match(/<p class="komi-hub-description"[^>]*>(.*?)<\/p>/)[1];
+    const text = slide.match(/<p class="komi-hub-description line-clamp-3"[^>]*>(.*?)<\/p>/)[1];
     const expected = description.hero(featured[i].id, featured[i].desc);
     assert.equal(text,expected);
     assert.ok(text.length <= description.HERO_LIMIT);
@@ -71,13 +71,13 @@ test('hero content is escaped once after cleaning, and missing years add no orph
   const html = scope.KomiHomeDiscovery.render({animeList:[{id:'1',title:'Title',year:'',shikiRating:9,
     poster:'https://example.org/1.jpg',desc:'[b]Tom &amp; Jerry[/b] «История».',episodeCount:1}],
     currentUser:null,currentSlideIndex:0,year:()=>'',type:()=>'',artwork:a=>a.poster,renderCard:()=>'',genres:()=>''});
-  assert.match(html,/<p class="komi-hub-description">Tom &amp; Jerry «История»\.<\/p>/);
+  assert.match(html,/<p class="komi-hub-description line-clamp-3">Tom &amp; Jerry «История»\.<\/p>/);
   assert.match(html,/<div class="hero-meta">★ 9\.00<\/div>/);
   assert.doesNotMatch(html,/Tom &amp;amp;/);
 });
 
-test('live public metadata cannot replace editorial descriptions with truncated text', async () => {
-  const value = '[character=5 ичиго-куросаки] возвращается. ' + 'Полное описание продолжается. '.repeat(25);
+test('live public metadata preserves the entire synopsis for featured titles', async () => {
+  const value = '[character=5 ичиго-куросаки] возвращается. ' + 'Полное описание продолжается. '.repeat(40) + 'Последнее предложение синопсиса.';
   const query = {select:()=>query,eq:()=>query,abortSignal:()=>query,
     maybeSingle:async()=>({data:{description:value},error:null})};
   const scope = vm.createContext({window:{KomiDescription:description},_supabase:{from:()=>query},
@@ -85,10 +85,12 @@ test('live public metadata cannot replace editorial descriptions with truncated 
   const app = read('app-main.js');
   vm.runInContext(app.slice(app.indexOf('window.komiFetchHeroMetadata ='),app.indexOf('function startHeroAutoSlide()')),scope);
   const item = await scope.window.komiFetchHeroMetadata('60636');
-  assert.equal(item.description,description.hero('60636',value));
-  assert.match(item.description,/Яхве.*Ичиго Куросаки/);
+  assert.equal(item.description,description.clean(value).replace('ичиго-куросаки','Ичиго Куросаки'));
+  assert.match(item.description,/^Ичиго Куросаки/);
+  assert.match(item.description,/Последнее предложение синопсиса\.$/);
+  assert.ok(item.description.length > 850);
+  assert.equal(description.hero('60636','Аниме',{live:true}),description.hero('60636',''));
   const other = await scope.window.komiFetchHeroMetadata('777');
   assert.equal(other.description,description.clean(value));
   assert.ok(other.description.length > description.HERO_LIMIT);
-  assert.ok(item.description.length <= description.HERO_LIMIT);
 });
