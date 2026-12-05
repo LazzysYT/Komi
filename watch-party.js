@@ -1,6 +1,7 @@
 let partyRoom;
 let partyTimer;
 let partyVisibilityListener = null;
+let partyViewportCleanup = null;
 let partyGeneration = 0;
 let partyWrites = Promise.resolve();
 let partyHeartbeat = 0;
@@ -44,7 +45,92 @@ function partySignedIn() {
     return false;
 }
 
+// Scoped to one room: Safari may shrink and pan only the visual viewport.
+function useVisualViewportHeight(modal, field, messages) {
+    const viewport = window.visualViewport;
+    const mobile = window.matchMedia('(max-width: 767px)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const layout = modal.querySelector('.komi-party-room-layout');
+    const height = () => Math.floor(viewport?.height || window.innerHeight);
+    let restingHeight = height(), lastWidth = window.innerWidth;
+    let frame = 0, chatFrame = 0, keyboard = false, roomTop = 0;
+    const priorPageScroll = window.scrollY;
+    let resetPageScroll = false;
+    const clear = () => {
+        modal.style.removeProperty('--wp-vh');
+        modal.style.removeProperty('--wp-top');
+        delete modal.dataset.wpKeyboard;
+    };
+    function update() {
+        frame = 0;
+        if (!mobile.matches || (viewport?.scale || 1) > 1.01) {
+            clear();
+            keyboard = false;
+            restingHeight = height();
+            return;
+        }
+        const visible = height();
+        const top = Math.max(0, viewport?.offsetTop || 0);
+        const focused = document.activeElement === field;
+        if (Math.abs(window.innerWidth - lastWidth) > 32) restingHeight = visible;
+        lastWidth = window.innerWidth;
+        const occluded = restingHeight - visible > 65 || top > 12 || window.innerHeight - visible > 65;
+        const nextKeyboard = (focused || keyboard) && occluded;
+        if (!focused && !nextKeyboard) restingHeight = visible;
+        const opening = nextKeyboard && !keyboard;
+        const closing = !nextKeyboard && keyboard;
+        const followChat = opening && messages.scrollHeight - messages.scrollTop - messages.clientHeight < 36;
+        if (opening) roomTop = layout.scrollTop;
+        modal.style.setProperty('--wp-vh', visible + 'px');
+        modal.style.setProperty('--wp-top', top + 'px');
+        modal.toggleAttribute('data-wp-keyboard', nextKeyboard);
+        keyboard = nextKeyboard;
+
+        if (nextKeyboard) {
+            layout.scrollTop = 0;
+            if (focused && window.scrollY > 0) {
+                resetPageScroll = true;
+                window.scrollTo({left: 0, top: 0, behavior: 'instant'});
+            }
+        } else if (closing) {
+            layout.scrollTop = roomTop;
+            cancelAnimationFrame(chatFrame);
+        }
+        if (followChat) {
+            cancelAnimationFrame(chatFrame);
+            chatFrame = requestAnimationFrame(() => {
+                messages.scrollTo({top: messages.scrollHeight, behavior: reduced.matches ? 'instant' : 'smooth'});
+            });
+        }
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const bind = active => {
+        const method = active ? 'addEventListener' : 'removeEventListener';
+        viewport?.[method]('resize', schedule, {passive:true});
+        viewport?.[method]('scroll', schedule, {passive:true});
+        window[method]('resize', schedule, {passive:true});
+        window[method]('scroll', schedule, {passive:true});
+        field[method]('focus', schedule);
+        field[method]('blur', schedule);
+    };
+    const onBreakpoint = () => { bind(mobile.matches); schedule(); };
+    if (mobile.matches) { bind(true); update(); }
+    mobile.addEventListener('change', onBreakpoint);
+    return () => {
+        cancelAnimationFrame(frame);
+        cancelAnimationFrame(chatFrame);
+        mobile.removeEventListener('change', onBreakpoint);
+        bind(false);
+        clear();
+        if (resetPageScroll && priorPageScroll > 0 && window.scrollY === 0) {
+            window.scrollTo({left: 0, top: priorPageScroll, behavior: 'instant'});
+        }
+    };
+}
+
 function partyPanel(html, isRoom = false) {
+    partyViewportCleanup?.();
+    partyViewportCleanup = null;
     const modal = document.getElementById('watchPartyModal');
     modal.classList.toggle('komi-party-room-active', isRoom);
     modal.classList.remove('komi-party-fullscreen');
@@ -444,6 +530,7 @@ async function enterParty(room) {
     const chatBox = document.getElementById('partyChatBox');
     const chatForm = document.getElementById('partyChat');
     const chatField = chatForm.elements.message;
+    partyViewportCleanup = useVisualViewportHeight(document.getElementById('watchPartyModal'), chatField, chatBox);
     const chatButton = chatForm.querySelector('button[type="submit"]');
     const chatStatus = document.getElementById('partyChatStatus');
     const chatLength = document.getElementById('partyChatLength');
@@ -1053,6 +1140,8 @@ async function enterParty(room) {
 
 function leaveWatchPartyRoom() {
     ++partyGeneration;
+    partyViewportCleanup?.();
+    partyViewportCleanup = null;
     clearTimeout(partyTimer);
     if (partyVisibilityListener) {
         document.removeEventListener('visibilitychange', partyVisibilityListener);

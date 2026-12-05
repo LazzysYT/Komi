@@ -114,3 +114,107 @@ test('Watch Party Obsidian: genuine sync, grayscale stack, safe copy, responsive
         }
     } finally {await browser.close();}
 });
+
+test('390px Watch Party keeps playback and the composer inside the keyboard-adjusted viewport', {timeout:50000}, async()=>{
+    const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+    try {
+        for(const visualOnly of [true,false]){
+            const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+            page.setDefaultTimeout(6000);
+            if(visualOnly){
+                await page.addInitScript(()=>{
+                    const viewport=new EventTarget();
+                    Object.assign(viewport,{width:390,height:844,offsetTop:0,scale:1});
+                    Object.defineProperty(window,'visualViewport',{value:viewport});
+                    window.shiftKeyboard=(height,offsetTop,event)=>{
+                        Object.assign(viewport,{height,offsetTop});
+                        viewport.dispatchEvent(new Event(event));
+                    };
+                });
+            }
+            await page.route('**/*',route=>{
+                const url=new URL(route.request().url());
+                if(url.origin!==origin)return route.abort();
+                if(url.pathname==='/keyboard-video.mp4')return route.fulfill({path:media,contentType:'video/mp4'});
+                if(url.pathname.startsWith('/api/'))return route.fulfill({json:[]});
+                const file=path.resolve(root,url.pathname==='/'?'index.html':url.pathname.slice(1));
+                return file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()
+                    ? route.fulfill({path:file}) : route.fulfill({status:404});
+            });
+            await page.goto(origin,{waitUntil:'load'});
+            assert.match(await page.locator('meta[name=viewport]').getAttribute('content'),/interactive-widget=resizes-content/);
+            await page.evaluate(async origin=>{
+                const room={id:'keyboard-fixture',host:'host',anime_id:'1',name:'Длинное название мобильной комнаты для проверки клавиатуры',
+                    episode:0,source:'Direct',position:0,playing:false,max_participants:10,private:true,changed_at:new Date().toISOString(),
+                    messages:Array.from({length:24},(_,i)=>({id:i,author:'Участник',text:'Сообщение '+i}))};
+                currentUser={authUserId:'host',username:'host'};
+                animeList=[{id:'1',title:'Тест',komiDetailsLoaded:true,episodes:[{season:1,number:1,sources:{Direct:origin+'/keyboard-video.mp4'}}]}];
+                _supabase={rpc:async name=>({data:name==='komi_party'?room:[]}),from:()=>({select:()=>({in:()=>Promise.resolve({data:[]})})})};
+                await enterParty(room);
+            },origin);
+            const modal=page.locator('#watchPartyModal');
+            const player=modal.locator('#partyPlayerFrame');
+            const field=modal.getByRole('textbox',{name:'Новое сообщение'});
+            const chat=modal.locator('#partyChatBox');
+            const measure=()=>modal.evaluate(el=>{
+                const viewport=visualViewport;
+                const measure=selector=>{
+                    const rect=el.querySelector(selector).getBoundingClientRect();
+                    return {top:rect.top-viewport.offsetTop,bottom:rect.bottom-viewport.offsetTop,height:rect.height};
+                };
+                const list=el.querySelector('#partyChatBox');
+                const room=el.querySelector('.komi-party-room-layout');
+                return {screen:viewport.height,modal:el.getBoundingClientRect().height,
+                    player:measure('#partyPlayerFrame'),input:measure('#partyChat textarea'),
+                    send:measure('#partyChat button'),chatHeight:list.clientHeight,
+                    chatScrollable:getComputedStyle(list).overflowY==='auto',
+                    nearLatest:list.scrollHeight-list.clientHeight-list.scrollTop<4,roomScroll:room.scrollTop,overflow:el.scrollWidth>el.clientWidth+1};
+            });
+            await player.waitFor();
+            const initialHeight=await modal.evaluate(el=>el.getBoundingClientRect().height);
+            assert.ok(initialHeight>=800);
+            const content=modal.locator('#watchPartyModalContent');
+            assert.equal(await content.evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'18px');
+            await modal.getByRole('button',{name:'Развернуть просмотр на весь экран'}).click();
+            assert.equal(await content.evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'0px');
+            await modal.getByRole('button',{name:'Вернуться к окну с закруглёнными краями'}).click();
+            await chat.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+            await field.tap();
+            if(visualOnly)await page.evaluate(()=>shiftKeyboard(420,0,'resize'));
+            else await page.setViewportSize({width:390,height:420});
+            await modal.and(page.locator('[data-wp-keyboard]')).waitFor();
+            await page.waitForFunction(()=>{
+                const el=document.getElementById('partyChatBox');
+                return el.scrollHeight-el.clientHeight-el.scrollTop<4;
+            });
+            if(visualOnly){
+                await page.evaluate(()=>shiftKeyboard(420,74,'scroll'));
+                await page.waitForFunction(()=>document.getElementById('watchPartyModal').style.getPropertyValue('--wp-top')==='74px');
+            }
+            const geo=await measure();
+            for(const key of ['player','input','send']){
+                assert.ok(geo[key].height>0 && geo[key].top>=-1 && geo[key].bottom<=geo.screen+1, JSON.stringify(geo));
+            }
+            assert.ok(geo.player.height>=85 && geo.chatHeight>40 && geo.chatScrollable && geo.nearLatest, JSON.stringify(geo));
+            assert.equal(geo.roomScroll,0);
+            assert.equal(geo.overflow,false);
+            assert.equal(await field.evaluate(el=>document.activeElement===el),true);
+            assert.equal(await modal.getByRole('heading',{name:'Очередь серий'}).isVisible(),false);
+
+            // Closing the keyboard restores controls and normal height.
+            await field.blur();
+            if(visualOnly)await page.evaluate(()=>shiftKeyboard(844,0,'resize'));
+            else await page.setViewportSize({width:390,height:844});
+            await modal.getByRole('heading',{name:'Очередь серий'}).waitFor();
+            assert.ok(await modal.evaluate(el=>el.getBoundingClientRect().height)>=800);
+            await modal.getByRole('button',{name:'Закрыть комнату'}).click();
+            await modal.waitFor({state:'hidden'});
+            if(visualOnly)await page.evaluate(()=>shiftKeyboard(480,56,'scroll'));
+            await page.evaluate(()=>new Promise(requestAnimationFrame));
+            assert.deepEqual(await modal.evaluate(el=>[
+                el.style.getPropertyValue('--wp-vh'),el.style.getPropertyValue('--wp-top'),el.hasAttribute('data-wp-keyboard')
+            ]),['','',false]);
+            await page.close();
+        }
+    }finally{await browser.close();}
+});
