@@ -52,10 +52,10 @@ function card(row, original, eager, high) {
   const episodeText = episodeCardLabel(inventory,type === 'Фильм') ||
     (!inventory.mainCount && !inventory.extraCount && announcedRelease(data,year) ? 'Анонс' : '');
   const score = Number(data.shikiRating);
-  const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
+  const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
   const image = cachedPosterUrl(original);
-  const metadata = [year, type, episodeText].filter(Boolean).join(' · ');
-  return '<article class="komi-catalog-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
+  const metadata = [year, episodeText || type].filter(Boolean).join(' · ');
+  return '<article class="komi-catalog-card komi-editorial-card" data-komi-anime-id="' + row.shikimori_id + '"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
     + '<span class="komi-discovery-poster"><img src="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')

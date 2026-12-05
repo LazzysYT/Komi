@@ -11,7 +11,7 @@ test('fixed hero reference stays inside a template until daily artwork is decode
   const templates=[...main.matchAll(/<template class="komi-boot-real-hero">([\s\S]*?)<\/template>/g)];
   assert.equal(templates.length,1,'One dormant hero template is retained');
   assert.match(templates[0][1],/<section class="komi-home-hero"/);
-  assert.match(templates[0][1],/data-komi-promo="brand-loop"/);
+  assert.doesNotMatch(templates[0][1],/data-komi-promo=/);
   const visibleMain=main.replace(templates[0][0],'');
   assert.doesNotMatch(visibleMain,/id="heroSlider"|class="hero-slide\b/,
     'A fixed editorial title must not paint before the daily hero is ready');

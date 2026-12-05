@@ -135,7 +135,7 @@ module.exports = async function animePage(req,res) {
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="/komi-journey.css?v=20261205-cinema-party">
-<link rel="stylesheet" href="/komi-mobile.css?v=20261205-obsidian">
+<link rel="stylesheet" href="/komi-mobile.css?v=20261205-editorial">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">

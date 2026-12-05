@@ -91,20 +91,11 @@ function routeOffline(route) {
       }
       if (width === 320 || width === 390 || width === 1440) {
         const hero = page.locator('.komi-home-hero');
-        const winterSlide = hero.locator('[data-komi-promo="winter-picks"]');
-        await winterSlide.waitFor({ state: 'attached' });
-        assert.equal(await hero.locator('.hero-dot').count(), 6);
-        assert.equal(await hero.locator('[data-komi-hero-video]').count(), 0);
+        assert.equal(await hero.locator('.hero-dot').count(), 5);
+        assert.equal(await hero.locator('[data-komi-promo],[data-komi-hero-video]').count(),0);
         assert.equal(await snow.count(),0);
-
-        await hero.getByRole('button', { name: 'Показать слайд 6' }).click();
-        const picksLink = winterSlide.getByRole('link', { name: 'Открыть подборку' });
-        await picksLink.waitFor();
-        assert.equal(await winterSlide.locator('img').evaluate(img => img.complete && img.naturalWidth === 1280), true);
-        assert.ok(await winterSlide.locator('p').evaluate(text => text.scrollHeight <= text.clientHeight + 1),
-          'The seasonal copy fits in its reserved space');
-        await picksLink.focus();
-        await picksLink.press('Enter');
+        await menuTrigger.click();
+        await jump.press('Enter');
         await page.waitForURL('**/#winter-picks');
         const shelf = page.getByRole('region', { name: 'Зимняя подборка' });
         const picksRail = shelf.locator('.komi-home-rail');
@@ -114,7 +105,7 @@ function routeOffline(route) {
         assert.deepEqual(routes, ['34798', '759', '55866', '35839', '4224', '55115', '31043', '7311',
           '52173', '12355', '36028', '16417', '1689', '1530', '18245', '35838'].map(id => '/anime/' + id));
         assert.equal(await shelf.locator('.komi-home-subtitle').textContent(), `${routes.length} аниме для длинных зимних вечеров`);
-        assert.ok((await hero.boundingBox()).y < -23, 'The garland scrolls away with the banner');
+        assert.ok((await hero.boundingBox()).y < -23, 'The hero scrolls away when the collection opens');
         assert.ok((await shelf.boundingBox()).y >= 0, 'Keyboard navigation reaches the collection');
         if (width >= 768) {
           const back = shelf.getByRole('button', { name: 'Листать назад' });
@@ -159,11 +150,11 @@ function routeOffline(route) {
     await expired.route('**/*', routeOffline);
     await expired.addInitScript(() => { Date.now = () => Date.parse('2027-01-15T00:00:00+02:00'); });
     await expired.goto(base, { waitUntil: 'domcontentloaded' });
-    await expired.waitForSelector('.komi-home-discovery:not([data-komi-boot-preview]) [data-komi-promo="brand-loop"]', { state: 'attached' });
+    await expired.waitForSelector('.komi-home-discovery:not([data-komi-boot-preview]) .hero-slide.active', { state: 'attached' });
     assert.equal(await expired.locator('html.komi-winter, #winter-picks, [data-komi-promo="winter-picks"]').count(), 0);
     assert.equal(await expired.getByRole('link', { name: 'Зимняя подборка', exact: true }).count(), 0);
     await expired.close();
-    console.log('The original carousel promo returns after the winter season');
+    console.log('The seasonal shelf expires without adding a promotional slide');
   } finally {
     await browser.close();
   }

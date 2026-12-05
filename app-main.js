@@ -2197,7 +2197,7 @@ async function komiLoadCatalogPages() {
                         slide.querySelector('.komi-hub-genres')?.textContent || '',
                         slide.querySelector('.komi-hub-play')?.getAttribute('href') || '',
                         slide.querySelector('.komi-hub-info')?.getAttribute('href') || '',
-                        slide.querySelector('.komi-hub-list')?.dataset.komiOnclick || ''
+                        slide.querySelector('.komi-hero-list [data-komi-quick-status][aria-pressed="true"]')?.dataset.komiQuickStatus || ''
                     ]));
                     const homeMarkup = window.KomiHomeDiscovery.render({
                         animeList: komiHomeCatalogReady ? animeList : komiHomePreviewCatalog,
@@ -3997,7 +3997,7 @@ async function komiLoadCatalogPages() {
             const year=komiAnimeYear(anime);
             const type=komiCatalogType(anime);
             const score=Number(anime.shikiRating);
-            const rating=Number.isFinite(score)&&score>0?score.toFixed(1):'—';
+            const rating=Number.isFinite(score)&&score>0?score.toFixed(2):'—';
             const genres=Array.isArray(anime.genres)?anime.genres:[anime.genre].filter(Boolean);
             const genreText=escapeFriendHtml(genres.slice(0,2).join(', '));
             const name=escapeFriendHtml(anime.title||anime.originalTitle||'Без названия');
@@ -4011,7 +4011,7 @@ async function komiLoadCatalogPages() {
                 const counts = KomiPlayerCore.episodeInventory(anime,id);
                 const episodeText = counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                     KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
-                const metadata = [year, type, episodeText].filter(Boolean).map(escapeFriendHtml).join(' · ');
+                const metadata = (watchRelated ? [year, type, episodeText] : [year, episodeText || type]).filter(Boolean).map(escapeFriendHtml).join(' · ');
                 const imageAttrs = inCatalog ? 'src="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                     watchRelated ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                     'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
@@ -4038,7 +4038,7 @@ async function komiLoadCatalogPages() {
             const statusMarkup = safeStatus ? '<span class="komi-card-status" title="' + escapeFriendHtml(statusText) + '">' + escapeFriendHtml(statusText) + '</span>' : '';
             const quickStatusMarkup = '<div class="komi-card-quick" data-komi-quick-id="' + escapeFriendHtml(id) + '">' +
                 '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-label="В список: '+name+'" aria-expanded="false" title="Добавить в список">' +
-                (storefrontLink ? '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span>В список</span>' : '+') + '</button>' +
+                (storefrontLink ? '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>' : '+') + '</button>' +
                 '<div class="komi-card-quick-menu" role="group" aria-label="Выбрать статус для '+name+'">' +
                 ['Смотрю','В планах','Просмотрено'].map(option =>
                     '<button type="button" data-komi-quick-status="' + option + '" aria-pressed="' + (status===option) + '">' + option + '</button>'
@@ -4048,12 +4048,14 @@ async function komiLoadCatalogPages() {
             if (storefrontLink) {
                 const hideWatchAction = (KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) &&
                     !komiCatalogPlayable(anime);
-                return '<article class="komi-catalog-card komi-motion-card" data-komi-anime-id="' + id + '">' + storefrontLink +
+                return '<article class="komi-catalog-card komi-motion-card komi-editorial-card" data-komi-anime-id="' + id + '">' + storefrontLink +
+                    '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + name + '" aria-expanded="false" data-komi-card-actions>' +
+                    '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>' +
                     '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel">' +
                     (hideWatchAction ? '' : '<button type="button" class="komi-catalog-watch" data-komi-onclick="playSound();openWatchModal(\'' + id +
                     '\')" aria-label="Смотреть: ' + name + '" title="Смотреть"><svg aria-hidden="true" viewBox="0 0 24 24">' +
                     '<path fill="currentColor" d="M8 5v14l11-7z"/></svg><span>Смотреть</span></button>') + quickStatusMarkup + '</div>' +
-                    (statusMarkup || (fresh && !hideWatchAction ? '<span class="komi-card-status">Новая серия</span>' : '')) + '</div></article>';
+                    '</div></article>';
             }
             const posterSource=komiCardPosterSource(anime.poster || anime.banner);
             const poster=escapeFriendHtml(posterSource.preferred);

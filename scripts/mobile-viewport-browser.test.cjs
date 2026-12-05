@@ -196,7 +196,10 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       const link=card.locator('a.komi-discovery-card');
       const titleUrl=await link.getAttribute('href');
       assert.match(titleUrl,/^\/anime\/\d+/);
-      assert.equal(await card.locator('.komi-motion-quick-panel').evaluate(el=>getComputedStyle(el).opacity),'1');
+      assert.equal(await card.locator('.komi-motion-quick-panel').evaluate(el=>getComputedStyle(el).opacity),'0');
+      await card.locator('[data-komi-card-actions]').tap();
+      await card.locator('.komi-catalog-watch').waitFor();
+      assert.equal(await card.locator('[data-komi-card-actions]').getAttribute('aria-expanded'),'true');
       assert.ok((await card.locator('.komi-catalog-watch').boundingBox()).height>=44);
       await viewportFits(page,'catalog '+width);
       await link.locator('.komi-discovery-poster').tap();

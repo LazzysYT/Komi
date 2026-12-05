@@ -221,7 +221,7 @@ const make=(id,year,score)=>({
         slides:document.querySelectorAll('#mainContainer .komi-home-hero .hero-slide').length};
     });
     assert.deepEqual(preview.ids,curatedIds,'The public seed must retain the daily curated order');
-    assert.equal(preview.slides,6,'The five daily titles retain the additional promo slide');
+    assert.equal(preview.slides,5,'The editorial carousel shows five daily titles with no promo slot');
     assert.ok(preview.seedTitle,'The daily lead must have a bundled seed title');
     assert.equal(preview.ready,false,'The first 48 records must not be marked as complete');
     assertDailyPair(seedFrame,preview.seedTitle);

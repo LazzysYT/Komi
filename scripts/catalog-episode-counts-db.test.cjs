@@ -54,7 +54,7 @@ test('actual SSR catalog and title handlers render the split with no episode fet
   try{
     let res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
     assert.equal(res.statusCode,200); assert.equal(calls.length,1);
-    assert.match(res.body,/<small>Сериал · 64 сер\. \+ 4 доп\.<\/small>/);
+    assert.match(res.body,/<small>64 сер\. \+ 4 доп\.<\/small>/);
     assert.doesNotMatch(res.body,/<small>Фильм[^<]+сер\./);
     res=response(); await anime({method:'GET',query:{id:'5114'}},res);
     assert.equal(res.statusCode,200); assert.equal(calls.length,2);
