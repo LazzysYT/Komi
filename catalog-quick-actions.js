@@ -99,7 +99,7 @@
         return svg;
     }
     function cardTitle(card) {
-        return card.querySelector('.komi-discovery-copy > strong')?.textContent.trim() || 'Аниме';
+        return card.querySelector(':is(.komi-discovery-copy,.komi-home-release-copy) > strong')?.textContent.trim() || 'Аниме';
     }
     const ownedStatus = id => {
         const user = typeof currentUser === 'undefined' ? null : currentUser;
@@ -155,12 +155,16 @@
             const previous = document.activeElement?.closest?.('[data-komi-quick-open]');
             const previousCard = previous?.closest(cardSelector);
             const previousId = previousCard?.dataset.komiAnimeId;
+            const previousEpisode = previousCard?.querySelector(':scope > .komi-home-release-card')?.getAttribute('href');
+            const previousShelf = previousCard?.closest('.komi-home-shelf')?.id;
             queueMicrotask(() => {
                 refreshPending = false;
                 refreshStatusCards();
                 if (!previousId || previous.isConnected || document.activeElement !== document.body) return;
-                const next = [...(document.getElementById('mainContainer')?.querySelectorAll(cardSelector) || [])]
-                    .find(card => card.dataset.komiAnimeId === previousId && card.querySelector('[data-komi-card-panel]'));
+                const sameCards = [...(document.getElementById('mainContainer')?.querySelectorAll(cardSelector) || [])]
+                    .filter(card => card.dataset.komiAnimeId === previousId && card.querySelector('[data-komi-card-panel]') &&
+                        card.querySelector(':scope > .komi-home-release-card')?.getAttribute('href') === previousEpisode);
+                const next = sameCards.find(card => card.closest('.komi-home-shelf')?.id === previousShelf) || sameCards[0];
                 if (!next) return;
                 ensureCardActions(next);
                 if (!desktop.matches && !next.querySelector(':scope > .komi-card-pinned-status')) {
@@ -227,9 +231,28 @@
         host.append(menu);
     }
     function closeMenu(host) {
+        const episodeCard = host.closest('.komi-episode-status-card');
+        if (episodeCard && host.classList.contains('is-open')) {
+            episodeCard.classList.remove('komi-actions-open');
+            episodeCard.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','false');
+        }
         host.classList.remove('is-open');
         host.querySelector('[data-komi-quick-open]')?.setAttribute('aria-expanded', 'false');
         host.querySelector('.komi-card-quick-menu')?.remove();
+    }
+    function toggleMenu(host, origin) {
+        if (host.classList.contains('is-open')) { closeMenu(host); return; }
+        closeMenus(host);
+        mountStatusMenu(host);
+        host.classList.add('is-open');
+        host.komiMenuOrigin = origin;
+        host.querySelector('[data-komi-quick-open]')?.setAttribute('aria-expanded','true');
+        const episodeCard = host.closest('.komi-episode-status-card');
+        if (episodeCard && !desktop.matches) {
+            episodeCard.classList.add('komi-actions-open');
+            episodeCard.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','true');
+        }
+        host.querySelector('[data-komi-quick-status]')?.focus({preventScroll:true});
     }
     function closeMenus(except) {
         document.querySelectorAll('.komi-card-quick.is-open').forEach(host => {
@@ -258,8 +281,13 @@
         if (target && card) {
             event.preventDefault();
             event.stopPropagation();
-            closeMenus();
             ensureCardActions(card);
+            if (card.classList.contains('komi-episode-status-card')) {
+                const host = card.querySelector(':scope > .komi-card-pinned-status, [data-komi-card-panel] > .komi-card-quick');
+                if (host) toggleMenu(host,target);
+                return;
+            }
+            closeMenus();
             const open = card.classList.toggle('komi-actions-open');
             target.setAttribute('aria-expanded', String(open));
             return;
@@ -277,14 +305,7 @@
         event.stopPropagation();
         const open = event.target.closest('[data-komi-quick-open]');
         if (open) {
-            if (host.classList.contains('is-open')) closeMenu(host);
-            else {
-                closeMenus(host);
-                mountStatusMenu(host);
-                host.classList.add('is-open');
-                open.setAttribute('aria-expanded','true');
-                host.querySelector('[data-komi-quick-status]')?.focus({preventScroll:true});
-            }
+            toggleMenu(host,open);
             return;
         }
         const choice = event.target.closest('[data-komi-quick-status]');
@@ -293,7 +314,7 @@
         const status = choice.dataset.komiQuickStatus;
         closeMenus();
         if (!/^[1-9][0-9]{0,14}$/.test(animeId) || !allowed.has(status)) return;
-        host.querySelector('[data-komi-quick-open]')?.focus({preventScroll:true});
+        (host.komiMenuOrigin || host.querySelector('[data-komi-quick-open]'))?.focus({preventScroll:true});
         if (typeof setAnimeStatus === 'function') void setAnimeStatus(animeId, status);
     }, true);
     document.addEventListener('keydown', event => {
@@ -301,7 +322,7 @@
         if (event.key === 'Escape' && host?.classList.contains('is-open')) {
             closeMenus();
             event.stopPropagation();
-            host.querySelector('[data-komi-quick-open]')?.focus({preventScroll:true});
+            (host.komiMenuOrigin || host.querySelector('[data-komi-quick-open]'))?.focus({preventScroll:true});
             return;
         }
         if (event.key === 'Escape') {

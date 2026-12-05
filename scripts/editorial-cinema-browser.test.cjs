@@ -187,3 +187,93 @@ test('selected list statuses stay visible without hover and use the same menu on
   }
  }finally{await b.close();}
 });
+
+test('fresh episode and title cards share list status without taking over playback navigation', {timeout:70000},async()=>{
+ const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+ const id='990011', title='Тайтл в двух подборках';
+ const target=origin+'/anime/'+id+'?season=2&episode=8#player';
+ try{
+  for(const [width,hasTouch] of [[320,true],[390,true],[1440,false]]){
+   const p=await b.newPage({viewport:{width,height:900},hasTouch,reducedMotion:'reduce'});
+   p.setDefaultTimeout(10000);
+   await p.route('**/*',r=>{
+    const u=new URL(r.request().url());
+    if(u.origin!==origin) return r.abort();
+    if(u.pathname.startsWith('/api/'))return r.fulfill({json:[]});
+    if(u.pathname.startsWith('/anime/'))return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Серия</title>'});
+    const file=path.resolve(root,u.pathname==='/'?'index.html':u.pathname.slice(1));
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404});
+    return r.fulfill({path:file});
+   });
+   await p.goto(origin,{waitUntil:'load'});
+   await p.evaluate(({id,title})=>{
+    // Replace the public fixture without reusing shelves from the page's boot catalogue.
+    const renderHome=KomiHomeDiscovery.render;
+    KomiHomeDiscovery.render=context=>renderHome({...context,freezePublic:false});
+    const recent={id,title,shikimoriId:Number(id),year:2026,type:'tv',episodeCount:8,
+      syncStatus:'synced',lastEpisodeNumber:8,lastEpisodeSeason:2,
+      lastEpisodeAddedAt:new Date(Date.now()-60000).toISOString(),shikiRating:9.99};
+    animeList=[recent,...window.KomiHomeSeed];
+    currentUser={username:'fresh-fixture',authUserId:'fresh-fixture'};
+    userAnimeStatuses['fresh-fixture']={};
+    komiHomeCatalogReady=catalogInitialLoadComplete=komiStartupHomeCommitted=true;
+    ++komiCatalogRevision;
+    window.freshStatusCalls=[];
+    setAnimeStatus=(animeId,status)=>{
+     window.freshStatusCalls.push([animeId,status]);
+     const records=userAnimeStatuses['fresh-fixture'];
+     if(records[animeId]===status)delete records[animeId];else records[animeId]=status;
+     render();
+    };
+    render();
+   },{id,title});
+   const fresh=p.locator('.komi-home-updated .komi-episode-status-card[data-komi-anime-id="'+id+'"]');
+   const link=fresh.locator('a.komi-home-release-card');
+   const ordinary=p.locator('.komi-home-popular .komi-editorial-card[data-komi-anime-id="'+id+'"]');
+   await link.waitFor();
+   a.equal(await link.getAttribute('href'),'/anime/'+id+'?season=2&episode=8#player');
+   await p.locator('.komi-home-popular').scrollIntoViewIfNeeded();
+   await ordinary.waitFor();
+   await fresh.scrollIntoViewIfNeeded();
+   const before=p.url();
+   a.equal(await fresh.locator('[data-komi-quick-open]').count(),0);
+   const dots=fresh.getByRole('button',{name:'Действия: '+title});
+   const menu=fresh.getByRole('group',{name:'Выбрать статус'});
+   if(hasTouch){
+    await dots.tap();
+    a.equal(await dots.getAttribute('aria-expanded'),'true');
+    a.equal(await menu.count(),1);
+    const plus=fresh.getByRole('button',{name:'В список: '+title,exact:true});
+    a.equal(await plus.getAttribute('aria-expanded'),'true');
+    await plus.tap();
+    a.equal(await menu.count(),0);
+    await dots.tap();
+   }else {
+    await link.hover();
+    await fresh.getByRole('button',{name:'В список: '+title,exact:true}).click();
+   }
+   a.equal(p.url(),before);
+   const isTappable=await menu.getByRole('button').evaluateAll(options=>options.every(el=>{
+    const r=el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }));
+   a.equal(isTappable,true);
+   await (hasTouch?menu.locator('[data-komi-quick-status="Смотрю"]').tap():menu.locator('[data-komi-quick-status="Смотрю"]').click());
+   await Promise.all([fresh,ordinary].map(el=>el.locator('[data-komi-status-kind="watching"]').waitFor()));
+   a.equal(p.url(),before);
+   const pinned=fresh.locator('[data-komi-status-kind="watching"]');
+   await (hasTouch?pinned.tap():pinned.click());
+   const selected=menu.locator('[data-komi-quick-status="Смотрю"]');
+   a.equal(await selected.getAttribute('aria-pressed'),'true');
+   await (hasTouch?selected.tap():selected.click());
+   await Promise.all([fresh,ordinary].map(el=>el.locator('[data-komi-status-kind]').waitFor({state:'detached'})));
+   a.deepEqual(await p.evaluate(()=>window.freshStatusCalls),[[id,'Смотрю'],[id,'Смотрю']]);
+   a.equal(p.url(),before);
+   const hit=link.locator('.komi-home-release-copy strong');
+   await (hasTouch?hit.tap():hit.click());
+   await p.waitForURL(target);
+   console.log('PASS shared Fresh/Title status and exact episode navigation at '+width+'px');
+   await p.close();
+  }
+ }finally{await b.close();}
+});

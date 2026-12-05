@@ -814,3 +814,90 @@ body .komi-editorial-card > .komi-card-pinned-status > .komi-card-quick-menu {
 @media (prefers-reduced-motion: reduce) {
   #heroSlider .komi-editorial-live, #heroSlider .komi-hub-hero-art, body .komi-editorial-card .komi-motion-quick-panel { animation: none !important; transition: none !important; }
 }
+
+/* Episode links keep their existing artwork and native navigation. List controls
+   sit beside the link, and their menus stay inside the horizontally clipped rail. */
+body .komi-editorial-card.komi-episode-status-card {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  transform: none !important;
+}
+body .komi-episode-status-card:has(.komi-card-quick.is-open) { z-index: 4; }
+body.komi-media-hub #mainContainer .komi-home-updated .komi-episode-status-card > .komi-home-release-card {
+  color: #fafafa !important;
+  border-color: rgb(255 255 255 / .12) !important;
+}
+body.komi-media-hub #mainContainer .komi-home-updated .komi-episode-status-card > .komi-home-release-card:not(.komi-home-release-has-still) {
+  background: #050505 !important;
+}
+body .komi-episode-status-card .komi-home-release-copy strong { color: #fafafa; }
+body .komi-episode-status-card .komi-home-release-copy :is(.komi-home-release-episode,time) { color: #bcbcbc; }
+body .komi-editorial-card.komi-episode-status-card > .komi-card-pinned-status { inset-block-start: 5px; }
+body .komi-episode-status-card [data-komi-card-panel] {
+  position: absolute;
+  z-index: 3;
+  inset: 5px auto auto 5px;
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  backdrop-filter: none;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+body .komi-episode-status-card [data-komi-card-panel] > .komi-card-quick { position: relative; }
+body .komi-episode-status-card [data-komi-card-panel] > .komi-card-quick-toggle,
+body .komi-episode-status-card [data-komi-card-panel] .komi-card-quick-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 9px;
+  background: rgb(5 5 5 / .86);
+  color: #fafafa;
+}
+body .komi-episode-status-card :is([data-komi-card-panel], .komi-card-pinned-status) > .komi-card-quick-menu,
+body .komi-episode-status-card [data-komi-card-panel] .komi-card-quick-menu {
+  inset: 0 auto auto calc(100% + 6px);
+  width: min(148px, calc(100cqw - 65px));
+  background: #050505;
+}
+body .komi-episode-status-card .komi-card-quick-menu button {
+  min-height: 30px;
+  padding: 5px 6px;
+  white-space: nowrap;
+}
+body .komi-episode-status-card :is(.komi-card-quick-toggle, .komi-card-touch-actions):focus-visible {
+  outline: 2px solid #fafafa !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #050505;
+}
+body .komi-episode-status-card .komi-card-quick-menu button:focus-visible {
+  outline: 1px solid #fafafa;
+  outline-offset: -1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  body .komi-episode-status-card:is(:hover, :has(:focus-visible), :has(.komi-card-quick.is-open)) [data-komi-card-panel]:not(:empty) {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  html.komi-quick-actions-ready body .komi-editorial-card.komi-episode-status-card > .komi-card-touch-actions {
+    inset: 5px 5px auto auto;
+  }
+  body .komi-episode-status-card.komi-actions-open [data-komi-card-panel]:not(:empty) {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  body .komi-episode-status-card :is(.komi-card-pinned-status, [data-komi-card-panel] .komi-card-quick) > .komi-card-quick-menu {
+    width: min(148px, calc(100cqw - 108px));
+  }
+}
