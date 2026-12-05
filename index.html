@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- Closed surfaces stay absent even if external styles or scripts are delayed.
          Use the same active/open/hidden state as the existing UI owners. -->
     <style id="komi-initial-visibility">
@@ -48,11 +48,11 @@
     <meta name="komi-seo-revision" content="20261128-brand-discovery">
     <meta name="google-site-verification" content="Nzv_eECGzk4WUEI3NHG6YX6nwstJ8jVuypU15341JGA">
     <meta name="theme-color" content="#050505">
-    <meta name="komi-ui-revision" content="20261205-cinema-unified">
+    <meta name="komi-ui-revision" content="20261205-profile-finish">
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
-    <meta name="komi-profile-revision" content="20261205-profile-collector">
-    <meta name="komi-collection-revision" content="20261205-collection-chrome">
+    <meta name="komi-profile-revision" content="20261205-profile-porcelain">
+    <meta name="komi-collection-revision" content="20261205-collection-porcelain">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:site_name" content="KomiAnime">
@@ -92,7 +92,7 @@
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
     <link rel="stylesheet" href="/komi.production.css?v=20261205-editorial">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
-    <link rel="stylesheet" href="/komi-collection.css?v=20261205-collection-chrome" media="print" data-komi-collection-style>
+    <link rel="stylesheet" href="/komi-collection.css?v=20261205-collection-porcelain" media="print" data-komi-collection-style>
     <link rel="stylesheet" href="/komi-shop-v5.css?v=20261203-palette" media="print" data-komi-deferred-style="shop">
     <link rel="stylesheet" href="/komi-living-profile.css?v=20261130-illustrated-frames" media="print" data-komi-deferred-style="living">
     <link rel="stylesheet" href="/komi-shop-v6-goods.css?v=20261130-try-only" media="print" data-komi-deferred-style="cosmetics">
@@ -101,7 +101,7 @@
     <link rel="stylesheet" href="/komi-genre-moods.css?v=20261205-editorial-markup">
     <link rel="stylesheet" href="/komi-watch-compact-v6.css?v=20261204-watch-wide" media="print" data-komi-deferred-style="watch">
     <link rel="stylesheet" href="/komi-hero-senku.css?v=20261205-ui-polish">
-    <link rel="stylesheet" href="/profile-studio.css?v=20261205-profile-collector" media="print" data-komi-deferred-style="profile">
+    <link rel="stylesheet" href="/profile-studio.css?v=20261205-profile-porcelain" media="print" data-komi-deferred-style="profile">
     <link rel="stylesheet" href="/komi-profile-display-v17.css?v=20261130-display" media="print" data-komi-deferred-style="display">
     <link rel="stylesheet" href="/komi-comment-design-v17.css?v=20261130-display" media="print" data-komi-deferred-style="comment-design">
     <link rel="stylesheet" href="/public-info.css?v=20261203-palette">
@@ -110,11 +110,12 @@
     <link rel="stylesheet" href="/komi-browse.css?v=20261205-chrome">
     <link rel="stylesheet" href="/home-cinema.css?v=20261205-ui-polish">
     <link rel="stylesheet" href="/komi-journey.css?v=20261205-chrome">
-    <link rel="stylesheet" href="/komi-collect-motion.css?v=20261205-collector">
-    <link rel="stylesheet" href="/komi-mobile.css?v=20261205-fresh-status">
+    <link rel="stylesheet" href="/komi-collect-motion.css?v=20261205-profile-finish">
+    <link rel="stylesheet" href="/komi-mobile.css?v=20261205-profile-finish">
+    <link rel="stylesheet" href="/friends-obsidian.css?v=20261205-friends-obsidian">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-cinema-unified">
     <link rel="stylesheet" href="/party-obsidian.css?v=20261205-cinema-unified">
-    <link rel="stylesheet" href="/cards-obsidian.css?v=20261205-chrome">
+    <link rel="stylesheet" href="/cards-obsidian.css?v=20261205-profile-finish">
     
     
     
@@ -139,6 +140,7 @@
     
     
     
+    <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261205-profile-finish">
 </head>
 <body class="komi-media-hub">
 <a class="komi-skip-link" href="#mainContainer">К содержанию</a>
@@ -155,7 +157,7 @@
         <div class="komi-friends-search"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></span><input id="komiFriendsSearch" type="search" placeholder="Поиск по нику" data-komi-input="friends-search" autocomplete="off" aria-label="Поиск по нику"></div>
         <div class="komi-friends-tabs"><button id="komiFriendsAllTab" class="active" aria-pressed="true" data-komi-click="friends-all">Все пользователи</button><button id="komiFriendsMyTab" aria-pressed="false" hidden style="display:none!important" data-komi-click="friends-following">Мои друзья</button></div>
         <section id="komiFriendRoomsSection" class="komi-friend-rooms-section" aria-label="Комнаты друзей" hidden>
-            <div class="komi-friend-rooms-heading"><strong>Смотрят вместе</strong><button type="button" id="komiFriendRoomsRefresh">Обновить</button></div>
+            <div class="komi-friend-rooms-heading"><strong>Доступные комнаты</strong><button type="button" id="komiFriendRoomsRefresh">Обновить</button></div>
             <div id="komiFriendRoomsList" aria-live="polite" aria-relevant="additions text"></div>
         </section>
         <div id="komiFriendsDrawerList" class="komi-friends-results" aria-live="polite"><div class="komi-friends-empty"><strong>Сообщество KomiAnime</strong><p>Войдите, чтобы видеть друзей и участников сообщества.</p><button type="button" class="btn-glow" data-komi-click="friends-login">Войти</button></div></div>
@@ -168,7 +170,7 @@
                 <a href="/catalog" data-komi-route="catalog" aria-label="Каталог"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#library-big"/></svg><span>Каталог</span></a>
                 <a href="/#mine" data-komi-route="mine" aria-label="Мои списки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bookmark"/></svg><span>Мои списки</span></a>
                 <button type="button" data-komi-click="watch-party" aria-label="Watch Party"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></button>
-                <a href="/shop" data-komi-route="shop" aria-label="Магазин"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shopping-bag"/></svg><span>Магазин</span><span id="komiHeaderAniCoin" hidden><span id="komiHeaderAniCoinValue"></span></span></a>
+                <a href="/shop" data-komi-route="shop" aria-label="Магазин"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shopping-bag"/></svg><span>Магазин</span></a>
             </nav>
             <dialog class="search-container" id="komiSearchPanel" aria-label="Быстрый поиск">
                 <div class="search-bar">
@@ -180,6 +182,7 @@
                 <div class="search-dropdown" id="searchDropdown"></div>
             </dialog>
             <div class="komi-top-account">
+                <a href="/shop" data-komi-route="shop" id="komiHeaderAniCoin" class="komi-top-control" hidden><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#coins"/></svg><span class="komi-a11y-text">Баланс AniCoin: </span><span id="komiHeaderAniCoinValue"></span></a>
                 <button type="button" id="komiSearchTrigger" class="komi-top-control" aria-label="Быстрый поиск" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="komiSearchPanel" aria-expanded="false">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#search"/></svg><span class="komi-top-search-label">Поиск</span><kbd aria-hidden="true"><span class="komi-shortcut-pc">Ctrl K</span><span class="komi-shortcut-mac">⌘K</span></kbd>
                 </button>
@@ -214,6 +217,7 @@
                     <button type="button" class="komi-tools-row" data-komi-click="profile" id="komiProfileMenuLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg><span>Войти</span></button>
                     <button type="button" class="komi-tools-row" data-komi-click="profile-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#settings"/></svg><span>Настройки профиля</span></button>
                     <div id="userHeaderArea"></div>
+                    <a href="/shop" class="komi-tools-row komi-mobile-shop-link" data-komi-route="shop" data-komi-quick-close><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shopping-bag"/></svg><span>Магазин AniCoin</span></a>
 
                     <a href="/schedule" class="komi-tools-row" data-komi-route="schedule" data-komi-quick-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#calendar-days"/></svg><span>Календарь серий</span></a>
                     <a href="/collection" class="komi-tools-row" data-komi-route="collection" data-komi-quick-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#layers"/></svg><span>Коллекции и паки</span></a>
@@ -227,6 +231,11 @@
                     </button>
                 </div>
             </dialog>
+        <nav class="komi-bottom-nav" aria-label="Основная навигация"><a href="/" data-komi-route="home" aria-current="page" aria-label="Главная"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#house"/></svg><span>Главная</span></a>
+<a href="/catalog" data-komi-route="catalog" aria-label="Каталог"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#library-big"/></svg><span>Каталог</span></a>
+<button type="button" data-komi-click="watch-party" aria-pressed="false" aria-label="Watch Party"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></button>
+<a href="/#mine" data-komi-route="mine" aria-label="Списки"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bookmark"/></svg><span>Списки</span></a>
+<button type="button" data-komi-click="profile" data-komi-tab="profile" aria-label="Профиль"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg><span>Профиль</span></button></nav>
         </header>
         <main id="mainContainer">
             <!-- JS-only loading shell, same footprint as the hydrated homepage.
@@ -463,13 +472,13 @@
     <script defer src="./anime-description.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./home-release-shelves.js?v=20261205-fresh-status"></script>
     <script defer src="./komi-mobile-motion.js?v=20261205-obsidian"></script>
-    <script defer src="./mobile-nav.js?v=20261205-obsidian"></script>
+    <script defer src="./mobile-nav.js?v=20261205-profile-finish"></script>
     <script defer src="/komi-winter.js?v=20261205-obsidian"></script>
     <script defer src="./home-discovery.js?v=20261205-editorial-markup"></script>
     <script defer src="./komi-home-snapshot.js?v=20261201-cvh-announcement"></script>
     <script defer src="./komi-resume-cache.js?v=20261205-motion"></script>
-    <script defer src="./komi-collect-motion.js?v=20261205-obsidian"></script>
-    <script defer src="./profile-premium.js?v=20261205-profile-collector"></script>
+    <script defer src="./komi-collect-motion.js?v=20261205-profile-finish"></script>
+    <script defer src="./profile-premium.js?v=20261205-profile-porcelain"></script>
     <script defer src="./komi-shop-icons.js?v=20261123-shopv5"></script>
     <script defer src="./komi-premium.js?v=20261204-avatar-media"></script>
     <script defer src="./komi-ref-capture.js?v=20261121"></script>
@@ -486,11 +495,11 @@
     <script defer src="./komi-collection-art.js?v=20261126-ghoul-r7"></script>
     <script defer src="./komi-collection-perks.js?v=20261130-history-only"></script>
     <script defer src="./komi-community-cinema.js?v=20261129-frame-cinema"></script>
-    <script defer src="./komi-collection.js?v=20261205-collection-chrome"></script>
-    <script defer src="./komi-collector-showcase.js?v=20261205-collection-chrome"></script>
+    <script defer src="./komi-collection.js?v=20261205-collection-porcelain"></script>
+    <script defer src="./komi-collector-showcase.js?v=20261205-collection-porcelain"></script>
     <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
-    <script defer src="./app-main.js?v=20261205-cinema-unified-profile-collector-collection-chrome"></script>
+    <script defer src="./app-main.js?v=20261205-profile-finish-profile-porcelain-collection-porcelain"></script>
     <script defer src="./catalog-quick-actions.js?v=20261205-cinema-unified"></script>
     <script defer src="./hero-hd-art.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
@@ -509,15 +518,15 @@
     <script defer src="./anime-details.js?v=20261205-cinema-unified"></script>
     <script defer src="/komi-mikai.js?v=20261204-watch-audio"></script>
     <script defer src="./watch-party.js?v=20261205-cinema-unified"></script>
-    <script defer src="./friend-party.js?v=20261205-collector"></script>
-    <script defer src="./komi-shop-v3.js?v=20261205-collector"></script>
-    <script defer src="./anicoin.js?v=20261205-obsidian"></script>
+    <script defer src="./friend-party.js?v=20261205-friends-obsidian"></script>
+    <script defer src="./komi-shop-v3.js?v=20261205-profile-finish"></script>
+    <script defer src="./anicoin.js?v=20261205-profile-finish"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
-    <script defer src="./dynamic-ui-events.js?v=20261205-cinema-unified"></script>
+    <script defer src="./dynamic-ui-events.js?v=20261205-profile-finish"></script>
     <script defer src="./mobile-bottom-sheets.js?v=20261205-cinema-party"></script>
     <script defer src="./komi-ui-sound.js?v=20261128-collection-pack-experience"></script>
     <!-- Additive community tools; all existing scripts and handlers remain unchanged. -->
-    <script defer src="./komi-community.js?v=20261205-cinema-unified"></script>
+    <script defer src="./komi-community.js?v=20261205-profile-finish"></script>
     <script defer src="./komi-anime-social.js?v=20261123-six-fixes"></script>
     <script defer src="./komi-party-quiz.js?v=20261129-chat-first"></script>
     <script defer src="./komi-watch-compact-v6.js?v=20261205-cinema-party"></script>

@@ -3246,6 +3246,7 @@ async function komiLoadCatalogPages() {
                     ${isPreview ? '<div class="profile-preview-notice" role="status">Предпросмотр внешнего вида · личная статистика и коллекция скрыты</div>' : ''}
                     <div class="profile-header-card" data-profile-hero>
                         <div class="profile-cover" data-profile-cover aria-hidden="true">${komiSafeUrl(p.banner || p.cover || p.coverUrl) ? `<img src="${safeProfileText(komiSafeUrl(p.banner || p.cover || p.coverUrl))}" alt="" loading="lazy">` : ''}</div>
+                        <span class="profile-cover-wash" aria-hidden="true"></span>
                         <div class="profile-avatar-frame" data-profile-frame="${['red','neon','white'].includes(p.frame) ? safeProfileText(p.frame) : 'none'}">
                             <span class="profile-avatar-inner"><img src="${safeProfileText(komiSafeUrl(p.avatar) || 'https://api.dicebear.com/7.x/bottts/svg?seed=fallback')}" class="profile-avatar-box" alt="Аватар профиля" data-komi-onerror="this.onerror=null;this.src='https://api.dicebear.com/7.x/bottts/svg?seed=fallback'"></span>
                             <span class="profile-avatar-effects" aria-hidden="true"></span>

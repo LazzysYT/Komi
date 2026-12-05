@@ -57,86 +57,123 @@
 .kcs-editor .kcs-choice input { accent-color:#fafafa; }
 .kcs-rarity { font:650 clamp(8px,1.6vw,11px)/1.15 ui-monospace,monospace; color:#dedede; }
 
-:is(.kc-page .kc-card.kc-obsidian-card,.kcs-showcase .kcs-tile.kc-obsidian-card) {
-  --kc-chrome-rim:#858585;
-  --kc-chrome-inset:#ffffff12;
-  --kc-chrome-glare:.30;
+/* Same finish in the album, profile collection and AniCoin storefront.
+   Preserve the original colors of artwork and equippable cosmetics. */
+.kc-obsidian-card {
+  --kc-chrome-rim:#ffffff26;
+  --kc-chrome-inset:#ffffff15;
+  --kc-chrome-glare:.28;
   transition:transform .2s cubic-bezier(.22,1,.36,1);
 }
-:is(.kc-page .kc-card.kc-tier-rare,.kcs-showcase .kcs-tile.kcs-rare) {
-  --kc-chrome-rim:#f6f6f6;
+.kc-obsidian-card:is(.kc-tier-rare,.kcs-rare,[data-rarity="rare"]) {
+  --kc-chrome-rim:#ffffff99;
   --kc-chrome-inset:#ffffff45;
+  --kc-chrome-glare:.46;
+}
+.kc-obsidian-card:is(.kc-tier-epic,.kcs-epic,[data-rarity="epic"]) {
+  --kc-chrome-rim:#ffffff65;
+  --kc-chrome-inset:#dedede;
   --kc-chrome-glare:.52;
 }
-:is(.kc-page .kc-card.kc-tier-epic,.kcs-showcase .kcs-tile.kcs-epic) {
-  --kc-chrome-rim:#bfbfbf;
-  --kc-chrome-inset:#eeeeee;
-  --kc-chrome-glare:.60;
-}
-:is(.kc-page .kc-card.kc-tier-legendary,.kcs-showcase .kcs-tile.kcs-legendary) {
+.kc-obsidian-card:is(.kc-tier-legendary,.kcs-legendary,[data-rarity="legendary"],[data-rarity="mythic"]) {
   --kc-chrome-rim:#e7e7e7;
   --kc-chrome-inset:#ffffff7d;
-  --kc-chrome-glare:.66;
+  --kc-chrome-glare:.62;
 }
-.kc-page .kc-card.kc-obsidian-card,.kc-page.kc-clean-album .kc-grid .kc-card.kc-obsidian-card,
-.kcs-showcase .kcs-tile.kc-obsidian-card { border:1px solid var(--kc-chrome-rim); }
-.kc-page .kc-card.kc-obsidian-card::after,.kc-page.kc-clean-album .kc-grid .kc-card.kc-obsidian-card::after,
-.kcs-showcase .kcs-tile.kc-obsidian-card::after {
-  content:""; position:absolute; z-index:4; display:block; pointer-events:none;
-  inset:3px; border:1px solid var(--kc-chrome-inset); border-radius:inherit;
+.kc-obsidian-card:is(.kc-page .kc-card,.kc-page.kc-clean-album .kc-grid .kc-card,.kcs-showcase .kcs-tile,#shop.komi-shop-v3 .sv3-item) {
+  border:1px solid var(--kc-chrome-rim);
+}
+#shop.komi-shop-v3 .sv3-item.kc-obsidian-card {
+  position:relative;
+  isolation:isolate;
+  background:#0d0d0d;
+  transition:transform .2s cubic-bezier(.22,1,.36,1),border-color .2s,background-color .2s;
+}
+#shop.komi-shop-v3 .sv3-balance strong [data-shop-wallet] {
+  font:inherit;
+  letter-spacing:inherit;
+  color:#fafafa;
+  font-variant-numeric:tabular-nums;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#shop.komi-shop-v3 .sv3-item.kc-obsidian-card .komi-shop-rarity {
+  background:#161616;
+  border-color:#ffffff26;
+  color:#fafafa;
+}
+.kc-obsidian-card:is(.kc-page .kc-card,.kc-page.kc-clean-album .kc-grid .kc-card,.kcs-showcase .kcs-tile,#shop.komi-shop-v3 .sv3-item)::after {
+  content:"";
+  position:absolute;
+  z-index:4;
+  display:block;
+  pointer-events:none;
+  inset:3px;
+  border:1px solid var(--kc-chrome-inset);
+  border-radius:inherit;
   opacity:.68;
 }
-:is(.kc-page .kc-card.kc-tier-common,.kcs-showcase .kcs-tile.kcs-common).kc-obsidian-card::after {
-  border-style:dotted;
+.kc-obsidian-card:is(.kc-page .kc-card.kc-tier-common,.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-common,.kcs-showcase .kcs-tile.kcs-common,#shop.komi-shop-v3 .sv3-item[data-rarity="common"])::after {
+  border:0;
 }
-:is(.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-epic,.kc-page .kc-card.kc-tier-epic,.kcs-showcase .kcs-tile.kcs-epic).kc-obsidian-card::after {
+.kc-obsidian-card:is(.kc-page .kc-card.kc-tier-epic,.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-epic,.kcs-showcase .kcs-tile.kcs-epic,#shop.komi-shop-v3 .sv3-item[data-rarity="epic"])::after {
   border:3px double var(--kc-chrome-inset);
+  box-shadow:0 0 12px #fff3,inset 0 0 9px #fff2;
 }
-:is(.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-legendary,.kc-page .kc-card.kc-tier-legendary,.kcs-showcase .kcs-tile.kcs-legendary).kc-obsidian-card::after {
-  border:1px solid transparent; padding:2px;
-  background:linear-gradient(122deg,#555 10%,#ddd 17%,#fff 23%,#888 32%,#393939 51%,#fafafa 66%,#555 82%) 0 50%/300% 100% border-box;
+.kc-obsidian-card:is(.kc-page .kc-card.kc-tier-legendary,.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-legendary,.kcs-showcase .kcs-tile.kcs-legendary,#shop.komi-shop-v3 .sv3-item:is([data-rarity="legendary"],[data-rarity="mythic"]))::after {
+  border:1px solid transparent;
+  padding:2px;
+  background:linear-gradient(135deg,#fff 8%,#737373 44%,#fff 76%) 0 50%/265% 100% border-box;
   mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   mask-composite:exclude;
   opacity:.9;
 }
-.kc-page .kc-card.kc-obsidian-card .kc-card-glare,.kcs-showcase .kc-card-glare {
-  position:absolute; z-index:3; inset:0; border-radius:inherit; pointer-events:none;
-  mix-blend-mode:screen; transition:opacity .22s cubic-bezier(.22,1,.36,1);
+.kc-obsidian-card:is(.kc-page .kc-card,.kcs-showcase .kcs-tile,#shop.komi-shop-v3 .sv3-item) > .kc-card-glare {
+  position:absolute;
+  z-index:3;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  mix-blend-mode:screen;
+  transition:opacity .22s cubic-bezier(.22,1,.36,1);
   background:radial-gradient(ellipse at var(--kc-glare-x,50%) var(--kc-glare-y,50%),#fff9 0,transparent 48%),
     repeating-linear-gradient(132deg,transparent 0 9px,#dedede30 10px,#fafafa24 11px,transparent 14px 21px);
   opacity:0;
 }
+/* Legacy album hover did not distinguish a mouse from a sticky touch hover. */
+.kc-page .kc-grid .kc-owned.kc-obsidian-card:not(.kc-tilt-active):not(.kc-flipped):hover .kc-card-glare {
+  opacity:0;
+}
 @media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
-  html:not([data-komi-motion="limited"]) :is(.kc-page .kc-grid .kc-owned,.kc-page .kc-result .kc-owned,.kcs-showcase .kcs-tile).kc-obsidian-card:not(.kc-flipped) {
+  html:not([data-komi-motion="limited"]) .kc-obsidian-card.kc-tilt-active:is(.kc-page .kc-grid .kc-owned,.kc-page .kc-result .kc-owned,.kcs-showcase .kcs-tile,#shop.komi-shop-v3 .sv3-item):not(.kc-flipped) {
     transform:perspective(1000px) rotateX(var(--kc-tilt-x,0deg)) rotateY(var(--kc-tilt-y,0deg));
+    position:relative;
+    z-index:2;
+    transition-duration:.12s;
   }
-  html:not([data-komi-motion="limited"]) :is(.kc-page .kc-grid .kc-owned,.kc-page .kc-result .kc-owned,.kcs-showcase .kcs-tile).kc-tilt-active {
-    z-index:2; transition-duration:.12s;
-  }
-  html:not([data-komi-motion="limited"]) :is(.kc-page .kc-card,.kcs-showcase .kcs-tile).kc-tilt-active:not(.kc-flipped) .kc-card-glare {
+  html:not([data-komi-motion="limited"]) .kc-obsidian-card.kc-tilt-active:is(.kc-page .kc-card,.kcs-showcase .kcs-tile,#shop.komi-shop-v3 .sv3-item):not(.kc-flipped) > .kc-card-glare {
     opacity:var(--kc-chrome-glare);
   }
 }
 @media (prefers-reduced-motion:no-preference) {
-  html:not([data-komi-motion="limited"]) :is(.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-epic,.kc-page .kc-card.kc-tier-epic,.kcs-showcase .kcs-tile.kcs-epic).kc-obsidian-card:is(.kc-tilt-active,:focus-within)::after {
+  html:not([data-komi-motion="limited"]) .kc-obsidian-card:is(.kc-tier-epic,.kcs-epic,[data-rarity="epic"]):is(.kc-tilt-active,:focus-within)::after {
     animation:kc-silver-pulse 1.8s cubic-bezier(.22,1,.36,1) infinite alternate;
   }
-  html:not([data-komi-motion="limited"]) :is(.kc-page.kc-clean-album .kc-grid .kc-card.kc-tier-legendary,.kc-page .kc-card.kc-tier-legendary,.kcs-showcase .kcs-tile.kcs-legendary).kc-obsidian-card:is(.kc-tilt-active,:focus-within)::after {
+  html:not([data-komi-motion="limited"]) .kc-obsidian-card:is(.kc-tier-legendary,.kcs-legendary,[data-rarity="legendary"],[data-rarity="mythic"]):is(.kc-tilt-active,:focus-within)::after {
     animation:kc-chrome-shift 2.4s cubic-bezier(.22,1,.36,1) infinite alternate;
   }
 }
-@keyframes kc-silver-pulse { from{opacity:.57} to{opacity:1} }
+@keyframes kc-silver-pulse { from{opacity:.62} to{opacity:1} }
 @keyframes kc-chrome-shift { from{background-position:0 50%} to{background-position:100% 50%} }
 @media (prefers-reduced-motion:reduce) {
-  :is(.kc-page .kc-card,.kcs-showcase .kcs-tile).kc-obsidian-card {
-    transform:none!important; transition:none!important;
+  .kc-obsidian-card:is(.kc-page .kc-card,.kcs-showcase .kcs-tile,#shop.komi-shop-v3 .sv3-item) {
+    transform:none!important;
+    transition:none!important;
   }
 }
 @media (forced-colors:active) {
-  :is(.kc-page .kc-card,.kcs-showcase .kcs-tile).kc-obsidian-card::after { display:none!important; }
+  .kc-obsidian-card::after { display:none!important; }
 }
-/* Legacy album hover did not distinguish a real mouse from a sticky touch hover. */
-.kc-page .kc-grid .kc-owned.kc-obsidian-card:not(.kc-tilt-active):not(.kc-flipped):hover .kc-card-glare {opacity:0;}
 .kc-hero-view .kc-tier-epic .kc-inspect-frame {border:3px double #dedede;}
 .kc-hero-view .kc-tier-legendary .kc-inspect-frame {
   border:2px solid transparent;

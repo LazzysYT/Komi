@@ -152,10 +152,10 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       },registry);
       const dock=page.getByRole('navigation',{name:'Основная навигация'});
       await dock.waitFor();
-      assert.deepEqual(await dock.locator('a,button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Watch Party','Магазин']);
+      assert.deepEqual(await dock.locator('a,button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label'))),['Главная','Каталог','Watch Party','Списки','Профиль']);
       assert.equal(await dock.getByRole('link',{name:'Главная'}).getAttribute('aria-current'),'page');
       assert.equal(await page.locator('.komi-mobile-bar,.komi-winter-flake').count(),0);
-      assert.equal(await page.getByRole('link',{name:'Магазин',exact:true}).isVisible(),true);
+      assert.equal(await page.locator('#komiQuickAccess [data-komi-route=shop]').count(),1);
       const hero=page.locator('#heroSlider');
       await hero.waitFor();
       assert.ok(await hero.locator('.hero-slide').count()>1);
@@ -230,8 +230,8 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       },{host,registry});
       await dock.getByRole('button',{name:'Watch Party'}).tap();
       await page.locator('#partyLobbyTitle').waitFor();
-      assert.equal(await page.locator('#komiMasthead .komi-journey-nav').locator('[data-komi-click="watch-party"]').getAttribute('aria-pressed'),'true');
-      assert.equal(await page.locator('#komiMasthead .komi-journey-nav').isVisible(),false,'mobile bar must not cover the Watch Party dialog');
+      assert.equal(await page.locator('#komiMasthead .komi-bottom-nav').locator('[data-komi-click="watch-party"]').getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('#komiMasthead .komi-bottom-nav').isVisible(),false,'mobile bar must not cover the Watch Party dialog');
       await viewportFits(page,'party lobby '+width);
       await page.evaluate(()=>enterParty(window.checkRoom));
       await page.locator('#partyRoomTitle').waitFor();

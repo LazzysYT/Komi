@@ -23,7 +23,10 @@ function shell() {
 
 function metadata(source, indexable) {
   const robots = indexable ? 'index, follow, max-image-preview:large' : 'noindex, follow';
-  let page = source.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + html(TITLE) + '</title>')
+  let page = source
+    .replaceAll('data-komi-route="home" aria-current="page"', 'data-komi-route="home"')
+    .replaceAll('data-komi-route="catalog" aria-label=', 'data-komi-route="catalog" aria-current="page" aria-label=')
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title>' + html(TITLE) + '</title>')
     .replace(/<meta\s+name="description"[^>]*>/i, '<meta name="description" content="' + html(DESCRIPTION) + '">')
     .replace(/<link\s+rel="canonical"[^>]*>/i, '<link rel="canonical" href="' + URL + '">');
   for (const [property, value] of [['og:title', TITLE], ['og:description', DESCRIPTION], ['og:url', URL], ['og:site_name', 'KomiAnime']]) {

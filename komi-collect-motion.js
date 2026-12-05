@@ -2,8 +2,8 @@
     'use strict';
     const reduce = root.matchMedia('(prefers-reduced-motion: reduce)');
     const pointer = root.matchMedia('(hover: hover) and (pointer: fine)');
-    const cards = '.kc-card:not(.kc-flipped), .kcs-tile, .sv3-item, .store-item[data-rarity], [data-profile-tilt]';
     const balances = new Map();
+    const walletMotion = new WeakMap();
     const number = new Intl.NumberFormat('ru-RU');
     let surface, bounds, frame, x, y;
 
@@ -15,16 +15,6 @@
         for (const prop of ['--komi-tilt-x','--komi-tilt-y','--komi-glare-x','--komi-glare-y'])
             surface.style.removeProperty(prop);
         surface = null;
-    }
-
-    function buildGlare(card) {
-        if (card.classList.contains('komi-tilt-card')) return;
-        const foil = document.createElement('span');
-        foil.className = 'komi-tilt-foil';
-        foil.setAttribute('aria-hidden','true');
-        foil.append(document.createElement('i'),document.createElement('b'));
-        card.append(foil);
-        card.classList.add('komi-tilt-card');
     }
 
     function paintPointer() {
@@ -40,16 +30,14 @@
     }
 
     document.addEventListener('pointermove',event=>{
-        if(event.pointerType!=='mouse'||reduce.matches||!pointer.matches||root.KomiMobileMotion?.limited())return;
-        const card=event.target.closest?.(cards);
-        const target=card||event.target.closest?.('[data-profile-hero]');
+        if(event.pointerType!=='mouse'||reduce.matches||!pointer.matches||root.KomiMobileMotion?.limited()){clear();return;}
+        const target=event.target.closest?.('[data-profile-hero]');
         if(!target){clear();return;}
         if(surface!==target){
             clear();
             bounds=target.getBoundingClientRect();
             if(!bounds.width||!bounds.height)return;
             surface=target;
-            if(card)buildGlare(card);
             target.classList.add('is-komi-tilt-active');
         }
         x=event.clientX;y=event.clientY;
@@ -63,56 +51,43 @@
     reduce.addEventListener('change',clear);
     root.addEventListener('komi:motion-preference',clear);
 
+    // Only the final number enters the accessibility tree; animation never
+    // inserts old digits or rewrites the node once the animation finishes.
     function paintBalance(node,value,owner,slot) {
         if(!node)return;
-        const valid=!!owner&&value!=null&&Number.isSafeInteger(Number(value))&&Number(value)>=0;
         const numeric=Number(value);
+        const valid=!!owner&&value!=null&&Number.isSafeInteger(numeric)&&numeric>=0;
         const next=valid?number.format(numeric):'—';
         const previous=balances.get(slot);
+        const priorAnimation=walletMotion.get(node);
+        const canAnimate=!reduce.matches&&!root.KomiMobileMotion?.limited();
         if(!valid){
-            if(!owner||previous?.owner!==owner)balances.delete(slot);
-            node.textContent=next;
+            priorAnimation?.cancel();
+            walletMotion.delete(node);
+            balances.delete(slot);
+            if(node.textContent!==next)node.textContent=next;
             return;
         }
         const sameOwner=previous?.owner===owner;
         const changed=sameOwner&&previous.value!==numeric;
-        if(sameOwner&&!changed&&node.querySelector('.komi-coin-roll'))return;
-        const now=performance.now();
-        const transition=changed&&!reduce.matches ? {from:previous.value,start:now} : sameOwner&&!changed ? previous.transition : null;
+        const now=performance.now(),duration=280;
+        const transition=canAnimate&&(changed?{from:previous.value,start:now}:sameOwner?previous.transition:null);
         balances.set(slot,{owner,value:numeric,transition});
-        const elapsed=transition ? now-transition.start : 460;
-        if(elapsed>=460||reduce.matches){
-            node.textContent=next;
+        if(node.textContent!==next)node.textContent=next;
+        if(!canAnimate||!transition||now-transition.start>=duration||!node.animate||node.hidden||node.closest('[hidden]')){
+            priorAnimation?.cancel();
+            walletMotion.delete(node);
             return;
         }
-        const old=number.format(transition.from).padStart(next.length);
-        const roll=document.createElement('span');
-        roll.className='komi-coin-roll';
-        roll.dataset.flow=numeric>transition.from?'up':'down';
-        roll.style.setProperty('--komi-coin-elapsed',(-elapsed)+'ms');
-        const label=document.createElement('span');
-        label.className='komi-motion-label';
-        label.textContent=next;
-        const visible=document.createElement('span');
-        visible.setAttribute('aria-hidden','true');
-        visible.className='komi-coin-roll-visual';
-        Array.from(next).forEach((digit,index)=>{
-            const oldDigit=old[old.length-next.length+index];
-            if(oldDigit===digit||!/\d/.test(digit)){visible.append(digit);return;}
-            const digitCell=document.createElement('span');
-            digitCell.className='komi-coin-roll-window';
-            const before=document.createElement('span');
-            before.className='komi-coin-roll-before';
-            before.textContent=/\d/.test(oldDigit)?oldDigit:'';
-            const after=document.createElement('span');
-            after.className='komi-coin-roll-after';
-            after.textContent=digit;
-            digitCell.append(before,after);
-            visible.append(digitCell);
-        });
-        roll.append(label,visible);
-        node.replaceChildren(roll);
-        setTimeout(()=>{if(roll.parentElement===node)node.textContent=next;},460-elapsed);
+        if(!changed&&priorAnimation)return;
+        priorAnimation?.cancel();
+        const animation=node.animate([
+            {opacity:.64,transform:'translateY('+(numeric>transition.from?3:-3)+'px)'},
+            {opacity:1,transform:'translateY(0)'}
+        ],{duration,easing:'cubic-bezier(.22,1,.36,1)'});
+        animation.currentTime=now-transition.start;
+        walletMotion.set(node,animation);
+        animation.onfinish=()=>{if(walletMotion.get(node)===animation)walletMotion.delete(node);};
     }
 
     root.KomiCollectMotion={paintBalance};

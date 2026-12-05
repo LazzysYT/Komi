@@ -19,7 +19,12 @@ test('primary tabs and the shared header menu preserve section access',()=>{
   assert.match(header, /id="komiHeaderNotifications"[^>]*aria-controls="notifDropdown"/);
   assert.match(header, /id="komiHeaderAniCoin"[^>]*hidden/);
   assert.doesNotMatch(menu, /id="komiHeader(?:Notifications|AniCoin)"/);
-  assert.doesNotMatch(menu, /href="\/shop"|data-komi-click="(?:shop|watch-party)"/);
+  assert.match(menu, /href="\/shop" class="komi-tools-row komi-mobile-shop-link"/);
+  assert.doesNotMatch(menu, /data-komi-click="(?:shop|watch-party)"/);
+  const dock=header.match(/<nav class="komi-bottom-nav"[\s\S]*?<\/nav>/)?.[0];
+  assert.deepEqual([...dock.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),
+    ['Основная навигация','Главная','Каталог','Watch Party','Списки','Профиль']);
+  assert.equal((dock.match(/<svg /g)||[]).length,5);
   assert.doesNotMatch(html,/<aside class="komi-side-nav/);
 });
 test('the shared modal closes and restores keyboard focus',()=>{

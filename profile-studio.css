@@ -683,3 +683,95 @@ body.komi-media-hub #mainContainer:has(> #profile.komi-profile-premium-mono) { p
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* Obsidian profile. The wash is a sibling of the cover: Premium and shop
+   adapters may replace its media or add a wallpaper/overlay at any time. */
+#profile.komi-profile-studio.komi-profile-premium-mono {
+  --studio-bg: #050505;
+  --studio-panel: #0d0d0d;
+  --studio-raised: #161616;
+  --studio-ink: #fafafa;
+  --studio-muted: #bcbcbc;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card .profile-cover {
+  filter: grayscale(1);
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-cover-wash {
+  grid-area: cover;
+  align-self: stretch;
+  z-index: 1;
+  margin-inline: calc(-1 * var(--profile-gutter));
+  border-radius: 14px 14px 0 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(5 5 5 / .72), rgb(5 5 5 / .75) 44%, #050505);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row h2:not(.komi-premium-gradient):not([class*="komi-store-"]) {
+  color: var(--studio-ink) !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass:not(.profile-glass-edit) {
+  background: var(--studio-raised) !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass-edit {
+  background: #fafafa !important;
+  border-color: #fafafa !important;
+  color: #050505 !important;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass-edit:hover {
+  background: #e6e6e6 !important;
+}
+/* Keep the ring independent of the avatar image and equipped frame/FX layers. */
+#profile.komi-profile-studio.komi-profile-premium-mono [data-profile-hero] .komi-profile-avatar-halo {
+  inset: -2px;
+  z-index: 0;
+  border: 1px solid #b8b8b8;
+  box-shadow: none;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono [data-profile-hero]:has(.profile-name-row > .komi-premium-badge) .komi-profile-avatar-halo {
+  border-color: #ededed;
+  padding: 0;
+  mask: none;
+  box-shadow: 0 0 0 2px #0d0d0d, 0 0 0 3px #b8b8b8;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono [data-profile-hero]:has(.profile-name-row > .komi-premium-badge) .komi-profile-avatar-halo::before {
+  content: none;
+  animation: none;
+}
+
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights {
+  grid-template-columns: minmax(200px, 1.5fr) repeat(4, minmax(0, 1fr));
+  background: var(--studio-panel);
+  backdrop-filter: none;
+  border: 1px solid #ffffff14;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-list-meter .profile-insight-track i {
+  background: var(--profile-meter-fill, #fafafa);
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-list-meter[data-profile-meter="1"] { --profile-meter-fill: #dedede; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-list-meter[data-profile-meter="2"] { --profile-meter-fill: #bcbcbc; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-list-meter[data-profile-meter="3"] { --profile-meter-fill: #eaeaea; }
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-insight-details {
+  color: var(--studio-muted);
+}
+
+@media (max-width: 960px) {
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary .profile-xp-capsule {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 620px) {
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #profile.komi-profile-studio.komi-profile-premium-mono .profile-insight-track i {
+    animation: none;
+    transition: none;
+  }
+}
