@@ -68,7 +68,7 @@ function watchFixture(episodes, options = {}) {
       komiDetailsLoaded: true, komiDetailsLoadedAt: 'ready', komiCardUpdatedAt: 'ready', episodes },
       ...(options.moreAnime || [])],
     siteStats: { views: 0 }, saveData() {}, komiDetailOpenToken: 0, komiWatchSourceIntent: null, komiUnverifiedSourceConsent: null,
-    komiActiveWatchTitle: null,
+    komiActiveWatchTitle: null, komiSavedCardsOwner: null, komiSavedAnimeCards: new Map(),
     KomiPlayerCore: core,
     komiAdFreeOnly: (_id, _season, _index, approved) => options.strict ?? approved,
     setKomiAdFreeOnly: (_id, _season, _index, enabled) => { options.strict = enabled; },
@@ -93,6 +93,7 @@ function watchFixture(episodes, options = {}) {
   context.window = context;
   vm.runInContext(read('player-source-preferences.js'), context);
   vm.runInContext(section(app, 'function closeWatchModal(', '// Explicit playback mode'), context);
+  vm.runInContext(section(app, 'function komiFindWatchTitle(', 'async function resumeKomiAnime('), context);
   vm.runInContext(section(app, 'function komiPlayerKind(', 'function restoreKomiVideo('), context);
   vm.runInContext(section(app, 'function komiWatchEpisodePresentation(', '// Follows are stored per verified account'), context);
   return { context, elements, storage, mounts, bindings, comments, saved, modal,

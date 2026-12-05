@@ -125,7 +125,9 @@ test('friend media chooses the verified ID, falls back after image errors, and a
   const context=vm.createContext({img,media,friendAvatarStates:new WeakMap(),
     friendAvatarSelector:'img[data-komi-friend-avatar]',uid:()=>{throw Error('Directory lookup must not be necessary');},
     isActiveId:id=>entitled&&id===friend,imageUrl:(bucket,path)=>path?'https://safe.example/'+bucket+'/'+path:''});
-  vm.runInContext(scripts.slice(a,b),context);
+  const getter=scripts.slice(scripts.indexOf('const getAvatarUrlForId='),scripts.indexOf('function swapImage('));
+  context.getMediaForId=id=>media.get(id)||null;
+  vm.runInContext(getter+scripts.slice(a,b),context);
   context.applyFriendAvatar(img);
   assert.equal(attrs.get('src'),'https://safe.example/avatars/live.gif');
   context.onFriendAvatarError({target:img});

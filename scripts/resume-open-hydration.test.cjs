@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../app-main.js'), 'utf8');
-const start = source.indexOf('        async function resumeKomiAnime(');
+const start = source.indexOf('        function komiFindWatchTitle(');
 const end = source.indexOf('        function saveKomiEpisode(', start);
 assert.ok(start >= 0 && end > start, 'Resume entry point must exist');
 const resume = source.slice(start, end);
@@ -26,6 +26,8 @@ function fixture() {
         komiResumeReadyUid: UID,
         komiSessionRestoreQueue: Promise.resolve(),
         komiCatalogLoadPending: null,
+        komiSavedCardsOwner: null,
+        komiSavedAnimeCards: new Map(),
         animeList: [{id: '42'}],
         komiEpisodeProgress: {owner_42: {season: 2, index: 1, time: 42, duration: 100}},
         komiResumePreview: Object.freeze([{anime: {id: '42'}, p: {season: 1, index: 0, time: 12}}]),
