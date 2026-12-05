@@ -136,7 +136,8 @@ module.exports = async function animePage(req,res) {
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="/komi-journey.css?v=20261205-chrome">
 <link rel="stylesheet" href="/komi-mobile.css?v=20261205-chrome">
-    <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-chrome">
+    <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-cinema-unified">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261205-cinema-unified">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">
@@ -152,8 +153,9 @@ module.exports = async function animePage(req,res) {
 <meta name="komi-anime-id" content="${rawId}"><script defer src="/komi-ref-capture.js?v=20261121"></script>
 <script defer src="/poster-cache-client.js?v=20261205-ui-polish"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-<script defer src="/komi-title-status.js?v=20261205-cinema-party"></script>
-<script defer src="/anime-details.js?v=20261205-chrome"></script><script defer src="/anime-watch-bridge.js?v=20261205-cinema-party"></script>
+<script defer src="/catalog-quick-actions.js?v=20261205-cinema-unified"></script>
+<script defer src="/komi-title-status.js?v=20261205-cinema-unified"></script>
+<script defer src="/anime-details.js?v=20261205-cinema-unified"></script><script defer src="/anime-watch-bridge.js?v=20261205-cinema-party"></script>
 <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
 <script type="application/ld+json">${jsonLd}</script>
 <style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:var(--komi-bg);color:var(--komi-ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid var(--komi-divider)}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:var(--komi-card);border:1px solid var(--komi-divider)}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:var(--komi-muted)}small{color:var(--komi-muted)}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid var(--komi-line);border-radius:12px;text-decoration:none;font-weight:700;background:var(--komi-card)}.primary{background:var(--komi-accent);color:var(--komi-accent-ink)}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
@@ -164,10 +166,10 @@ module.exports = async function animePage(req,res) {
 <article><h1>${html(title)}</h1><ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
 <div class="actions komi-journey-title-actions">${showWatchAction ? '<a class="action primary" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}
 <a class="action" id="komiTitleListLink" href="/?anime=${rawId}&amp;list=1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>В список</a>
-<label class="action komi-title-status" id="komiTitleStatus" data-anime-id="${rawId}" hidden>
-<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
-<select aria-label="Статус просмотра"><option value="">В список</option><option>Смотрю</option><option>В планах</option><option>Просмотрено</option><option>Отложено</option><option>Брошено</option></select>
-</label></div>
+<div class="komi-title-status" id="komiTitleStatus" data-anime-id="${rawId}" data-anime-title="${html(title)}" hidden>
+<button type="button" class="action komi-card-quick-toggle komi-title-status-button" aria-label="Статус просмотра" aria-expanded="false" aria-controls="komiTitleStatusMenu">В список</button>
+<div class="komi-card-quick-menu" id="komiTitleStatusMenu" role="group" aria-label="Статус просмотра" hidden></div>
+</div></div>
 <p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p>
 <details id="komiSeoRelations" open><summary>Сезоны и связанные фильмы</summary><p role="status"></p><ul><li data-komi-current-relation><div class="komi-title-relation-current" aria-current="page"><span class="komi-title-relation-art" aria-hidden="true">K<img src="${html(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><small>Текущий тайтл</small><strong>${html(title)}</strong></span></div></li></ul></details>
 ${seasons.length > 1 ? '<nav class="komi-journey-seasons" aria-label="Сезоны">' + seasons.map(number => {

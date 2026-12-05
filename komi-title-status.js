@@ -1,63 +1,88 @@
 (function () {
     'use strict';
-    const badge = document.getElementById('komiTitleStatus');
-    if (!badge || !window.supabase?.createClient) return;
+    const root = document.getElementById('komiTitleStatus');
+    const visual = window.KomiListStatusVisual;
+    if (!root || !visual || !window.supabase?.createClient) return;
     const fallback = document.getElementById('komiTitleListLink');
     const feedback = document.getElementById('komiTitleStatusFeedback');
-    const select = badge.querySelector('select');
-    const animeId = Number(badge.dataset.animeId);
+    const toggle = root.querySelector('.komi-title-status-button');
+    const menu = document.getElementById('komiTitleStatusMenu');
+    const animeId = Number(root.dataset.animeId);
     if (!Number.isSafeInteger(animeId) || animeId <= 0) return;
 
-    // Same public client and account storage as the main application.
+    // Standalone title pages use the same authorized list table as the SPA.
     const client = window.supabase.createClient('https://xebglnnpoutmdcgukbxf.supabase.co',
         'sb_publishable_SzKz649coUbxHWXjQfdSXQ_GGzzbHrs');
-    const tones = new Map([['Смотрю','watching'],['В планах','planned'],
-        ['Просмотрено','completed'],['Брошено','dropped'],['Отложено','planned']]);
+    const statuses = ['Смотрю','В планах','Просмотрено','Отложено','Брошено'];
+    const title = root.dataset.animeTitle || 'Аниме';
     let owner = null;
     let savedStatus = '';
     let revision = 0;
-    let legacyOption;
 
     function paint(status) {
-        select.value = status;
-        badge.dataset.tone = tones.get(status) || '';
+        const kind = visual.renderStatusToggle(toggle,title,status);
+        const label = document.createElement('span');
+        label.textContent = status || 'В список';
+        toggle.append(label);
+        if (status && !kind) {
+            toggle.title = status;
+            toggle.setAttribute('aria-label',status + ': ' + title + '. Изменить статус');
+        }
     }
-
+    function closeMenu(restore = false) {
+        root.classList.remove('is-open');
+        menu.hidden = true;
+        menu.replaceChildren();
+        toggle.setAttribute('aria-expanded','false');
+        if (restore && !root.hidden) toggle.focus({preventScroll:true});
+    }
+    function renderMenu() {
+        for (const status of statuses.concat(savedStatus && !statuses.includes(savedStatus) ? [savedStatus] : [], savedStatus ? [''] : [])) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.textContent = status || 'Убрать из списка';
+            option.setAttribute('aria-label',option.textContent);
+            if (status) option.setAttribute('aria-pressed',String(status === savedStatus));
+            option.addEventListener('click',()=>void save(status && status === savedStatus ? '' : status));
+            menu.append(option);
+        }
+        root.classList.add('is-open');
+        toggle.setAttribute('aria-expanded','true');
+        menu.hidden = false;
+        (menu.querySelector('[aria-pressed="true"]') || menu.firstElementChild)?.focus({preventScroll:true});
+    }
     async function load(ownerId) {
         if (owner === ownerId) return;
         const request = ++revision;
         owner = ownerId;
+        savedStatus = '';
+        closeMenu();
         feedback.textContent = '';
         fallback.hidden = false;
-        badge.hidden = true;
-        select.disabled = true;
-        legacyOption?.remove();
+        root.hidden = true;
+        toggle.disabled = true;
         if (!ownerId) return;
         try {
             const {data,error} = await client.from('komi_anime_lists').select('status')
                 .eq('user_id',ownerId).eq('anime_id',animeId).maybeSingle();
             if (request !== revision) return;
             if (error) throw error;
-            savedStatus = data?.status || '';
-            if (savedStatus && !Array.from(select.options).some(option => option.value === savedStatus)) {
-                legacyOption = new Option(savedStatus,savedStatus);
-                select.add(legacyOption);
-            }
+            savedStatus = typeof data?.status === 'string' ? data.status : '';
             paint(savedStatus);
             fallback.hidden = true;
-            badge.hidden = false;
-            select.disabled = false;
+            root.hidden = false;
+            toggle.disabled = false;
         } catch {
-            // Leave the existing account/list route available.
+            // Keep the original list/account link when an authenticated read fails.
         }
     }
-
-    select.addEventListener('change', async () => {
-        if (!owner || select.disabled) return;
+    async function save(status) {
+        if (!owner || toggle.disabled) return;
         const request = revision;
-        const status = select.value;
         const list = client.from('komi_anime_lists');
-        select.disabled = true;
+        const restoreFocus = root.contains(document.activeElement);
+        closeMenu();
+        toggle.disabled = true;
         feedback.textContent = '';
         paint(status);
         try {
@@ -77,12 +102,26 @@
                 feedback.textContent = 'Не удалось сохранить статус. Попробуйте ещё раз.';
             }
         } finally {
-            if (request === revision) select.disabled = false;
+            if (request === revision) {
+                toggle.disabled = false;
+                if (restoreFocus && document.activeElement === document.body) toggle.focus({preventScroll:true});
+            }
         }
+    }
+    toggle.addEventListener('click',()=> {
+        if (menu.hidden) renderMenu(); else closeMenu(true);
     });
-
+    root.addEventListener('keydown',event=>{
+        if (event.key === 'Escape' && !menu.hidden) {event.preventDefault();closeMenu(true);}
+    });
+    document.addEventListener('pointerdown',event=>{
+        if (!root.contains(event.target) && !menu.hidden) closeMenu();
+    });
+    root.addEventListener('focusout',event=>{
+        if (event.relatedTarget && !root.contains(event.relatedTarget)) closeMenu();
+    });
     client.auth.onAuthStateChange((_event,session) => {
-        // Auth callbacks run under the session lock. Start database work after it releases.
+        // Auth callbacks run under the session lock. Wait for it to release.
         setTimeout(() => { void load(session?.user?.id || null); },0);
     });
 })();

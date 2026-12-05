@@ -14,6 +14,17 @@
     details.append(make('summary', '', label));
     return details;
   }
+  function spriteIcon(id) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [name, value] of Object.entries({viewBox:'0 0 24 24', width:'17', height:'17',
+      fill:'none', stroke:'currentColor', 'stroke-width':'1.75', 'stroke-linecap':'round',
+      'stroke-linejoin':'round', 'aria-hidden':'true', focusable:'false'})) svg.setAttribute(name, value);
+    const glyph = document.createElementNS(ns, 'use');
+    glyph.setAttribute('href','/assets/navigation-icons.svg#'+id);
+    svg.append(glyph);
+    return svg;
+  }
   root.KomiPlayerUX.mount = function mountMonochromeWatch(settings = {}) {
     const context = originalMount(settings);
     const content = context?.content;
@@ -46,7 +57,13 @@
     if (party) { party.textContent = 'Watch Party'; right.append(party); }
     const toolbar = find('.komi-cinema-toolbar');
     const lights = toolbar?.querySelector('.komi-cinema-lights');
-    if (lights) { lights.textContent = 'Свет'; right.append(lights); }
+    if (lights) {
+      const label = 'Режим кинотеатра';
+      lights.replaceChildren(spriteIcon('tv'), make('span', 'komi-cinema-lights-label', label));
+      lights.setAttribute('aria-label', label);
+      lights.title = label + ': приглушить или вернуть интерфейс';
+      right.append(lights);
+    }
     const drawer = find('.komi-episodes-toggle');
     if (drawer) right.append(drawer);
     const share = find('.komi-cinema-share');
@@ -125,6 +142,14 @@
         event.stopPropagation();
         expanded.open = false;
         expanded.firstElementChild?.focus();
+        return;
+      }
+      if (lights?.getAttribute('aria-pressed') === 'true' && context.modal.classList.contains('active') &&
+          !document.fullscreenElement && !document.querySelector('dialog[open],#komiMobileSheet.is-open')) {
+        event.preventDefault();
+        event.stopPropagation();
+        lights.click();
+        lights.focus({preventScroll:true});
       }
     }, {capture:true});
     return context;

@@ -27,7 +27,7 @@ function mountKomiSeoRelations(id, disclosure) {
     const status = disclosure.querySelector('[role="status"]');
     const list = disclosure.querySelector('ul');
     const relationNames = {PREQUEL:'Приквел', SEQUEL:'Сиквел', SIDE_STORY:'Дополнительная история',
-        PARENT:'Основная история', SPIN_OFF:'Спин-офф'};
+        PARENT:'Основная история', SPIN_OFF:'Спин-офф', SUMMARY:'Пересказ', ALTERNATIVE:'Альтернативная версия', OTHER:'Связанная история'};
     const formats = {OVA:'OVA', ONA:'ONA', MOVIE:'Фильм', SPECIAL:'Спецвыпуск'};
     const current = list.querySelector('[data-komi-current-relation]');
     let pending = false, loaded = false;
@@ -37,9 +37,14 @@ function mountKomiSeoRelations(id, disclosure) {
         status.textContent = 'Ищем связанные части…';
         try {
             const media = await loadKomiAniListTitle(id,true);
-            const entries = (media.relations?.edges || []).filter(({relationType,node}) =>
-                Object.hasOwn(relationNames,relationType) && node?.type === 'ANIME' && Number.isSafeInteger(node.id) && node.id > 0)
-                .sort((a,b)=>(a.node.seasonYear || 9999) - (b.node.seasonYear || 9999) ||
+            const seen = new Set([media.id]);
+            const entries = (media.relations?.edges || []).filter(({relationType,node}) => {
+                if (!Object.hasOwn(relationNames,relationType) || node?.type !== 'ANIME' ||
+                    !Number.isSafeInteger(node.id) || node.id <= 0 || seen.has(node.id) ||
+                    (['SUMMARY','ALTERNATIVE','OTHER'].includes(relationType) && !Object.hasOwn(formats,node.format))) return false;
+                seen.add(node.id);
+                return true;
+            }).sort((a,b)=>(a.node.seasonYear || 9999) - (b.node.seasonYear || 9999) ||
                     (a.relationType === 'SEQUEL') - (b.relationType === 'SEQUEL')).slice(0,10);
             const links = await Promise.all(entries.map(async ({node,relationType}) => {
                 const localId = Number(node.idMal);
@@ -104,7 +109,7 @@ function animeArtwork(anime) {
 
 function animeDetailsMarkup(anime) {
     return `
-        <div id="komiAnimeBanner" style="height:clamp(90px,20vw,230px);overflow:hidden;border-radius:12px;background:#211923">
+        <div id="komiAnimeBanner" style="height:clamp(90px,20vw,230px);overflow:hidden;border-radius:12px;background:#0d0d0d">
             <img src="${animeArtwork(anime)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 30%"
                  data-komi-onerror="this.onerror=null;this.src='/anime-artwork.svg'">
         </div>
