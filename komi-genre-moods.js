@@ -31,17 +31,17 @@
     ['Комедия', 'Юмор и пародии', ['Комедия', 'Comedy']],
     ['Ужасы', 'Мистика и хоррор', ['Ужасы', 'Хоррор', 'Horror']],
     ['Спорт', 'Спорт и соревнования', ['Спорт', 'Sports']],
-    ['Исэкай', 'Другие миры', ['Исэкай', 'Исекай', 'Isekai']],
+    ['Исекай', 'Другие миры', ['Исекай', 'Исэкай', 'Isekai']],
     ['Психологическое', 'Психология и интриги', ['Психологическое', 'Психология', 'Психологический', 'Psychological']]
   ];
   const artKeys = new Map(Object.entries({
     'Экшен': 'action', 'Романтика': 'romance', 'Фэнтези': 'fantasy', 'Комедия': 'comedy',
-    'Ужасы': 'horror', 'Спорт': 'sports', 'Исэкай': 'isekai', 'Психологическое': 'mind'
+    'Ужасы': 'horror', 'Спорт': 'sports', 'Исекай': 'isekai', 'Психологическое': 'mind'
   }));
   // The storefront already uses this Re:Zero banner. Provide a real isekai
   // cover even when the lightweight home catalogue has no tagged isekai.
   const seedArtwork = new Map([
-    ['Исэкай', 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/189046-MDk2CaVuRWpb.jpg']
+    ['Исекай', 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/189046-MDk2CaVuRWpb.jpg']
   ]);
   const localArtwork = name => '/komi-mood-art.svg#' + artKeys.get(name);
 
@@ -83,11 +83,11 @@
           : []);
   }
   const moodAliases = new Map(MOODS.map(([name, , aliases]) => [norm(name),new Set(aliases.map(norm))]));
-  const isekaiLabels = moodAliases.get('исэкай');
+  const isekaiLabels = moodAliases.get('исекай');
   const normalizedGenres = new WeakMap();
   function canonicalName(value) {
     const key = norm(value);
-    if (isekaiLabels.has(key)) return 'Исэкай';
+    if (isekaiLabels.has(key)) return 'Исекай';
     if (moodAliases.get('ужасы').has(key)) return 'Ужасы';
     return String(value || '').trim();
   }
@@ -163,7 +163,7 @@
         }
       }
       const selected = norm(genre) === norm(name) ||
-        (name === 'Исэкай' && isekaiLabels.has(norm(genre))) ||
+        (name === 'Исекай' && isekaiLabels.has(norm(genre))) ||
         (name === 'Ужасы' && norm(genre) === 'хоррор');
       if (!art?.src || art.src === '/anime-artwork.svg') {
         const seed = seedArtwork.get(name);

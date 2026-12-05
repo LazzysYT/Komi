@@ -41,7 +41,7 @@ const root=path.join(__dirname,'..');
    const moods=storefront.locator('.komi-home-genres-section a.komi-mood-card');
    assert.equal(await moods.count(),8,'Eight native mood links must work before JavaScript');
    assert.deepEqual(await moods.evaluateAll(nodes=>nodes.map(node=>node.dataset.komiMoodGenre)),
-     ['Экшен','Романтика','Фэнтези','Комедия','Ужасы','Спорт','Исэкай','Психологическое']);
+     ['Экшен','Романтика','Фэнтези','Комедия','Ужасы','Спорт','Исекай','Психологическое']);
    for(const mood of await moods.all()) {
     const href=new URL(await mood.getAttribute('href'),base);
     assert.equal(href.pathname,'/catalog');

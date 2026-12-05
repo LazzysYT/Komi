@@ -49,12 +49,16 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   a.equal(await hero.locator('.hero-slide').count(),5);
   a.equal(await hero.locator('[data-komi-hero-counter]').textContent(),'01 / 05');
   a.ok(await hero.locator('.hero-slide.active .hero-meta').evaluate(el=>!!(el.compareDocumentPosition(el.parentElement.querySelector('h2'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  a.equal(await hero.locator('.hero-slide.active .line-clamp-3').count(),1);
   a.equal(await hero.locator('.hero-slide.active .komi-hub-description').evaluate(el=>getComputedStyle(el).webkitLineClamp),'3');
   const heroToggle=hero.locator('.hero-slide.active [data-komi-quick-open]');
   await heroToggle.click();
   await hero.locator('.hero-slide.active [data-komi-quick-status="В планах"]').click();
   a.equal((await p.evaluate(()=>window.chosen)).status,'В планах');
   await p.evaluate(()=>navigate('catalog'));
+  const isekaiOptions=p.locator('select option').filter({hasText:/^Ис[еэ]кай$/});
+  a.deepEqual(await isekaiOptions.allTextContents(),['Исекай']);
+
   const card=p.locator('.komi-editorial-card[data-komi-anime-id="990001"]');
   await card.waitFor();
   const thumb=card.locator('.komi-discovery-poster');
