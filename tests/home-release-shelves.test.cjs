@@ -356,3 +356,12 @@ test('the home calendar hides an empty selected day even when later dates exist'
  assert.match(releases.renderUpcoming({now,animeList,selectedDay:key}),/Календарь серий/);
  assert.equal(releases.selectUpcoming(animeList,{now}).length,1,'Dedicated calendar keeps future dates');
 });
+
+test('fresh episode actions use the title ID without nesting controls in the episode link', () => {
+  const item = card({id:'54321',title:'Аниме <>&',lastEpisodeSeason:2});
+  const html = releases.renderRecent({core,now,animeList:[item]});
+  assert.match(html,/<li class="[^"]*komi-episode-status-card" data-komi-anime-id="54321"><a class="komi-home-release-card" href="\/anime\/54321\?season=2&amp;episode=8#player"/);
+  assert.match(html,/<\/a><button[^>]+aria-label="Действия: Аниме &lt;&gt;&amp;"[^>]+data-komi-card-actions>/);
+  assert.match(html,/<div class="komi-motion-quick-panel" data-komi-card-panel><\/div>/);
+  assert.doesNotMatch(html,/data-komi-status-kind|data-komi-quick-open|data-komi-quick-status/);
+});
