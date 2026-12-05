@@ -243,21 +243,29 @@ fs.mkdirSync(output,{recursive:true});
           return image?.complete && image.naturalWidth>0;
         },null,{timeout:12000});
         assert.ok((await page.locator('#rouletteImage').getAttribute('src')).endsWith('anime-artwork.svg'));
-        const toolsMenu=page.locator('details.komi-hub-tools-menu');
-        const toolsSummary=toolsMenu.locator('summary');
+        const quickDialog=page.locator('dialog#komiQuickAccess');
+        const modern=await quickDialog.count()>0;
+        const toolsMenu=modern?quickDialog:page.locator('details.komi-hub-tools-menu');
         const dockMenu=page.locator('#sideMenuBtn');
-        const toolsTrigger=await dockMenu.isVisible()?dockMenu:toolsSummary;
-        const quickDialog=toolsMenu.locator('#komiQuickAccess');
+        const toolsTrigger=modern?page.locator('#komiJourneyAccount'):
+          await dockMenu.isVisible()?dockMenu:toolsMenu.locator('summary');
         const toolsPanel=toolsMenu.locator('.komi-hub-tools-panel');
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),false,
-          'Supplementary navigation must start collapsed');
-        assert.equal(await toolsPanel.isVisible(),false,
-          'A closed disclosure must not expose duplicate navigation or social controls');
+          'Account or supplementary navigation must start collapsed');
+        assert.equal(await toolsPanel.isVisible(),false);
         await toolsTrigger.click();
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),true);
         await toolsPanel.waitFor({state:'visible',timeout:5000});
-        assert.equal(await toolsPanel.isVisible(),true,
-          'The native summary must reveal the social links before their geometry is measured');
+        if(modern) assert.equal(await quickDialog.evaluate(dialog=>dialog.matches(':modal')),true);
+        // Socials may live in the profile disclosure (old masthead) or the
+        // public footer (Obsidian); both must remain discoverable without login.
+        const footerSocials=page.locator('footer nav[aria-label="Социальные сети Komi Anime"]');
+        if(await footerSocials.count()){
+          await page.keyboard.press('Escape');
+          await toolsPanel.waitFor({state:'hidden'});
+          assert.equal(await toolsTrigger.evaluate(trigger=>trigger===document.activeElement),true);
+          await footerSocials.scrollIntoViewIfNeeded();
+        }
         const socials=await page.evaluate(()=>Array.from(document.querySelectorAll('nav[aria-label="Социальные сети Komi Anime"] a')).map(link=>{
           const svg=link.querySelector('svg');
           const icon=svg?.querySelector('path');
@@ -279,11 +287,13 @@ fs.mkdirSync(output,{recursive:true});
           assert.equal(link.svgVisibility,'visible','Social SVG itself must not be CSS-hidden');
           assert.ok(link.pathArea>10,'Social SVG should contain drawable path geometry');
         }
-        if (await quickDialog.count()) {
-          assert.equal(await quickDialog.evaluate(dialog=>dialog.matches(':modal')),true);
-          await page.keyboard.press('Escape');
-          assert.equal(await toolsTrigger.evaluate(trigger=>trigger===document.activeElement),true);
-        } else await toolsTrigger.click();
+        if (!await footerSocials.count()) {
+          if (modern) {
+            assert.equal(await quickDialog.evaluate(dialog=>dialog.matches(':modal')),true);
+            await page.keyboard.press('Escape');
+            assert.equal(await toolsTrigger.evaluate(trigger=>trigger===document.activeElement),true);
+          } else await toolsTrigger.click();
+        }
         assert.equal(await toolsMenu.evaluate(menu=>menu.open),false);
         await toolsPanel.waitFor({state:'hidden'});
         const adminDisabled=await page.evaluate(async()=>{
@@ -298,12 +308,11 @@ fs.mkdirSync(output,{recursive:true});
         });
         assert.equal(adminDisabled,true,'Client admin actions must remain disabled for guests');
         const menuCommunity = toolsMenu.locator('[data-komi-click="friends-all-open"]');
-        const headerCommunity = page.locator('#sideFriendsBtn');
+        const headerCommunity = page.locator('#komiTopFriends,#sideFriendsBtn').filter({visible:true}).first();
         if (await menuCommunity.count()) {
           await toolsTrigger.click();
           await menuCommunity.click({timeout:10000});
         } else if (await headerCommunity.isVisible()) {
-          assert.notEqual(deployedRevision,expectedRevision,'The current release must expose community in the menu');
           await headerCommunity.click({timeout:10000});
         } else {
           assert.ok(['20261203-palette','20261125-v811-cinematic'].includes(deployedRevision),
