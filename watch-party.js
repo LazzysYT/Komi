@@ -661,6 +661,7 @@ async function enterParty(room) {
     let chatWrites = 0;
     let chatWritesOverlap = false;
     let chatSending = false;
+    let chatEditRevision = 0;
     const nearChatEnd = () => chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
     chatLatest.addEventListener('click',()=>{
         chatBox.scrollTop=chatBox.scrollHeight;
@@ -744,7 +745,17 @@ async function enterParty(room) {
         chatButton.disabled=chatSending || !chatField.value.trim();
         chatButton.textContent=chatSending?'Отправляем…':'Отправить';
     }
-    chatField.addEventListener('input',updateChatComposer);
+    chatField.addEventListener('input',()=>{
+        chatEditRevision++;
+        updateChatComposer();
+    });
+    // Keep the textarea focused while still letting the native click submit.
+    // Keyboard activation of the button is unaffected.
+    const keepChatFocus = event => {
+        if (event.button === 0 && document.activeElement === chatField) event.preventDefault();
+    };
+    chatButton.addEventListener('pointerdown',keepChatFocus);
+    chatButton.addEventListener('mousedown',keepChatFocus);
     chatField.addEventListener('keydown',event=>{
         if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
         event.preventDefault();
@@ -781,11 +792,19 @@ async function enterParty(room) {
         const draft=chatField.value;
         const message=draft.trim();
         if(!message||chatSending)return;
+        const editAtSubmit = chatEditRevision;
         chatSending=true;
         chatStatus.textContent='';
+        chatField.value='';
+        // Do this during the user gesture: a later async callback cannot reopen
+        // the virtual keyboard reliably and must not steal focus.
+        if(document.activeElement!==chatField)chatField.focus({preventScroll:true});
         updateChatComposer();
         try{
-            if(await postMessage(message) && chatField.value===draft)chatField.value='';
+            const sent=await postMessage(message);
+            if(!sent && isActive() && chatEditRevision===editAtSubmit && !chatField.value) {
+                chatField.value=draft;
+            }
         }finally{
             chatSending=false;
             if(isActive())updateChatComposer();

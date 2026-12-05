@@ -149,7 +149,18 @@ test('390px Watch Party keeps playback and the composer inside the keyboard-adju
                     messages:Array.from({length:24},(_,i)=>({id:i,author:'Участник',text:'Сообщение '+i}))};
                 currentUser={authUserId:'host',username:'host'};
                 animeList=[{id:'1',title:'Тест',komiDetailsLoaded:true,episodes:[{season:1,number:1,sources:{Direct:origin+'/keyboard-video.mp4'}}]}];
-                _supabase={rpc:async name=>({data:name==='komi_party'?room:[]}),from:()=>({select:()=>({in:()=>Promise.resolve({data:[]})})})};
+                window.chatFixture={sent:[],finish:null};
+                _supabase={rpc:async(name,params={})=>{
+                    if(name!=='komi_party')return {data:[]};
+                    if(params.action==='chat'){
+                        const text=params.args.message;
+                        chatFixture.sent.push(text);
+                        const ok=await new Promise(resolve=>{chatFixture.finish=resolve;});
+                        if(!ok)return {error:{message:'fixture network error'}};
+                        room.messages.push({id:100+chatFixture.sent.length,author:'Участник',text});
+                    }
+                    return {data:room};
+                },from:()=>({select:()=>({in:()=>Promise.resolve({data:[]})})})};
                 await enterParty(room);
             },origin);
             const modal=page.locator('#watchPartyModal');
@@ -200,6 +211,60 @@ test('390px Watch Party keeps playback and the composer inside the keyboard-adju
             assert.equal(geo.overflow,false);
             assert.equal(await field.evaluate(el=>document.activeElement===el),true);
             assert.equal(await modal.getByRole('heading',{name:'Очередь серий'}).isVisible(),false);
+
+            // Neither pointer-down nor sending a request may blur the textarea.
+            await field.evaluate(el=>{
+                window.chatBlurs=0;
+                el.addEventListener('blur',()=>window.chatBlurs++);
+            });
+            const send=modal.locator('#partyChat button[type=submit]');
+            const assertStable=async(allowStatusGrowth=false)=>{
+                assert.equal(await field.evaluate(el=>document.activeElement===el),true);
+                assert.equal(await page.evaluate(()=>window.chatBlurs),0);
+                const current=await measure();
+                assert.equal(current.screen,geo.screen);
+                assert.equal(current.modal,geo.modal);
+                if(!allowStatusGrowth)assert.equal(current.input.bottom,geo.input.bottom);
+                else assert.ok(current.input.top>=0 && current.input.bottom<=current.screen);
+                assert.equal(await field.isEnabled(),true);
+            };
+            const pending=async count=>{
+                await page.waitForFunction(count=>chatFixture.sent.length===count,count);
+                assert.equal(await field.inputValue(),'');
+                assert.equal(await send.isEnabled(),false);
+                await assertStable();
+            };
+            const finish=async ok=>{
+                await page.evaluate(result=>chatFixture.finish(result),ok);
+                await modal.getByRole('button',{name:'Отправить',exact:true}).waitFor();
+                await assertStable(!ok);
+            };
+            await field.fill('Первое сообщение');
+            await send.tap();
+            await pending(1);
+            await field.fill('Второе сообщение');
+            await field.press('Enter');
+            assert.equal(await page.evaluate(()=>chatFixture.sent.length),1);
+            await finish(true);
+            assert.equal(await field.inputValue(),'Второе сообщение');
+            await field.press('Enter');
+            await pending(2);
+            await finish(true);
+            await field.fill('Третье сообщение');
+            await send.tap();
+            await pending(3);
+            await finish(true);
+            assert.deepEqual(await page.evaluate(()=>chatFixture.sent),['Первое сообщение','Второе сообщение','Третье сообщение']);
+            await field.fill('Черновик без ответа');
+            await field.press('Enter');
+            await pending(4);
+            await finish(false);
+            assert.equal(await field.inputValue(),'Черновик без ответа');
+            await field.press('Enter');
+            await pending(5);
+            await field.fill('Новый черновик пока сеть отвечает');
+            await finish(false);
+            assert.equal(await field.inputValue(),'Новый черновик пока сеть отвечает');
 
             // Closing the keyboard restores controls and normal height.
             await field.blur();
