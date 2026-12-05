@@ -1199,7 +1199,7 @@ body.komi-media-hub > #komiSearchPanel .search-bar > svg {
 }
 body.komi-media-hub > #komiSearchPanel #searchInput {
   flex: 1; min-width: 0; min-height: 42px; padding: 0 !important;
-  border: 0; outline: none; background: transparent; box-shadow: none;
+  border: 0; outline: none !important; background: transparent; box-shadow: none;
   color: #fafafa; font-size: 16px; text-overflow: ellipsis;
 }
 body.komi-media-hub > #komiSearchPanel #searchInput::placeholder { color: #b7b7b7; }
@@ -1216,8 +1216,18 @@ body.komi-media-hub #komiSearchPanel[open] #searchDropdown {
   max-height: min(52dvh, 480px) !important;
   margin: 0;
   border: 0 !important;
+  box-sizing: border-box;
+  overflow: hidden auto;
   overscroll-behavior: contain;
 }
+body.komi-media-hub > #komiSearchPanel #searchDropdown.active { padding: 8px; }
+body.komi-media-hub > #komiSearchPanel .komi-search-view-all {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 40px; margin-top: 5px; padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / .18); border-radius: 10px;
+  background: #262626; color: #fafafa; font: 650 12px Inter, system-ui, sans-serif; cursor: pointer;
+}
+body.komi-media-hub > #komiSearchPanel .komi-search-view-all:is(:hover,:focus-visible) { background: #353535; }
 @layer komi-glass {
   #komiSearchPanel::backdrop {
     background: rgb(5 5 5 / .90) !important;
