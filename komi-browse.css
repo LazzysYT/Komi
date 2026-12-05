@@ -73,8 +73,8 @@ body.komi-media-hub #mainContainer .komi-catalog-card .komi-discovery-poster {
   box-shadow: none !important;
 }
 
-/* The catalog header takes up its own row, including during SSR and loading. */
-body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(#catalog,[data-komi-ssr-catalog])) > .komi-hub-overlay {
+/* Legacy catalog headers have their own row. The fixed Obsidian masthead reserves its row separately. */
+body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(#catalog,[data-komi-ssr-catalog])) > .komi-hub-overlay:where(:not(#komiMasthead)) {
   position: sticky !important;
   inset: 0 auto auto !important;
   align-items: center;

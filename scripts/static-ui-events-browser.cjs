@@ -58,7 +58,6 @@ async function assertCanonicalRoute(page,pathname,view){
   await page.evaluate(()=>document.getElementById('komiStaticQuickFilterLinkFixture').remove());
   await page.locator('.komi-journey-brand').click();
   await assertCanonicalRoute(page,'/','home');
-  await page.locator('#komiJourneyAccount').click();
   await page.locator('[data-komi-click="friends-all-open"]').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),true);
   assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false,
