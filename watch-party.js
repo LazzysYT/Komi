@@ -453,7 +453,7 @@ async function enterParty(room) {
     const memberCount=memberList.querySelector('.komi-party-count');
     const memberNames=memberList.querySelector('.komi-party-member-list');
     const queueList=document.getElementById('partyQueueList');
-    let lastQueueRefresh=0,lastPresenceRefresh=performance.now();
+    let lastQueueRefresh=0,lastPresenceRefresh=performance.now(),presencePending=false;
     let membersSignature = '';
     const memberAvatars = new Map();
     const hasAvatar = member => komiSafeAvatarUrl(member.avatarUrl || member.avatar_url || memberAvatars.get(member.username));
@@ -893,10 +893,15 @@ async function enterParty(room) {
                 applyState(state);
             }
             if (heartbeat) partyHeartbeat = performance.now();
-            if (performance.now()-lastPresenceRefresh>12000) {
-                const members=await partyPresenceCall(room.id);
-                if(isActive())showMembers(members);
+            if (!presencePending && performance.now()-lastPresenceRefresh>12000) {
                 lastPresenceRefresh=performance.now();
+                presencePending=true;
+                // Member avatars are optional; a slow or failed refresh must not interrupt playback.
+                void partyPresenceCall(room.id).then(members=>{
+                    if(isActive())showMembers(members);
+                }).catch(error=>{
+                    if(isActive())console.warn('Komi Party presence:',error?.message||String(error));
+                }).finally(()=>{presencePending=false;});
             }
             if (performance.now()-lastQueueRefresh>12000) {
                 try{await refreshQueue();}catch(error){
