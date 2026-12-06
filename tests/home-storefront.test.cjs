@@ -101,34 +101,35 @@ test('the legacy hero fallback preserves year/rating order, stable ties and epis
  assert.deepEqual([...html.matchAll(/<article class="hero-slide\b[^>]*data-komi-anime-id="([^"]+)"/g)].map(match=>match[1]),expected);
  assert.deepEqual(expected,['7','3','5','6','8']);
 });
-test('bounded recommendations equal the previous stable sort for ties, invalid data and date boundaries',()=>{
- const f=fixture(),now=Date.parse('2026-11-25T12:00:00Z'),threshold=now-30*86400000;
- f.scope.Date=class extends Date{static now(){return now;}};
- f.scope.KomiHeroDaily={lineup:()=>f.animeList.slice(0,5),artwork:()=>''};
- const make=(id,shikiRating,lastEpisodeAddedAt='')=>({...f.animeList[0],id:String(id),shikiRating,lastEpisodeAddedAt});
- const iso=value=>new Date(value).toISOString();
- const mixed=Array.from({length:360},(_,i)=>make(i+1,((i*37)%101)/10,iso(now-((i*137)%90)*86400000)));
- const edges=[make(501,Infinity),make(502,Infinity,iso(now)),make(503,NaN),make(504,-1),make(505,0),
-  make('../bad',100),make(0,100),make(506,'8.4'),make(507,8,iso(threshold)),
-  make(508,8,iso(threshold+1)),make(509,8,iso(now)),make(510,8,iso(now+1)),make(511,8,'invalid'),
-  make(512,29),make(513,9,iso(now))];
- const tied=Array.from({length:30},(_,i)=>make(601+i,8));
- const infinite=Array.from({length:20},(_,i)=>make(701+i,Infinity));
- const reference=rows=>{
-  const metadata=rows.map(anime=>({anime,score:Number(anime.shikiRating)||0,updated:Date.parse(anime.lastEpisodeAddedAt)||0}));
-  const popularity=item=>(item.updated>threshold&&item.updated<=now?2:0)+item.score/10;
-  return metadata.filter(item=>item.score>0&&/^[1-9][0-9]{0,14}$/.test(String(item.anime.id||'')))
-   .sort((a,b)=>popularity(b)-popularity(a)||b.score-a.score).slice(0,12).map(item=>String(item.anime.id));
- };
- for(const rows of [mixed,[...edges,...mixed],tied,[...mixed,...infinite],edges.slice(0,7)]){
-  const original=rows.map(anime=>anime.id),actual=[];
-  f.context.animeList=rows;f.context.catalogRevision++;
-  f.context.renderCard=anime=>{actual.push(String(anime.id));return '';};
-  f.render();
-  assert.deepEqual(actual,reference(rows));
-  assert.deepEqual(rows.map(anime=>anime.id),original,'ranking must not reorder the shared catalog');
- }
+test('bounded recommendations rank the current season, then rating, without mixing in fresh episodes',()=>{
+ const f=fixture(), now=Date.parse('2026-12-06T12:00:00Z');
+ f.context.now=now;
+ f.context.freezePublic=true;
+ f.context.publicReady=true;
+ f.context.scheduleReady=false;
+ const rows=[
+  {...f.animeList[0],year:2026,airedOn:'2026-10-05',shikiRating:8},
+  {...f.animeList[1],year:2026,airedOn:'2026-11-05',shikiRating:9},
+  {...f.animeList[2],year:2026,airedOn:'2026-04-05',shikiRating:9.9},
+  {...f.animeList[3],year:2025,airedOn:'2025-10-05',shikiRating:10},
+  {...f.animeList[4],year:2026,airedOn:'2026-10-05',shikiRating:Infinity}
+ ];
+ f.scope.KomiHeroDaily={lineup:()=>rows.slice(0,2),artwork:()=>''};
+ f.context.animeList=rows;
+ const recommendationIds=html=>[...(html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular"[^>]*>[\s\S]*?<\/section>/)?.[0]||'')
+   .matchAll(/<article[^>]*data-komi-anime-id="(\d+)"/g)].map(match=>match[1]);
+ assert.deepEqual(recommendationIds(f.render()),['2','1','3','4']);
+ const fresh={...rows[1],lastEpisodeAddedAt:new Date(now-60000).toISOString(),lastEpisodeNumber:12};
+ f.context.animeList=[rows[0],fresh,...rows.slice(2)];
+ f.context.catalogRevision++;
+ f.context.scheduleReady=true;
+ const html=f.render();
+ assert.match(html,/id="home-recent-rail"[\s\S]*?<a class="komi-home-release-card" href="\/anime\/2\?/);
+ assert.deepEqual(recommendationIds(html),['1','3','4']);
+ assert.deepEqual(recommendationIds(f.render()),['1','3','4']);
+ assert.equal(rows[1].lastEpisodeAddedAt,undefined);
 });
+
 test('only the active owner’s unfinished progress renders in the home rail',()=>{
  const f=fixture(); f.context.currentUser={username:'owner',authUserId:'uid-a'};
  const p={season:2,index:3,time:143,duration:1440,updated:200};
@@ -156,7 +157,7 @@ test('discovery cards keep a native detail link with separate quick actions and 
  assert.match(card,/data-komi-card-panel><\/div>/);
  assert.doesNotMatch(card,/data-komi-quick-status|komi-catalog-watch|Постер недоступен|>Подробнее</);
  assert.match(card,/width="240" height="360"/);
- assert.match(card,/2026 · 12 сер\./);
+ assert.match(card,/2026 · Сериал · 12 сер\./);
  assert.match(card,/&lt;img onerror=alert\(1\)&gt; &amp; название/);
  assert.doesNotMatch(card,/komi-card-status|Watch Party|role="button"|onerror="alert/);
  assert.equal(f.scope.renderCard({...anime,id:'bad"id'},{variant:'discovery'}),'');

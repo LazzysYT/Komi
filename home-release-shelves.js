@@ -207,8 +207,7 @@
       else if (card.dataset.komiReleaseArt) load(card);
     }
   }
-  function renderRecent(context = {}) {
-    const entries = selectRecent(context.animeList, context);
+  function renderRecent(context = {}, entries = selectRecent(context.animeList, context)) {
     if (!entries.length && !context.reserveRecent) return '';
     const status = context.recentFailed ? 'Не удалось обновить список серий.' :
       context.recentReady ? 'Недавно добавленных серий пока нет.' : 'Проверяем новые серии…';
