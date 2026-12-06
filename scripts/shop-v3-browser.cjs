@@ -60,7 +60,7 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
-  for(const width of [390,850,1536]) await verifyShopEntry(browser,width);
+  for(const width of [320,375,390,768,850,1440,1536]) await verifyShopEntry(browser,width);
   for(const width of [1536,390]){
    const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
    const writes=[];

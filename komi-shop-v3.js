@@ -401,7 +401,8 @@ function card(p,ctx,avatar,name){
  const context=(sceneLabels[p.type]||'Профиль')+(!onSale(p)?' · Архив':'');
  return '<article class="komi-coin-card sv3-item kc-obsidian-card '+(equipped?'is-equipped ':'')+(chosen?'is-trying':'')+'" data-rarity="'+esc(p.rarity||'common')+'" data-item-id="'+esc(p.id)+'" data-item-type="'+esc(p.type)+'">'+
  '<div class="sv3-item-badges"><span class="komi-shop-rarity">'+esc(rarityLabels[p.rarity]||rarityLabels.common)+'</span>'+badge+'</div>'+
- '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name,ctx.favorites)+'</div><span class="kc-card-glare" aria-hidden="true"></span>'+
+ '<div class="komi-coin-sample sv3-item-scene">'+cardArtwork(p,avatar,name,ctx.favorites)+
+ '<button type="button" class="sv3-art-try" data-v3-try-art="'+esc(p.id)+'" aria-label="Открыть примерку: '+esc(p.label)+'" aria-pressed="'+String(chosen)+'"'+(state.busy||ctx.busy?' disabled':'')+'></button></div><span class="kc-card-glare" aria-hidden="true"></span>'+
  '<div class="sv3-item-copy"><p class="sv3-unit-price">'+icon('coins',16)+' <strong>'+fmt(p.cost)+'</strong> <span>AniCoin</span></p>'+
  '<h3>'+esc(p.label)+'</h3><p class="sv7-item-kind">'+esc(p.shopWave||p.profileEdition?p.description||context:context)+'</p>'+
  (p.character&&p.anime?'<p class="sv13-title-origin">'+esc(p.character)+' <span>· '+esc(p.anime)+'</span></p>':'')+'</div>'+
@@ -612,9 +613,10 @@ function filterChanged(selector,replaceRoute=false){state.limit=PAGE_SIZE;route(
 function tryItem(id,trigger){
  if(state.busy||latestCtx?.busy)return;
  const p=find(id);if(!p||(!onSale(p)&&!latestCtx?.store?.owned?.includes(id)))return;
+ const fromArtwork=trigger?.hasAttribute?.('data-v3-try-art');
  if(p.type==='frame')frameDesign=null;
- if(p.type==='reaction'){state.reactionPreview=state.reactionPreview===id?null:id;}
- else{state.trial[p.type]=state.trial[p.type]===id?null:id;}
+ if(p.type==='reaction'){state.reactionPreview=!fromArtwork&&state.reactionPreview===id?null:id;}
+ else{state.trial[p.type]=!fromArtwork&&state.trial[p.type]===id?null:id;}
  lastTrySelector=(trigger?.closest?.('.sv12-gallery')?'.sv12-gallery ':'.sv3-item ')+'[data-v3-try="'+id+'"]';state.comparison='trial';
  const chosen=p.type==='reaction'?state.reactionPreview===id:state.trial[p.type]===id;
  state.previewMode=chosen?(p.type==='reaction'?'reaction':['plate','commentfx'].includes(p.type)?'comment':'profile'):(state.reactionPreview?'reaction':(state.trial.plate||state.trial.commentfx)?'comment':'profile');
@@ -706,7 +708,7 @@ function mount(section,ctx){
   if(t.hasAttribute('data-v7-rarity-chip')){const id=t.dataset.v7RarityChip;state.rarity=Object.hasOwn(rarityLabels,id)?id:'';filterChanged('[data-v7-rarity-chip="'+state.rarity+'"]');return;}
   if(t.hasAttribute('data-v3-sort')){if(sorts.some(s=>s[0]===t.dataset.v3Sort))state.sort=t.dataset.v3Sort;filterChanged('[data-v3-sort]');return;}
   if(t.hasAttribute('data-animated-set')){if(state.busy||ctx.busy)return;const set=animeSets().find(s=>s.id===t.dataset.animatedSet);if(!set)return;state.trial=Object.create(null);frameDesign=null;for(const id of set.items){const p=find(id);state.trial[p.type]=id;}state.reactionPreview=null;fittingStart();lastTrySelector='[data-animated-set="'+set.id+'"]';refresh(narrow()?'[data-v3-sheet]':lastTrySelector);if(set.shopWave&&!narrow())revealFitting();return;}
-  if(t.hasAttribute('data-v3-try')){tryItem(t.dataset.v3Try,t);return;}
+  if(t.hasAttribute('data-v3-try')||t.hasAttribute('data-v3-try-art')){tryItem(t.dataset.v3Try||t.dataset.v3TryArt,t);return;}
   if(t.hasAttribute('data-v17-replay')){root.KomiComments?.playReaction?.(t);return;}
   if(t.hasAttribute('data-v7-preview')){const mode=t.dataset.v7Preview;state.previewMode=mode==='reaction'&&state.reactionPreview?'reaction':mode==='comment'?'comment':'profile';resetPreviewScroll=true;refresh('[data-v7-preview="'+state.previewMode+'"]');return;}
   if(t.hasAttribute('data-v3-remove')){delete state.trial[t.dataset.v3Remove];if(!selected().length&&!state.reactionPreview){state.sheetOpen=false;state.status='';}refresh(narrow()&&!selected().length&&!state.reactionPreview?'[data-v7-search]':'[data-v3-reset]');return;}

@@ -828,3 +828,20 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
  .sv-wave-tool-grid,.sv-wave-trade form {grid-template-columns:1fr}
  .sv-wave-rarities ul {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+#shop.komi-shop-studio .sv3-item[data-item-type] .sv3-item-scene {cursor:pointer}
+#shop.komi-shop-studio .sv3-art-try {
+  position:absolute;inset:0;z-index:1;
+  width:100%;height:100%;padding:0;
+  border:0;border-radius:inherit;background:transparent;pointer-events:auto;
+}
+#shop.komi-shop-studio .sv3-art-try:focus-visible {outline:2px solid #fafafa;outline-offset:-4px}
+#shop.komi-shop-studio .sv3-art-try:disabled {cursor:wait}
+#shop.komi-shop-studio :is(.sv3-tabular,.sv3-unit-price strong,.sv15-action-price) {
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+@media (max-width:375px) {
+  #shop.komi-shop-studio .sv3-balance strong {font-size:clamp(14px,4.4vw,17px)}
+  #shop.komi-shop-studio .sv3-unit-price strong {font-size:clamp(13px,4vw,15px)}
+}
