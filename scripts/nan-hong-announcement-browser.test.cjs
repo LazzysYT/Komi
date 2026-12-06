@@ -61,7 +61,7 @@ test('real catalog cards and stale shared episode links never offer the wrong 32
    await page.goto(address+'/catalog');
    const card=page.locator('#komiCatalogGrid > '+idQuery);
    await card.waitFor();
-   assert.match(await card.locator('small').innerText(),/^2027 · Анонс$/);
+   assert.match(await card.locator('small').innerText(),/^2027 · ONA · Анонс$/);
    assert.equal(await card.getByRole('button',{name:/Смотреть/}).count(),0);
    await page.goto(address+'/catalog?category=watchable');
    await page.locator('#komiCatalogGrid > [data-komi-anime-id="60567"]').waitFor();
