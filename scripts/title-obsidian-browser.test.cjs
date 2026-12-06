@@ -8,12 +8,13 @@ const root=path.resolve(__dirname,'..'),origin='https://komianime.online',id='99
 const name='Длинное название аниме для проверки шапки KomiAnime';
 const accountFixture=`
 window.__titleStatus='Смотрю';
+window.__titleProgress={season:1,episode_index:0,position_seconds:97,duration_seconds:100};
 window.__titleAuth=null;
 window.__titleWrites=[];
 window.supabase={createClient:()=>({
   auth:{onAuthStateChange(cb){window.__titleAuth=cb;cb('INITIAL_SESSION',{user:{id:'fixture-user'}});}},
-  from:()=>({
-    select(){return this},eq(){return this},maybeSingle(){return Promise.resolve({data:{status:window.__titleStatus}})},
+  from:(table)=>({
+    select(){return this},eq(){return this},maybeSingle(){return Promise.resolve({data:table==='komi_watch_progress'?window.__titleProgress:{status:window.__titleStatus}})},
     upsert(value){
       window.__titleWrites.push(value);
       return {select(){return this},single:async()=>{
@@ -30,7 +31,7 @@ window.supabase={createClient:()=>({
 async function buildTitleHTML() {
  const previous=global.fetch;
  global.fetch=async()=>Response.json([{shikimori_id:Number(id),data:{title:name,year:2026,type:'TV',shikiRating:9,
-   poster:origin+'/anime-artwork.svg',desc:'Тест описания.',episodeCount:1}}]);
+   poster:origin+'/anime-artwork.svg',desc:'Тест описания.',episodeCount:2,episodes:[1,2].map(number=>({season:1,number,sources:{Original:'https://cdn.example/episode-'+number+'.m3u8'}}))}}]);
  try {
   let body;const headers={};const res={setHeader(name,value){headers[name]=value},end(value){body=value}};
   await titleRoute({method:'GET',query:{id}},res);
@@ -75,6 +76,10 @@ test('standalone title keeps original art, neutral franchise and shared list con
    assert.match(await page.locator('.komi-title-metadata li').first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
    assert.equal(await page.locator('.komi-title-bento-cell').count(),10);
    assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).aspectRatio),'2 / 3');
+   await page.locator('#komiSeoPoster').waitFor({state:'visible'});
+   await page.locator('#komiTitleWatchAction').getByText('Продолжить с 2 серии').waitFor();
+   assert.equal(await page.locator('#komiTitleWatchAction').getAttribute('href'),'/anime/'+id+'#player');
+   assert.equal(await page.locator('.komi-title-bento-cell').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(13, 13, 13)');
    const current=page.locator('#komiSeoRelations [aria-current=page]');
    await current.waitFor();
    assert.deepEqual(await current.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color];}),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
@@ -86,6 +91,16 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await page.locator('#komiTitleStatusFeedback').getByText(/Статус сохранён/).waitFor();
    assert.equal(await toggle.getAttribute('data-komi-status-kind'),'planned');
    assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
+   await page.evaluate(()=>{
+    window.__titleStatus='Просмотрено';
+    window.dispatchEvent(new StorageEvent('storage',{key:'komi_list_changed_v1',newValue:JSON.stringify({animeId:990007})}));
+   });
+   await page.waitForFunction(()=>document.querySelector('.komi-title-status-button').dataset.komiStatusKind==='completed');
+   await page.evaluate(()=>{
+    window.__titleStatus='В планах';
+    window.dispatchEvent(new StorageEvent('storage',{key:'komi_list_changed_v1',newValue:JSON.stringify({animeId:990007})}));
+   });
+   await page.waitForFunction(()=>document.querySelector('.komi-title-status-button').dataset.komiStatusKind==='planned');
    await page.evaluate(()=>window.__titleFail=true);
    await toggle.click();
    await menu.getByRole('button',{name:'Просмотрено',exact:true}).click();
@@ -104,6 +119,7 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await page.evaluate(()=>window.__titleAuth('SIGNED_OUT',null));
    await page.locator('#komiTitleListLink').waitFor();
    assert.equal(await toggle.isVisible(),false);
+   await page.locator('#komiTitleWatchAction').getByText('Смотреть 1 серию').waitFor();
    console.log('PASS title art, compact franchise, focus, status change/removal and no overflow at '+width+'px');
    await page.close();
   }
