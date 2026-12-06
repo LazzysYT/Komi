@@ -186,7 +186,7 @@ module.exports = async function animePage(req,res) {
 <div class="komi-card-quick-menu" id="komiTitleStatusMenu" role="group" aria-label="Статус просмотра" hidden></div>
 </div></div>
 <p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p>
-<section class="komi-title-bento" aria-label="Характеристики аниме">${bento.map(([label,value])=>'<div class="komi-title-bento-cell"><small>'+html(label)+'</small><strong>'+html(value || '—')+'</strong></div>').join('')}</section>
+<section class="komi-title-bento" aria-label="Характеристики аниме">${bento.map(([label,value])=>'<div class="komi-title-bento-cell" title="'+html(label+': '+(value || '—'))+'"><small>'+html(label)+'</small><strong>'+html(value || '—')+'</strong></div>').join('')}</section>
 <details id="komiSeoRelations" open><summary>Сезоны и связанные фильмы</summary><p role="status"></p><ul><li data-komi-current-relation><div class="komi-title-relation-current" aria-current="page"><span class="komi-title-relation-art" aria-hidden="true">K<img src="${html(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><small>Текущий тайтл${year ? ' · '+html(year) : ''}</small><strong>${html(title)}</strong></span></div></li></ul></details>
 ${seasons.length > 1 ? '<nav class="komi-journey-seasons" aria-label="Сезоны">' + seasons.map(number => {
   const first=playable.find(episode=>episode.season===number);
