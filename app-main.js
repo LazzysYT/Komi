@@ -3151,7 +3151,7 @@ async function komiLoadCatalogPages() {
             if (profilePageSection === 'activity' && !canSeeProfileActivity || profilePageSection === 'history' && !isMe) profilePageSection = 'overview';
             const amIFriend = currentUser && friendsFor(currentUser.username).includes(username);
 
-            const userStatuses = isPreview ? {} : (userAnimeStatuses[username] || {});
+            const userStatuses = isPreview ? {} : isMe ? komiDisplayedAnimeStatuses(currentUser) : (userAnimeStatuses[username] || {});
             const profileFavorites = isPreview ? {} : (userFavorites[username] || {});
             // Rendering a saved collection should not repeatedly scan all 7k+ cards.
             // Reuse the public index. Never add private saved-card data to it.
@@ -3240,10 +3240,13 @@ async function komiLoadCatalogPages() {
             const wallMessages = profileWalls[username] || [];
             const profileQuests = isMe && currentUser?.authUserId ? komiProfileQuests(userStatuses, userFavorites[username] || {}) : [];
 
-            const searchedList = listForTab.filter(an => {
-                if (!profileCollectionSearchQuery) return true;
-                return an.title.toLowerCase().includes(profileCollectionSearchQuery.toLowerCase());
-            });
+            const collectionQuery = profileCollectionSearchQuery && komiNormalizeCatalogSearch(profileCollectionSearchQuery);
+            const searchedList = collectionQuery
+                ? listForTab.filter(anime => komiCatalogTitleNames(anime).some(name => name.includes(collectionQuery)))
+                : listForTab;
+            const publicHandle = komiVisibleUsername(username, {}) === username ? username : '';
+            const walletTile = isMe && currentUser?.authUserId
+                ? '<button type="button" class="profile-summary-item profile-wallet-chip" data-komi-onclick="openAniCoinShop()"><strong data-profile-balance>—</strong><span>AniCoin</span></button>' : '';
 
             window.komiWallProfileName=username;
             window.komiViewedProfileName=username;
@@ -3280,7 +3283,7 @@ async function komiLoadCatalogPages() {
                                 <span class="profile-badge-item" data-profile-presence ${p.status?'':'hidden'}>${safeProfileText(p.status)}</span>
                                 ${tasteCompatibility}
                                 ${p.regDate?`<span class="profile-badge-item profile-reg-date">С нами с ${escapeFriendHtml(p.regDate)}</span>`:''}
-                                ${isMe ? '<button type="button" class="profile-badge-item profile-wallet-chip" data-komi-onclick="openAniCoinShop()">◈ <span data-profile-balance>—</span> AniCoin</button>' : ''}
+                                ${publicHandle ? '<span class="profile-badge-item profile-public-tag">@'+safeProfileText(publicHandle)+'</span>' : ''}
                             </div>
                             <div class="komi-profile-music" data-komi-profile-music-capsule hidden role="group" aria-label="Музыкальная тема профиля">
                                 <button type="button" class="komi-profile-music-btn" data-komi-profile-music aria-label="Воспроизвести музыкальную тему" aria-pressed="false"><span data-komi-profile-music-icon aria-hidden="true"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg></span></button>
@@ -3299,7 +3302,7 @@ async function komiLoadCatalogPages() {
                         </div>
                     </div>
                     ${KomiProfileUI.summary({level:calculatedLevel,xp:xpProgress,multiplier:xpMultiplier,friendCount:isMe?myFriends.length:null,canReadMetrics:canSeeProfileActivity,preview:isPreview,
-                        listCounts:isMe || Object.hasOwn(userAnimeStatuses,username) ? statsCounts : null})}
+                        listCounts:isMe || Object.hasOwn(userAnimeStatuses,username) ? statsCounts : null,walletTile})}
                     ${KomiProfileUI.navigation(profilePageSection, isMe?myFriends.length:null, isPreview?null:Object.keys(userStatuses).length, isPreview?null:profileExperience.badges.length, canSeeProfileActivity, isMe)}
                     ${isMe ? `
                             <div class="profile-settings-box" id="profile-settings">
@@ -3493,7 +3496,7 @@ async function komiLoadCatalogPages() {
                                     ${missingProfileCards} сохранённых аниме ещё загружаются или отсутствуют в каталоге. Статусы не удалены.
                                 </p>
                             ` : ''}
-                            ${searchedList.length === 0 ? `
+                            ${profilePageSection !== 'anime' ? '' : searchedList.length === 0 ? `
                                 <div class="empty-state">
                                     <div style="font-size:26px; margin-bottom:6px;"></div>
                                     <h3 style="font-size:13px; margin-bottom:3px;">${profileCollectionSearchQuery ? 'По запросу ничего не найдено' : profileSavedCount ? 'Ожидаем карточки каталога' : 'В этой категории пока пусто'}</h3>
@@ -3501,7 +3504,9 @@ async function komiLoadCatalogPages() {
                                 </div>
                             ` : `
                                 <div class="komi-catalog-card-grid" data-komi-profile-card-grid>
-                                    ${searchedList.map(renderKomiCatalogCard).join('')}
+                                    ${searchedList.map(anime=>renderCard(anime,{
+                                        profileStatus:isMe && currentUser?.authUserId ? userStatuses[anime.id] || '' : null
+                                    })).join('')}
                                 </div>
                             `}
                         </div>
@@ -3560,6 +3565,14 @@ async function komiLoadCatalogPages() {
             }
             if (isMe && currentUser?.authUserId) {
                 const owner = currentUser.authUserId;
+                container.querySelector('[data-komi-profile-card-grid]')?.addEventListener('change', event => {
+                    const choice = event.target.closest('select[data-profile-list-status]');
+                    if (!choice || currentUser?.authUserId !== owner) return;
+                    const id = choice.closest('[data-komi-anime-id]')?.dataset.komiAnimeId;
+                    if (!id || pendingAnimeStatuses.has(owner + ':' + id)) return;
+                    void setAnimeStatus(id, choice.value || null);
+                    container.querySelector('.profile-stat-card[aria-pressed="true"]')?.focus({preventScroll:true});
+                });
                 container.querySelector('[data-komi-account-audio]')?.addEventListener('submit', event => {
                     event.preventDefault();
                     void komiSaveAccountAudio(event.currentTarget, owner);
@@ -3902,7 +3915,7 @@ async function komiLoadCatalogPages() {
         function renderKomiCatalogCard(anime) {
             return renderCard(anime, {variant:'catalog'});
         }
-        function renderCard(anime, {variant='catalog', deferArtwork=true} = {}) {
+        function renderCard(anime, {variant='catalog', deferArtwork=true, profileStatus=null} = {}) {
             const id=String(anime.id);
             if (!/^[1-9][0-9]{0,14}$/.test(id)) return '';
             const year=komiAnimeYear(anime);
@@ -3930,12 +3943,19 @@ async function komiLoadCatalogPages() {
                 '</span><span class="komi-discovery-copy"><strong>' + name + '</strong> <small>' + metadata + '</small>' +
                 (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>';
             if (watchRelated) return link;
+            const savingStatus = profileStatus !== null && pendingAnimeStatuses.has(currentUser?.authUserId + ':' + id);
+            const statusControl = profileStatus === null ? '' :
+                '<label class="profile-card-status"><span class="komi-a11y-text">Статус: '+name+'</span><select data-profile-list-status'+
+                (savingStatus?' disabled aria-busy="true"':'')+'>' +
+                ['', 'Смотрю', 'В планах', 'Просмотрено', 'Отложено', 'Брошено'].map(status =>
+                    '<option value="'+status+'"'+(profileStatus===status?' selected':'')+'>'+(status||'Без статуса')+'</option>'
+                ).join('')+'</select></label>';
             const hideWatch=(KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) && !komiCatalogPlayable(anime);
             return '<article class="komi-catalog-card komi-motion-card komi-editorial-card" data-komi-anime-id="' + id +
                 '"' + (hideWatch ? '' : ' data-komi-card-watch="inline"') + '>' + link +
                 '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + name + '" aria-expanded="false" data-komi-card-actions>' +
                 '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>' +
-                '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div></article>';
+                '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div>'+statusControl+'</article>';
         }
 
         let komiRouletteRun = 0;
@@ -5652,7 +5672,20 @@ async function komiLoadCatalogPages() {
             return komiProgressWriter.enqueue(uid + ':' + animeId, {uid, animeId, progress:{...progress}});
         }
 
-        const pendingAnimeStatuses = new Set();
+        const pendingAnimeStatuses = new Map();
+        function komiDisplayedAnimeStatuses(user) {
+            const saved = userAnimeStatuses[user.username] || {};
+            if (!user.authUserId || !pendingAnimeStatuses.size) return saved;
+            const display = {...saved};
+            const prefix = user.authUserId + ':';
+            for (const [key,value] of pendingAnimeStatuses) {
+                if (!key.startsWith(prefix)) continue;
+                const id = key.slice(prefix.length);
+                if (value) display[id] = value;
+                else delete display[id];
+            }
+            return display;
+        }
         function komiStatusFeedback(message) {
             let notice = document.getElementById('komiStatusFeedback');
             if (!notice) {
@@ -5728,7 +5761,7 @@ async function komiLoadCatalogPages() {
             if (pendingAnimeStatuses.has(requestKey)) return;
             const previous = userAnimeStatuses[user.username]?.[animeId];
             const next = previous === status ? null : status;
-            pendingAnimeStatuses.add(requestKey);
+            pendingAnimeStatuses.set(requestKey,next);
             // Optimistic paint keeps the existing Supabase mutation as source of truth.
             const statusButtons = [...document.querySelectorAll('#watchModalContent [data-watch-status]')];
             const paintWatchStatus = value => statusButtons.forEach(button => {
@@ -5736,8 +5769,13 @@ async function komiLoadCatalogPages() {
                 button.classList.toggle('active',selected);
                 button.setAttribute('aria-pressed', String(selected));
             });
+            const repaintProfile = () => {
+                if (currentView === 'profile' && currentUser?.authUserId === user.authUserId &&
+                    currentUser?.username === user.username && (profileTargetUser || user.username) === user.username) render();
+            };
             paintWatchStatus(next);
             try {
+                if (user.authUserId) repaintProfile();
                 if (user.authUserId) {
                     await persistAuthenticatedStatus(animeId, next);
                 } else {
@@ -5750,6 +5788,7 @@ async function komiLoadCatalogPages() {
                 try { localStorage.setItem('komi_list_changed_v1',JSON.stringify({animeId:Number(animeId),at:Date.now()})); } catch {}
                 if (next) userAnimeStatuses[user.username][animeId] = next;
                 else delete userAnimeStatuses[user.username][animeId];
+                pendingAnimeStatuses.delete(requestKey);
                 saveData();
                 render();
                 if (next) komiHydrateSavedAnimeCards(user.authUserId)
@@ -5763,7 +5802,9 @@ async function komiLoadCatalogPages() {
                     }
                 }
             } catch (error) {
-                paintWatchStatus(previous);
+                pendingAnimeStatuses.delete(requestKey);
+                repaintProfile();
+                if (currentUser?.authUserId === user.authUserId) paintWatchStatus(previous);
                 if (currentUser?.authUserId === user.authUserId) komiStatusFeedback('Не удалось сохранить статус. ' + error.message);
             } finally {
                 pendingAnimeStatuses.delete(requestKey);

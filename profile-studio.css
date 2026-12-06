@@ -775,3 +775,35 @@ body.komi-media-hub #mainContainer:has(> #profile.komi-profile-premium-mono) { p
     transition: none;
   }
 }
+
+
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights {
+  gap:8px;padding:8px;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-summary-item {
+  min-width:0;min-height:70px;background:#0d0d0d!important;
+  border:1px solid rgb(255 255 255 / .10)!important;border-radius:12px;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-summary-item strong {
+  max-width:100%;overflow-wrap:anywhere;
+}
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-wallet-chip strong {
+  font-size:clamp(16px,3vw,24px);white-space:nowrap;
+}
+#profile .profile-public-tag {overflow-wrap:anywhere}
+#profile .profile-card-status {display:block;padding:0 6px 6px}
+#profile .profile-card-status select {
+  width:100%;min-height:44px;padding:0 5px;
+  color:#fafafa;background:#0d0d0d;border:1px solid rgb(255 255 255 / .18);
+  border-radius:9px;font:inherit;font-size:12px;color-scheme:dark;
+}
+#profile .profile-card-status select:focus-visible {outline:2px solid #fafafa;outline-offset:2px}
+#profile [data-komi-profile-card-grid] > article:nth-child(n+9) :is(.komi-discovery-poster,.komi-discovery-copy) {
+  content-visibility:auto;contain-intrinsic-block-size:auto 2.8rem;
+}
+#profile [data-komi-profile-card-grid] > article:nth-child(n+9) .komi-discovery-poster {
+  contain-intrinsic-block-size:auto 0;
+}
+@media (prefers-reduced-motion:reduce) {
+  #profile .profile-card-status select {transition:none}
+}
