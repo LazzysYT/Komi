@@ -604,6 +604,14 @@
           node.decoding='async';
           node.src=source;
           root.komiActivateWinterPoster(node);
+        } else if (root.komiActivateVisiblePoster && node.closest('#home-recommendations-rail')) {
+          // A legacy error handler and the generic image observer can settle
+          // on the placeholder before the same-title origin has time to load.
+          // Let the bounded catalog loader own this image once it is visible.
+          node.removeAttribute('data-komi-onerror');
+          node.loading='eager';
+          node.src=source;
+          root.komiActivateVisiblePoster(node);
         } else if (root.komiActivateVisiblePoster && node.hasAttribute('data-komi-release-poster')) {
           node.src=source;
           root.komiActivateVisiblePoster(node);

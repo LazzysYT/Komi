@@ -1,13 +1,12 @@
 /* One visible primary navigation per breakpoint; five direct links on phones. */
 .komi-bottom-nav, body #komiMasthead #komiQuickAccess .komi-mobile-shop-link { display: none !important; }
 body #komiMasthead #komiHeaderAniCoin:not([hidden]) {
-  flex: 0 1 auto; width: auto; min-width: 43px; max-width: 105px;
-  white-space: nowrap; overflow: hidden;
+  flex: 0 0 auto; width: auto; min-width: 43px;
+  white-space: nowrap;
   font: 700 .79rem/1.15 ui-monospace,SFMono-Regular,Consolas,monospace;
   font-variant-numeric: tabular-nums;
 }
 body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
-body #komiHeaderAniCoinValue { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1150px) {
   body #komiMasthead:has(#komiHeaderAniCoin:not([hidden])) :is(.komi-top-search-label,#komiSearchTrigger kbd,#komiJourneyAccount > span) {
     display: none !important;
@@ -63,7 +62,10 @@ body #komiHeaderAniCoinValue { min-width: 0; overflow: hidden; text-overflow: el
   }
   body #komiMasthead #komiQuickAccess .komi-mobile-shop-link { display: flex !important; }
   body #komiMasthead .komi-top-account { min-width: 0; }
-  body #komiMasthead #komiHeaderAniCoin:not([hidden]) { max-width: 70px; padding: 0 6px; }
+  body #komiMasthead #komiHeaderAniCoin:not([hidden]) {
+    flex: 0 1 auto; max-width: 70px; padding: 0 6px; overflow: hidden;
+  }
+  body #komiMasthead #komiHeaderAniCoinValue { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   body #komiMasthead #komiJourneyAccount > span { display: none !important; }
 }
 @media (max-width: 410px) {
