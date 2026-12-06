@@ -1,0 +1,46 @@
+/* The card retains its own quick actions; this popup just describes the work. */
+.komi-home-card-preview {
+  display:none;
+}
+@media (hover:hover) and (pointer:fine) {
+  .komi-home-card-preview {
+    box-sizing:border-box;
+    position:fixed;
+    z-index:30;
+    display:block;
+    overflow:hidden;
+    max-height:calc(100vh - 24px);
+    padding:13px 15px;
+    color:#fafafa;
+    background:#0d0d0d;
+    border:1px solid #ffffff24;
+    border-radius:12px;
+    box-shadow:0 12px 36px #000a;
+    pointer-events:none;
+    visibility:hidden;
+  }
+  .komi-home-card-preview.is-visible {
+    visibility:visible;
+  }
+  .komi-home-card-preview-studio {
+    overflow:hidden;
+    color:#bababa;
+    font:600 11px/1.45 ui-monospace, monospace;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .komi-home-card-preview p {
+    display:-webkit-box;
+    -webkit-line-clamp:5;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    overflow-wrap:anywhere;
+    margin:0;
+    color:#fafafa;
+    font-size:13px;
+    line-height:1.45;
+  }
+  .komi-home-card-preview-studio + p {
+    margin-top:6px;
+  }
+}

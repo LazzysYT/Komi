@@ -1228,3 +1228,183 @@ function leaveWatchPartyRoom() {
 }
 
 function closeWatchPartyModal() { return leaveWatchPartyRoom(); }
+
+// The lobby's authenticated list also includes caller-specific invitations.
+// Project only explicitly public, recently active rooms, and never render
+// caller-specific fields (host, room name, members, source, or messages).
+function selectHomePublicPartyRooms(rooms, now = Date.now()) {
+    if (!Array.isArray(rooms)) return [];
+    const isUuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+    return rooms.flatMap(room => {
+        if (room?.private !== false || typeof room.id !== 'string' || !isUuid.test(room.id) ||
+            !/^\d{1,12}$/.test(String(room.anime_id || ''))) return [];
+        const touched = typeof room.touched_at === 'string' ? Date.parse(room.touched_at) : NaN;
+        if (!Number.isFinite(touched) || touched <= now - 120000 || touched > now + 15000) return [];
+        return [{id:room.id, animeId:String(room.anime_id), touched}];
+    }).sort((a,b)=>b.touched-a.touched);
+}
+
+function initHomePublicPartyWidget() {
+    const main = document.getElementById('mainContainer');
+    if (!main) return;
+    const refreshDelay = 30000;
+    let home = null, mounted = null, owner = null, rows = [], rendered = null;
+    let pending = null, timer = null, expiryTimer = null, inactive = false;
+    const lifecycle = new MutationObserver(syncHome);
+    lifecycle.observe(main, {childList:true});
+    const homeChanges = new MutationObserver(syncHome);
+
+    function getOwner() {
+        if (inactive || document.hidden || currentView !== 'home' || !_supabase ||
+            !['/','/index.html'].includes(location.pathname)) return '';
+        const query = new URLSearchParams(location.search);
+        if (query.has('anime') || query.has('party')) return '';
+        const uid = currentUser?.authUserId;
+        return uid && uid === home?.dataset.komiHomeOwner ? uid : '';
+    }
+
+    function armExpiry(room) {
+        clearTimeout(expiryTimer);
+        expiryTimer = room ? setTimeout(() => {
+            expiryTimer = null;
+            updateCard();
+        },Math.max(0,room.touched + 120000 - Date.now())) : null;
+    }
+
+    function setRoom(room, title) {
+        if (!mounted) return;
+        if (rendered?.id === room?.id && rendered?.title === title) {
+            if (room && rendered.touched !== room.touched) {
+                rendered.touched = room.touched;
+                armExpiry(room);
+            }
+            return;
+        }
+        rendered = room ? {id:room.id,title,touched:room.touched} : null;
+        armExpiry(room);
+        mounted.hidden = !rendered;
+        if (!rendered) {
+            mounted.replaceChildren();
+            return;
+        }
+        const copy = document.createElement('span');
+        copy.className = 'komi-home-public-party-copy';
+        const label = document.createElement('strong');
+        label.textContent = 'Открытая комната Watch Party';
+        const anime = document.createElement('span');
+        anime.textContent = title;
+        copy.append(label,anime);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'komi-home-public-party-join';
+        button.textContent = 'Войти';
+        button.setAttribute('aria-label','Войти в открытую комнату: ' + title);
+        const cardOwner = owner;
+        button.addEventListener('click', async () => {
+            if (button.disabled || !button.isConnected || getOwner() !== cardOwner ||
+                rendered?.id !== room.id || rendered.touched <= Date.now() - 120000) {
+                syncHome();
+                return;
+            }
+            button.disabled = true;
+            try {
+                await joinWatchPartyRoom(room.id, () => {
+                    if (getOwner() !== cardOwner) return;
+                    rows = rows.filter(row => row.id !== room.id);
+                    // Do not advertise a closed room until the next authoritative list.
+                    updateCard();
+                    komiStatusFeedback('Открытая комната больше недоступна.');
+                });
+            } finally { button.disabled = false; }
+        });
+        mounted.replaceChildren(copy,button);
+    }
+
+    function updateCard() {
+        const now = Date.now();
+        for (const room of rows) {
+            if (room.touched <= now - 120000) continue;
+            const title = animeList.find(item => String(item?.id) === room.animeId)?.title;
+            if (typeof title !== 'string' || !title.trim()) continue;
+            setRoom(room,title);
+            return;
+        }
+        setRoom(null);
+    }
+
+    function schedule(delay) {
+        if (timer !== null || pending || !owner || !mounted) return;
+        timer = setTimeout(() => {
+            timer = null;
+            void refresh();
+        },delay);
+    }
+
+    async function refresh() {
+        if (!owner || !mounted || getOwner() !== owner || pending) return;
+        const request = {owner};
+        pending = request;
+        try {
+            const rooms = await partyCall('list');
+            if (pending !== request || getOwner() !== request.owner) return;
+            rows = selectHomePublicPartyRooms(rooms);
+            updateCard();
+        } catch {
+            if (pending === request && getOwner() === request.owner) {
+                rows = [];
+                updateCard();
+            }
+        } finally {
+            if (pending === request) {
+                pending = null;
+                schedule(refreshDelay);
+            }
+        }
+    }
+
+    function syncHome() {
+        const nextHome = main.querySelector(':scope > .komi-home-discovery');
+        if (nextHome !== home) {
+            homeChanges.disconnect();
+            home = nextHome;
+            if (home) homeChanges.observe(home,{childList:true,attributes:true,attributeFilter:['data-komi-home-owner']});
+        }
+        const nextOwner = getOwner();
+        const nextMount = home?.querySelector(':scope > #komiHomePublicParty') || null;
+        if (nextOwner !== owner || nextMount !== mounted) {
+            setRoom(null);
+            clearTimeout(timer);
+            timer = null;
+            if (nextOwner !== owner) {
+                pending = null;
+                rows = [];
+            }
+            owner = nextOwner;
+            mounted = nextMount;
+            rendered = null;
+        }
+        if (!owner || !mounted) return;
+        if (rows.length) updateCard();
+        // Never compete with the first paint: initialize only after window.load
+        // and give the hero/catalog request a head start. Guests make no request.
+        schedule(2500);
+    }
+
+    function suspend() {
+        inactive = true;
+        syncHome();
+    }
+    window.addEventListener('pagehide',suspend);
+    window.addEventListener('pageshow',() => {
+        inactive = false;
+        syncHome();
+    });
+    window.addEventListener('popstate',syncHome);
+    window.addEventListener('hashchange',syncHome);
+    document.addEventListener('visibilitychange',syncHome);
+    syncHome();
+}
+if (typeof document !== 'undefined') {
+    if (document.readyState === 'complete') initHomePublicPartyWidget();
+    else window.addEventListener('load',initHomePublicPartyWidget,{once:true});
+}
