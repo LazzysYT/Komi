@@ -1,6 +1,7 @@
 /* Keep /shop readable before deferred scripts, auth or catalog requests. */
 (function(root){
     'use strict';
+    const isShopAnchor=()=>location.pathname==='/'&&location.hash.toLowerCase()==='#shop';
     const isShop=()=>location.pathname==='/shop'||location.hash.toLowerCase()==='#shop';
     const waitLimit=8000;
     let deferredDone=false, timer=0;
@@ -32,8 +33,12 @@
             unavailable(main);
         }
     }
+    function syncAnchor(){
+        document.documentElement.dataset.komiShopAnchor=String(isShopAnchor());
+    }
     function sync(){
         document.documentElement.dataset.komiShopRoute=isShop()?'true':'false';
+        syncAnchor();
         clearTimeout(timer);
         if(!deferredDone&&isShop())timer=setTimeout(()=>{
             const main=container();
@@ -42,6 +47,8 @@
     }
     root.KomiShopEntry={render};
     sync();
+    // The app also switches routes with pushState, which does not emit hashchange.
+    new MutationObserver(syncAnchor).observe(document.documentElement,{attributes:true,attributeFilter:['data-komi-shop-route']});
     root.addEventListener('hashchange',sync);
     root.addEventListener('popstate',sync);
     document.addEventListener('DOMContentLoaded',()=>{

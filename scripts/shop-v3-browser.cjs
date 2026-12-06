@@ -4,10 +4,58 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {mkdir,writeFile}=require('node:fs/promises');
 const origin=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 const entry=new URL('/#shop',origin).href;
+async function verifyShopEntry(browser,width){
+ const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
+ let resumeApp;
+ const appGate=new Promise(resolve=>{resumeApp=resolve;});
+ try{
+  await page.route('**/app-main.js?*',async route=>{await appGate;await route.continue();});
+  // Static CI servers do not have Vercel's /shop rewrite.
+  await page.route(url=>url.pathname==='/shop'&&!url.hash,async route=>{
+   await route.fulfill({response:await route.fetch({url:new URL('/',origin).href})});
+  });
+  await page.goto(entry,{waitUntil:'commit'});
+  const shell=page.locator('#shop.komi-static-shop');
+  await shell.waitFor();
+  async function geometry(locator){
+   return locator.evaluate(el=>({
+    gap:Math.round(el.getBoundingClientRect().top-document.getElementById('komiMasthead').getBoundingClientRect().bottom),
+    top:el.getBoundingClientRect().top,y:scrollY, block:getComputedStyle(el).marginBlockStart,outer:getComputedStyle(document.getElementById("mainAppLayoutContainer")).paddingTop,main:getComputedStyle(document.getElementById("mainContainer")).paddingTop,
+    margin:parseFloat(getComputedStyle(el).scrollMarginTop),
+    padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+    target:el.matches(':target')
+   }));
+  }
+  // Exercise the browser's fragment alignment before app-main is allowed to hydrate.
+  const expectedMargin=width<=767?65:width<=990?112:80;
+  await page.waitForFunction(expected=>parseFloat(getComputedStyle(document.getElementById('shop')).scrollMarginTop)===expected,expectedMargin);
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('komiMasthead')).position==='fixed');
+  await shell.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const before=await geometry(shell);
+  assertShopGap(before,expectedMargin);
+  resumeApp();
+  const hydrated=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
+  await hydrated.waitFor();
+  assertShopGap(await geometry(hydrated),expectedMargin);
+  await page.goto(new URL('/shop',origin).href,{waitUntil:'domcontentloaded'});
+  await hydrated.waitFor();
+  const direct=await geometry(hydrated);
+  assert.equal(direct.target,false);
+  assert.equal(direct.margin,0,JSON.stringify(direct));
+  assert.equal(direct.gap,68,JSON.stringify(direct));
+  console.log('PASS '+width+'px: legacy #shop before/after hydration, direct /shop unchanged');
+ }finally{resumeApp();await page.close();}
+}
+function assertShopGap(geometry,expectedMargin){
+ assert.equal(geometry.padding,0,JSON.stringify(geometry));
+ assert.equal(geometry.margin,expectedMargin,JSON.stringify(geometry));
+ assert.ok(Math.abs(geometry.gap-10)<=1,JSON.stringify(geometry));
+}
 const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_bloom','frame_ghoul_seal','name_mangaka_ink','xp_story_rhythm','showcase_personal_cinema'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
+  for(const width of [390,850,1536]) await verifyShopEntry(browser,width);
   for(const width of [1536,390]){
    const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
    const writes=[];
