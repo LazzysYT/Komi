@@ -316,6 +316,7 @@ function komiMaybeOpenSeoAnime() {
 }
 
 let komiCatalogLoadPending = null;
+let komiStartCatalogAfterShop = null;
 function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
     const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
@@ -2136,6 +2137,7 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(
@@ -7285,6 +7287,21 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
+            if (currentView==='shop') {
+                const onShopCatalogIntent = event => {
+                    if (event.target.closest?.('#searchInput,[data-komi-click="random"]')) resume();
+                };
+                const resume = () => {
+                    komiStartCatalogAfterShop = null;
+                    document.removeEventListener('focusin',onShopCatalogIntent,true);
+                    document.removeEventListener('click',onShopCatalogIntent,true);
+                    start();
+                };
+                komiStartCatalogAfterShop = resume;
+                document.addEventListener('focusin',onShopCatalogIntent,true);
+                document.addEventListener('click',onShopCatalogIntent,true);
+                return;
+            }
             if(currentView!=='home'||!komiHomePreviewCatalog||
                 new URLSearchParams(location.search).has('anime')||new URLSearchParams(location.search).has('party')||komiRouteView()!=='home') {
                 start();return;

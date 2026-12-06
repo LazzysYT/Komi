@@ -18,15 +18,16 @@
   }
   if (hasSDK()) return;
 
-  // Home is a browse-first surface: defer third-party auto-ad setup until
+  // Defer home and shop auto-ads until
   // a visitor actually engages with the page. Other entry routes retain the
   // ordinary after-paint startup. No audit/browser-specific behavior.
-  function isHomeEntry() {
+  function isBrowseEntry() {
     const loc=root.location;
+    if (loc?.pathname==='/shop' || loc?.hash?.toLowerCase()==='#shop') return true;
     return !!loc && /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
       (!loc.hash || loc.hash==='#home') && !/(?:^|[?&])anime=/.test(loc.search||'');
   }
-  let engaged = !isHomeEntry();
+  let engaged = !isBrowseEntry();
   const engagementEvents=['pointerdown','keydown','scroll','popstate','hashchange'];
   function removeEngagementListeners() {
     for(const name of engagementEvents)root.removeEventListener(name,onEngagement,true);
@@ -35,7 +36,7 @@
     if(engaged)return;
     if(event?.type==='scroll' && Math.abs(root.scrollY||0)<120)return;
     if(event?.type==='keydown' && ['Shift','Control','Alt','Meta','Escape'].includes(event.key))return;
-    if((event?.type==='popstate'||event?.type==='hashchange')&&isHomeEntry())return;
+    if((event?.type==='popstate'||event?.type==='hashchange')&&isBrowseEntry())return;
     engaged=true;
     removeEngagementListeners();
     preparePaint();
