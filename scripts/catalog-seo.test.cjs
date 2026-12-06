@@ -114,6 +114,17 @@ test('placeholders and invalid covers do not consume priority or promote lower c
   }
 });
 
+test('the eager AniList cover is discoverable at its original CDN URL', async () => {
+  const cover = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx42-cover.jpg';
+  await withRows([posterRow(42,cover)], async () => {
+    const res = response();
+    await handler({method:'GET',url:'/catalog',query:{}},res);
+    const posters = catalogPosters(res.body);
+    assertLoading(posters,[0],[0]);
+    assert.ok(posters[0].includes('src="'+cover+'"'));
+  });
+});
+
 test('people and search crawlers receive the same catalog document', async () => {
   await withRows(sample, async () => {
     const human = response(), crawler = response();

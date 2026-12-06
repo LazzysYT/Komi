@@ -95,7 +95,6 @@
         parent.append(layer);
         layer.querySelector('#komiMobileSheetTitle').textContent = label;
         const state = {kind,scope,origin,layer,bodyOverflow:document.body.style.overflow || null,moved:null,inertElements:[]};
-        layer.dataset.komiSheet = kind;
         for (const sibling of parent.children) {
             if (sibling === layer || !('inert' in sibling)) continue;
             state.inertElements.push([sibling, sibling.inert]);
@@ -246,6 +245,7 @@
         }
         const view = open('filters', 'Фильтры каталога', origin, 'catalog');
         if (!view) return false;
+        view.state.layer.dataset.komiSheet = 'filters';
         const form = document.createElement('form');
         form.className = 'komi-mobile-sheet-filters';
         for (const {row} of Object.values(fields)) form.append(row);

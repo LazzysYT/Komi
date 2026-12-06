@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
-const {cachedPosterUrl} = require('../poster-cache-client');
+const {catalogPosterUrl} = require('../poster-cache-client');
 const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
@@ -56,7 +56,7 @@ function card(row, original, eager, high, interactive) {
     announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
-  const image = cachedPosterUrl(original);
+  const image = catalogPosterUrl(original);
   const metadata = [type, year, episodeText].filter(Boolean).join(' · ');
   const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
   const touchButton = '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + html(name) +

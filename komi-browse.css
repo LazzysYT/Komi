@@ -524,18 +524,21 @@ body.komi-media-hub #mainContainer .komi-catalog-card-grid .komi-discovery-copy 
   box-sizing: border-box;
   height: var(--komi-catalog-copy-height);
   padding: 7px 8px;
+  gap: 4px;
   font-variant-numeric: tabular-nums;
 }
-.komi-catalog-card-grid .komi-discovery-copy strong {
+body.komi-media-hub #mainContainer .komi-catalog-card-grid .komi-discovery-copy strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-height: 1.25;
   overflow: hidden;
 }
-.komi-catalog-card-grid .komi-discovery-copy small {
+body.komi-media-hub #mainContainer .komi-catalog-card-grid .komi-discovery-copy small {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  line-height: 1.2;
 }
 body.komi-media-hub #mainContainer .komi-catalog-card-grid > .komi-catalog-skeleton-card {
   aspect-ratio: auto;

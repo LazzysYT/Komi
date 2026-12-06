@@ -1222,6 +1222,10 @@ body.komi-media-hub #komiSearchPanel[open] #searchDropdown {
   overscroll-behavior: contain;
 }
 body.komi-media-hub > #komiSearchPanel #searchDropdown.active { padding: 8px; }
+body.komi-media-hub > #komiSearchPanel .komi-search-mode-tabs {
+  background: #0d0d0d !important;
+  border-color: rgb(255 255 255 / .15) !important;
+}
 body.komi-media-hub > #komiSearchPanel .search-dropdown-item {
   min-width: 0;
   font-variant-numeric: tabular-nums;
@@ -1229,6 +1233,7 @@ body.komi-media-hub > #komiSearchPanel .search-dropdown-item {
 body.komi-media-hub > #komiSearchPanel .search-dropdown-item:focus-visible {
   outline: 2px solid #fafafa;
   outline-offset: -2px;
+  border-radius: 8px;
   background: #232323;
 }
 #komiSearchPanel .komi-search-item-status {

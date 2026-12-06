@@ -33,6 +33,13 @@
     const size = [768,1280].includes(Number(width)) ? Number(width) : 360;
     return 'https://wsrv.nl/?url=' + encodeURIComponent(checked) + '&w=' + size + '&output=webp';
   }
+  function catalogPosterUrl(raw) {
+    const checked = validatePosterSource(raw);
+    // AniList already supplies catalog-sized covers. The extra CDN hop can
+    // delay the first paint until the browser retries the same cover directly.
+    return /^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/cover\/(?:large|medium)\//.test(checked)
+      ? checked : cachedPosterUrl(raw);
+  }
   // Social preview crawlers need a stable first-party URL. Keep that
   // low-volume server-side path separate from browser image traffic.
   function posterApiUrl(raw) {
@@ -504,10 +511,11 @@
     }
   }
 
-  const api = { validatePosterSource, cachedPosterUrl, posterApiUrl };
+  const api = { validatePosterSource, cachedPosterUrl, catalogPosterUrl, posterApiUrl };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) {
     root.komiCachedPosterUrl = cachedPosterUrl;
+    root.komiCatalogPosterUrl = catalogPosterUrl;
     root.komiValidatePosterSource = validatePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
     root.komiActivateVisiblePoster = activateCatalogPoster;
