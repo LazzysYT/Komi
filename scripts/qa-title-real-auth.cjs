@@ -11,7 +11,9 @@ const root=path.resolve(__dirname,'..');
 const api=process.env.KOMI_QA_API,anon=process.env.KOMI_QA_ANON,adminKey=process.env.KOMI_QA_ADMIN;
 assert.ok(api&&anon&&adminKey,'Missing disposable local credentials');
 assert.ok(['127.0.0.1','localhost'].includes(new URL(api).hostname),'Refusing non-local Supabase');
-const origin='http://127.0.0.1:8765',id='990007';
+// Serve the fixture HTML on the local API origin in Chromium. This keeps real
+// GoTrue/PostgREST HTTP requests same-origin, avoiding loopback CORS/PNA.
+const origin=new URL(api).origin,id='990007';
 const name='Komi QA real auth title';
 const title={id,shikimoriId:Number(id),title:name,year:2026,type:'Сериал',shikiRating:8,genres:['Фэнтези'],
   poster:'https://shikimori.io/uploads/poster/animes/5114/test.jpeg',desc:'Тестовый тайтл',
@@ -51,7 +53,7 @@ async function titleHTML(){
   const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});
   await context.route('**/*',async route=>{
    const u=new URL(route.request().url());
-   if(u.origin===new URL(api).origin)return route.continue();
+   if(u.origin===origin && /^\/(auth|rest|storage|realtime|functions)\/v1(?:\/|$)/.test(u.pathname))return route.continue();
    if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase-js'))return route.fulfill({contentType:'application/javascript',body:bundle});
    if(u.hostname==='media.test')return route.fulfill({contentType:'text/html',body:'<!doctype html><p>Fixture playback</p>'});
    if(u.origin!==origin)return route.fulfill({json:{}});
@@ -66,12 +68,15 @@ async function titleHTML(){
   for(const page of [catalog,profile,detail])page.setDefaultTimeout(15000);
   await catalog.goto(origin+'/catalog',{waitUntil:'domcontentloaded'});
   await catalog.waitForFunction(()=>typeof _supabase!=='undefined'&&!!_supabase);
+  console.log('PASS created two isolated accounts and seeded real database');
+  catalog.on('requestfailed',req=>{const u=new URL(req.url());if(u.origin===origin && /^\/(auth|rest)\/v1/.test(u.pathname))console.log('Local API request failed:',req.method(),u.pathname,req.failure()?.errorText);});
   const signed=await catalog.evaluate(async ({email,password})=>{
    const result=await _supabase.auth.signInWithPassword({email,password});
    if(result.error)throw Error(result.error.message);
    return result.data.user.id;
   },{email:one.email,password:one.password});
   assert.equal(signed,one.uid,'Browser must perform a real Auth login');
+  console.log('PASS browser email/password sign-in');
   async function ready(page,view){
    await page.waitForFunction(uid=>typeof currentUser!=='undefined'&&currentUser?.authUserId===uid&&komiResumeReadyUid===uid,one.uid,{timeout:45000});
    await page.evaluate(async({title,view})=>{
