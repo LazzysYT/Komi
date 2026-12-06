@@ -3907,7 +3907,7 @@ async function komiLoadCatalogPages() {
             const counts=KomiPlayerCore.episodeInventory(anime,id);
             const episodeText=counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                 KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
-            const metadata=(watchRelated ? [year,type,episodeText] : [year,episodeText || type]).filter(Boolean).map(escapeFriendHtml).join(' · ');
+            const metadata=[...new Set([year,type,episodeText].filter(Boolean))].map(escapeFriendHtml).join(' · ');
             const imageAttrs=inCatalog ? 'src="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                 (watchRelated || !deferArtwork) ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                 'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';

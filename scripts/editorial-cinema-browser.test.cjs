@@ -67,7 +67,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   const rect=await thumb.boundingBox();
   a.ok(Math.abs(rect.width/rect.height-2/3)<.015);
   a.equal(await card.locator('.komi-discovery-rating').textContent(),'★ 9.07');
-  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 · 8 сер.');
+  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 · Сериал · 8 сер.');
   const missing=p.locator('.komi-editorial-card[data-komi-anime-id="990002"] img');
   await p.waitForFunction(()=>document.querySelector('.komi-editorial-card[data-komi-anime-id="990002"] img')?.dataset.komiPosterState==='fallback');
   a.ok((await missing.getAttribute('src')).endsWith('/anime-artwork.svg'));
@@ -190,7 +190,7 @@ test('selected list statuses stay visible without hover and use the same menu on
 
 test('fresh episode and title cards share list status without taking over playback navigation', {timeout:70000},async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
- const id='990011', title='Тайтл в двух подборках';
+ const id='34798', title='Лагерь на свежем воздухе';
  const target=origin+'/anime/'+id+'?season=2&episode=8#player';
  try{
   for(const [width,hasTouch] of [[320,true],[390,true],[1440,false]]){
@@ -210,10 +210,11 @@ test('fresh episode and title cards share list status without taking over playba
     // Replace the public fixture without reusing shelves from the page's boot catalogue.
     const renderHome=KomiHomeDiscovery.render;
     KomiHomeDiscovery.render=context=>renderHome({...context,freezePublic:false});
-    const recent={id,title,shikimoriId:Number(id),year:2026,type:'tv',episodeCount:8,
+    document.documentElement.classList.add('komi-winter');
+    const recent={id,title,shikimoriId:Number(id),year:2018,type:'tv',episodeCount:8,
       syncStatus:'synced',lastEpisodeNumber:8,lastEpisodeSeason:2,
       lastEpisodeAddedAt:new Date(Date.now()-60000).toISOString(),shikiRating:9.99};
-    animeList=[recent,...window.KomiHomeSeed];
+    animeList=[recent,...window.KomiHomeSeed.filter(anime=>String(anime.id)!==id)];
     currentUser={username:'fresh-fixture',authUserId:'fresh-fixture'};
     userAnimeStatuses['fresh-fixture']={};
     komiHomeCatalogReady=catalogInitialLoadComplete=komiStartupHomeCommitted=true;
@@ -229,10 +230,14 @@ test('fresh episode and title cards share list status without taking over playba
    },{id,title});
    const fresh=p.locator('.komi-home-updated .komi-episode-status-card[data-komi-anime-id="'+id+'"]');
    const link=fresh.locator('a.komi-home-release-card');
-   const ordinary=p.locator('.komi-home-popular .komi-editorial-card[data-komi-anime-id="'+id+'"]');
+   const ordinary=p.locator('.komi-home-winter .komi-editorial-card[data-komi-anime-id="'+id+'"]');
    await link.waitFor();
    a.equal(await link.getAttribute('href'),'/anime/'+id+'?season=2&episode=8#player');
-   await p.locator('.komi-home-popular').scrollIntoViewIfNeeded();
+   const recommended=p.locator('.komi-home-popular');
+   await recommended.scrollIntoViewIfNeeded();
+   await recommended.locator('.komi-editorial-card').first().waitFor();
+   a.equal(await recommended.locator('[data-komi-anime-id="'+id+'"]').count(),0);
+   await p.locator('.komi-home-winter').scrollIntoViewIfNeeded();
    await ordinary.waitFor();
    await fresh.scrollIntoViewIfNeeded();
    const before=p.url();
