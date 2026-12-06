@@ -93,14 +93,16 @@
       for (const race of winterPosterRaces.values()) race.setVisible(document.visibilityState !== 'hidden');
     });
     root.addEventListener('pagehide', event => {
+      winterPageFrozen=event.persisted;
       for (const race of winterPosterRaces.values()) {
-        if (event.persisted) race.setVisible(false);
+        if (event.persisted) race.suspend();
         else race.cancel();
       }
     });
     root.addEventListener('pageshow', event => {
       if (!event.persisted) return;
-      for (const race of winterPosterRaces.values()) race.setVisible(document.visibilityState !== 'hidden');
+      winterPageFrozen=false;
+      for (const race of winterPosterRaces.values()) race.resume();
     });
     mount(document.body);
   }
@@ -111,6 +113,7 @@
   const winterHeroWaitMs = 4300;
   const winterBackupMax = 3;
   let winterPosterObserver;
+  let winterPageFrozen = false;
   let winterPosterSequence = 0;
   function wakeWinterHedges() {
     for (const race of winterPosterRaces.values()) race.setVisible(root.document.visibilityState !== 'hidden');
@@ -272,8 +275,20 @@
     let initialFailed = false;
     let next = 0;
     let inWinterViewport = !root.IntersectionObserver;
-    const winterStarted = quietMs ? root.performance.now() : 0;
-    const winterHedgeAt = winterStarted+winterPosterHedgeMs+(quietMs ? (winterPosterSequence++ % 3)*110 : 0);
+    let winterFrozen = Boolean(quietMs && winterPageFrozen);
+    let winterStarted = quietMs ? root.performance.now() : 0;
+    const stagger = quietMs ? (winterPosterSequence++ % 3)*110 : 0;
+    let winterHedgeAt = winterStarted+winterPosterHedgeMs+stagger;
+    function armDeadline() {
+      clearTimeout(deadline);
+      deadline = setTimeout(() => finish(primaryReady() ? img : null), catalogPosterDeadlineMs);
+    }
+    function armQuietTimer() {
+      clearTimeout(quietTimer);
+      if (!img.hasAttribute('data-komi-poster-quiet')) quietTimer = setTimeout(() => {
+        if (img.isConnected) img.setAttribute('data-komi-poster-quiet', '');
+      }, quietMs);
+    }
     function finish(winner, cancelPrimary = false) {
       if (done) return;
       done = true;
@@ -316,6 +331,7 @@
       clearTimeout(hedge);
       if (done || !img.isConnected) return finish(null, Boolean(quietMs));
       if (primaryReady()) return finish(img);
+      if (winterFrozen) return;
       const url = alternateUrls[next];
       if (!url) {
         if (initialFailed && pending.size===0) finish();
@@ -390,7 +406,7 @@
       clearTimeout(hedge);
       // A hidden tab needn't start a second request. The primary already
       // underway may still finish; foregrounding can resume the bounded race.
-      if (!visible || pending.size || next>=alternateUrls.length) return;
+      if (done || winterFrozen || !visible || pending.size || next>=alternateUrls.length) return;
       if (quietMs) {
         if (inWinterViewport) hedge = setTimeout(startBackup, Math.max(0,winterHedgeAt-root.performance.now()));
       } else if (initialFailed) startBackup();
@@ -401,17 +417,34 @@
     if (quietMs) {
       winterPosterRaces.set(img, {
         cancel:()=>finish(null,true), setVisible,
+        suspend:()=>{
+          winterFrozen=true;
+          clearTimeout(deadline);
+          clearTimeout(quietTimer);
+          clearTimeout(hedge);
+        },
+        resume:()=>{
+          if(done || !winterFrozen)return;
+          winterFrozen=false;
+          if(!img.isConnected)return finish(null,true);
+          if(primaryReady())return finish(img);
+          // Time spent frozen must not consume the fallback window.
+          winterStarted=root.performance.now();
+          winterHedgeAt=winterStarted+winterPosterHedgeMs+stagger;
+          inWinterViewport=hasVisibleWinterPixels(img);
+          armQuietTimer();
+          armDeadline();
+          setVisible(root.document.visibilityState!=='hidden');
+        },
         setViewport:visible=>{
           inWinterViewport = visible;
           setVisible(root.document.visibilityState !== 'hidden');
         }
       });
       observeWinterPoster(img);
-      quietTimer = setTimeout(() => {
-        if (img.isConnected) img.setAttribute('data-komi-poster-quiet', '');
-      }, quietMs);
+      if (!winterFrozen) armQuietTimer();
     }
-    deadline = setTimeout(() => finish(primaryReady() ? img : null), catalogPosterDeadlineMs);
+    if (!winterFrozen) armDeadline();
     const failedBeforeBinding = img.complete && img.naturalWidth === 0;
     img.loading = 'eager';
     if (failedBeforeBinding) failed();

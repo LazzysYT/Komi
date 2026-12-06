@@ -164,11 +164,17 @@
     const html = document.documentElement;
     html.classList.add('komi-watch-entry');
     // If scripts or the title lookup fail, offer a real exit instead of exposing a flash of home.
-    setTimeout(() => {
+    const watchEntryTimeout = setTimeout(() => {
       const pending = document.getElementById('komiWatchEntryStatus');
       if (html.classList.contains('komi-watch-entry') && pending)
         pending.textContent = 'Не удалось открыть просмотр. Обновите страницу или вернитесь в каталог.';
     }, 12000);
+    const clearWatchEntry = () => {
+      clearTimeout(watchEntryTimeout);
+      html.classList.remove('komi-watch-entry');
+    };
+    window.addEventListener('pagehide',clearWatchEntry);
+    window.addEventListener('pageshow',event=>{ if(event.persisted) clearWatchEntry(); });
     return;
   }
   // The shop has its own first-paint shell; never start the homepage skeleton there.
