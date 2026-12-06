@@ -394,3 +394,11 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-mood-card {
   }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot.active::before { background: Highlight !important; }
 }
+
+/* Public room card occupies no space while there is no eligible room. */
+.komi-home-public-party[hidden]{display:none!important}
+.komi-home-public-party{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;padding:10px 14px;border:1px solid #ffffff20;border-radius:12px;background:#0d0d0d;color:#fafafa}
+.komi-home-public-party-copy{display:grid;min-width:0;gap:3px}
+.komi-home-public-party-copy>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;color:#c6c6c6}
+.komi-home-public-party-join{flex:none;min-height:40px;padding:0 14px;border:1px solid #ffffff42;border-radius:9px;background:#fafafa;color:#050505;font:inherit;font-weight:700}
+.komi-home-public-party-join:focus-visible{outline:2px solid white;outline-offset:3px}
