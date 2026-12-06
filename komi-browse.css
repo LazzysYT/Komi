@@ -432,6 +432,8 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .form-group .form-co
   min-width: 0;
   height: 34px !important;
   min-height: 34px !important;
+  padding-block: 0 !important;
+  line-height: normal !important;
   background: #050505 !important;
   color: #fafafa !important;
   border-color: rgb(255 255 255 / .10) !important;

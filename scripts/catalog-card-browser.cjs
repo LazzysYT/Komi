@@ -118,6 +118,11 @@ const style=node=>{
    }),'Long titles and metadata must fit the reserved card copy');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    assert.ok((await first.boundingBox()).y<450,'The first card begins in the upper half of a 900px viewport');
+   if (!sheetLayout) assert.ok(await page.locator('#komiCatalogGenre').evaluate(field=>{
+     const style=getComputedStyle(field);
+     const lineHeight=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.2;
+     return field.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) >= lineHeight;
+   }),'The desktop select must leave room for its full value');
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.getByRole('button',{name:/Смотреть:/});
    assert.equal(await first.locator('[data-komi-quick-open], .komi-catalog-watch, [data-komi-quick-status]').count(),0);
