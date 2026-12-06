@@ -122,3 +122,33 @@ body.komi-journey-detail .actions .action { transition:background-color .15s,bor
  body.komi-journey-detail .actions .action { transition:none; }
  body.komi-journey-detail #komiSeoRelations ul { scroll-behavior:auto; }
 }
+
+/* The previous compact mobile title rule hides the art; keep its reserved
+   aspect ratio visible on all widths, including 320px. */
+body.komi-journey-detail main .komi-journey-detail-art {
+  display:block; border-radius:16px; aspect-ratio:2/3; background:#0d0d0d;
+}
+body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] {
+  background:linear-gradient(110deg,#0d0d0d 25%,#1b1b1b 45%,#0d0d0d 65%);
+  background-size:240% 100%; animation:komi-title-skeleton 1.8s ease-in-out infinite;
+}
+body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] #komiSeoPoster { background:transparent; }
+@keyframes komi-title-skeleton { from { background-position:100% 0; } to { background-position:0 0; } }
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-art { background:#202020; color:#aaa; }
+body.komi-journey-detail #komiSeoRelations a small { color:#b3b3b3; }
+body.komi-journey-detail #komiSeoRelations ul:not([hidden]) {
+  padding-inline:8px 22px;
+  mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 14px),transparent 100%);
+}
+body.komi-journey-detail #komiSeoRelations a,
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-current { min-height:80px; }
+body.komi-journey-detail .komi-title-metadata li { border-color:rgb(255 255 255 / .10); }
+@media(max-width:650px) {
+  body.komi-journey-detail main .komi-journey-detail-art { justify-self:center; width:min(156px,100%); }
+  body.komi-journey-detail .actions.komi-journey-title-actions .primary {
+    width:100%; min-height:44px; text-align:center; justify-content:center; overflow-wrap:anywhere;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] { animation:none; }
+}
