@@ -693,6 +693,10 @@
 .komi-media-hub .komi-home-storefront .komi-discovery-poster:has(img[src="/anime-artwork.svg"]) {
   background: radial-gradient(ellipse at 66% 23%,#25252b,#16161a 58%,#111114);
 }
+/* Only paint the reserve poster after the recommendation's sources are exhausted. */
+#home-recommendations-rail .komi-discovery-poster img[src="/anime-artwork.svg"][data-komi-poster-state="fallback"] {
+  visibility: visible !important;
+}
 /* Show a calm placeholder during the remaining winter artwork attempts. */
 #winter-picks-rail img[data-komi-poster-state="loading"][data-komi-poster-quiet] {
   animation: none;

@@ -214,6 +214,15 @@ body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-rail, .k
   scrollbar-width: none;
 }
 
+/* Soften the clipped card only while there is more to scroll. Keep focused cards fully visible. */
+@media (min-width: 768px) and (forced-colors: none) {
+  .komi-home-storefront .komi-home-shelf:has(> .komi-home-heading [data-komi-rail-scroll="right"][aria-disabled="false"])
+  > :is(#home-recent-rail, #winter-picks-rail, #home-recommendations-rail):not(:has(:focus-visible)) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
+}
+
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-card, .komi-discovery-card):is(:hover, :active) {
   transform: none;
 }

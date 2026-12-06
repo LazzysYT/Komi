@@ -88,6 +88,37 @@ test('masthead shows AniCoin only after verified auth and its own numeric wallet
    await wallet.waitFor();
    assert.equal(await value.textContent(),new Intl.NumberFormat('ru-RU').format(1047));
 
+   // Desktop must show the complete formatted number, not just retain it in
+   // textContent or the accessible label. At phone widths keep the compact
+   // header inside the viewport without overlapping other controls.
+   for(const [viewportWidth,balance] of (width<768
+    ? [[320,10355],[375,103355],[390,103355]]
+    : [[768,103355],[991,103355],[1024,10355],[1151,103355],[1440,10355],[1440,103355],[1920,103355]])){
+    await page.setViewportSize({width:viewportWidth,height:844});
+    await page.evaluate(()=>{window.pendingWallet=aniCoinRequest('read');});
+    await respond('second',balance);
+    await page.evaluate(()=>pendingWallet);
+    assert.equal(await value.textContent(),new Intl.NumberFormat('ru-RU').format(balance));
+    const state=await wallet.evaluate(coin=>{
+     const label=coin.querySelector('#komiHeaderAniCoinValue'),range=document.createRange();
+     range.selectNodeContents(label);
+     const box=coin.getBoundingClientRect(),text=range.getBoundingClientRect();
+     const conflicts=[...document.querySelectorAll('#komiMasthead :is(.komi-journey-brand,.komi-journey-nav,.komi-top-account > :is(a,button))')]
+      .filter(el=>el!==coin&&el.getClientRects().length)
+      .filter(el=>{
+       const other=el.getBoundingClientRect();
+       return Math.min(box.right,other.right)-Math.max(box.left,other.left)>1&&
+        Math.min(box.bottom,other.bottom)-Math.max(box.top,other.top)>1;
+      }).map(el=>el.id||el.className);
+     return {left:box.left,right:box.right,textLeft:text.left,textRight:text.right,overflows:label.scrollWidth>label.clientWidth+1,conflicts};
+    });
+    assert.ok(state.left>=0&&state.right<=viewportWidth,`chip outside viewport at ${viewportWidth}px: ${JSON.stringify(state)}`);
+    assert.deepEqual(state.conflicts,[],`chip overlaps masthead at ${viewportWidth}px: ${JSON.stringify(state)}`);
+    if(viewportWidth>=768)
+     assert.ok(!state.overflows&&state.textLeft>=state.left&&state.textRight<=state.right,
+      `clipped balance at ${viewportWidth}px: ${JSON.stringify(state)}`);
+   }
+
    await page.evaluate(()=>walletTest.switchTo(null));
    await page.waitForFunction(()=>currentUser===null);
    await hidden(); // signed out
