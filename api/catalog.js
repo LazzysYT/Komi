@@ -56,9 +56,12 @@ function card(row, original, eager, high, interactive) {
     announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
-  const image = catalogPosterUrl(original);
+  const preferred = catalogPosterUrl(original);
+  const hasMediumCover = preferred.startsWith('https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/') && preferred !== original;
+  const image = !interactive && hasMediumCover ? original : preferred;
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
+  const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
   const metadata = [type, year, episodeText].filter(Boolean).join(' · ');
   const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
   const touchButton = '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + html(name) +
@@ -71,8 +74,8 @@ function card(row, original, eager, high, interactive) {
     + '<span class="komi-discovery-poster"><img ' + imageAttribute + '="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')
-    + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster>'
-    + (deferred ? '<noscript><img src="' + html(image) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
+    + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
+    + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
     + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
     + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ? touchButton +
@@ -134,7 +137,7 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
   page = page.replace('</head>',
-    '<noscript><style>#komiCatalogBootGrid,.komi-catalog-boot-controls,img[data-komi-poster-src]{display:none!important}</style></noscript>\n</head>');
+    '<noscript><style>#komiCatalogBootGrid,.komi-catalog-boot-controls,img[data-komi-scriptless-cover]{display:none!important}</style></noscript>\n</head>');
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
     '@id': URL + '#webpage', url: URL, name: TITLE, description: DESCRIPTION, inLanguage: 'ru',

@@ -35,10 +35,11 @@
   }
   function catalogPosterUrl(raw) {
     const checked = validatePosterSource(raw);
-    // AniList already supplies catalog-sized covers. The extra CDN hop can
-    // delay the first paint until the browser retries the same cover directly.
-    return /^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/cover\/(?:large|medium)\//.test(checked)
-      ? checked : cachedPosterUrl(raw);
+    const anilist = /^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/cover\/(?:large|medium)\//;
+    if (!anilist.test(checked)) return cachedPosterUrl(raw);
+    // New-style AniList covers use the same file name at both sizes. Keep
+    // the original as the image fallback for unavailable medium variants.
+    return checked.replace(/\/large\/(bx\d+-[A-Za-z0-9_-]+\.(?:jpe?g|png|webp|avif))$/i,'/medium/$1');
   }
   // Social preview crawlers need a stable first-party URL. Keep that
   // low-volume server-side path separate from browser image traffic.
