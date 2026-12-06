@@ -9,19 +9,18 @@ const stamp = Date.parse('2026-12-06T12:00:00Z');
 const openId = 'f675c9a1-91d0-47dc-b0bf-08819b1a874f';
 const privateId = '1675c9a1-91d0-47dc-b0bf-08819b1a874f';
 const room = overrides => ({
-    id:openId, anime_id:'7', private:false,
-    touched_at:new Date(stamp - 1000).toISOString(),
-    name:'A name containing private profile details', host:'profile-uid',
-    messages:['not visible'], participants_count:900,
+    id:openId, anime_id:'7', touched_at:new Date(stamp - 1000).toISOString(),
     ...overrides
 });
 
-test('the home projection excludes private, expired, and uncertain rooms and strips identity fields',() => {
+test('the home projection rejects any lobby payload, expanded records, and invalid or stale public rows',() => {
     const context = vm.createContext({
         input:[
             room({id:privateId,private:true}),
-            room({private:undefined}),
-            room({private:'false'}),
+            room({private:false}),
+            room({host:'profile-uid'}),
+            room({messages:['not visible']}),
+            room({participants_count:900}),
             room({id:'<svg>'}),
             room({anime_id:'7a'}),
             room({touched_at:new Date(stamp - 120000).toISOString()}),
@@ -73,8 +72,8 @@ function createWidgetFixture() {
         },
         Date:class extends Date { static now(){return clock;} },
         _supabase:{rpc:async (name,args) => {
-            assert.equal(name,'komi_party');
-            assert.equal(args.action,'list');
+            assert.equal(name,'get_homepage_public_watch_party');
+            assert.equal(args,undefined);
             return await new Promise(resolve=>requests.push(rooms=>resolve({data:rooms})));
         }}
     });

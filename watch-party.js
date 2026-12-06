@@ -1229,15 +1229,15 @@ function leaveWatchPartyRoom() {
 
 function closeWatchPartyModal() { return leaveWatchPartyRoom(); }
 
-// The lobby's authenticated list also includes caller-specific invitations.
-// Project only explicitly public, recently active rooms, and never render
-// caller-specific fields (host, room name, members, source, or messages).
+// Only the dedicated public-room RPC is valid here. Fail closed if its
+// response doesn't match the minimal projection (e.g. a swapped lobby list).
 function selectHomePublicPartyRooms(rooms, now = Date.now()) {
     if (!Array.isArray(rooms)) return [];
     const isUuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
     return rooms.flatMap(room => {
-        if (room?.private !== false || typeof room.id !== 'string' || !isUuid.test(room.id) ||
-            !/^\d{1,12}$/.test(String(room.anime_id || ''))) return [];
+        if (!room || typeof room !== 'object' || Object.keys(room).length !== 3 ||
+            typeof room.id !== 'string' || !isUuid.test(room.id) ||
+            typeof room.anime_id !== 'string' || !/^\d{1,12}$/.test(room.anime_id)) return [];
         const touched = typeof room.touched_at === 'string' ? Date.parse(room.touched_at) : NaN;
         if (!Number.isFinite(touched) || touched <= now - 120000 || touched > now + 15000) return [];
         return [{id:room.id, animeId:String(room.anime_id), touched}];
@@ -1345,9 +1345,10 @@ function initHomePublicPartyWidget() {
         const request = {owner};
         pending = request;
         try {
-            const rooms = await partyCall('list');
+            const {data, error} = await _supabase.rpc('get_homepage_public_watch_party');
+            if (error) throw error;
             if (pending !== request || getOwner() !== request.owner) return;
-            rows = selectHomePublicPartyRooms(rooms);
+            rows = selectHomePublicPartyRooms(data);
             updateCard();
         } catch {
             if (pending === request && getOwner() === request.owner) {
