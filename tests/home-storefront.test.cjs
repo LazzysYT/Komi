@@ -38,7 +38,12 @@ test('winter keeps its collection and controls without an extra editorial card',
 });
 test('a populated upcoming schedule follows genres and precedes the catalogue footer',()=>{
  const f=fixture();
- f.context.schedule.set(1,{at:f.context.now+3600000,episode:13});
+ const scheduledAt=f.context.now+3600000;
+ f.context.schedule.set(1,{at:scheduledAt,episode:13});
+ // The homepage calendar intentionally shows the selected local day only.
+ // Pin the fixture to the scheduled item's day so this test stays deterministic across midnight.
+ const scheduledDay=new Date(scheduledAt);
+ f.context.selectedDay=[scheduledDay.getFullYear(),scheduledDay.getMonth()+1,scheduledDay.getDate()].join('-');
  const html=f.render();
  assert.ok(html.indexOf('komi-home-upcoming')>html.indexOf('komi-home-genres-section'));
  assert.ok(html.indexOf('komi-home-upcoming')<html.indexOf('komi-home-browse-footer'));
