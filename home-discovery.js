@@ -19,10 +19,6 @@
     return Math.max(0, Number(anime && anime.episodeCount) ||
       (Array.isArray(anime && anime.episodes) ? anime.episodes.length : 0));
   }
-  function updated(anime) {
-    const time = Date.parse(anime && anime.lastEpisodeAddedAt);
-    return Number.isFinite(time) ? time : 0;
-  }
   function id(anime) {
     const value = String(anime && anime.id || '');
     return /^[1-9][0-9]{0,14}$/.test(value) ? value : '';
@@ -164,7 +160,7 @@
         const playable = typeof context.playable === 'function'
           ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
         const format = context.type?.(anime) || '';
-        const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' : /фильм/i.test(format) ? 'FILM' : format;
+        const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' : /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() : /фильм/i.test(format) ? 'FILM' : format;
         const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '', year,
           !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : code]
           .filter(Boolean).map(escape);
@@ -288,17 +284,21 @@
       '</div><div class="komi-journey-resume-grid">' + cards.join('') + '</div></section>';
   }
 
-  // Keep only the twelve visible recommendations, preserving the full sort's
-  // ranking and original order for ties (including a NaN comparator result).
-  function popularTitles(animeList, now) {
-    const recentThreshold = now - 30 * 86400000, best = [];
-    const compare = (a,b) => b.rank - a.rank || b.score - a.score;
+  // Keep the ranked set bounded even for the full public catalogue.
+  function popularTitles(animeList, now, excluded) {
+    const currentYear = new Date(now).getFullYear(), best = [];
+    const compare = (a,b) => b.current - a.current || b.season - a.season || b.score - a.score;
+    const seen = new Set(excluded);
     for (const anime of animeList) {
-      const rating = score(anime);
-      if (!(rating > 0) || !id(anime)) continue;
-      const date = updated(anime);
-      const candidate = {anime, score:rating,
-        rank:(date > recentThreshold && date <= now ? 2 : 0) + rating / 10};
+      const animeId = id(anime), rating = score(anime);
+      if (!animeId || seen.has(animeId) || !(Number.isFinite(rating) && rating > 0 && rating <= 10)) continue;
+      seen.add(animeId);
+      const aired = /^(\d{4})-(\d{2})/.exec(String(anime.airedOn ?? anime.aired_on ?? anime.airDate ?? ''));
+      const year = Number(anime.year) || Number(aired?.[1]);
+      const current = Number(year === currentYear);
+      const season = current && Number(aired?.[1]) === year && Number(aired?.[2]) >= 1 && Number(aired?.[2]) <= 12
+        ? Math.ceil(Number(aired[2])/3) : 0;
+      const candidate = {anime,score:rating,current,season};
       if (best.length === 12 && !(compare(candidate,best[11]) < 0)) continue;
       let at = best.length;
       while (at > 0 && compare(candidate,best[at-1]) < 0) at--;
@@ -314,7 +314,7 @@
   // catalogue. A warm, complete public snapshot can paint its shelves early.
   // Once visible, keep public shelves for this visit. The fresh section can
   // fill from the complete catalog if a warm preview had no recent episodes.
-  let publicShelfMarkup = null, retainedRecentMarkup = '';
+  let publicShelf = null, retainedRecent = null;
   function render(context) {
     const source = Array.isArray(context.animeList) ? context.animeList : [];
     const animeList = source.filter(Boolean);
@@ -324,8 +324,7 @@
     const revision = Number(context.catalogRevision) || 0;
     if (!cachedPublicHome || cachedPublicHome.source !== source ||
         cachedPublicHome.revision !== revision || cachedPublicHome.length !== source.length) {
-      const popular = context.freezePublic ? null : popularTitles(animeList, Date.now());
-      cachedPublicHome = {source, revision, length:source.length, slider:null, recentMarkup:null, popular};
+      cachedPublicHome = {source, revision, length:source.length, slider:null, recent:null, recommendations:null};
     }
     // The daily lineup already selects the hero. Sort the full catalog only
     // when that lineup is unavailable, including after an earlier daily render.
@@ -338,31 +337,37 @@
           .sort((a,b) => Number(b.year) - Number(a.year) || b.score - a.score)
           .slice(0,5).map(item => item.anime);
     }
-    const {slider, popular} = cachedPublicHome;
+    const {slider} = cachedPublicHome;
     const lineup = usesDaily ? daily : slider;
     const winter = root.document?.documentElement?.classList?.contains('komi-winter');
+    const releases = root.KomiHomeReleases;
+    const makeRecent = () => {
+      const entries = releases?.selectRecent(animeList, context) || [];
+      return {entries, markup:releases?.renderRecent({...context, railControls}, entries) || ''};
+    };
+    if (context.freezePublic && context.publicReady && (context.scheduleReady || !retainedRecent?.markup)) {
+      retainedRecent = (cachedPublicHome.recent ??= makeRecent());
+    }
+    const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
+    const recentIds = new Set(recent?.markup ? recent.entries.map(entry => entry.id) : []);
     const makePublicShelves = () => {
       const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
-      return shelf('Рекомендуем', '',
-        popular || popularTitles(animeList, Date.now()), 'all',
+      const tiles = popularTitles(animeList, Number.isFinite(context.now) ? context.now : Date.now(), recentIds);
+      const markup = shelf('Рекомендуем', 'Новинки и продолжения сезона', tiles, 'all',
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular',
         'home-recommendations', railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
         '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
+      return {markup, ids:tiles.map(id)};
     };
-    const makeRecentShelf = () => root.KomiHomeReleases?.renderRecent({...context, railControls}) || '';
-    if (context.freezePublic && context.publicReady && (context.scheduleReady || !retainedRecentMarkup)) {
-      retainedRecentMarkup = (cachedPublicHome.recentMarkup ??= makeRecentShelf());
+    // Keep the initial shelf unless newly arriving episode data actually duplicates it.
+    if (context.freezePublic && context.publicReady && (!publicShelf || publicShelf.ids.some(id=>recentIds.has(id)))) {
+      publicShelf = makePublicShelves();
     }
-    // Give the live rail its real slot before the catalogue finishes. Render
-    // a status without suggesting that the cold seed contains real releases.
-    const recentShelf = context.freezePublic ? retainedRecentMarkup ||
-      (root.KomiHomeReleases?.renderRecent({
-        reserveRecent: true, recentReady: context.scheduleReady === true,
-        recentFailed: context.catalogFailed === true
-      }) || '') : makeRecentShelf();
-    const publicShelves = !context.freezePublic ? makePublicShelves() :
-      (publicShelfMarkup ??= context.publicReady ? makePublicShelves() : null) ||
-      '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
+    const recentShelf = context.freezePublic ? recent?.markup ||
+      (releases?.renderRecent({reserveRecent:true,recentReady:context.scheduleReady===true,recentFailed:context.catalogFailed===true}) || '')
+      : recent.markup;
+    const publicShelves = !context.freezePublic ? (cachedPublicHome.recommendations ??= makePublicShelves()).markup :
+      publicShelf?.markup || '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
       '<div class="komi-home-heading"><div><h2>Рекомендуем</h2>' +
       '<p class="komi-home-subtitle" role="status">Загружаем подборки…</p></div>' +
       '<a class="komi-home-all" href="/catalog">Открыть каталог</a></div>' +
