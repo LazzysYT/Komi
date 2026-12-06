@@ -3,6 +3,7 @@
     'use strict';
     if (typeof document === 'undefined') return;
     const mobile = root.matchMedia('(max-width: 767px)');
+    const mobileCatalog = root.matchMedia('(max-width: 768px)');
     let opened = null;
     let pendingHomeFilter = false;
 
@@ -86,14 +87,15 @@
             .filter(element => !element.hidden && element.getClientRects().length);
     }
     function open(kind, label, origin, scope) {
-        if (!mobile.matches) return null;
+        if (!(scope === 'catalog' ? mobileCatalog : mobile).matches) return null;
         close(false);
         const layer = createLayer();
         const parent = scope === 'watch' ? document.getElementById('watchModal') : document.body;
         if (!parent || (scope === 'watch' && !parent.classList.contains('active'))) return null;
         parent.append(layer);
         layer.querySelector('#komiMobileSheetTitle').textContent = label;
-        const state = {kind,origin,layer,bodyOverflow:document.body.style.overflow || null,moved:null,inertElements:[]};
+        const state = {kind,scope,origin,layer,bodyOverflow:document.body.style.overflow || null,moved:null,inertElements:[]};
+        layer.dataset.komiSheet = kind;
         for (const sibling of parent.children) {
             if (sibling === layer || !('inert' in sibling)) continue;
             state.inertElements.push([sibling, sibling.inert]);
@@ -199,12 +201,17 @@
         row.className = 'komi-mobile-sheet-field';
         const caption = document.createElement('span');
         caption.textContent = label;
-        const select = document.createElement('select');
+        const select = document.createElement(source.localName);
         select.className = 'komi-mobile-sheet-select';
         select.setAttribute('aria-label',label);
-        for (const option of source.options) {
-            const copy=new Option(option.textContent,option.value);
-            copy.disabled=option.disabled;select.add(copy);
+        if (source.options) {
+            for (const option of source.options) {
+                const copy=new Option(option.textContent,option.value);
+                copy.disabled=option.disabled;select.add(copy);
+            }
+        } else {
+            for (const attr of ['type','min','max','inputmode','placeholder'])
+                select.setAttribute(attr,source.getAttribute(attr));
         }
         select.value = source.value;
         select.disabled=source.disabled;
@@ -218,11 +225,15 @@
         return {row,select};
     }
     function openFilters(origin) {
-        if (!mobile.matches || !document.getElementById('komiCatalogGrid')) return false;
+        if (!mobileCatalog.matches || !document.getElementById('komiCatalogGrid')) return false;
         const fieldSpec = [
             ['genre','komiCatalogGenre','Жанр'],
             ['year','komiCatalogYear','Год'],
             ['type','komiCatalogType','Тип'],
+            ['yearFrom','komiCatalogYearFrom','Год от'],
+            ['yearTo','komiCatalogYearTo','Год до'],
+            ['status','komiCatalogReleaseStatus','Статус выхода'],
+            ['age','komiCatalogAgeRating','Возрастной рейтинг'],
             ['sort','komiCatalogSort','Сортировка']
         ];
         const fields = Object.create(null);
@@ -240,22 +251,32 @@
         for (const [key] of fieldSpec) form.append(fields[key].row);
         if(categoryField)form.append(categoryField.row);
         if(audioField)form.append(audioField.row);
-        const switchRow = document.createElement('label');
-        switchRow.className = 'komi-mobile-sheet-hide';
-        const hide = document.createElement('input');
-        hide.type = 'checkbox';
-        hide.checked = !!document.getElementById('komiHideWatched')?.checked;
-        const switchText = document.createElement('span');
-        switchText.textContent = 'Скрыть просмотренное и брошенное';
-        switchRow.append(hide,switchText);
-        form.append(switchRow);
-        const reset = button('Сбросить', 'komi-mobile-sheet-reset');
+        const switchSource = document.getElementById('komiHideWatched');
+        const switchRow = switchSource?.parentElement.cloneNode(true);
+        const hide = switchRow?.querySelector('input');
+        if (hide) {
+            switchRow.className = 'komi-mobile-sheet-hide';
+            switchRow.removeAttribute('for');
+            hide.removeAttribute('id');
+            hide.removeAttribute('data-komi-onchange');
+            hide.checked = switchSource.checked;
+            form.append(switchRow);
+        }
+        fields.year.select.addEventListener('change', () => {
+            if (fields.year.select.value !== 'Все') fields.yearFrom.select.value = fields.yearTo.select.value = '';
+        });
+        for (const key of ['yearFrom','yearTo']) fields[key].select.addEventListener('change', () => {
+            if (fields[key].select.value) fields.year.select.value = 'Все';
+        });
+        let resetAll = false;
+        const reset = button('Сбросить все', 'komi-mobile-sheet-reset');
         reset.addEventListener('click', () => {
-            fields.genre.select.value='Все';
-            fields.year.select.value='Все';
-            fields.type.select.value='Все';
-            fields.sort.select.value='popular';
-            hide.checked=false;
+            resetAll = true;
+            for (const {select} of Object.values(fields)) {
+                if (select.options) select.selectedIndex = 0;
+                else select.value = '';
+            }
+            if (hide) hide.checked=false;
             if(categoryField)categoryField.select.value='all';
             if(audioField)audioField.select.value='';
         });
@@ -264,9 +285,8 @@
         form.addEventListener('submit', event => {
             event.preventDefault();
             const snapshot = {
-                genre:fields.genre.select.value, year:fields.year.select.value,
-                type:fields.type.select.value, sort:fields.sort.select.value,
-                hide:hide.checked,category:categoryField?.select.value,audio:audioField?.select.value
+                ...Object.fromEntries(Object.entries(fields).map(([key,{select}]) => [key,select.value])),
+                resetAll,hide:hide?.checked,category:categoryField?.select.value,audio:audioField?.select.value
             };
             const applied = typeof root.komiApplyMobileFilters === 'function' &&
                 root.komiApplyMobileFilters(snapshot);
@@ -290,7 +310,7 @@
         }
     }
     document.addEventListener('click', event => {
-        if (!mobile.matches) return;
+        if (!mobileCatalog.matches) return;
         const trigger = event.target.closest?.('.komi-mobile-filter-trigger');
         if (trigger) { event.preventDefault(); openFilters(trigger); return; }
         const quick = event.target.closest?.('#komiHomeQuickFilters > .section-see-all');
@@ -302,6 +322,7 @@
             tryPendingFilters();
             return;
         }
+        if (!mobile.matches) return;
         const sourceTrigger = event.target.closest?.('#watchModal #komiWatchSourceSelect');
         if (sourceTrigger && watchReady()) {
             event.preventDefault();
@@ -335,7 +356,13 @@
         }
     }, true);
     mobile.addEventListener?.('change', () => {
-        if (!mobile.matches) { pendingHomeFilter=false; close(false); }
+        if (!mobile.matches && opened?.scope === 'watch') close(false);
+    });
+    mobileCatalog.addEventListener?.('change', () => {
+        if (!mobileCatalog.matches) {
+            pendingHomeFilter = false;
+            if (opened?.scope === 'catalog') close(false);
+        }
     });
     root.addEventListener('pagehide', () => close(false));
 

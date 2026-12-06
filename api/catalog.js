@@ -52,12 +52,12 @@ function card(row, original, eager, high, interactive) {
   const year = titleReleaseYear(data);
   const type = titleTypeLabel(data);
   const inventory = episodeInventory(data,row.shikimori_id);
-  const episodeText = episodeCardLabel(inventory,type === 'Фильм') ||
-    (!inventory.mainCount && !inventory.extraCount && announcedRelease(data,year) ? 'Анонс' : '');
+  const episodeText = inventory.mainCount || inventory.extraCount ? episodeCardLabel(inventory,type === 'Фильм') :
+    announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
   const image = cachedPosterUrl(original);
-  const metadata = [year, episodeText || type].filter(Boolean).join(' · ');
+  const metadata = [type, year, episodeText].filter(Boolean).join(' · ');
   const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
   const touchButton = '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + html(name) +
     '" aria-expanded="false" data-komi-card-actions>' +

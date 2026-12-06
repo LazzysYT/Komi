@@ -13,13 +13,46 @@ const rows=Array.from({length:55},(_,i)=>({shikimori_id:4001+i,data:{
   episodeCount:i===0?1:12,poster:''
 }}));
 Object.assign(rows[1].data,{episodeCount:68,mainEpisodeCount:64,extraEpisodeCount:4});
+Object.assign(rows[0].data,{englishTitle:'A Film for Verification',originalTitle:'検証映画',age_rating:'PG-13',status:'released'});
+Object.assign(rows[1].data,{ageRating:'pg_13',releaseStatus:'ongoing'});
+const sdk=`
+  window.catalogTables=[];
+  const rows=${JSON.stringify(rows)};
+  window.supabase={createClient(){return {
+    auth:{getSession:async()=>({data:{session:null}}),
+      onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+    from(table){
+      window.catalogTables.push(table);
+      let start=0,limit=48;
+      const query={
+        select(){return query;}, order(){return query;},
+        gt(key,id){start=id;return query;}, limit(count){limit=count;return query;},
+        async abortSignal(){return {data:table.startsWith('komi_catalog_') ?
+          rows.filter(row=>row.shikimori_id>start).slice(0,limit) : []};},
+        upsert(data){window.catalogStatusWrite=data;return query;},
+        single(){return new Promise(resolve=>{window.finishCatalogStatus=()=>resolve({data:window.catalogStatusWrite});});},
+        then(resolve){resolve({data:[]});}
+      };
+      return query;
+    }
+  };}};
+`;
+function loadFixture(data) {
+  animeList = data.map(({shikimori_id,data})=>({...data,id:String(shikimori_id)}));
+  catalogInitialLoadComplete = komiCatalogSearchReady = komiHomeCatalogReady = komiCatalogDubsLive = true;
+  catalogInitialLoadFailed = false;
+  ++komiCatalogRevision;
+  render();
+}
 const server=createServer(async (req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/catalog') {
     req.query=Object.fromEntries(url.searchParams);
     return catalog(req,res);
   }
-  const file=path.resolve(root,'.'+(url.pathname==='/'||url.pathname.startsWith('/anime/')?'/index.html':url.pathname));
+  if (/^\/anime\/\d+$/.test(url.pathname))
+    return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><title>Тайтл</title>');
+  const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
   if(!file.startsWith(root+path.sep)){res.writeHead(404).end();return;}
   const mime={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml'}[path.extname(file)];
   try{res.setHeader('Content-Type',mime||'application/octet-stream');res.end(await readFile(file));}
@@ -43,8 +76,9 @@ const style=node=>{
  let browser;
  try{
   browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
-  for(const width of [320,390,1280]){
+  for(const width of [320,375,390,768,1440]){
    const touch=width<768;
+   const sheetLayout=width<=768;
    const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width,height:850}});
    await plain.route('https://**/*',r=>r.abort());
    await plain.goto(base);
@@ -53,36 +87,46 @@ const style=node=>{
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
    assert.deepEqual(await stat.evaluate(style),homeStyle);
-   assert.equal(await stat.locator('small').textContent(),'2026 · Фильм');
+   assert.equal(await stat.locator('small').textContent(),'Фильм · 2026');
    assert.equal(await stat.locator('a').getAttribute('href'),'/anime/4001');
-   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · 64 сер. + 4 доп.');
+   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'Сериал · 2026 · 64 сер. + 4 доп.');
    await plain.close();
    const page=await browser.newPage({viewport:{width,height:850},hasTouch:touch,isMobile:touch});
    const errors=[];
    page.on('pageerror',err=>errors.push(err.message));
-   await page.route('https://**/*',r=>r.abort());
+   await page.route('https://**/*',r=>r.request().url().includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@')
+     ? r.fulfill({contentType:'application/javascript',body:sdk}) : r.abort());
    await page.goto(base+'/catalog',{waitUntil:'load'});
-   await page.evaluate(data=>{
-     animeList=data.map(({shikimori_id,data})=>({...data,id:String(shikimori_id)}));
-     currentView='catalog';
-     catalogInitialLoadComplete=true;
-     komiCatalogSearchReady=true;
-     catalogInitialLoadFailed=false;
-     komiHomeCatalogReady=true;
-     komiCatalogDubsLive=true;
-     render();
+   await page.waitForFunction(()=>komiCatalogDubsLive && !!document.querySelector('#komiCatalogGrid > article'));
+   await page.evaluate(()=>{
      openWatchModal=id=>{window.__watchedCard=id;};
    },rows);
    const list=page.locator('#komiCatalogGrid > article');
    const first=list.first();
    assert.equal(await list.count(),touch?24:48);
    assert.deepEqual(await first.evaluate(style),homeStyle);
-   assert.equal(await first.locator('small').textContent(),'2026 · Фильм');
-   assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'2026 · 64 сер. + 4 доп.');
+   assert.equal(await first.locator('small').textContent(),'Фильм · 2026');
+   assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'Сериал · 2026 · 64 сер. + 4 доп.');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.getByRole('button',{name:/Смотреть:/});
    assert.equal(await first.locator('[data-komi-quick-open], .komi-catalog-watch, [data-komi-quick-status]').count(),0);
+   if (touch) await first.locator('[data-komi-card-actions]').tap();
+   else await first.hover();
+   const signIn=first.getByRole('button',{name:/Войти, чтобы добавить в список/});
+   await signIn.click();
+   assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
+   await page.locator('#authModal.active').waitFor();
+   assert.match(await page.locator('#komiAuthIntroText').textContent(),/чтобы добавить аниме/);
+   await page.locator('#authModal.active .komi-auth-close').click();
+   assert.equal(await page.locator('#komiHideWatched').count(),0);
+   assert.deepEqual(await page.evaluate(()=>window.catalogTables.filter(name=>
+     /^(komi_anime_lists|komi_watch_progress|komi_favorites|komi_list_folders|komi_profiles)$/.test(name))),[]);
+   await page.evaluate(()=>{
+     currentUser={authUserId:'catalog-fixture',username:'catalog-fixture'};
+     userAnimeStatuses[currentUser.username]={};
+     window.KomiCardStatus.refresh();
+   });
    if (touch) await first.locator('[data-komi-card-actions]').tap();
    else await first.hover();
    await quick.click();
@@ -128,10 +172,9 @@ const style=node=>{
    assert.equal(await quick.getAttribute('aria-expanded'),'false');
    await quick.press('Enter');
    assert.equal(await quick.getAttribute('aria-expanded'),'true');
-   await menu.getByRole('button',{name:'В планах'}).press('Enter');
-   assert.equal(await page.locator('#authModal').evaluate(n=>n.classList.contains('active')),true);
+   assert.deepEqual(await menu.getByRole('button').allTextContents(),['Смотрю','В планах','Просмотрено','Отложено','Брошено']);
    assert.equal(await page.evaluate(()=>window.__watchedCard),undefined);
-   await page.evaluate(()=>closeAuthModal());
+   await page.keyboard.press('Escape');
    await first.locator('a').focus();
    await first.getByRole('button',{name:/Смотреть:/}).press('Enter');
    assert.equal(await page.evaluate(()=>window.__watchedCard),'4001');
@@ -146,7 +189,7 @@ const style=node=>{
    await page.waitForSelector('#komiCatalogGrid > .komi-catalog-empty');
    await page.getByRole('button',{name:'Сбросить фильтры',exact:true}).click();
    assert.equal(await list.count(),touch?24:48);
-   if(touch){
+   if(sheetLayout){
      await page.locator('.komi-mobile-filter-trigger').click();
      const filters=page.getByRole('dialog',{name:'Фильтры каталога'});
      await filters.getByRole('combobox',{name:'Доступность',exact:true}).selectOption('movies');
@@ -157,10 +200,92 @@ const style=node=>{
    }
    assert.equal(await list.count(),1);
    assert.equal(await list.first().locator('a').getAttribute('href'),'/anime/4001');
+   await page.locator('#komiCatalogResetFilters').click();
+
+   if(sheetLayout) {
+     await page.locator('#komiCatalogMobileFilters').click();
+     const filters=page.getByRole('dialog',{name:'Фильтры каталога'});
+     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden');
+     await filters.getByLabel('Год от',{exact:true}).fill('2025');
+     await filters.getByLabel('Год до',{exact:true}).fill('2026');
+     await filters.getByLabel('Статус выхода').selectOption('released');
+     await filters.getByLabel('Возрастной рейтинг').selectOption('pg13');
+     await filters.getByLabel('Сортировка').selectOption('rating');
+     await filters.getByRole('button',{name:'Применить'}).click();
+     assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden');
+     assert.equal(await page.locator('.komi-catalog-filter-count').textContent(),'4');
+   } else {
+     for (const [id,year] of [['komiCatalogYearFrom','2025'],['komiCatalogYearTo','2026']]) {
+       await page.locator('#'+id).fill(year);
+       await page.locator('#'+id).press('Tab');
+     }
+     await page.locator('#komiCatalogReleaseStatus').selectOption('released');
+     await page.locator('#komiCatalogAgeRating').selectOption('pg13');
+     await page.locator('#komiCatalogSort').selectOption('rating');
+   }
+   assert.equal(await list.count(),1);
+   assert.equal(await list.first().getAttribute('data-komi-anime-id'),'4001');
+   assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams),
+     {yearFrom:'2025',yearTo:'2026',status:'released',age:'pg13',sort:'rating'});
+   assert.equal(await page.locator('[data-komi-clear-filter]').count(),4);
+   const direct=await browser.newPage({viewport:{width,height:850},hasTouch:touch,isMobile:touch});
+   await direct.route('https://**/*',r=>r.abort());
+   await direct.goto(page.url());
+   await direct.evaluate(loadFixture,rows);
+   assert.deepEqual(await direct.locator('#komiCatalogGrid > article').evaluateAll(cards=>cards.map(c=>c.dataset.komiAnimeId)),['4001']);
+   await direct.reload();
+   await direct.evaluate(loadFixture,rows);
+   assert.equal(await direct.locator('#komiCatalogGrid > article').count(),1);
+   assert.equal(await direct.locator('.komi-search-item-status').count(),0);
+   await direct.close();
+   await page.locator('[data-komi-clear-filter="status"]').click();
+   assert.equal(new URL(page.url()).searchParams.has('status'),false);
+   assert.equal(new URL(page.url()).searchParams.get('age'),'pg13');
+
+   await page.evaluate(()=>{
+     const grid=document.getElementById('komiCatalogGrid');
+     grid.insertAdjacentHTML('beforeend',renderKomiCatalogCard(animeList[0]));
+   });
+   const copies=page.locator('#komiCatalogGrid [data-komi-anime-id="4001"]');
+   if(touch) await copies.first().locator('[data-komi-card-actions]').tap();
+   else await copies.first().hover();
+   await copies.first().locator('[data-komi-quick-open]').click();
+   await copies.first().getByRole('button',{name:'Отложено',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid [data-komi-status-kind="paused"]').length===2);
+   assert.deepEqual(await page.evaluate(()=>window.catalogStatusWrite),
+     {user_id:'catalog-fixture',anime_id:4001,status:'Отложено'});
+   assert.equal(await page.evaluate(()=>userAnimeStatuses[currentUser.username]['4001']),undefined);
+
+   await page.keyboard.press(width===1440?'Meta+k':'Control+k');
+   const dialog=page.locator('#komiSearchPanel:modal');
+   await dialog.waitFor();
+   const search=dialog.locator('#searchInput');
+   assert.equal(await search.evaluate(el=>document.activeElement===el),true);
+   if(touch) assert.equal(await page.locator('#komiMasthead .komi-bottom-nav').evaluate(el=>getComputedStyle(el).visibility),'hidden');
+   for (const query of ['Фильм для проверки','A Film for Verification','検証映画']) {
+     await search.fill(query);
+     const result=dialog.locator('[data-komi-search-anime-id="4001"]');
+     await result.waitFor();
+     assert.match(await result.innerText(),/Фильм · 2026/);
+     assert.equal(await result.locator('.komi-search-item-status').textContent(),'Отложено');
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   }
+   await page.evaluate(()=>window.finishCatalogStatus());
+   await page.waitForFunction(()=>userAnimeStatuses[currentUser.username]['4001']==='Отложено');
+   await page.keyboard.press('Escape');
+   await dialog.waitFor({state:'hidden'});
+   await page.keyboard.press('Control+k');
+   await search.press('ArrowDown');
+   assert.equal(await page.evaluate(()=>document.activeElement.dataset.komiSearchAnimeId),'4001');
+   await page.keyboard.press('ArrowUp');
+   assert.equal(await search.evaluate(el=>document.activeElement===el),true);
+   await search.press('ArrowDown');
+   if(process.env.KOMI_CAPTURE) await page.screenshot({path:process.env.KOMI_CAPTURE+'-search-'+width+'.png'});
+   await page.keyboard.press('Enter');
+   await page.waitForURL(base+'/anime/4001');
    assert.deepEqual(errors,[]);
-   if(process.env.KOMI_CAPTURE) await page.screenshot({path:process.env.KOMI_CAPTURE+'-'+width+'.png'});
    await page.close();
-   console.log('PASS catalog first paint, home styles, watch, quick-list, filters and pagination at '+width+'px');
+   console.log('PASS SSR, guest isolation, filter URLs, status sync, Ctrl+K and overflow at '+width+'px');
   }
  }finally{global.fetch=realFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1});

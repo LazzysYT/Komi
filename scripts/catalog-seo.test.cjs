@@ -50,7 +50,7 @@ test('catalog response contains crawlable links and its own metadata before Java
     assert.match(main, /class="komi-catalog-card-grid"/);
     assert.match(main, /class="komi-discovery-poster"/);
     assert.match(main, /class="komi-discovery-rating"/);
-    assert.match(main, /<small>2023 · 28 сер\.<\/small>/);
+    assert.match(main, /<small>Сериал · 2023 · 28 сер\.<\/small>/);
     assert.match(main, /data-komi-card-panel><\/div>/);
     assert.doesNotMatch(main, /anime-poster-box|komi-card-hover-ui|Постер недоступен|data-komi-quick-status|komi-catalog-watch/);
     assert.match(main, /Провожающая в последний путь Фрирен/);

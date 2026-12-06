@@ -5,11 +5,12 @@
   'use strict';
   const NAME='komi-public-catalog-v1';
   const RECORD='latest';
-  const VERSION=3; // v2 dropped numeric years and date aliases, changing the default sort.
+  const VERSION=4; // Retain language variants and age ratings for cached search and filters.
   const TTL=12*60*60*1000;
   const MAX_RECORDS=15000;
   const STRING_FIELDS=[
-    'id','title','originalTitle','english','japanese','poster','banner',
+    'id','title','originalTitle','english','japanese','russian','englishTitle','japaneseTitle','romaji',
+    'titleEnglish','titleJapanese','titleRomaji','titleRussian','titleUkrainian','poster','banner',
     'type','kind','genre','status','releaseStatus','animeStatus',
     'nextEpisodeAt','lastEpisodeAddedAt',
     'komiCardUpdatedAt','syncStatus','scheduleSource'
@@ -17,7 +18,8 @@
   const NUMBER_FIELDS=['shikimoriId','shikiRating','episodeCount'];
   const COUNT_FIELDS=['mainEpisodeCount','extraEpisodeCount'];
   const RELEASE_NUMBER_FIELDS=['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber'];
-  const ARRAY_FIELDS=['genres','synonyms'];
+  const ARRAY_FIELDS=['genres','synonyms','altTitles','alternativeTitles'];
+  const AGE_FIELDS=['ageRating','age_rating','contentRating','rating'];
   let opening=null;
   function project(cards) {
     if (!Array.isArray(cards) || cards.length>MAX_RECORDS) return [];
@@ -35,6 +37,10 @@
         const number=Number(card[key]);
         if(card[key]!==undefined&&card[key]!==null&&Number.isFinite(number))
           item[key]=number;
+      }
+      for (const key of AGE_FIELDS) {
+        const value = card[key];
+        if (typeof value === 'string' || Number.isFinite(value)) item[key] = String(value).slice(0,32);
       }
       if(COUNT_FIELDS.every(key=>Number.isSafeInteger(card[key])&&card[key]>=0&&card[key]<=2147483647))
         for(const key of COUNT_FIELDS) item[key]=card[key];

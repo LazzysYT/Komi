@@ -1169,19 +1169,20 @@ html:has(#komiSearchPanel[open]) { overflow: hidden; }
 /* Native dialog lives directly in body and enters the browser top layer. */
 body.komi-media-hub > #komiSearchPanel[open] {
   z-index: 60;
-  background: rgb(13 13 13 / .98);
+  background: #0d0d0d !important;
   position: fixed !important;
   inset: min(16vh, 120px) 0 auto !important;
   grid-area: auto !important;
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, auto);
   gap: 8px;
   width: min(600px, calc(100vw - 28px)) !important;
   max-width: none !important;
   max-height: calc(100dvh - min(16vh, 120px) - 14px);
   margin: 0 auto !important;
   padding: 10px;
-  border: 1px solid var(--komi-divider);
+  border: 1px solid rgb(255 255 255 / .15) !important;
   border-radius: 16px;
   color: var(--komi-ink);
   overflow: hidden;
@@ -1211,7 +1212,7 @@ body.komi-media-hub #komiSearchPanel .komi-journey-clear > svg {
 body.komi-media-hub #komiSearchPanel[open] #searchDropdown {
   grid-column: 1 / -1;
   position: static !important;
-  background: #121212 !important;
+  background: #0d0d0d !important;
   width: 100% !important;
   max-height: min(52dvh, 480px) !important;
   margin: 0;
@@ -1221,6 +1222,28 @@ body.komi-media-hub #komiSearchPanel[open] #searchDropdown {
   overscroll-behavior: contain;
 }
 body.komi-media-hub > #komiSearchPanel #searchDropdown.active { padding: 8px; }
+body.komi-media-hub > #komiSearchPanel .search-dropdown-item {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+body.komi-media-hub > #komiSearchPanel .search-dropdown-item:focus-visible {
+  outline: 2px solid #fafafa;
+  outline-offset: -2px;
+  background: #232323;
+}
+#komiSearchPanel .komi-search-item-status {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border: 1px solid rgb(255 255 255 / .18);
+  border-radius: 5px;
+  color: #fafafa;
+  background: #212121;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
 body.komi-media-hub > #komiSearchPanel .komi-search-view-all {
   display: flex; align-items: center; justify-content: center;
   width: 100%; min-height: 40px; margin-top: 5px; padding: 9px 12px;
@@ -1231,6 +1254,7 @@ body.komi-media-hub > #komiSearchPanel .komi-search-view-all:is(:hover,:focus-vi
 @layer komi-glass {
   #komiSearchPanel::backdrop {
     background: rgb(5 5 5 / .90) !important;
+    -webkit-backdrop-filter: blur(24px);
     backdrop-filter: blur(24px);
   }
 }
