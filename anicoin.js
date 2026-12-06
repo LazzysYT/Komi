@@ -21,27 +21,55 @@ let aniCoinStatus = '';
 let aniCoinPlayer;
 let aniCoinWatchQueue = Promise.resolve();
 
+let aniCoinAccountEpoch = 0;
+
+function aniCoinBalanceNumber(value) {
+    if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return null;
+    const balance = Number(value);
+    return Number.isSafeInteger(balance) && balance >= 0 ? balance : null;
+}
+
+window.komiSyncHeaderAniCoin = function() {
+    const header = document.getElementById('komiHeaderAniCoin');
+    const label = document.getElementById('komiHeaderAniCoinValue');
+    if (!label) return;
+    const owner = currentUser?.authUserId;
+    const balance = owner && aniCoinOwner === owner ? aniCoinBalanceNumber(aniCoinWallet?.balance) : null;
+    // The masthead stays hidden through authentication; a detached balance
+    // label can still follow an explicit wallet refresh in an isolated view.
+    if (balance === null || (header && !komiSessionResolved)) {
+        if (header) header.hidden = true;
+        if (label.textContent) {
+            // Cancel old animations and forget the previous owner's display state.
+            window.KomiCollectMotion?.paintBalance(label, null, null, 'header');
+            label.textContent = '';
+        }
+        return;
+    }
+    if (window.KomiCollectMotion) window.KomiCollectMotion.paintBalance(label, balance, owner, 'header');
+    else label.textContent = balance.toLocaleString('ru-RU');
+    if (header) header.hidden = false;
+};
+
+window.komiResetHeaderAniCoin = function() {
+    ++aniCoinAccountEpoch;
+    aniCoinOwner = undefined;
+    aniCoinWallet = undefined;
+    window.komiSyncHeaderAniCoin();
+};
+
 async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?.authUserId, accessToken = null) {
     const owner = currentUser?.authUserId;
     if (!owner || owner !== expectedOwner || !_supabase) return;
-    const previousBalance = aniCoinOwner === owner && aniCoinWallet?.balance != null && Number.isSafeInteger(Number(aniCoinWallet.balance))
-        ? Number(aniCoinWallet.balance) : null;
+    const epoch = aniCoinAccountEpoch;
+    const previousBalance = aniCoinOwner === owner ? aniCoinBalanceNumber(aniCoinWallet?.balance) : null;
     const request = _supabase.rpc('komi_anicoin', { p_action: action, ...options });
     const { data, error } = await (accessToken ? request.setHeader('Authorization', 'Bearer ' + accessToken) : request);
     if (error) throw error;
-    if (currentUser?.authUserId !== owner) return;
+    if (currentUser?.authUserId !== owner || epoch !== aniCoinAccountEpoch) return;
     aniCoinOwner = owner;
     aniCoinWallet = data;
-    const headerCoinValue = document.getElementById('komiHeaderAniCoinValue');
-    if (headerCoinValue) {
-        if (window.KomiCollectMotion) window.KomiCollectMotion.paintBalance(headerCoinValue,data?.balance,owner,'header');
-        else {
-            const balance = Number(data?.balance);
-            const next = data?.balance != null && Number.isSafeInteger(balance) && balance >= 0 ? balance.toLocaleString('ru-RU') : '—';
-            if (headerCoinValue.textContent !== next) headerCoinValue.textContent = next;
-        }
-        window.komiHeaderAniCoinOwner = owner;
-    }
+    window.komiSyncHeaderAniCoin();
     if (currentView === 'shop') renderAniCoinShop(document.getElementById('mainContainer'));
     for (const badge of document.querySelectorAll('[data-anicoin-badge]')) {
         badge.textContent = aniCoinBadge();
@@ -49,8 +77,8 @@ async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?
     }
     if (window.KomiProfileUI?.syncWallet) window.KomiProfileUI.syncWallet();
     if (action === 'watch') {
-        const balance = Number(data?.balance);
-        const earned = previousBalance === null || !Number.isSafeInteger(balance)
+        const balance = aniCoinBalanceNumber(data?.balance);
+        const earned = previousBalance === null || balance === null
             ? 0 : Math.max(0, balance - previousBalance);
         if (earned > 0 && typeof komiStatusFeedback === 'function')
             komiStatusFeedback('+' + earned + ' AniCoin за просмотр!');

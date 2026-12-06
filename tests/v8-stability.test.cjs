@@ -18,7 +18,10 @@ const profileRevision=html.match(/<meta name="komi-profile-revision" content="([
 assert.match(profileRevision,/^\d{8}-profile-[\w-]+$/);
 const collectionRevision=html.match(/<meta name="komi-collection-revision" content="([^"]+)"/)?.[1];
 assert.match(collectionRevision,/^\d{8}-collection-[\w-]+$/);
-assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1],revision+'-'+profileRevision.replace(/^\d{8}-/,'')+'-'+collectionRevision.replace(/^\d{8}-/,''));
+const walletRevision=html.match(/<meta name="komi-wallet-revision" content="([^"]+)"/ )?.[1];
+assert.match(walletRevision,/^\d{8}-wallet-[\w-]+$/);
+assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1], [revision,profileRevision,collectionRevision,walletRevision].map((v,i)=>i?v.replace(/^\d{8}-/,''):v).join('-'));
+assert.equal(html.match(/anicoin\.js\?v=([^"]+)/)?.[1],walletRevision);
 assert.equal(html.match(/profile-premium\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/profile-studio\.css\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/komi-community\.js\?v=([^"]+)/)?.[1],revision);
