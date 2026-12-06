@@ -109,7 +109,7 @@ function catalogMarkup(rows, ordered, checkingDub) {
     + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p>' + fallbackGrid + '</noscript>';
 }
 
-function render(rows, indexable, ordered, checkingDub = false) {
+function render(rows, indexable, ordered, checkingDub = false, lead = '') {
   let page = metadata(shell(), indexable);
   // The catalog already contains its public first screen. Let it paint while
   // the shared home/shop bootstrap and interactive application are loading.
@@ -119,13 +119,12 @@ function render(rows, indexable, ordered, checkingDub = false) {
     page = page.replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css(\?[^"]+)" data-komi-first-paint>/,
       '<link rel="stylesheet" href="/komi.catalog-first-paint.css$1">');
     page = page.replace(/<link rel="stylesheet" href="\/(?!komi\.(?:production|catalog-first-paint)\.css)[\w.-]+\.css(?:\?[^"]+)?">/g,
-      link => link.replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
+      link => link.replace(' href=', ' data-komi-catalog-href=').replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
+    page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" data-komi-deferred-style="base">)/,
+      '$1 data-komi-catalog-href=$2');
   }
-  if (ordered) {
-    const lead = rows.slice(0,EAGER_POSTER_WINDOW).map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
-    if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +
-      html(catalogPosterUrl(lead)) + '" fetchpriority="high" referrerpolicy="no-referrer">');
-  }
+  if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +
+    html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
@@ -181,7 +180,11 @@ module.exports = async function catalogPage(req, res) {
     }
     if (!ordered) rows = await firstPage(false);
     if (!rows.length) throw new Error('Catalog returned no public entries');
-    const page = render(rows, indexable, ordered);
+    const firstCover = ordered && rows.slice(0,EAGER_POSTER_WINDOW)
+      .map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
+    const lead = firstCover ? catalogPosterUrl(firstCover) : '';
+    if (lead) res.setHeader('Link','<'+lead+'>; rel=preload; as=image; fetchpriority=high');
+    const page = render(rows, indexable, ordered, false, lead);
     return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
   } catch (error) {
     console.error('SEO catalog:', error.message);
