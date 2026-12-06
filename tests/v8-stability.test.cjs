@@ -20,7 +20,7 @@ const collectionRevision=html.match(/<meta name="komi-collection-revision" conte
 assert.match(collectionRevision,/^\d{8}-collection-[\w-]+$/);
 const walletRevision=html.match(/<meta name="komi-wallet-revision" content="([^"]+)"/ )?.[1];
 assert.match(walletRevision,/^\d{8}-wallet-[\w-]+$/);
-assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1], [revision,profileRevision,collectionRevision,walletRevision].map((v,i)=>i?v.replace(/^\d{8}-/,''):v).join('-'));
+assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1], [revision,profileRevision,walletRevision,collectionRevision].map((v,i)=>i?v.replace(/^\d{8}-/,''):v).join('-'));
 assert.equal(html.match(/anicoin\.js\?v=([^"]+)/)?.[1],walletRevision);
 assert.equal(html.match(/profile-premium\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/profile-studio\.css\?v=([^"]+)/)?.[1],profileRevision);
