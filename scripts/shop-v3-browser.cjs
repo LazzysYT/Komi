@@ -4,10 +4,63 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {mkdir,writeFile}=require('node:fs/promises');
 const origin=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 const entry=new URL('/#shop',origin).href;
+async function verifyShopEntry(browser,width){
+ const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
+ let resumeApp;
+ const appGate=new Promise(resolve=>{resumeApp=resolve;});
+ try{
+  await page.route('**/app-main.js?*',async route=>{await appGate;await route.continue();});
+  // Static CI servers do not have Vercel's /shop rewrite.
+  await page.route(url=>url.pathname==='/shop'&&!url.hash,async route=>{
+   await route.fulfill({response:await route.fetch({url:new URL('/',origin).href})});
+  });
+  await page.goto(entry,{waitUntil:'commit'});
+  const shell=page.locator('#shop.komi-static-shop');
+  await shell.waitFor();
+  // Resolve and measure in the same browser callback: storefront hydration
+  // can replace #shop after a Playwright locator has already resolved.
+  async function geometry(selector){
+   const sample=await page.waitForFunction(selector=>{
+    const el=document.querySelector(selector);
+    const masthead=document.getElementById('komiMasthead');
+    if(!el?.isConnected||!el.getClientRects().length||!masthead?.getClientRects().length)return false;
+    return {
+     gap:Math.round(el.getBoundingClientRect().top-masthead.getBoundingClientRect().bottom),
+     top:el.getBoundingClientRect().top,y:scrollY,connected:el.isConnected,rects:el.getClientRects().length,
+     margin:parseFloat(getComputedStyle(el).scrollMarginTop),
+     padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+     target:el.matches(':target')
+    };
+   },selector,{timeout:10000});
+   try{return await sample.jsonValue();}finally{await sample.dispose();}
+  }
+  // Measure the actual URL entry without correcting its scroll from the test.
+  const expectedMargin=width<=767?65:width<=990?112:80;
+  await page.waitForFunction(expected=>parseFloat(getComputedStyle(document.getElementById('shop')).scrollMarginTop)===expected,expectedMargin);
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('komiMasthead')).position==='fixed');
+  const before=await geometry('#shop.komi-static-shop');
+  assertShopGap(before,expectedMargin);
+  resumeApp();
+  const hydrated='#shop.komi-shop-studio:not(.komi-static-shop)';
+  assertShopGap(await geometry(hydrated),expectedMargin);
+  await page.goto(new URL('/shop',origin).href,{waitUntil:'domcontentloaded'});
+  const direct=await geometry(hydrated);
+  assert.equal(direct.target,false);
+  assert.equal(direct.margin,0,JSON.stringify(direct));
+  assert.equal(direct.gap,68,JSON.stringify(direct));
+  console.log('PASS '+width+'px: legacy #shop before/after hydration, direct /shop unchanged');
+ }finally{resumeApp();await page.close();}
+}
+function assertShopGap(geometry,expectedMargin){
+ assert.equal(geometry.padding,0,JSON.stringify(geometry));
+ assert.equal(geometry.margin,expectedMargin,JSON.stringify(geometry));
+ assert.ok(Math.abs(geometry.gap-10)<=1,JSON.stringify(geometry));
+}
 const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_bloom','frame_ghoul_seal','name_mangaka_ink','xp_story_rhythm','showcase_personal_cinema'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
+  for(const width of [390,850,1536]) await verifyShopEntry(browser,width);
   for(const width of [1536,390]){
    const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
    const writes=[];
@@ -19,14 +72,16 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    await page.goto(entry,{waitUntil:'domcontentloaded'});
    const shop=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await shop.waitFor({timeout:20000});
-   const geometry=await shop.evaluate(node=>{
+   const sample=await page.waitForFunction(()=>{
+    const node=document.querySelector('#shop.komi-shop-studio:not(.komi-static-shop)');
+    if(!node?.isConnected||!node.getClientRects().length)return false;
     const masthead=document.getElementById('komiMasthead');
     const main=document.getElementById('mainContainer');
     const root=document.documentElement;
     const shopBox=node.getBoundingClientRect(),mastheadBox=masthead.getBoundingClientRect();
     return {
      route:location.pathname+location.hash,width:innerWidth,height:innerHeight,scrollY,
-     readyState:document.readyState,fonts:document.fonts.status,
+     readyState:document.readyState,fonts:document.fonts.status,connected:node.isConnected,rects:node.getClientRects().length,
      shopTop:shopBox.top,mastheadTop:mastheadBox.top,mastheadBottom:mastheadBox.bottom,
      mastheadPosition:getComputedStyle(masthead).position,
      gap:shopBox.top-mastheadBox.bottom,bodyClass:document.body.className,
@@ -35,7 +90,9 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
      shopScrollMarginTop:getComputedStyle(node).scrollMarginTop,
      anchorTarget:node.matches(':target'),
     };
-   });
+   },undefined,{timeout:10000});
+   const geometry=await sample.jsonValue();
+   await sample.dispose();
    const hasClearance=geometry.shopTop>=geometry.mastheadBottom-1;
    if(geometry.mastheadPosition!=='fixed'||!hasClearance){
     // Keep the first measurement: a later screenshot may already show a settled page.
