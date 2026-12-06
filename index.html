@@ -13,6 +13,15 @@
         #komiFriendsBackdrop:not(.open),
         #komiSearchPanel:not([open]),
         .komi-hub-tools-menu:not([open]) > .komi-hub-tools-panel { display: none !important; }
+        /* Resolve the legacy fragment before deferred layout can move its target.
+           Its local margin replaces, rather than stacks with, root scroll padding. */
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] { scroll-padding-top: 0; }
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] :is(#shop, #sv7ShopToolsTitle, #svWaveSets, .sv-wave-tools) {
+            scroll-margin-top: calc(var(--obs-header-height, var(--komi-shop-header-fallback, 70px)) + var(--obs-header-top, env(safe-area-inset-top, 0px)) + 10px);
+        }
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] #shop.komi-static-shop { margin-block-start: 10px !important; }
+        @media (max-width: 990px) { :root { --komi-shop-header-fallback: 102px; } }
+        @media (max-width: 767px) { :root { --komi-shop-header-fallback: 55px; } }
         /* Shared HTML selects the shop before deferred application scripts run. */
         html[data-komi-shop-route="true"] #mainContainer:has(> .komi-static-shop) > :not(.komi-static-shop),
         html.komi-home-booting[data-komi-shop-route="true"] body.komi-media-hub #mainContainer > .komi-boot-shell,
@@ -84,10 +93,10 @@
     html.komi-watch-entry #komiWatchEntry a{color:#c9c9ce;font-size:14px;padding:8px 12px;border:1px solid #323237;border-radius:9px;text-decoration:none}
     #komiWatchEntry a:focus-visible{outline:2px solid #fff;outline-offset:2px}
     </style>
-    <script src="/komi-home-boot.js?v=20261206-ios-restore"></script>
+    <script src="/komi-home-boot.js?v=20261206-ios-restore-shop-anchor"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
     <script src="/premium-entry.js?v=20261121"></script>
-    <script src="/shop-first-paint.js?v=20261130-shop-startup"></script>
+    <script src="/shop-first-paint.js?v=20261206-shop-anchor"></script>
     <script defer src="/komi-ads-loader.js?v=20261127-engagement-startup"></script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
