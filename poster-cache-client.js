@@ -512,6 +512,40 @@
     }
   }
 
+  function hydrateOrderedCatalog(oldGrid,newGrid) {
+    if (!newGrid) return false;
+    const oldCards=[...oldGrid.children];
+    const newCards=[...newGrid.children];
+    if (!oldCards.length || newCards.length<oldCards.length) return false;
+    const sameCard = (card,index) => {
+      const next=newCards[index];
+      const img=card.querySelector('.komi-discovery-poster img');
+      const newImg=next.querySelector('.komi-discovery-poster img');
+      return card.dataset.komiAnimeId===next.dataset.komiAnimeId && img && newImg &&
+        catalogPosterSource(img)===catalogPosterSource(newImg) &&
+        img.dataset.posterDirect===newImg.dataset.posterDirect &&
+        img.dataset.posterOriginal===newImg.dataset.posterOriginal;
+    };
+    if (!oldCards.every(sameCard)) return false;
+    for (const [index,card] of oldCards.entries()) {
+      const next=newCards[index];
+      const watch=next.dataset.komiCardWatch;
+      if (watch) card.dataset.komiCardWatch=watch;
+      else delete card.dataset.komiCardWatch;
+      for (const selector of ['.komi-discovery-copy','.komi-discovery-rating']) {
+        const before=card.querySelector(selector),after=next.querySelector(selector);
+        if (before && !after) before.remove();
+        else if (before && after && !before.isEqualNode(after)) before.replaceWith(after);
+        else if (!before && after) card.querySelector('.komi-discovery-poster').append(after);
+      }
+    }
+    oldGrid.id=newGrid.id;
+    oldGrid.removeAttribute('data-komi-ordered-catalog');
+    oldGrid.removeAttribute('aria-busy');
+    oldGrid.append(...newCards.slice(oldCards.length));
+    return true;
+  }
+
   const api = { validatePosterSource, cachedPosterUrl, catalogPosterUrl, posterApiUrl };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) {
@@ -530,6 +564,7 @@
     };
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
+    root.komiHydrateOrderedCatalog = hydrateOrderedCatalog;
     // This deferred local helper runs before the third-party auth SDK. SSR
     // posters can recover even when that SDK delays application startup.
     if (root.document) {

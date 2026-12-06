@@ -2403,7 +2403,7 @@ async function komiLoadCatalogPages() {
                 if (slideInterval) clearInterval(slideInterval);
                 const defaultBrowse = komiCatalogIsDefaultBrowse();
                 const orderedSeed = container.querySelector('[data-komi-ordered-catalog]');
-                const hasFirstPage = defaultBrowse && (komiCatalogFirstCards || (catalogInitialLoadFailed && orderedSeed));
+                const hasFirstPage = defaultBrowse && (komiCatalogFirstCards || orderedSeed);
                 if (!catalogInitialLoadComplete && !hasFirstPage) {
                     // Keep usable server-rendered links until the same public
                     // catalog has loaded. Filtered routes need their own state.
@@ -2529,7 +2529,8 @@ async function komiLoadCatalogPages() {
                     const next = document.createElement('template');
                     next.innerHTML = catalogMarkup;
                     orderedSeed.id = 'komiCatalogGrid';
-                    if (komiCatalogGridIsPending()) orderedSeed.setAttribute('aria-busy', 'true');
+                    if (komiCatalogGridIsPending()) orderedSeed.setAttribute('aria-busy','true');
+                    else orderedSeed.removeAttribute('aria-busy');
                     const nextNodes = [...next.content.childNodes];
                     const divider = nextNodes.indexOf(next.content.querySelector('#komiCatalogGrid'));
                     for (const child of [...container.childNodes]) if (child!==orderedSeed) child.remove();
@@ -2541,8 +2542,17 @@ async function komiLoadCatalogPages() {
                     const next = document.createElement('template');
                     next.innerHTML = catalogMarkup;
                     const incoming = document.adoptNode(next.content);
-                    window.komiRetainCatalogPosters?.(oldGrid, incoming.querySelector('#komiCatalogGrid'));
-                    container.replaceChildren(incoming);
+                    const incomingGrid = incoming.querySelector('#komiCatalogGrid');
+                    if (orderedSeed && defaultBrowse && window.komiHydrateOrderedCatalog?.(orderedSeed, incomingGrid)) {
+                        const nodes = [...incoming.childNodes];
+                        const divider = nodes.indexOf(incomingGrid);
+                        for (const child of [...container.childNodes]) if (child!==orderedSeed) child.remove();
+                        orderedSeed.before(...nodes.slice(0,divider));
+                        orderedSeed.after(...nodes.slice(divider+1));
+                    } else {
+                        window.komiRetainCatalogPosters?.(oldGrid, incomingGrid);
+                        container.replaceChildren(incoming);
+                    }
                 } else {
                     container.innerHTML = catalogMarkup;
                 }
