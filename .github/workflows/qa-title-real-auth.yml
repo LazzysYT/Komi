@@ -1,0 +1,60 @@
+name: Isolated real Supabase title E2E
+on:
+  push:
+    branches: [qa/title-auth-5f792e2]
+permissions:
+  contents: read
+jobs:
+  real-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned test tools
+        run: |
+          npm install --no-save playwright@1.58.2 @supabase/supabase-js@2.119.0 supabase@2.39.2
+          npx playwright install chromium
+      - name: Start disposable Supabase with actual owner-only list and progress policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli="$GITHUB_WORKSPACE/node_modules/.bin/supabase"
+          qa="$(mktemp -d)"
+          echo "KOMI_QA_DIR=$qa" >> "$GITHUB_ENV"
+          cd "$qa"
+          "$cli" --version
+          "$cli" init --help >/dev/null
+          "$cli" init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261105_komi_secure_foundation.sql" supabase/migrations/20261105000000_foundation.sql
+          cat > supabase/migrations/20261105000001_fixture.sql <<'SQL'
+          create table public.komi_favorites (user_id uuid not null references auth.users(id) on delete cascade, anime_id bigint not null, category text not null, primary key(user_id,anime_id));
+          alter table public.komi_favorites enable row level security;
+          create policy "fixture favorites own" on public.komi_favorites for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+          grant select,insert,update,delete on public.komi_favorites to authenticated;
+          revoke all on public.komi_favorites from anon;
+          create table public.anime_catalog (shikimori_id bigint primary key, data jsonb not null, updated_at timestamptz default now());
+          alter table public.anime_catalog enable row level security;
+          create policy "fixture catalog read" on public.anime_catalog for select to anon,authenticated using (true);
+          grant select on public.anime_catalog to anon,authenticated;
+          grant all on public.anime_catalog to service_role;
+          SQL
+          "$cli" start --help >/dev/null
+          "$cli" start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta >/tmp/komi-qa-supabase.log 2>&1 || { tail -n 50 /tmp/komi-qa-supabase.log; exit 1; }
+          "$cli" status -o json > "$qa/local-status.json"
+          node -e 'const s=require(process.argv[1]); for(const [key,field] of [["KOMI_QA_API","API_URL"],["KOMI_QA_ANON","ANON_KEY"],["KOMI_QA_ADMIN","SERVICE_ROLE_KEY"]]) {if(!s[field])throw Error("Missing local field "+field);require("fs").appendFileSync(process.env.GITHUB_ENV,key+"="+s[field]+"\n");}' "$qa/local-status.json"
+      - name: Real email login, owner RLS, live status across tabs and resume
+        run: node scripts/qa-title-real-auth.cjs
+      - name: Stop disposable local stack
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${KOMI_QA_DIR:-}" ]]; then
+            cd "$KOMI_QA_DIR"
+            "$GITHUB_WORKSPACE/node_modules/.bin/supabase" stop --no-backup
+          fi
