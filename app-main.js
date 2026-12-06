@@ -316,6 +316,7 @@ function komiMaybeOpenSeoAnime() {
 }
 
 let komiCatalogLoadPending = null;
+let komiStartCatalogFromGuestProfile = null;
 function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
     const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
@@ -2136,6 +2137,7 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            if (currentView !== 'profile' || profileTargetUser || currentUser?.authUserId) komiStartCatalogFromGuestProfile?.();
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(
@@ -7326,6 +7328,21 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
+            if (currentView==='profile' && !profileTargetUser && !currentUser?.authUserId) {
+                const onSearchIntent = event => {
+                    if (event.target.closest?.('#searchInput,[data-komi-click="random"]')) resume();
+                };
+                const resume = () => {
+                    komiStartCatalogFromGuestProfile = null;
+                    document.removeEventListener('focusin',onSearchIntent,true);
+                    document.removeEventListener('click',onSearchIntent,true);
+                    start();
+                };
+                komiStartCatalogFromGuestProfile = resume;
+                document.addEventListener('focusin',onSearchIntent,true);
+                document.addEventListener('click',onSearchIntent,true);
+                return;
+            }
             if(currentView!=='home'||!komiHomePreviewCatalog||
                 new URLSearchParams(location.search).has('anime')||new URLSearchParams(location.search).has('party')||komiRouteView()!=='home') {
                 start();return;
