@@ -38,11 +38,11 @@ async function buildTitleHTML() {
   return body;
  } finally{global.fetch=previous;}
 }
-test('standalone title keeps original art, neutral franchise and shared list controls at 320/390', {timeout:55000},async()=>{
+test('standalone title keeps original art, neutral franchise and shared list controls at 320/375/390/768/1440', {timeout:100000},async()=>{
  const initial=await buildTitleHTML();
  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
  try{
-  for(const width of [320,390,1440]){
+  for(const width of [320,375,390,768,1440]){
    const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});
    page.setDefaultTimeout(7000);
    await page.route('**/*',route=>{
@@ -73,6 +73,8 @@ test('standalone title keeps original art, neutral franchise and shared list con
    assert.match(await page.locator('.komi-title-backdrop img').evaluate(el=>getComputedStyle(el).filter),/grayscale\(1\) blur\(48px\)/);
    assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.15)']);
    assert.match(await page.locator('.komi-title-metadata li').first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
+   assert.equal(await page.locator('.komi-title-bento-cell').count(),10);
+   assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).aspectRatio),'2 / 3');
    const current=page.locator('#komiSeoRelations [aria-current=page]');
    await current.waitFor();
    assert.deepEqual(await current.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color];}),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
