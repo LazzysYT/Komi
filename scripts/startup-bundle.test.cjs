@@ -68,7 +68,7 @@ function browserFixture(url){
     addEventListener(name,callback){windowListeners.push({name,callback});}};
   context.window=context;
   return {context:vm.createContext(context),snapshot:()=>({
-    classes:[...classes],shop:document.documentElement.dataset.komiShopRoute,
+    classes:[...classes],shop:document.documentElement.dataset.komiShopRoute,shopAnchor:document.documentElement.dataset.komiShopAnchor,
     daily:context.KomiHeroDaily?.first,events,
     windowEvents:windowListeners.map(listener=>listener.name),
     documentEvents:documentListeners.map(listener=>listener.name)
@@ -85,6 +85,7 @@ test('real startup IIFEs preserve home, premium, shop and watch entry behavior w
     if(route.includes('#premium'))assert.deepEqual(bundled.snapshot().events,
       [['replace','/premium.html'+(route.includes('?')?'?ref=friend':'')]]);
     if(route==='/shop'||route==='/#shop')assert.equal(bundled.snapshot().shop,'true');
+    assert.equal(bundled.snapshot().shopAnchor,String(route==='/#shop'));
     if(route.includes('?anime='))assert.ok(bundled.snapshot().classes.includes('komi-watch-entry'));
     if(route==='/')assert.equal(bundled.snapshot().events[0]?.[0],'preload');
   }
