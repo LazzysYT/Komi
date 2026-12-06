@@ -21,6 +21,34 @@ let aniCoinStatus = '';
 let aniCoinPlayer;
 let aniCoinWatchQueue = Promise.resolve();
 
+async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?.authUserId, accessToken = null) {
+    const owner = currentUser?.authUserId;
+    if (!owner || owner !== expectedOwner || !_supabase) return;
+    const epoch = aniCoinAccountEpoch;
+    const previousBalance = aniCoinOwner === owner ? aniCoinBalanceNumber(aniCoinWallet?.balance) : null;
+    const request = _supabase.rpc('komi_anicoin', { p_action: action, ...options });
+    const { data, error } = await (accessToken ? request.setHeader('Authorization', 'Bearer ' + accessToken) : request);
+    if (error) throw error;
+    if (currentUser?.authUserId !== owner || epoch !== aniCoinAccountEpoch) return;
+    aniCoinOwner = owner;
+    aniCoinWallet = data;
+    window.komiSyncHeaderAniCoin();
+    if (currentView === 'shop') renderAniCoinShop(document.getElementById('mainContainer'));
+    for (const badge of document.querySelectorAll('[data-anicoin-badge]')) {
+        badge.textContent = aniCoinBadge();
+        badge.hidden = !badge.textContent;
+    }
+    if (window.KomiProfileUI?.syncWallet) window.KomiProfileUI.syncWallet();
+    if (action === 'watch') {
+        const balance = aniCoinBalanceNumber(data?.balance);
+        const earned = previousBalance === null || balance === null
+            ? 0 : Math.max(0, balance - previousBalance);
+        if (earned > 0 && typeof komiStatusFeedback === 'function')
+            komiStatusFeedback('+' + earned + ' AniCoin за просмотр!');
+    }
+    return data;
+}
+
 let aniCoinAccountEpoch = 0;
 
 function aniCoinBalanceNumber(value) {
@@ -57,34 +85,6 @@ window.komiResetHeaderAniCoin = function() {
     aniCoinWallet = undefined;
     window.komiSyncHeaderAniCoin();
 };
-
-async function aniCoinRequest(action, options = {}, expectedOwner = currentUser?.authUserId, accessToken = null) {
-    const owner = currentUser?.authUserId;
-    if (!owner || owner !== expectedOwner || !_supabase) return;
-    const epoch = aniCoinAccountEpoch;
-    const previousBalance = aniCoinOwner === owner ? aniCoinBalanceNumber(aniCoinWallet?.balance) : null;
-    const request = _supabase.rpc('komi_anicoin', { p_action: action, ...options });
-    const { data, error } = await (accessToken ? request.setHeader('Authorization', 'Bearer ' + accessToken) : request);
-    if (error) throw error;
-    if (currentUser?.authUserId !== owner || epoch !== aniCoinAccountEpoch) return;
-    aniCoinOwner = owner;
-    aniCoinWallet = data;
-    window.komiSyncHeaderAniCoin();
-    if (currentView === 'shop') renderAniCoinShop(document.getElementById('mainContainer'));
-    for (const badge of document.querySelectorAll('[data-anicoin-badge]')) {
-        badge.textContent = aniCoinBadge();
-        badge.hidden = !badge.textContent;
-    }
-    if (window.KomiProfileUI?.syncWallet) window.KomiProfileUI.syncWallet();
-    if (action === 'watch') {
-        const balance = aniCoinBalanceNumber(data?.balance);
-        const earned = previousBalance === null || balance === null
-            ? 0 : Math.max(0, balance - previousBalance);
-        if (earned > 0 && typeof komiStatusFeedback === 'function')
-            komiStatusFeedback('+' + earned + ' AniCoin за просмотр!');
-    }
-    return data;
-}
 
 function aniCoinBadge() {
     if (!aniCoinOwner || aniCoinOwner !== currentUser?.authUserId) return '';
