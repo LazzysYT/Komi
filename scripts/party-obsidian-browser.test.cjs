@@ -239,7 +239,17 @@ test('390px Watch Party keeps playback and the composer inside the keyboard-adju
                 await modal.getByRole('button',{name:'Отправить',exact:true}).waitFor();
                 await assertStable(!ok || await modal.locator('#partyChatRecovery').isVisible());
             };
-            await field.fill('Первое сообщение');
+            await field.fill('Первое');
+            await field.dispatchEvent('compositionstart');
+            // Safari may report this Enter without the isComposing flag.
+            await field.dispatchEvent('keydown',{key:'Enter',isComposing:false});
+            await field.evaluate(el=>el.form.requestSubmit());
+            assert.equal(await page.evaluate(()=>chatFixture.sent.length),0);
+            assert.equal(await field.inputValue(),'Первое');
+            assert.equal(await send.isEnabled(),false);
+            // Replace the DOM value without emitting input, as native completion can do.
+            await field.evaluate(el=>{el.value='Первое сообщение';});
+            await field.dispatchEvent('compositionend');
             await send.tap();
             await pending(1);
             await field.fill('Второе сообщение');

@@ -671,6 +671,7 @@ async function enterParty(room) {
     let chatWritesOverlap = false;
     let chatSending = false;
     let chatEditRevision = 0;
+    let chatComposing = false;
     const failedDrafts = [];
     const nearChatEnd = () => chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<36;
     chatLatest.addEventListener('click',()=>{
@@ -752,10 +753,10 @@ async function enterParty(room) {
     }
     function updateChatComposer(){
         chatLength.textContent=chatField.value.length+' / '+chatField.maxLength;
-        chatButton.disabled=chatSending || !chatField.value.trim();
+        chatButton.disabled=chatSending || chatComposing || !chatField.value.trim();
         chatButton.textContent=chatSending?'Отправляем…':'Отправить';
         chatRecovery.hidden=!failedDrafts.length;
-        chatRestore.disabled=chatSending || !!chatField.value;
+        chatRestore.disabled=chatSending || chatComposing || !!chatField.value;
         const recoveryNote = !failedDrafts.length ? '' : (failedDrafts.length===1
             ? 'Неотправленный текст сохранён.' : 'Сохранено неотправленных: '+failedDrafts.length+'.')
             +(chatField.value ? ' Его можно вернуть, когда поле будет пустым.' : '');
@@ -763,6 +764,22 @@ async function enterParty(room) {
     }
     chatField.addEventListener('input',()=>{
         chatEditRevision++;
+        updateChatComposer();
+    });
+    // Some engines report Enter with isComposing=false during an active IME edit.
+    chatField.addEventListener('compositionstart',()=>{
+        chatComposing=true;
+        chatEditRevision++;
+        updateChatComposer();
+    });
+    chatField.addEventListener('compositionend',()=>{
+        chatComposing=false;
+        chatEditRevision++;
+        updateChatComposer();
+    });
+    chatField.addEventListener('blur',()=>{
+        if(!chatComposing)return;
+        chatComposing=false;
         updateChatComposer();
     });
     // Keep the textarea focused while still letting the native click submit.
@@ -775,7 +792,7 @@ async function enterParty(room) {
     chatRestore.addEventListener('pointerdown',keepChatFocus);
     chatRestore.addEventListener('mousedown',keepChatFocus);
     chatRestore.addEventListener('click',()=>{
-        if(!failedDrafts.length || chatSending || chatField.value)return;
+        if(!failedDrafts.length || chatSending || chatComposing || chatField.value)return;
         chatField.value=failedDrafts.shift();
         chatEditRevision++;
         chatStatus.textContent='';
@@ -783,9 +800,9 @@ async function enterParty(room) {
         updateChatComposer();
     });
     chatField.addEventListener('keydown',event=>{
-        if(event.key!=='Enter'||event.shiftKey||event.isComposing||event.keyCode===229)return;
+        if(event.key!=='Enter'||event.shiftKey||chatComposing||event.isComposing||event.keyCode===229)return;
         event.preventDefault();
-        if(!chatButton.disabled)chatForm.requestSubmit();
+        if(!chatSending && chatField.value.trim())chatForm.requestSubmit();
     });
     function beginChatWrite(){
         // Polls started before this write cannot confirm the chat, even if it times out.
@@ -817,7 +834,7 @@ async function enterParty(room) {
         event.preventDefault();
         const draft=chatField.value;
         const message=draft.trim();
-        if(!message||chatSending)return;
+        if(!message||chatSending||chatComposing)return;
         const editAtSubmit = chatEditRevision;
         chatSending=true;
         chatStatus.textContent='';
@@ -829,7 +846,7 @@ async function enterParty(room) {
         try{
             const sent=await postMessage(message);
             if(!sent && isActive()) {
-                if(chatEditRevision===editAtSubmit && !chatField.value) chatField.value=draft;
+                if(!chatComposing && chatEditRevision===editAtSubmit && !chatField.value) chatField.value=draft;
                 else {
                     failedDrafts.push(draft);
                     chatStatus.textContent='';

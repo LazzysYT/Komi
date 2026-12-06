@@ -197,6 +197,51 @@ const decode = request => {
     }
     console.log('PASS 390px: navigation and Back isolate pending winter work; visibility guard suspends hedges until foreground.');
 
+    const restored=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+    await restored.addInitScript(()=>{Date.now=()=>Date.parse('2026-12-15T12:00:00Z');});
+    const restoreHits=[];
+    await restored.route('**/*',route=>{
+      if(new URL(route.request().url()).origin===base)return route.continue();
+      const hit=decode(route.request());
+      if(!winterIds.includes(hit.id))return route.abort();
+      restoreHits.push(hit);
+      if(hit.id==='34798' && hit.source==='origin')return route.fulfill({status:200,contentType:'image/gif',body:servedPixel});
+      hung.add(route);
+    });
+    await Promise.all([
+      restored.waitForRequest(r=>decode(r).id==='34798' && decode(r).source==='cdn',{timeout:8000}),
+      restored.goto(base+'/#winter-picks',{waitUntil:'commit'})
+    ]);
+    await restored.waitForFunction(()=>document.readyState!=='loading' && typeof window.komiActivateWinterPoster==='function');
+    await restored.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+    await restored.waitForTimeout(8700);
+    assert.equal(restoreHits.some(hit=>hit.source==='origin'),false,'Frozen page must not start a backup');
+    const restoredArt=restored.locator('#winter-picks [data-komi-anime-id="34798"] img');
+    assert.match(await restoredArt.getAttribute('src'),/^https:\/\/wsrv\.nl/);
+    await restored.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await restored.waitForFunction(()=>document.querySelector('#winter-picks [data-komi-anime-id="34798"] img')?.currentSrc.startsWith('https://shikimori.io/'),{}, {timeout:8000});
+    assert.equal(restoreHits.filter(hit=>hit.id==='34798' && hit.source==='origin').length,1);
+    console.log('PASS 390px: frozen page does not age the poster deadline; one restored reserve wins.');
+    await restored.close();
+
+    const overlay=await browser.newPage();
+    await overlay.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.origin!==base || url.pathname==='/app-main.js')return route.abort();
+      return route.continue();
+    });
+    await overlay.goto(base+'/?anime=34798',{waitUntil:'domcontentloaded'});
+    assert.equal(await overlay.locator('#komiWatchEntry').isVisible(),true);
+    await overlay.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+    assert.equal(await overlay.locator('#komiWatchEntry').isVisible(),false);
+    await overlay.evaluate(()=>{
+      document.documentElement.classList.add('komi-watch-entry');
+      dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    });
+    assert.equal(await overlay.locator('#komiWatchEntry').isVisible(),false);
+    console.log('PASS legacy watch overlay: hidden before freezing and after restoring.');
+    await overlay.close();
+
     const gatePage=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:1,hasTouch:true,isMobile:true});
     const gated=[];
     await gatePage.addInitScript(()=>{Date.now=()=>Date.parse('2026-12-15T12:00:00Z');});
