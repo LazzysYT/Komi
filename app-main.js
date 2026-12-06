@@ -1806,7 +1806,7 @@ async function komiLoadCatalogPages() {
             const lead=grid?.querySelector('.komi-catalog-card .komi-discovery-poster img');
             // Select the mounted/reused image, not a soon-to-be-discarded
             // eager image inside the hydration template.
-            if (!lead || lead.getAttribute('src')==='/anime-artwork.svg') return;
+            if (!lead || (lead.dataset.komiPosterSrc || lead.getAttribute('src'))==='/anime-artwork.svg') return;
             if (lead.getAttribute('fetchpriority')!=='high') lead.setAttribute('fetchpriority','high');
             if (lead.loading!=='eager') lead.loading='eager';
         }
@@ -4056,7 +4056,8 @@ async function komiLoadCatalogPages() {
             const episodeText=counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                 KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
             const metadata=[...new Set((inCatalog ? [type,year,episodeText] : [year,type,episodeText]).filter(Boolean))].map(escapeFriendHtml).join(' · ');
-            const imageAttrs=inCatalog ? 'src="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
+            const imageAttrs=inCatalog ? (source.preferred==='/anime-artwork.svg' ? 'src' : 'data-komi-poster-src') +
+                '="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                 (watchRelated || !deferArtwork) ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                 'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
             const link='<a class="komi-discovery-card" href="/anime/' + id + '">' +

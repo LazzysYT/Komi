@@ -58,7 +58,7 @@
   // Source selection and retries stay with each image's existing loader.
   function PosterImage(img) {
     const src = img.getAttribute('src');
-    const deferred = img.hasAttribute('data-komi-lazy-src');
+    const deferred = img.hasAttribute('data-komi-lazy-src') || (!src && !!img.dataset.komiPosterSrc);
     if (!src && !deferred) img.src = catalogPosterPlaceholder;
     img.dataset.komiPosterState = (!src && !deferred) || (src === catalogPosterPlaceholder && !deferred) ? 'fallback' :
       !deferred && img.complete && img.naturalWidth > 0 ? 'ready' : 'loading';
@@ -243,7 +243,7 @@
   }
   function reuseWarmedPoster(img) {
     const id=img.closest('[data-komi-anime-id]')?.dataset.komiAnimeId;
-    const key=posterWarmKey(id,img.getAttribute('src'));
+    const key=posterWarmKey(id,catalogPosterSource(img));
     const item=warmPosters.get(key);
     if (!item) return img;
     warmPosters.delete(key);
@@ -257,7 +257,7 @@
   }
 
   function catalogPosterSource(img) {
-    return catalogPosterStates.get(img)?.preferred || img.getAttribute('src');
+    return catalogPosterStates.get(img)?.preferred || img.dataset.komiPosterSrc || img.getAttribute('src');
   }
 
   // A visible poster keeps the shared resized cache as its first chance.
@@ -265,7 +265,8 @@
   // or our metered /api/poster proxy. Keep a good CDN response in contention.
   function activateCatalogPoster(img, {quietMs = 0} = {}) {
     if (!img.isConnected || catalogPosterStates.has(img)) return;
-    const preferred = img.getAttribute('src') || catalogPosterPlaceholder;
+    const preferred = catalogPosterSource(img) || catalogPosterPlaceholder;
+    if (!img.hasAttribute('src')) img.src = preferred;
     const state = {preferred};
     catalogPosterStates.set(img, state);
     // The previous placeholder may still have a decoded width just after src changes.

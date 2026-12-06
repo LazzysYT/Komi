@@ -40,7 +40,7 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
   let browser;
   try {
     browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
-    for(const width of [390,1440]) {
+    for(const width of [320,375,390,768,1440]) {
       const page=await browser.newPage({viewport:{width,height:850}});
       const requests = [];
       await page.route('https://**/*',route=>{
@@ -55,6 +55,10 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
       assert.equal(await first.getAttribute('fetchpriority'),'high');
       assert.equal(await first.getAttribute('loading'),'eager');
       await page.waitForFunction(()=>document.querySelector('.komi-catalog-card img')?.naturalWidth>0);
+      const lowerPoster = page.locator('[data-komi-anime-id="5024"] img');
+      assert.equal(await lowerPoster.getAttribute('src'),null);
+      assert.ok(await lowerPoster.getAttribute('data-komi-poster-src'));
+      assert.equal(requests.includes('5024'),false);
       const normalize=(mode,rows)=>page.evaluate(({mode,rows})=>{
         if(mode==='partial') {
           window.firstPoster = document.querySelector('[data-komi-anime-id="5001"] img');
@@ -85,6 +89,9 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
       assert.equal(await first.getAttribute('loading'),'eager');
       assert.equal(requests.filter(id=>id==='5001').length,1);
       assert.equal(requests.filter(id=>Number(id)<5001).length,0);
+      await lowerPoster.scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>document.querySelector('[data-komi-anime-id="5024"] img')?.naturalWidth>0);
+      assert.equal(requests.includes('5024'),true);
       await page.close();
       console.log('PASS '+width+'px: first cover requested once, kept through partial and full hydration; no requests for temporary rows.');
     }
