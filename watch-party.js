@@ -1,6 +1,7 @@
 let partyRoom;
 let partyTimer;
 let partyVisibilityListener = null;
+let partyConnectionCleanup = null;
 let partyViewportCleanup = null;
 let partyGeneration = 0;
 let partyWrites = Promise.resolve();
@@ -364,7 +365,9 @@ async function partyPresenceCall(roomId, action='touch') {
 
 async function enterParty(room) {
     const generation = partyGeneration;
-    const isActive = () => partyGeneration === generation && partyRoom?.id === room.id;
+    const owner = currentUser?.authUserId;
+    const isActive = () => partyGeneration === generation && partyRoom?.id === room.id && currentUser?.authUserId === owner;
+    partyConnectionCleanup?.();
     clearTimeout(partyTimer);
     if (partyVisibilityListener) {
         document.removeEventListener('visibilitychange', partyVisibilityListener);
@@ -592,12 +595,18 @@ async function enterParty(room) {
         for (const [index,member] of roster.entries()) {
             const name=komiVisibleUsername(member.username || 'Участник',{displayName:member.displayName || member.display_name});
             const label=document.createElement('li');
-            label.textContent=name+(member.host?' · ведущий':'');
+            const memberName=document.createElement('span');
+            memberName.textContent=name;
+            const role=document.createElement('small');
+            role.className='komi-party-member-role';
+            role.dataset.host=String(Boolean(member.host));
+            role.textContent=member.host?'ведущий':'зритель';
+            label.append(memberName,role);
             memberNames.append(label);
             if (index>=stack.length) continue;
             const avatar=document.createElement('span');
             avatar.className='komi-party-member-avatar';
-            avatar.title=label.textContent;
+            avatar.title=name+' · '+role.textContent;
             if (member.username) avatar.dataset.username=member.username;
             avatar.textContent=Array.from(name)[0]?.toUpperCase() || 'K';
             showMemberAvatar(avatar,hasAvatar(member));
@@ -835,6 +844,10 @@ async function enterParty(room) {
         const draft=chatField.value;
         const message=draft.trim();
         if(!message||chatSending||chatComposing)return;
+        if(navigator.onLine===false){
+            chatStatus.textContent='Нет связи. Черновик сохранён.';
+            return;
+        }
         const editAtSubmit = chatEditRevision;
         chatSending=true;
         chatStatus.textContent='';
@@ -923,7 +936,7 @@ async function enterParty(room) {
     let latestState = room;
     let mediaReady = false;
     let mediaFailed = false;
-    let roomOnline = true;
+    let roomOnline = navigator.onLine!==false;
 
     function refreshSyncBadge() {
         if (!isActive()) return;
@@ -1027,6 +1040,7 @@ async function enterParty(room) {
         if (!isActive() || sampling) return;
         sampling = true;
         try {
+            if(navigator.onLine===false) return;
             const heartbeat = host && (!partyHeartbeat || performance.now() - partyHeartbeat > 15000);
             if (heartbeat && loadedOption?.kind === 'video' && !switchingSource && video.readyState >= 1) {
                 publish(loadedOption, video.currentTime, !video.paused && !video.ended && video.readyState >= 3);
@@ -1039,6 +1053,7 @@ async function enterParty(room) {
             if (!isActive()) return;
             roomOnline = true;
             status.textContent = '';
+            if(chatStatus.textContent==='Нет связи. Черновик сохранён.')chatStatus.textContent='';
             if(mayApplyMessages && chatWrites===0 && messageRevisionAtRead===chatRevision && Array.isArray(state.messages))showMessages(state.messages);
             if (host) refreshSyncBadge();
             if (!host) {
@@ -1202,11 +1217,30 @@ async function enterParty(room) {
         void poll();
     };
     document.addEventListener('visibilitychange', partyVisibilityListener);
+    const reconnect = () => {
+        if (!isActive() || sampling) return;
+        clearTimeout(partyTimer);
+        void poll();
+    };
+    const markOffline = () => {
+        if (!isActive()) return;
+        roomOnline = false;
+        refreshSyncBadge();
+        if (!host && loadedOption?.kind !== 'iframe') video.pause();
+    };
+    window.addEventListener('online', reconnect);
+    window.addEventListener('offline', markOffline);
+    partyConnectionCleanup = () => {
+        window.removeEventListener('online', reconnect);
+        window.removeEventListener('offline', markOffline);
+        partyConnectionCleanup = null;
+    };
     poll();
 }
 
 function leaveWatchPartyRoom() {
     ++partyGeneration;
+    partyConnectionCleanup?.();
     partyViewportCleanup?.();
     partyViewportCleanup = null;
     clearTimeout(partyTimer);
