@@ -163,3 +163,10 @@ button.komi-comment-v17-chip:disabled{opacity:.65;cursor:wait}
 @media(max-width:359px){
  #shop.komi-shop-studio .sv17-comment-tile .komi-written-time{display:none}
 }
+
+/* Comments are below the watch controls; reserve their initial height without
+   deferring the existing thread model, keyboard focus or network requests. */
+#watchModal #komiAnimeComments .komi-comments-list {
+  content-visibility:auto;
+  contain-intrinsic-block-size:auto 180px;
+}

@@ -50,7 +50,7 @@ test('standalone title keeps original art, neutral franchise and shared list con
     const url=new URL(route.request().url());
     if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('supabase-js'))return route.fulfill({contentType:'application/javascript',body:accountFixture});
     if(url.hostname==='graphql.anilist.co'){
-     const node=(id,format,title,year)=>({id,idMal:id,type:'ANIME',format,seasonYear:year,title:{romaji:title}});
+     const node=(id,format,title,year)=>({id,idMal:id,type:'ANIME',format,seasonYear:year,status:'FINISHED',title:{romaji:title}});
      return route.fulfill({json:{data:{Media:{id:Number(id),relations:{edges:[
       {relationType:'PREQUEL',node:node(81,'TV','Приквел теста',2022)},
       {relationType:'SEQUEL',node:node(82,'OVA','OVA теста',2027)},
@@ -85,6 +85,9 @@ test('standalone title keeps original art, neutral franchise and shared list con
    assert.deepEqual(await current.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color];}),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
    await page.getByRole('link',{name:/Фильм теста/}).waitFor({state:'attached'});
    assert.equal(await page.getByRole('link',{name:/Посторонняя часть/}).count(),0);
+   const franchiseMovie=page.getByRole('link',{name:/Фильм теста/});
+   assert.match(await franchiseMovie.locator('.komi-title-relation-chip').textContent(),/Фильм/);
+   assert.match(await franchiseMovie.locator('.komi-title-relation-meta').textContent(),/2027 · Вышло/);
    await toggle.click();
    assert.equal(await menu.getByRole('button',{name:'Смотрю',exact:true}).getAttribute('aria-pressed'),'true');
    await menu.getByRole('button',{name:'В планах',exact:true}).click();

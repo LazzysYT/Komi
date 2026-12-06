@@ -152,3 +152,14 @@ body.komi-journey-detail .komi-title-metadata li { border-color:rgb(255 255 255 
 @media(prefers-reduced-motion:reduce) {
   body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] { animation:none; }
 }
+
+/* Keep the relation and year readable without color-coded labels. */
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-chip {
+  display:inline-block; max-width:100%; padding:2px 5px; border-radius:6px;
+  border:1px solid rgb(255 255 255 / .18); color:#e5e5e5;
+  overflow-wrap:anywhere; line-height:1.35;
+}
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-meta {
+  display:block; margin-top:4px; font-variant-numeric:tabular-nums;
+}
+body.komi-journey-detail #komiTitleWatchAction { min-inline-size:min(100%,220px); min-block-size:52px; justify-content:center; text-align:center; }

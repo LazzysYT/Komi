@@ -19,6 +19,7 @@
     let savedStatus = '';
     let revision = 0;
     let progressRevision = 0;
+    let refreshRevision = 0;
     const signalKey = 'komi_list_changed_v1';
     const watch = document.getElementById('komiTitleWatchAction');
     let entries = [];
@@ -55,11 +56,12 @@
     async function refreshStatus() {
         if (!owner || root.hidden || toggle.disabled) return;
         const request = revision;
+        const refresh = ++refreshRevision;
         const ownerId = owner;
         try {
             const {data,error} = await client.from('komi_anime_lists').select('status')
                 .eq('user_id',ownerId).eq('anime_id',animeId).maybeSingle();
-            if (error || request !== revision || owner !== ownerId || toggle.disabled) return;
+            if (error || request !== revision || refresh !== refreshRevision || owner !== ownerId || toggle.disabled) return;
             const next = typeof data?.status === 'string' ? data.status : '';
             if (next !== savedStatus) {
                 closeMenu();

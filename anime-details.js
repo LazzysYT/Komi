@@ -1,6 +1,6 @@
 const animeExtrasCache = new Map();
 const animeArtworkFallback = '/anime-artwork.svg';
-const komiAniListRelationFields = 'id idMal type format seasonYear title { native romaji } bannerImage coverImage { large extraLarge }';
+const komiAniListRelationFields = 'id idMal type format status seasonYear title { native romaji } bannerImage coverImage { large extraLarge }';
 
 function loadKomiAniListTitle(key, byMal = false) {
     const cacheKey = (byMal ? 'mal:' : 'ani:') + key;
@@ -29,6 +29,7 @@ function mountKomiSeoRelations(id, disclosure) {
     const relationNames = {PREQUEL:'Приквел', SEQUEL:'Сиквел', SIDE_STORY:'Дополнительная история',
         PARENT:'Основная история', SPIN_OFF:'Спин-офф', SUMMARY:'Пересказ', ALTERNATIVE:'Альтернативная версия', OTHER:'Связанная история'};
     const formats = {OVA:'OVA', ONA:'ONA', MOVIE:'Фильм', SPECIAL:'Спецвыпуск'};
+    const releaseStatuses = {FINISHED:'Вышло',RELEASING:'Выходит',NOT_YET_RELEASED:'Анонс',CANCELLED:'Отменено',HIATUS:'Приостановлено'};
     const current = list.querySelector('[data-komi-current-relation]');
     let pending = false, loaded = false;
     async function loadRelations() {
@@ -78,8 +79,17 @@ function mountKomiSeoRelations(id, disclosure) {
                 }
                 const copy = document.createElement('span');
                 const detail = document.createElement('small');
-                detail.textContent = [relationNames[relationType], Object.hasOwn(formats,node.format) ? formats[node.format] : '',
-                    Number.isInteger(node.seasonYear) ? node.seasonYear : '', href.startsWith('https:') ? 'AniList' : ''].filter(Boolean).join(' · ');
+                const chip = document.createElement('span');
+                chip.className = 'komi-title-relation-chip';
+                chip.textContent = [relationNames[relationType], Object.hasOwn(formats,node.format) ? formats[node.format] : ''].filter(Boolean).join(' · ');
+                detail.append(chip);
+                const metadata = [Number.isInteger(node.seasonYear) ? node.seasonYear : '', releaseStatuses[node.status] || '', href.startsWith('https:') ? 'AniList' : ''].filter(Boolean).join(' · ');
+                if (metadata) {
+                    const line = document.createElement('span');
+                    line.className = 'komi-title-relation-meta';
+                    line.textContent = metadata;
+                    detail.append(line);
+                }
                 const name = document.createElement('strong');
                 name.textContent = title;
                 copy.append(detail,name);

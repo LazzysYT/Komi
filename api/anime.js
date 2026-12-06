@@ -147,7 +147,7 @@ module.exports = async function animePage(req,res) {
 <link rel="stylesheet" href="/komi-mobile.css?v=20261205-chrome">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-cinema-unified">
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261205-profile-finish">
-<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261206-bento">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261206-bento-relations">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">
@@ -165,8 +165,8 @@ module.exports = async function animePage(req,res) {
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script defer src="/catalog-quick-actions.js?v=20261205-cinema-unified"></script>
 <script defer src="/player-core.js?v=20261206-resume"></script>
-<script defer src="/komi-title-status.js?v=20261206-bento"></script>
-<script defer src="/anime-details.js?v=20261206-bento"></script><script defer src="/anime-watch-bridge.js?v=20261206-bento"></script>
+<script defer src="/komi-title-status.js?v=20261206-bento-sync"></script>
+<script defer src="/anime-details.js?v=20261206-bento-relations"></script><script defer src="/anime-watch-bridge.js?v=20261206-bento"></script>
 <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
 <script type="application/ld+json">${jsonLd}</script>
 <style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:var(--komi-bg);color:var(--komi-ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid var(--komi-divider)}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:var(--komi-card);border:1px solid var(--komi-divider)}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:var(--komi-muted)}small{color:var(--komi-muted)}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid var(--komi-line);border-radius:12px;text-decoration:none;font-weight:700;background:var(--komi-card)}.primary{background:var(--komi-accent);color:var(--komi-accent-ink)}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
