@@ -255,6 +255,7 @@ const komiSeoFirstPaintMarkup = /^\/(?:index\.html)?$/.test(location.pathname)
     ? (document.getElementById('mainContainer')?.innerHTML || '') : '';
 let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
+let komiSeoTitleLookup = null;
 let komiWatchEntryReady = document.readyState === 'complete';
 if (!komiWatchEntryReady) document.addEventListener('DOMContentLoaded', () => {
     komiWatchEntryReady = true;
@@ -279,7 +280,7 @@ function komiMaybeOpenSeoAnime() {
         if (_supabase && komiSeoLookupId !== requested) {
             komiSeoLookupId = requested;
             const candidate = {id:requested,shikimoriId:Number(requested),komiCardUpdatedAt:null};
-            void ensureKomiAnimeDetails(candidate).then(() => {
+            komiSeoTitleLookup = ensureKomiAnimeDetails(candidate).then(() => {
                 if (komiSeoDeepLinkOpened || new URLSearchParams(location.search).get('anime') !== requested) return;
                 const existing = animeList.find(anime => String(anime.id) === requested);
                 if (!existing) animeList.push(candidate);
@@ -7285,6 +7286,12 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
+            if (komiSeoTitleLookup && new URLSearchParams(location.search).has('anime')) {
+                for(const event of events) window.addEventListener(event,start,{capture:true,once:true,passive:true});
+                void komiSeoTitleLookup.then(start,start);
+                timer=setTimeout(start,4000);
+                return;
+            }
             if(currentView!=='home'||!komiHomePreviewCatalog||
                 new URLSearchParams(location.search).has('anime')||new URLSearchParams(location.search).has('party')||komiRouteView()!=='home') {
                 start();return;

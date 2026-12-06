@@ -5,40 +5,10 @@
   'use strict';
   const id = document.querySelector('meta[name="komi-anime-id"]')?.content || '';
   if (!/^[1-9][0-9]{0,11}$/.test(id)) return;
-  if (typeof mountKomiSeoRelations === 'function')
-    mountKomiSeoRelations(Number(id), document.getElementById('komiSeoRelations'));
-
-  const poster = document.getElementById('komiSeoPoster');
-  if (poster) {
-    const backdrop = document.querySelector('.komi-title-backdrop img');
-    const frame = poster.closest?.('.komi-journey-detail-art');
-    const finishPoster = () => frame?.removeAttribute('data-poster-loading');
-    const syncBackdrop = () => {
-      if (backdrop && backdrop.getAttribute('src') !== poster.getAttribute('src'))
-        backdrop.src = poster.src;
-    };
-    const direct = poster.getAttribute('data-poster-direct') || '';
-    let triedDirect = false;
-    const fallback = () => {
-      if (poster.getAttribute('src') === '/anime-artwork.svg') { finishPoster(); return; }
-      if (!triedDirect && /^https:\/\//i.test(direct)) {
-        triedDirect = true;
-        poster.src = direct;
-        syncBackdrop();
-        return;
-      }
-      poster.src = '/anime-artwork.svg';
-      syncBackdrop();
-    };
-    poster.addEventListener('error', fallback);
-    poster.addEventListener('load', () => { syncBackdrop(); finishPoster(); });
-    if (poster.complete) { if (poster.naturalWidth === 0) fallback(); else finishPoster(); }
-  }
-
   function openRequestedPlayer() {
     const wantsPlayer = location.hash.toLowerCase() === '#player' ||
       new URLSearchParams(location.search).get('autoplay') === '1';
-    if (!wantsPlayer) return;
+    if (!wantsPlayer) return false;
 
     const params = new URLSearchParams(location.search);
     const destination = new URLSearchParams({anime:id});
@@ -49,7 +19,47 @@
     }
     // Temporary same-tab handoff; the main application restores the canonical path.
     window.location.replace('/?' + destination.toString());
+    return true;
   }
+  if (openRequestedPlayer()) return;
   window.addEventListener('hashchange', openRequestedPlayer);
-  openRequestedPlayer();
+  let mounted = false;
+  function mountTitlePage() {
+    if (mounted) return;
+    mounted = true;
+    if (typeof mountKomiSeoRelations === 'function')
+      mountKomiSeoRelations(Number(id), document.getElementById('komiSeoRelations'));
+
+    const poster = document.getElementById('komiSeoPoster');
+    if (poster) {
+      const backdrop = document.querySelector('.komi-title-backdrop img');
+      const frame = poster.closest?.('.komi-journey-detail-art');
+      const finishPoster = () => frame?.removeAttribute('data-poster-loading');
+      const syncBackdrop = () => {
+        if (backdrop && backdrop.getAttribute('src') !== poster.getAttribute('src'))
+          backdrop.src = poster.src;
+      };
+      const direct = poster.getAttribute('data-poster-direct') || '';
+      let triedDirect = false;
+      const fallback = () => {
+        if (poster.getAttribute('src') === '/anime-artwork.svg') { finishPoster(); return; }
+        if (!triedDirect && /^https:\/\//i.test(direct)) {
+          triedDirect = true;
+          poster.src = direct;
+          syncBackdrop();
+          return;
+        }
+        poster.src = '/anime-artwork.svg';
+        syncBackdrop();
+      };
+      poster.addEventListener('error', fallback);
+      poster.addEventListener('load', () => { syncBackdrop(); finishPoster(); });
+      if (poster.complete) { if (poster.naturalWidth === 0) fallback(); else finishPoster(); }
+    }
+  }
+  if (document.readyState === 'loading' ||
+      (document.readyState === 'interactive' && typeof mountKomiSeoRelations !== 'function')) {
+    document.addEventListener('DOMContentLoaded', mountTitlePage, {once:true});
+    window.addEventListener('load', mountTitlePage, {once:true});
+  } else mountTitlePage();
 })();
