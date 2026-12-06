@@ -227,13 +227,13 @@
         if (!mobileCatalog.matches || !document.getElementById('komiCatalogGrid')) return false;
         const fieldSpec = [
             ['genre','komiCatalogGenre','Жанр',true],
-            ['year','komiCatalogYear','Год',true],
             ['type','komiCatalogType','Тип',true],
+            ['year','komiCatalogYear','Год',true],
+            ['sort','komiCatalogSort','Сортировка',true],
             ['yearFrom','komiCatalogYearFrom','Год от'],
             ['yearTo','komiCatalogYearTo','Год до'],
             ['status','komiCatalogReleaseStatus','Статус выхода'],
             ['age','komiCatalogAgeRating','Возрастной рейтинг'],
-            ['sort','komiCatalogSort','Сортировка',true],
             ['category','komiCatalogCategory','Доступность'],
             ['audio','komiCatalogAudio','Язык озвучки']
         ];

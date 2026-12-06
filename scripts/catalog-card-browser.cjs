@@ -12,7 +12,10 @@ const rows=Array.from({length:55},(_,i)=>({shikimori_id:4001+i,data:{
   year:2026,type:i===0?'movie':'tv',genres:[i===0?'Драма':'Комедия'],shikiRating:i===0?9.1:8,
   episodeCount:i===0?1:12,poster:''
 }}));
-Object.assign(rows[1].data,{episodeCount:68,mainEpisodeCount:64,extraEpisodeCount:4});
+Object.assign(rows[1].data,{
+  title:'Тестовый сериал с очень длинным названием для проверки высоты карточки каталога',
+  episodeCount:68,mainEpisodeCount:64,extraEpisodeCount:4
+});
 Object.assign(rows[0].data,{englishTitle:'A Film for Verification',originalTitle:'検証映画',age_rating:'PG-13',status:'released'});
 Object.assign(rows[1].data,{ageRating:'pg_13',releaseStatus:'ongoing'});
 const sdk=`
@@ -107,6 +110,12 @@ const style=node=>{
    assert.deepEqual(await first.evaluate(style),homeStyle);
    assert.equal(await first.locator('small').textContent(),'Фильм · 2026');
    assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'Сериал · 2026 · 64 сер. + 4 доп.');
+   assert.ok(await list.locator('a[href="/anime/4002"]').evaluate(link=>{
+     const title=link.querySelector('strong');
+     const metadata=link.querySelector('small');
+     return title.getBoundingClientRect().height<=2*parseFloat(getComputedStyle(title).lineHeight)+1 &&
+       metadata.getBoundingClientRect().bottom<=link.getBoundingClientRect().bottom;
+   }),'Long titles and metadata must fit the reserved card copy');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.getByRole('button',{name:/Смотреть:/});

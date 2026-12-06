@@ -537,12 +537,16 @@ body.komi-media-hub #mainContainer .komi-catalog-card-grid .komi-discovery-copy 
 }
 body.komi-media-hub #mainContainer .komi-catalog-card-grid .komi-discovery-copy strong {
   display: -webkit-box;
+  flex: 0 0 2.5em;
+  min-height: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-height: 1.25;
   overflow: hidden;
 }
 body.komi-media-hub #mainContainer .komi-catalog-card-grid .komi-discovery-copy small {
+  flex: 0 0 auto;
+  min-height: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -809,6 +813,10 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
     color: #fafafa !important;
     border-color: rgb(255 255 255 / .15) !important;
     font-variant-numeric: tabular-nums;
+  }
+  body.komi-media-hub #komiMobileSheet[data-komi-sheet="filters"] .komi-mobile-sheet-select {
+    padding-inline: 9px !important;
+    font-size: clamp(12px,3.4vw,13px) !important;
   }
   #komiMobileSheet[data-komi-sheet="filters"] .komi-mobile-sheet-select[type="number"] {
     appearance: textfield;
