@@ -2128,11 +2128,18 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            const container = document.getElementById('mainContainer');
+            const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
+            const homeAwaitingFreshShelf = home && !home.querySelector(
+                ':scope > .komi-home-updated:not([data-komi-fresh-placeholder])'
+            );
+            // Read the opening scroll position before updating the header and
+            // metadata. Reading it again after those changes can flush styles.
+            const initialHomeScrollY = homeAwaitingFreshShelf ? window.scrollY : undefined;
             window.KomiCardStatus?.schedule();
             window.KomiPageMeta?.sync(currentView);
             window.KomiMobileNav?.syncSelectedTabs();
             renderHeaderUser();
-            const container = document.getElementById('mainContainer');
             if (!container) return;
             if (currentView !== 'catalog') komiCatalogFocusPending = false;
 
@@ -2223,7 +2230,7 @@ async function komiLoadCatalogPages() {
                     template.innerHTML = heroMarkup;
                     const renderedHero = template.content.firstElementChild;
                     const signature = renderedHero ? heroSignature(renderedHero) : '';
-                    const beforeFresh = window.KomiHomeDiscovery.beforeFreshShelf?.(container, homeMarkup);
+                    const beforeFresh = window.KomiHomeDiscovery.beforeFreshShelf?.(container, homeMarkup, initialHomeScrollY);
                     const bootHeroWasPending = Boolean(container.querySelector(':scope > [data-komi-boot-preview]'));
                     const adoptedBootHero = previousHero?.komiHomeHeroRender?.signature !== signature &&
                         window.KomiHomeDiscovery.adoptBootHero?.(container, renderedHero, heroMarkup, heroOwner);

@@ -1,6 +1,7 @@
 /* Exercise the actual guest page and real routing. No purchases are sent. */
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {mkdir,writeFile}=require('node:fs/promises');
 const origin=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 const entry=new URL('/#shop',origin).href;
 const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_bloom','frame_ghoul_seal','name_mangaka_ink','xp_story_rhythm','showcase_personal_cinema'];
@@ -18,10 +19,38 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    await page.goto(entry,{waitUntil:'domcontentloaded'});
    const shop=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await shop.waitFor({timeout:20000});
-   const header = page.locator('#komiMasthead');
-   assert.equal(await header.evaluate(node=>getComputedStyle(node).position),'fixed');
-   assert.ok(await shop.evaluate(node=>node.getBoundingClientRect().top >= document.getElementById('komiMasthead').getBoundingClientRect().bottom-1),
-     'The fixed masthead reserves room for the storefront tools');
+   const geometry=await shop.evaluate(node=>{
+    const masthead=document.getElementById('komiMasthead');
+    const main=document.getElementById('mainContainer');
+    const root=document.documentElement;
+    const shopBox=node.getBoundingClientRect(),mastheadBox=masthead.getBoundingClientRect();
+    return {
+     route:location.pathname+location.hash,width:innerWidth,height:innerHeight,scrollY,
+     readyState:document.readyState,fonts:document.fonts.status,
+     shopTop:shopBox.top,mastheadTop:mastheadBox.top,mastheadBottom:mastheadBox.bottom,
+     mastheadPosition:getComputedStyle(masthead).position,
+     gap:shopBox.top-mastheadBox.bottom,bodyClass:document.body.className,
+     shopRoute:root.dataset.komiShopRoute,mainPaddingTop:getComputedStyle(main).paddingTop,
+     scrollPaddingTop:getComputedStyle(root).scrollPaddingTop,
+     shopScrollMarginTop:getComputedStyle(node).scrollMarginTop,
+     anchorTarget:node.matches(':target'),
+    };
+   });
+   const hasClearance=geometry.shopTop>=geometry.mastheadBottom-1;
+   if(geometry.mastheadPosition!=='fixed'||!hasClearance){
+    // Keep the first measurement: a later screenshot may already show a settled page.
+    const result='browser-test-results/shop-masthead-'+width;
+    try{
+     await mkdir('browser-test-results',{recursive:true});
+     await writeFile(result+'.json',JSON.stringify(geometry,null,2)+'\n');
+     await page.screenshot({path:result+'.png',timeout:3000});
+    }catch(error){
+     console.warn('Could not save shop masthead artifacts:',error.message);
+    }
+   }
+   assert.equal(geometry.mastheadPosition,'fixed',JSON.stringify(geometry));
+   assert.ok(hasClearance,
+     'The fixed masthead reserves room for the storefront tools: '+JSON.stringify(geometry));
    const cards=shop.locator('.sv3-item');
    const available=await page.evaluate(()=>{
     const c=window.KomiShopCatalog;

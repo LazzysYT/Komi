@@ -128,7 +128,8 @@ function fixture(initialIndex = 0, cachedPreview = false) {
   const start = app.indexOf('if (window.KomiHomeDiscovery) {', app.indexOf('function render()'));
   const end = app.indexOf('// Keep the same public first paint', start);
   assert.ok(start >= 0 && end > start);
-  vm.runInContext('function renderHome() {' + app.slice(start, end) + '}', scope);
+  // The fixture executes just the home branch and starts at the viewport top.
+  vm.runInContext('function renderHome() {const initialHomeScrollY = 0;' + app.slice(start, end) + '}', scope);
   scope.renderHome();
   return {scope, container, get timerStarts() {return timerStarts;},
     hydrate(change = () => {}) {

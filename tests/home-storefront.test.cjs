@@ -274,3 +274,26 @@ test('home genre thumbnails use a bounded editorial seed, not a full catalogue s
  assert.match(homeGenres,/animeList:Array\.isArray\(window\.KomiHomeSeed\) \? window\.KomiHomeSeed/);
  assert.doesNotMatch(homeGenres,/komiHomeCatalogReady\s*\?\s*animeList/);
 });
+
+
+test('fresh shelf preflight uses the captured scroll offset, without forcing layout at the top',()=>{
+ const {scope}=fixture();
+ let scrollReads=0,rectReads=0;
+ const view={innerHeight:800,get scrollY(){scrollReads++;return 80;}};
+ const current={ownerDocument:{defaultView:view},querySelector:()=>null};
+ const shelf={parentElement:current,matches:()=>true,getBoundingClientRect(){
+  rectReads++;return {top:65,bottom:360};
+ }};
+ current.children=[shelf];
+ const container={querySelector:()=>current};
+ const markup='<section id="komiHomeRecentTitle"></section>';
+ assert.equal(scope.KomiHomeDiscovery.beforeFreshShelf(container,markup,0),null);
+ assert.equal(scope.KomiHomeDiscovery.beforeFreshShelf(container,markup,-5),null);
+ assert.equal(scrollReads,0);
+ assert.equal(rectReads,0);
+ const anchor=scope.KomiHomeDiscovery.beforeFreshShelf(container,markup,80);
+ assert.equal(anchor.node,shelf);
+ assert.equal(anchor.top,65);
+ assert.equal(scrollReads,0,'use the opening scroll offset without rereading from DOM');
+ assert.equal(rectReads,1,'only the necessary pre-mutation anchor rect is read');
+});
