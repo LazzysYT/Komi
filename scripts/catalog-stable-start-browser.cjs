@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {createServer}=require('node:http');
-const {readFile}=require('node:fs/promises');
+const {mkdir,readFile,writeFile}=require('node:fs/promises');
 const path=require('node:path');
 const {chromium}=require('playwright');
 const catalog=require('../api/catalog');
@@ -107,9 +107,56 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     assert.equal(await first.locator('img').getAttribute('fetchpriority'),'high');
     await page.waitForFunction(async()=>Boolean((await KomiPublicCatalogCache.read())?.length));
 
-    await page.reload({waitUntil:'domcontentloaded'});
-    await waitForPartial(page);
-    await page.waitForFunction(()=>document.querySelector('#komiCatalogGrid article')?.dataset.komiAnimeId==='4749');
+    // The hosted browser occasionally times out here without leaving a DOM
+    // snapshot. Keep the same expectation/timeout; save only a failed warm load.
+    const traceWarmReload=process.env.CI === 'true' || process.env.KOMI_CATALOG_TRACE === '1';
+    const warmBefore=traceWarmReload ? await page.evaluate(async()=>{
+      const cache=await KomiPublicCatalogCache.read();
+      return {count:cache?.length??null, expectedYear:cache?.find(item=>item.id==='4749')?.year??null};
+    }) : null;
+    const trace=page.context().tracing;
+    if(traceWarmReload) await trace.start({screenshots:true,snapshots:true,sources:true});
+    let warmFailurePath;
+    try {
+      await page.reload({waitUntil:'domcontentloaded'});
+      await waitForPartial(page);
+      await page.waitForFunction(()=>document.querySelector('#komiCatalogGrid article')?.dataset.komiAnimeId==='4749');
+    } catch (error) {
+      if(traceWarmReload){
+        const dir=path.resolve(root,'browser-test-results');
+        const prefix=path.join(dir,'catalog-warm-reload-'+width);
+        try {
+          await mkdir(dir,{recursive:true});
+          warmFailurePath=prefix+'-trace.zip';
+          const after=await page.evaluate(async()=>{
+            const view={
+              firstIds:[...document.querySelectorAll('#komiCatalogGrid > article')].slice(0,5).map(card=>card.dataset.komiAnimeId),
+              busy:document.getElementById('komiCatalogGrid')?.getAttribute('aria-busy')??null,
+              catalogCount:typeof animeList==='undefined'?null:animeList.length,
+              fullCatalog:typeof komiHomeCatalogReady==='undefined'?null:komiHomeCatalogReady,
+              failed:typeof catalogInitialLoadFailed==='undefined'?null:catalogInitialLoadFailed,
+              sessionReady:typeof komiSessionResolved==='undefined'?null:komiSessionResolved,
+              elapsedMs:Math.round(performance.now())
+            };
+            const result=await Promise.race([
+              Promise.resolve(window.KomiPublicCatalogCache?.read()).then(cache=>({
+                count:cache?.length??null,expectedYear:cache?.find(item=>item.id==='4749')?.year??null
+              })),
+              new Promise(resolve=>setTimeout(()=>resolve({readTimedOut:true}),1500))
+            ]);
+            return {...view,cache:result};
+          }).catch(error=>({diagnosticError:error.message}));
+          const states={width,expectedFirstId:'4749',before:warmBefore,after,applicationErrors:errors};
+          console.error('Catalog warm reload state: '+JSON.stringify(states));
+          await writeFile(prefix+'-state.json',JSON.stringify(states,null,2)+'\n');
+          await page.screenshot({path:prefix+'.png',timeout:5000}).catch(()=>{});
+        } catch (diagnosticError) { console.warn('Catalog warm reload diagnostics:',diagnosticError.message); }
+      }
+      throw error;
+    } finally {
+      if(traceWarmReload) await trace.stop(warmFailurePath ? {path:warmFailurePath} : {}).catch(error=>
+        console.warn('Catalog warm reload trace:',error.message));
+    }
     assert.equal(await page.evaluate(()=>komiCatalogDubsLive),false,'Warm catalog is already visible with live data delayed');
     assert.deepEqual(await domIds(page),expected,'The real v3 cache retains default ranking');
     assert.match(await first.locator('small').textContent(),/^2027/);

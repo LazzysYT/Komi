@@ -693,6 +693,12 @@
 .komi-media-hub .komi-home-storefront .komi-discovery-poster:has(img[src="/anime-artwork.svg"]) {
   background: radial-gradient(ellipse at 66% 23%,#25252b,#16161a 58%,#111114);
 }
+/* Show a calm placeholder during the remaining winter artwork attempts. */
+#winter-picks-rail img[data-komi-poster-state="loading"][data-komi-poster-quiet] {
+  animation: none;
+  background-image: none !important;
+  background-color: #101010;
+}
 /* A known portrait fallback must not fill a landscape frame while decoding.
    The runtime then measures the real image and keeps the correct class. */
 .komi-media-hub .komi-home-hero .hero-slide:has(.komi-hub-hero-art:is([src*="/anilistcdn/media/anime/cover/"],[src*="/uploads/poster/animes/"])) .komi-hub-hero-art {

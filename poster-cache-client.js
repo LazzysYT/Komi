@@ -59,10 +59,10 @@
 
   function mountPosterImages(document) {
     function sync(img) {
-      if (!img.matches?.(posterSelector)) return;
+      if (!img.isConnected || !img.matches?.(posterSelector) || catalogPosterStates.get(img)?.cancelled) return;
       const src = img.getAttribute('src');
       if (src && src !== catalogPosterPlaceholder && img.complete && img.naturalWidth === 0 &&
-          !img.hasAttribute('data-komi-lazy-src') && !img.matches(catalogPosterSelector)) {
+          !img.hasAttribute('data-komi-lazy-src') && !img.matches(catalogPosterSelector) && !catalogPosterStates.has(img)) {
         img.src = catalogPosterPlaceholder;
       }
       PosterImage(img);
@@ -71,22 +71,77 @@
       sync(node);
       node.querySelectorAll?.(posterSelector).forEach(sync);
     }
-    document.addEventListener('load', event => sync(event.target), true);
+    document.addEventListener('load', event => {
+      sync(event.target);
+      if (winterPosterRaces.size && event.target.matches?.(winterActiveHero)) wakeWinterHedges();
+    }, true);
+    root.addEventListener('load', wakeWinterHedges, {once:true});
     document.addEventListener('error', event => {
       if (event.target.matches?.(posterSelector)) queueMicrotask(() => sync(event.target));
     }, true);
     new root.MutationObserver(records => {
+      if (winterPosterRaces.size && records.some(record=>record.removedNodes.length)) {
+        for (const [img,race] of winterPosterRaces) if (!img.isConnected) race.cancel();
+      }
       for (const record of records) {
         if (record.type === 'attributes') sync(record.target);
         else record.addedNodes.forEach(mount);
       }
     }).observe(document.body, {subtree:true, childList:true, attributes:true,
       attributeFilter:['src', 'data-komi-lazy-src']});
+    document.addEventListener('visibilitychange', () => {
+      for (const race of winterPosterRaces.values()) race.setVisible(document.visibilityState !== 'hidden');
+    });
+    root.addEventListener('pagehide', event => {
+      for (const race of winterPosterRaces.values()) {
+        if (event.persisted) race.setVisible(false);
+        else race.cancel();
+      }
+    });
+    root.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      for (const race of winterPosterRaces.values()) race.setVisible(document.visibilityState !== 'hidden');
+    });
     mount(document.body);
+  }
+  const winterPosterRaces = new Map();
+  const winterPosterBackups = new Set();
+  const winterActiveHero = '#heroSlider .hero-slide.active .komi-hub-hero-art';
+  const winterPosterHedgeMs = 2600;
+  const winterHeroWaitMs = 4300;
+  const winterBackupMax = 3;
+  let winterPosterObserver;
+  let winterPosterSequence = 0;
+  function wakeWinterHedges() {
+    for (const race of winterPosterRaces.values()) race.setVisible(root.document.visibilityState !== 'hidden');
+  }
+  function observeWinterPoster(img) {
+    if (!root.IntersectionObserver) {
+      if (winterPosterRaces.size===1) root.addEventListener('scroll', wakeWinterHedges, {passive:true,capture:true});
+      return;
+    }
+    winterPosterObserver ||= new root.IntersectionObserver(entries=>{
+      for (const entry of entries) winterPosterRaces.get(entry.target)?.setViewport(entry.isIntersecting && entry.intersectionRatio > 0);
+    }, {threshold:[0,.01]});
+    winterPosterObserver.observe(img);
+  }
+  function hasVisibleWinterPixels(img) {
+    const rail = img.closest('#winter-picks-rail');
+    if (!rail) return false;
+    const a = img.getBoundingClientRect();
+    const b = rail.getBoundingClientRect();
+    return Math.min(a.right,b.right,root.document.documentElement.clientWidth)>Math.max(a.left,b.left,0) &&
+      Math.min(a.bottom,b.bottom,root.document.documentElement.clientHeight)>Math.max(a.top,b.top,0);
+  }
+  function winterHeroReady() {
+    if (root.document.readyState==='complete') return true;
+    const hero = root.document.querySelector(winterActiveHero);
+    return hero?.complete && hero.naturalWidth>0 && hero.currentSrc===hero.src;
   }
   const catalogPosterStates = new WeakMap();
   const catalogPosterHedgeMs = 1500;
   const catalogPosterDeadlineMs = 8500;
+  const winterPosterQuietMs = 4800;
   // Under contention, let a stalled origin keep its slot briefly, not
   // until every cover sharing the same deadline has already fallen back.
   const catalogPosterSlotLeaseMs = 3800;
@@ -198,26 +253,39 @@
   // A visible poster keeps the shared resized cache as its first chance.
   // If it stalls, race only the same title's known origin, never another title
   // or our metered /api/poster proxy. Keep a good CDN response in contention.
-  function activateCatalogPoster(img) {
+  function activateCatalogPoster(img, {quietMs = 0} = {}) {
     if (!img.isConnected || catalogPosterStates.has(img)) return;
     const preferred = img.getAttribute('src') || catalogPosterPlaceholder;
     const state = {preferred};
     catalogPosterStates.set(img, state);
-    if (preferred === catalogPosterPlaceholder || img.naturalWidth > 0) return;
+    // The previous placeholder may still have a decoded width just after src changes.
+    const primaryReady = () => img.naturalWidth > 0 && img.currentSrc === img.src;
+    if (preferred === catalogPosterPlaceholder || primaryReady()) return;
 
     const alternateUrls = [...new Set([img.dataset.posterDirect, img.dataset.posterOriginal]
       .map(validatePosterSource).filter(url => url && url !== preferred))];
     const pending = new Map();
     let done = false;
     let deadline;
+    let quietTimer;
     let hedge;
     let initialFailed = false;
     let next = 0;
-    function finish(winner) {
+    let inWinterViewport = !root.IntersectionObserver;
+    const winterStarted = quietMs ? root.performance.now() : 0;
+    const winterHedgeAt = winterStarted+winterPosterHedgeMs+(quietMs ? (winterPosterSequence++ % 3)*110 : 0);
+    function finish(winner, cancelPrimary = false) {
       if (done) return;
       done = true;
       clearTimeout(deadline);
+      clearTimeout(quietTimer);
       clearTimeout(hedge);
+      if (quietMs) {
+        winterPosterRaces.delete(img);
+        winterPosterObserver?.unobserve(img);
+        if (!root.IntersectionObserver && !winterPosterRaces.size) root.removeEventListener('scroll', wakeWinterHedges, true);
+      }
+      img.removeAttribute('data-komi-poster-quiet');
       img.removeEventListener('load', loaded);
       img.removeEventListener('error', failed);
       for (const [attempt, cleanup] of pending) {
@@ -225,6 +293,11 @@
         if (attempt !== winner) attempt.removeAttribute('src');
       }
       pending.clear();
+      if (cancelPrimary) {
+        state.cancelled = true;
+        img.removeAttribute('src');
+        return;
+      }
       if (!img.isConnected || winner === img) return;
       if (!winner) {
         img.src = catalogPosterPlaceholder;
@@ -241,12 +314,26 @@
     }
     function startBackup() {
       clearTimeout(hedge);
-      if (done || !img.isConnected) return finish();
-      if (img.naturalWidth > 0) return finish(img);
+      if (done || !img.isConnected) return finish(null, Boolean(quietMs));
+      if (primaryReady()) return finish(img);
       const url = alternateUrls[next];
       if (!url) {
         if (initialFailed && pending.size===0) finish();
         return;
+      }
+      if (quietMs) {
+        if (root.document.visibilityState==='hidden' || !inWinterViewport || !hasVisibleWinterPixels(img)) return;
+        const now = root.performance.now();
+        const canTryAt = now<winterHedgeAt ? winterHedgeAt :
+          now<winterStarted+winterHeroWaitMs && !winterHeroReady() ? winterStarted+winterHeroWaitMs : 0;
+        if (canTryAt) {
+          hedge = setTimeout(startBackup, canTryAt-now);
+          return;
+        }
+        if (winterPosterBackups.size>=winterBackupMax) {
+          hedge = setTimeout(startBackup, 240);
+          return;
+        }
       }
       // Bound the extra parallel requests even on a wide grid. A filter/route
       // change shouldn't leave its abandoned cards holding these slots.
@@ -263,9 +350,9 @@
       }
       next++;
       const attempt = new root.Image();
-      if (img.fetchPriority === 'low') attempt.fetchPriority = 'low';
+      if (quietMs || img.fetchPriority === 'low') attempt.fetchPriority = 'low';
       attempt.referrerPolicy = img.referrerPolicy;
-      attempt.decoding = img.decoding;
+      attempt.decoding = quietMs ? 'async' : img.decoding;
       const onLoad = () => finish(attempt);
       const onError = () => {
         pending.get(attempt)?.();
@@ -274,11 +361,12 @@
       };
       const cleanup = () => {
         catalogPosterBackups.delete(attempt);
+        if (quietMs) winterPosterBackups.delete(attempt);
         attempt.removeEventListener('load', onLoad);
         attempt.removeEventListener('error', onError);
       };
       catalogPosterBackups.set(attempt, {
-        img, started:Date.now(), cancel:()=>finish(),
+        img, started:Date.now(), cancel:()=>finish(null, Boolean(quietMs && !img.isConnected)),
         expire:()=>{
           cleanup();
           pending.delete(attempt);
@@ -287,23 +375,47 @@
         }
       });
       pending.set(attempt, cleanup);
+      if (quietMs) winterPosterBackups.add(attempt);
       attempt.addEventListener('load', onLoad);
       attempt.addEventListener('error', onError);
       attempt.src = url;
       if (next < alternateUrls.length) hedge = setTimeout(startBackup, catalogPosterHedgeMs);
     }
-    function loaded() { if (img.naturalWidth > 0) finish(img); }
+    function loaded() { if (primaryReady()) finish(img); }
     function failed() {
       initialFailed = true;
       if (pending.size===0) startBackup();
     }
+    function setVisible(visible) {
+      clearTimeout(hedge);
+      // A hidden tab needn't start a second request. The primary already
+      // underway may still finish; foregrounding can resume the bounded race.
+      if (!visible || pending.size || next>=alternateUrls.length) return;
+      if (quietMs) {
+        if (inWinterViewport) hedge = setTimeout(startBackup, Math.max(0,winterHedgeAt-root.performance.now()));
+      } else if (initialFailed) startBackup();
+      else hedge = setTimeout(startBackup, catalogPosterHedgeMs);
+    }
     img.addEventListener('load', loaded);
     img.addEventListener('error', failed);
-    deadline = setTimeout(() => finish(img.naturalWidth > 0 ? img : null), catalogPosterDeadlineMs);
+    if (quietMs) {
+      winterPosterRaces.set(img, {
+        cancel:()=>finish(null,true), setVisible,
+        setViewport:visible=>{
+          inWinterViewport = visible;
+          setVisible(root.document.visibilityState !== 'hidden');
+        }
+      });
+      observeWinterPoster(img);
+      quietTimer = setTimeout(() => {
+        if (img.isConnected) img.setAttribute('data-komi-poster-quiet', '');
+      }, quietMs);
+    }
+    deadline = setTimeout(() => finish(primaryReady() ? img : null), catalogPosterDeadlineMs);
     const failedBeforeBinding = img.complete && img.naturalWidth === 0;
     img.loading = 'eager';
     if (failedBeforeBinding) failed();
-    else if (alternateUrls.length) hedge = setTimeout(startBackup, catalogPosterHedgeMs);
+    else if (!quietMs || root.document.visibilityState !== 'hidden') setVisible(true);
   }
 
   function observeCatalogPosters(container) {
@@ -366,6 +478,14 @@
     root.komiValidatePosterSource = validatePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
     root.komiActivateVisiblePoster = activateCatalogPoster;
+    root.komiActivateWinterPoster = img => {
+      // Let the shared race resolve failures instead of retrying the same
+      // direct origin independently via the legacy card error dispatcher.
+      img.removeAttribute('data-komi-onerror');
+      // Calm the loading treatment first, but leave slow successful images
+      // a chance to arrive before the same hard deadline used by the catalog.
+      activateCatalogPoster(img, {quietMs: winterPosterQuietMs});
+    };
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
     // This deferred local helper runs before the third-party auth SDK. SSR
