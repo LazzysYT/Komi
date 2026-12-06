@@ -59,10 +59,10 @@
 
   function mountPosterImages(document) {
     function sync(img) {
-      if (!img.matches?.(posterSelector)) return;
+      if (!img.isConnected || !img.matches?.(posterSelector) || catalogPosterStates.get(img)?.cancelled) return;
       const src = img.getAttribute('src');
       if (src && src !== catalogPosterPlaceholder && img.complete && img.naturalWidth === 0 &&
-          !img.hasAttribute('data-komi-lazy-src') && !img.matches(catalogPosterSelector)) {
+          !img.hasAttribute('data-komi-lazy-src') && !img.matches(catalogPosterSelector) && !catalogPosterStates.has(img)) {
         img.src = catalogPosterPlaceholder;
       }
       PosterImage(img);
@@ -76,17 +76,35 @@
       if (event.target.matches?.(posterSelector)) queueMicrotask(() => sync(event.target));
     }, true);
     new root.MutationObserver(records => {
+      if (winterPosterRaces.size && records.some(record=>record.removedNodes.length)) {
+        for (const [img,race] of winterPosterRaces) if (!img.isConnected) race.cancel();
+      }
       for (const record of records) {
         if (record.type === 'attributes') sync(record.target);
         else record.addedNodes.forEach(mount);
       }
     }).observe(document.body, {subtree:true, childList:true, attributes:true,
       attributeFilter:['src', 'data-komi-lazy-src']});
+    document.addEventListener('visibilitychange', () => {
+      for (const race of winterPosterRaces.values()) race.setVisible(document.visibilityState !== 'hidden');
+    });
+    root.addEventListener('pagehide', event => {
+      for (const race of winterPosterRaces.values()) {
+        if (event.persisted) race.setVisible(false);
+        else race.cancel();
+      }
+    });
+    root.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      for (const race of winterPosterRaces.values()) race.setVisible(document.visibilityState !== 'hidden');
+    });
     mount(document.body);
   }
+  const winterPosterRaces = new Map();
   const catalogPosterStates = new WeakMap();
   const catalogPosterHedgeMs = 1500;
   const catalogPosterDeadlineMs = 8500;
+  const winterPosterQuietMs = 4800;
   // Under contention, let a stalled origin keep its slot briefly, not
   // until every cover sharing the same deadline has already fallen back.
   const catalogPosterSlotLeaseMs = 3800;
@@ -198,26 +216,32 @@
   // A visible poster keeps the shared resized cache as its first chance.
   // If it stalls, race only the same title's known origin, never another title
   // or our metered /api/poster proxy. Keep a good CDN response in contention.
-  function activateCatalogPoster(img) {
+  function activateCatalogPoster(img, {quietMs = 0} = {}) {
     if (!img.isConnected || catalogPosterStates.has(img)) return;
     const preferred = img.getAttribute('src') || catalogPosterPlaceholder;
     const state = {preferred};
     catalogPosterStates.set(img, state);
-    if (preferred === catalogPosterPlaceholder || img.naturalWidth > 0) return;
+    // The previous placeholder may still have a decoded width just after src changes.
+    const primaryReady = () => img.naturalWidth > 0 && img.currentSrc === img.src;
+    if (preferred === catalogPosterPlaceholder || primaryReady()) return;
 
     const alternateUrls = [...new Set([img.dataset.posterDirect, img.dataset.posterOriginal]
       .map(validatePosterSource).filter(url => url && url !== preferred))];
     const pending = new Map();
     let done = false;
     let deadline;
+    let quietTimer;
     let hedge;
     let initialFailed = false;
     let next = 0;
-    function finish(winner) {
+    function finish(winner, cancelPrimary = false) {
       if (done) return;
       done = true;
       clearTimeout(deadline);
+      clearTimeout(quietTimer);
       clearTimeout(hedge);
+      if (quietMs) winterPosterRaces.delete(img);
+      img.removeAttribute('data-komi-poster-quiet');
       img.removeEventListener('load', loaded);
       img.removeEventListener('error', failed);
       for (const [attempt, cleanup] of pending) {
@@ -225,6 +249,11 @@
         if (attempt !== winner) attempt.removeAttribute('src');
       }
       pending.clear();
+      if (cancelPrimary) {
+        state.cancelled = true;
+        img.removeAttribute('src');
+        return;
+      }
       if (!img.isConnected || winner === img) return;
       if (!winner) {
         img.src = catalogPosterPlaceholder;
@@ -241,8 +270,9 @@
     }
     function startBackup() {
       clearTimeout(hedge);
-      if (done || !img.isConnected) return finish();
-      if (img.naturalWidth > 0) return finish(img);
+      if (done || !img.isConnected) return finish(null, Boolean(quietMs));
+      if (primaryReady()) return finish(img);
+      if (quietMs && root.document.visibilityState === 'hidden') return;
       const url = alternateUrls[next];
       if (!url) {
         if (initialFailed && pending.size===0) finish();
@@ -278,7 +308,7 @@
         attempt.removeEventListener('error', onError);
       };
       catalogPosterBackups.set(attempt, {
-        img, started:Date.now(), cancel:()=>finish(),
+        img, started:Date.now(), cancel:()=>finish(null, Boolean(quietMs && !img.isConnected)),
         expire:()=>{
           cleanup();
           pending.delete(attempt);
@@ -292,18 +322,32 @@
       attempt.src = url;
       if (next < alternateUrls.length) hedge = setTimeout(startBackup, catalogPosterHedgeMs);
     }
-    function loaded() { if (img.naturalWidth > 0) finish(img); }
+    function loaded() { if (primaryReady()) finish(img); }
     function failed() {
       initialFailed = true;
       if (pending.size===0) startBackup();
     }
+    function setVisible(visible) {
+      clearTimeout(hedge);
+      // A hidden tab needn't start a second request. The primary already
+      // underway may still finish; foregrounding can resume the bounded race.
+      if (!visible || pending.size || next>=alternateUrls.length) return;
+      if (initialFailed) startBackup();
+      else hedge = setTimeout(startBackup, catalogPosterHedgeMs);
+    }
     img.addEventListener('load', loaded);
     img.addEventListener('error', failed);
-    deadline = setTimeout(() => finish(img.naturalWidth > 0 ? img : null), catalogPosterDeadlineMs);
+    if (quietMs) {
+      winterPosterRaces.set(img, {cancel:()=>finish(null,true), setVisible});
+      quietTimer = setTimeout(() => {
+        if (img.isConnected) img.setAttribute('data-komi-poster-quiet', '');
+      }, quietMs);
+    }
+    deadline = setTimeout(() => finish(primaryReady() ? img : null), catalogPosterDeadlineMs);
     const failedBeforeBinding = img.complete && img.naturalWidth === 0;
     img.loading = 'eager';
     if (failedBeforeBinding) failed();
-    else if (alternateUrls.length) hedge = setTimeout(startBackup, catalogPosterHedgeMs);
+    else if (!quietMs || root.document.visibilityState !== 'hidden') setVisible(true);
   }
 
   function observeCatalogPosters(container) {
@@ -366,6 +410,14 @@
     root.komiValidatePosterSource = validatePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
     root.komiActivateVisiblePoster = activateCatalogPoster;
+    root.komiActivateWinterPoster = img => {
+      // Let the shared race resolve failures instead of retrying the same
+      // direct origin independently via the legacy card error dispatcher.
+      img.removeAttribute('data-komi-onerror');
+      // Calm the loading treatment first, but leave slow successful images
+      // a chance to arrive before the same hard deadline used by the catalog.
+      activateCatalogPoster(img, {quietMs: winterPosterQuietMs});
+    };
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
     // This deferred local helper runs before the third-party auth SDK. SSR

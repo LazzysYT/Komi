@@ -590,7 +590,10 @@
       const source=node.dataset.komiLazySrc;
       delete node.dataset.komiLazySrc;
       if (source) {
-        if (root.komiActivateVisiblePoster && node.hasAttribute('data-komi-release-poster')) {
+        if (root.komiActivateWinterPoster && node.closest('#' + winterRailId)) {
+          node.src=source;
+          root.komiActivateWinterPoster(node);
+        } else if (root.komiActivateVisiblePoster && node.hasAttribute('data-komi-release-poster')) {
           node.src=source;
           root.komiActivateVisiblePoster(node);
         } else {node.loading='eager';node.src=source;}
