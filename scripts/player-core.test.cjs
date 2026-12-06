@@ -273,3 +273,20 @@ test('legacy parenthetical subtitle labels do not outrank an eligible dub', () =
     assert.deepEqual(playbackGroups(sources,Object.keys(sources))[0].voices.map(x=>x.label),
         ['Рідний Голос (2) · UA субтитры','Рідний Голос · UA']);
 });
+
+
+test('resume target respects season slots, completed episodes and next season', () => {
+    const {resumeTarget}=require('../player-core');
+    const list=[
+        {season:1,number:1,slots:[0,1]}, {season:1,number:3,slots:[2]},
+        {season:2,number:1,slots:[0]}
+    ];
+    assert.equal(resumeTarget(list,null),list[0]);
+    assert.equal(resumeTarget(list,{season:1,index:1,time:94,duration:100}),list[0]);
+    assert.equal(resumeTarget(list,{season:1,index:1,time:95,duration:100}),list[1]);
+    assert.equal(resumeTarget(list,{season:1,index:2,time:100,duration:100}),list[2]);
+    assert.equal(resumeTarget(list,{season:2,index:0,time:100,duration:100}),list[2]);
+    assert.equal(resumeTarget(list,{season:1,index:0,episodeNumber:3,time:0,duration:0}),list[1]);
+    assert.equal(resumeTarget(list,{season:1,index:0,time:100,duration:0}),list[0]);
+    assert.equal(resumeTarget([],null),null);
+});
