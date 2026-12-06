@@ -87,28 +87,44 @@ function catalogMarkup(rows, ordered, checkingDub) {
     if (high) issuedHigh = true;
     return card(row, original, eager, high, ordered);
   });
-  const toolbar = '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
-    + '<div class="komi-catalog-head-row"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
-    + '<p>Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>';
+  const toolbar = '<section id="catalog" class="komi-hub-catalog-toolbar komi-catalog-v5 komi-catalog-v6" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
+    + '<div class="komi-catalog-head-row komi-journey-catalog-title"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
+    + '<p class="komi-a11y-text">Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>'
+    + '<div class="komi-catalog-search komi-catalog-boot-controls" aria-hidden="true"></div>'
+    + '<div class="komi-catalog-boot-trigger komi-catalog-boot-controls" aria-hidden="true"></div>'
+    + '<div class="komi-catalog-quick-chips komi-catalog-boot-controls" aria-hidden="true"></div>'
+    + '<div class="komi-catalog-basic komi-catalog-boot-controls" aria-hidden="true">'
+    + '<div class="form-group"></div>'.repeat(8) + '</div>';
+  const status = '<div class="komi-catalog-status komi-catalog-boot-controls"><span class="komi-catalog-count" id="komiCatalogBootStatus" role="status">'
+    + (checkingDub ? 'Проверяем озвучку…' : 'Загружаем каталог…') + '</span></div>';
   const fallbackGrid = '<div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '')
     + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
-  if (ordered) return toolbar + '</section>' + fallbackGrid;
+  if (ordered) return toolbar + '</section>' + status + fallbackGrid;
   // Low-ID rows are crawlable/no-JS links, not the JS catalog's sorted results.
   // Native noscript avoids loading the wrong posters before the app can run.
   const skeleton = '<div id="komiCatalogBootGrid" class="komi-catalog-card-grid" aria-busy="true" aria-label="Загрузка каталога">'
     + '<div class="komi-catalog-skeleton-card" aria-hidden="true"></div>'.repeat(8) + '</div>';
-  if (checkingDub) return toolbar + '<p role="status">Проверяем озвучку…</p><noscript><p>Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript></section>' + skeleton;
-  return toolbar + '<p id="komiCatalogBootStatus" role="status">Загружаем каталог…</p></section>' + skeleton
+  if (checkingDub) return toolbar + '<noscript><p>Проверяем озвучку… Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript></section>' + status + skeleton;
+  return toolbar + '</section>' + status + skeleton
     + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p>' + fallbackGrid + '</noscript>';
 }
 
 function render(rows, indexable, ordered, checkingDub = false) {
   let page = metadata(shell(), indexable);
+  // The catalog already contains its public first screen. Let it paint while
+  // the shared home/shop bootstrap and interactive application are loading.
+  page = page.replace(/<script src="(\/(?:komi-home-entry|komi-home-boot|premium-entry|shop-first-paint)\.js[^"]*)"\s*><\/script>/g,
+    '<script defer src="$1"></script>');
+  if (ordered) {
+    const lead = rows.slice(0,EAGER_POSTER_WINDOW).map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
+    if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +
+      html(catalogPosterUrl(lead)) + '" fetchpriority="high" referrerpolicy="no-referrer">');
+  }
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
-  if (!ordered) page = page.replace('</head>',
-    '<noscript><style>#komiCatalogBootGrid,#komiCatalogBootStatus{display:none!important}</style></noscript>\n</head>');
+  page = page.replace('</head>',
+    '<noscript><style>#komiCatalogBootGrid,.komi-catalog-boot-controls{display:none!important}</style></noscript>\n</head>');
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
     '@id': URL + '#webpage', url: URL, name: TITLE, description: DESCRIPTION, inLanguage: 'ru',

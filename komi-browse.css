@@ -259,6 +259,14 @@ body.komi-media-hub #mainContainer [data-komi-ssr-catalog] {
   min-height: 0 !important;
   background: transparent !important;
 }
+body.komi-media-hub #mainContainer #catalog[data-komi-ssr-catalog] {
+  border: 0 !important;
+  padding-block: 0 !important;
+}
+#catalog[data-komi-ssr-catalog] .komi-catalog-head-row { min-height: 44px; }
+#catalog[data-komi-ssr-catalog] .komi-catalog-quick-chips { min-height: 34px; }
+#catalog[data-komi-ssr-catalog] .komi-catalog-basic .form-group { min-height: 86px; }
+.komi-catalog-boot-trigger { display: none; }
 .komi-media-hub #mainContainer #catalog.komi-catalog-v6 > h1 {
   grid-column: 1 / -1 !important;
   margin: 0;
@@ -558,15 +566,13 @@ body.komi-media-hub #mainContainer .komi-catalog-card-grid > .komi-catalog-skele
   background: linear-gradient(#242424,#242424) 8px 13px / 65% 8px no-repeat,
     linear-gradient(#1b1b1b,#1b1b1b) 8px 32px / 40% 6px no-repeat;
 }
-@supports (content-visibility: auto) and (width: 1cqi) {
-  .komi-catalog-card-grid > .komi-catalog-card:nth-child(n+9) > .komi-discovery-card {
+@supports (content-visibility: auto) {
+  .komi-catalog-card-grid > .komi-catalog-card:nth-child(n+9) :is(.komi-discovery-poster,.komi-discovery-copy) {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto calc(150cqi + var(--komi-catalog-copy-height));
   }
   @media (max-width: 768px) {
-    .komi-catalog-card-grid > .komi-catalog-card:nth-child(n+5) > .komi-discovery-card {
+    .komi-catalog-card-grid > .komi-catalog-card:nth-child(n+5) :is(.komi-discovery-poster,.komi-discovery-copy) {
       content-visibility: auto;
-      contain-intrinsic-block-size: auto calc(150cqi + var(--komi-catalog-copy-height));
     }
   }
 }
@@ -751,6 +757,16 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
   body.komi-media-hub #komiFriendsDrawer.open { z-index: 1093 !important; }
 }
 @media (max-width: 768px) {
+  #catalog[data-komi-ssr-catalog] .komi-catalog-quick-chips { min-height: 44px; }
+  #catalog[data-komi-ssr-catalog] .komi-catalog-boot-trigger {
+    display: block;
+    grid-column: 2;
+    width: 106px;
+    height: 44px;
+    border: 1px solid rgb(255 255 255 / .10);
+    border-radius: 10px;
+    background: #0d0d0d;
+  }
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-catalog-search {
     grid-column: 1;
     min-height: 46px !important;
