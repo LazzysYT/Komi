@@ -50,16 +50,17 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    });
    await nav.getByRole('link',{name:'Каталог',exact:true}).click();
    assert.equal(await nav.getByRole('link',{name:'Каталог',exact:true}).getAttribute('aria-current'),'page');
-   await p.evaluate(()=>{
-    window.komiHeaderAniCoinOwner='nav-fixture';
-    document.getElementById('komiHeaderAniCoinValue').textContent='10 355';
+   await p.evaluate(async()=>{
+    komiSessionResolved=true;
+    _supabase={rpc:async()=>({data:{balance:10355}})};
+    await aniCoinRequest('read');
     window.scrollTo(0,document.documentElement.scrollHeight);
    });
    const wallet=p.locator('#komiHeaderAniCoin');
    assert.equal(await wallet.isVisible(),true);
    const walletRect=await wallet.boundingBox();
    assert.ok(walletRect.x>=0&&walletRect.x+walletRect.width<=width);
-   assert.equal(await wallet.locator('#komiHeaderAniCoinValue').textContent(),'10 355');
+   assert.equal(await wallet.locator('#komiHeaderAniCoinValue').textContent(),new Intl.NumberFormat('ru-RU').format(10355));
    if(width<768){
     const pagination=p.locator('#komiCatalogMore button').first();
     await pagination.waitFor();

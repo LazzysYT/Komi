@@ -1936,15 +1936,7 @@ async function komiLoadCatalogPages() {
             }
             if (document.getElementById('komiFriendsDrawer')?.classList.contains('open')) renderFriendsDrawer();
             const sidebarAvatarIcon = document.getElementById('sidebarAvatarIcon');
-            const headerCoin = document.getElementById('komiHeaderAniCoin');
-            if (headerCoin) {
-                const loggedIn = Boolean(currentUser?.authUserId);
-                headerCoin.hidden = !loggedIn;
-                if (!loggedIn) window.komiHeaderAniCoinOwner = null;
-                const balanceLabel = document.getElementById('komiHeaderAniCoinValue');
-                if (balanceLabel && (!loggedIn || window.komiHeaderAniCoinOwner !== currentUser.authUserId))
-                    balanceLabel.textContent = '—';
-            }
+            window.komiSyncHeaderAniCoin?.();
             if (sidebarAvatarIcon) {
                 const owner = currentUser?.authUserId || (currentUser?.username ? 'legacy:' + currentUser.username : '');
                 // Preserve the SSR icon until Supabase has resolved the session.
@@ -2061,6 +2053,7 @@ async function komiLoadCatalogPages() {
         function clearKomiAccountData(user) {
             window.KomiWatchStats?.reset?.(user?.authUserId);
             if (!user?.authUserId) return;
+            window.komiResetHeaderAniCoin?.();
             // Never retain the previous owner's watch cards after signing out
             // or switching authenticated accounts.
             window.KomiResumeCache?.clear(user.authUserId);
@@ -5119,6 +5112,7 @@ async function komiLoadCatalogPages() {
                     if (cached) userProfiles[username].avatar = cached;
                 }
                 renderHeaderUser();
+                if (typeof aniCoinRequest === 'function') aniCoinRequest('read').catch(() => {});
                 // Display the prior complete owned history immediately after UID
                 // verification; profile and database queries can continue in parallel.
                 if (currentView === 'home') render();
@@ -5152,7 +5146,6 @@ async function komiLoadCatalogPages() {
                     }
                 } catch (profileError) { console.warn('Profile sync:', profileError); }
                 await loadAuthenticatedAnimeData();
-                if (typeof aniCoinRequest === 'function') aniCoinRequest('read').catch(() => {});
                 loadProtectedFriends().catch(error => console.warn('Список друзей:', error.message));
                 loadAccountNotifications().catch(error => console.warn('Уведомления:', error.message));
                 if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).get('profile')) { currentView = 'profile'; profileTargetUser = username; }
