@@ -11,6 +11,8 @@
   const poster = document.getElementById('komiSeoPoster');
   if (poster) {
     const backdrop = document.querySelector('.komi-title-backdrop img');
+    const frame = poster.closest?.('.komi-journey-detail-art');
+    const finishPoster = () => frame?.removeAttribute('data-poster-loading');
     const syncBackdrop = () => {
       if (backdrop && backdrop.getAttribute('src') !== poster.getAttribute('src'))
         backdrop.src = poster.src;
@@ -18,7 +20,7 @@
     const direct = poster.getAttribute('data-poster-direct') || '';
     let triedDirect = false;
     const fallback = () => {
-      if (poster.getAttribute('src') === '/anime-artwork.svg') return;
+      if (poster.getAttribute('src') === '/anime-artwork.svg') { finishPoster(); return; }
       if (!triedDirect && /^https:\/\//i.test(direct)) {
         triedDirect = true;
         poster.src = direct;
@@ -29,8 +31,8 @@
       syncBackdrop();
     };
     poster.addEventListener('error', fallback);
-    poster.addEventListener('load', syncBackdrop);
-    if (poster.complete && poster.naturalWidth === 0) fallback();
+    poster.addEventListener('load', () => { syncBackdrop(); finishPoster(); });
+    if (poster.complete) { if (poster.naturalWidth === 0) fallback(); else finishPoster(); }
   }
 
   function openRequestedPlayer() {

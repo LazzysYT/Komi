@@ -304,7 +304,15 @@ function komiMaybeOpenSeoAnime() {
         query.set('episode',String(episode));
     }
     history.replaceState(null, '', '/anime/' + requested + (query.size ? '?' + query.toString() : '') + '#player');
-    void openWatchModal(requested, episode ? season : null, 0, null, episode);
+    if (episode) void openWatchModal(requested, season, 0, null, episode);
+    else void (async () => {
+        const accountReady = window.komiWaitForPlaybackAccount?.();
+        if (accountReady) await accountReady;
+        await komiSessionRestoreQueue.catch(()=>{});
+        if (location.pathname !== '/anime/' + requested || location.hash !== '#player') return;
+        if (currentUser?.authUserId) await resumeKomiAnime(requested);
+        else await openWatchModal(requested);
+    })().catch(error=>komiStatusFeedback('Не удалось открыть просмотр. '+error.message));
 }
 
 let komiCatalogLoadPending = null;
@@ -5739,6 +5747,7 @@ async function komiLoadCatalogPages() {
                     currentUser?.username !== user.username) return;
                 if (!userAnimeStatuses[user.username]) userAnimeStatuses[user.username] = {};
                 komiRecordCollectionMutation('statuses',user.authUserId,animeId,next);
+                try { localStorage.setItem('komi_list_changed_v1',JSON.stringify({animeId:Number(animeId),at:Date.now()})); } catch {}
                 if (next) userAnimeStatuses[user.username][animeId] = next;
                 else delete userAnimeStatuses[user.username][animeId];
                 saveData();
@@ -5760,6 +5769,47 @@ async function komiLoadCatalogPages() {
                 pendingAnimeStatuses.delete(requestKey);
             }
         }
+
+        // Cross-document signals carry no account or list data. Re-read the
+        // current owner's row under RLS; never trust status content from storage.
+        const komiListSignalRequests = new Map();
+        window.addEventListener('storage',event=>{
+            if(event.key!=='komi_list_changed_v1' || !_supabase || !currentUser?.authUserId) return;
+            let id;
+            try { id=Number(JSON.parse(event.newValue)?.animeId); } catch { return; }
+            if(!Number.isSafeInteger(id)||id<=0)return;
+            const owner=currentUser.authUserId, username=currentUser.username;
+            const key=owner+':'+id, token=Symbol();
+            if(pendingAnimeStatuses.has(key))return;
+            const started=Date.now();
+            komiListSignalRequests.set(key,token);
+            void (async()=>{
+                try {
+                    const {data,error}=await _supabase.from('komi_anime_lists').select('status')
+                        .eq('user_id',owner).eq('anime_id',id).maybeSingle();
+                    if(error||currentUser?.authUserId!==owner||currentUser?.username!==username||
+                        komiListSignalRequests.get(key)!==token||pendingAnimeStatuses.has(key)||
+                        (komiCollectionMutations.statuses.get(key)?.at||0)>=started)return;
+                    const next=typeof data?.status==='string'?data.status:null;
+                    if(!userAnimeStatuses[username])userAnimeStatuses[username]={};
+                    komiRecordCollectionMutation('statuses',owner,id,next);
+                    if(next)userAnimeStatuses[username][id]=next;
+                    else delete userAnimeStatuses[username][id];
+                    saveData();
+                    render();
+                    if(String(window.komiActiveAnimeId)===String(id)){
+                        for(const button of document.querySelectorAll('#watchModalContent [data-watch-status]')){
+                            const selected=button.dataset.watchStatus===next;
+                            button.classList.toggle('active',selected);
+                            button.setAttribute('aria-pressed',String(selected));
+                        }
+                    }
+                    if(next)void komiHydrateSavedAnimeCards(owner).catch(()=>{});
+                } catch {} finally {
+                    if(komiListSignalRequests.get(key)===token)komiListSignalRequests.delete(key);
+                }
+            })();
+        });
 
         function komiProgressKey(animeId) { return currentUser ? currentUser.username + '_' + animeId : ''; }
         const komiGuestProgressKey = 'komi_guest_watch_progress_v1';
@@ -6391,7 +6441,14 @@ async function komiLoadCatalogPages() {
 
             const seasonNumbers = [...new Set(watchEpisodes.map(KomiPlayerCore.episodeSeason))].sort((a,b) => a - b);
             const progressForResume = selectedSeason === null ? getKomiProgress(anime.id) : null;
-            let seasonWanted = selectedSeason === null ? Number(progressForResume?.season) : Number(selectedSeason);
+            const resumeChoice = selectedSeason === null && requestedEpisodeNumber === null
+                ? KomiPlayerCore.resumeTarget(seasonNumbers.flatMap(season =>
+                    KomiPlayerCore.seasonEpisodes(watchEpisodes,season).map(ep=>{
+                        const number=KomiPlayerCore.episodeNumber(ep);
+                        return {season,number,slots:ep.slots,
+                            playable:Object.keys(KomiPlayerCore.watchEpisodeSources(ep.sources,{animeId:anime.id,season,number})).length>0};
+                    }).filter(ep=>ep.playable)),progressForResume) : null;
+            let seasonWanted = resumeChoice?.season ?? (selectedSeason === null ? Number(progressForResume?.season) : Number(selectedSeason));
             const playableLinkedEpisode = (ep, season) => KomiPlayerCore.episodeNumber(ep) === requestedEpisodeNumber &&
                 Object.keys(KomiPlayerCore.watchEpisodeSources(ep.sources, {animeId:anime.id,season,number:requestedEpisodeNumber})).length;
             if (requestedEpisodeNumber !== null) {
@@ -6425,6 +6482,7 @@ async function komiLoadCatalogPages() {
             const currentSeasonEpisodes = KomiPlayerCore.seasonEpisodes(watchEpisodes, activeSeason);
             const targetIndex = requestedEpisodeNumber !== null
                 ? currentSeasonEpisodes.findIndex(episode=>playableLinkedEpisode(episode,activeSeason))
+                : resumeChoice ? currentSeasonEpisodes.findIndex(ep=>KomiPlayerCore.episodeNumber(ep)===resumeChoice.number)
                 : progressForResume?.season === activeSeason
                     ? currentSeasonEpisodes.findIndex(episode => episode.slots.includes(Number(progressForResume.index)))
                     : Number(selectedEpIdx);

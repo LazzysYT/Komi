@@ -18,6 +18,25 @@ on:
 permissions:
   contents: read
 jobs:
+  title-focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned browser testing tools
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install chromium
+      - name: Title route, resume, list persistence and responsive browser tests
+        run: node --test scripts/anime-permalink.test.cjs scripts/anime-ssr-metadata.test.cjs scripts/seo-admin-regression.test.cjs scripts/player-core.test.cjs scripts/status-persistence.test.cjs scripts/title-obsidian-browser.test.cjs
+      - name: Verify production build
+        if: ${{ !cancelled() }}
+        run: npm run build
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -101,7 +120,7 @@ jobs:
         env:
           KOMI_TEST_URL: http://127.0.0.1:8766
         run: |
-          npx --yes --package=esbuild@0.25.12 --package=postcss@8.5.6 -- node scripts/minify-static.cjs
+          npm run build
           python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/komi-minified.log 2>&1 &
           node scripts/v8-critical-browser.cjs
           node scripts/home-first-paint-browser.cjs

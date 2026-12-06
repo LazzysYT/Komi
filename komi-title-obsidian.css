@@ -81,3 +81,85 @@ body.komi-journey-detail #komiSeoRelations :is(a,.komi-title-relation-current) s
 @media(prefers-reduced-motion:reduce){
   body.komi-journey-detail .komi-title-status-button { transition: none; transform: none; }
 }
+
+/* Title Bento: preserve legacy metadata and status selectors. */
+body.komi-journey-detail main > article { min-width:0; }
+body.komi-journey-detail .komi-title-backdrop img { opacity:.25; }
+body.komi-journey-detail main .komi-journey-detail-art { min-width:0; align-self:start; }
+body.komi-journey-detail main #komiSeoPoster {
+  display:block; width:100%; height:auto; aspect-ratio:2/3; object-fit:cover;
+  border-radius:16px; background:#0d0d0d;
+}
+body.komi-journey-detail .komi-title-original { margin:0 0 12px; color:#aaa; overflow-wrap:anywhere; }
+body.komi-journey-detail .komi-title-bento {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
+  margin:16px 0 24px; min-width:0; font-variant-numeric:tabular-nums;
+}
+body.komi-journey-detail .komi-title-bento-cell {
+  display:grid; align-content:start; gap:4px; min-width:0; min-height:76px; padding:12px;
+  background:#0d0d0d; border:1px solid rgb(255 255 255 / .10); border-radius:12px;
+  overflow-wrap:anywhere;
+}
+body.komi-journey-detail .komi-title-bento-cell small { color:#aaa; font-size:.75rem; }
+body.komi-journey-detail .komi-title-bento-cell strong { color:#fafafa; font-size:.9rem; line-height:1.4; }
+body.komi-journey-detail .komi-title-bento-cell:nth-child(8) { grid-column:span 2; }
+body.komi-journey-detail #komiSeoRelations,
+body.komi-journey-detail .komi-title-description { content-visibility:auto; contain-intrinsic-size:auto 220px; }
+body.komi-journey-detail #komiSeoRelations ul:not([hidden]) {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(142px,34%);
+  overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity;
+  padding:4px 8px 12px 2px; scrollbar-width:thin;
+}
+body.komi-journey-detail #komiSeoRelations li { min-width:0; scroll-snap-align:start; }
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-current { outline:1px solid #fafafa; outline-offset:1px; }
+body.komi-journey-detail .actions .action { transition:background-color .15s,border-color .15s; }
+@media(max-width:650px) {
+ body.komi-journey-detail main .komi-journey-detail-art { width:min(156px,100%); margin-inline:auto; }
+ body.komi-journey-detail .komi-title-bento { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ body.komi-journey-detail #komiSeoRelations ul:not([hidden]) { grid-auto-columns:minmax(132px,60%); }
+}
+@media(prefers-reduced-motion:reduce) {
+ body.komi-journey-detail .actions .action { transition:none; }
+ body.komi-journey-detail #komiSeoRelations ul { scroll-behavior:auto; }
+}
+
+/* The previous compact mobile title rule hides the art; keep its reserved
+   aspect ratio visible on all widths, including 320px. */
+body.komi-journey-detail main .komi-journey-detail-art {
+  display:block; border-radius:16px; aspect-ratio:2/3; background:#0d0d0d;
+}
+body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] {
+  background:linear-gradient(110deg,#0d0d0d 25%,#1b1b1b 45%,#0d0d0d 65%);
+  background-size:240% 100%; animation:komi-title-skeleton 1.8s ease-in-out infinite;
+}
+body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] #komiSeoPoster { background:transparent; }
+@keyframes komi-title-skeleton { from { background-position:100% 0; } to { background-position:0 0; } }
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-art { background:#202020; color:#aaa; }
+body.komi-journey-detail #komiSeoRelations a small { color:#b3b3b3; }
+body.komi-journey-detail #komiSeoRelations ul:not([hidden]) {
+  padding-inline:8px 22px;
+  mask-image:linear-gradient(to right,#000 0%,#000 calc(100% - 14px),transparent 100%);
+}
+body.komi-journey-detail #komiSeoRelations a,
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-current { min-height:80px; }
+body.komi-journey-detail .komi-title-metadata li { border-color:rgb(255 255 255 / .10); }
+@media(max-width:650px) {
+  body.komi-journey-detail main .komi-journey-detail-art { justify-self:center; width:min(156px,100%); }
+  body.komi-journey-detail .actions.komi-journey-title-actions .primary {
+    width:100%; min-height:44px; text-align:center; justify-content:center; overflow-wrap:anywhere;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] { animation:none; }
+}
+
+/* Keep the relation and year readable without color-coded labels. */
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-chip {
+  display:inline-block; max-width:100%; padding:2px 5px; border-radius:6px;
+  border:1px solid rgb(255 255 255 / .18); color:#e5e5e5;
+  overflow-wrap:anywhere; line-height:1.35;
+}
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-meta {
+  display:block; margin-top:4px; font-variant-numeric:tabular-nums;
+}
+body.komi-journey-detail #komiTitleWatchAction { min-inline-size:min(100%,220px); min-block-size:52px; justify-content:center; text-align:center; }

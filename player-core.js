@@ -404,6 +404,28 @@
         return {from:playbackVoiceLabel(currentSource), onlySubtitles};
     }
 
+    // Resolve persisted season slots against available merged episodes. Explicit
+    // episode links bypass this function; a finished final episode stays selected.
+    function resumeTarget(entries, progress) {
+        const available = Array.isArray(entries) ? entries.filter(item =>
+            Number.isSafeInteger(item.season) && item.season > 0 &&
+            Number.isSafeInteger(item.number) && item.number > 0 &&
+            Array.isArray(item.slots)) : [];
+        if (!available.length) return null;
+        const first = available[0];
+        if (!progress) return first;
+        const season = Number(progress.season), slot = Number(progress.index);
+        const explicit = Number(progress.episodeNumber);
+        const matched = available.findIndex(item => item.season === season &&
+            (Number.isSafeInteger(explicit) && explicit > 0
+                ? item.number === explicit : Number.isInteger(slot) && item.slots.includes(slot)));
+        if (matched < 0) return available.find(item=>item.season===season) || first;
+        const time = Number(progress.time), duration = Number(progress.duration);
+        const finished = Number.isFinite(time) && Number.isFinite(duration) &&
+            duration > 0 && time >= duration * .95;
+        return finished ? available[matched+1] || available[matched] : available[matched];
+    }
+
     function createWriter(write, onError = () => {}) {
         const entries = new Map();
         return {
@@ -425,7 +447,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackVoiceChoices, playbackGroupSource, nextEpisodeTranslation, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackVoiceChoices, playbackGroupSource, nextEpisodeTranslation, resumeTarget, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

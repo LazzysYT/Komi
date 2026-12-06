@@ -18,6 +18,67 @@
     let owner = null;
     let savedStatus = '';
     let revision = 0;
+    let progressRevision = 0;
+    let refreshRevision = 0;
+    const signalKey = 'komi_list_changed_v1';
+    const watch = document.getElementById('komiTitleWatchAction');
+    let entries = [];
+    try { entries = JSON.parse(watch?.dataset.resumeEntries || '[]'); } catch {}
+    function paintResume(progress) {
+        if (!watch || watch.dataset.explicitEpisode === '1') return;
+        const target = window.KomiPlayerCore?.resumeTarget(entries, progress);
+        if (!target) return;
+        const season = entries.some(item=>item.season!==target.season) ? ' · сезон '+target.season : '';
+        watch.textContent = (progress ? 'Продолжить с '+target.number+' серии' : 'Смотреть '+target.number+' серию') + season;
+        // Preserve the implicit player handoff: the SPA revalidates the latest
+        // progress rather than treating this display snapshot as an explicit link.
+    }
+    async function loadResume(ownerId) {
+        const request = ++progressRevision;
+        paintResume(null);
+        if (!ownerId) {
+            try {
+                const p = JSON.parse(localStorage.getItem('komi_guest_watch_progress_v1') || '{}')[animeId];
+                if (p && Number.isFinite(p.updated) && Number.isInteger(p.season) && p.season > 0 &&
+                    Number.isInteger(p.index) && p.index >= 0 && Number.isFinite(p.time) && p.time >= 0 &&
+                    Number.isFinite(p.duration) && p.duration >= 0) paintResume(p);
+            } catch {}
+            return;
+        }
+        try {
+            const {data,error} = await client.from('komi_watch_progress')
+                .select('season,episode_index,position_seconds,duration_seconds')
+                .eq('user_id',ownerId).eq('anime_id',animeId).maybeSingle();
+            if (request !== progressRevision || error || !data || !Number.isInteger(data.episode_index)) return;
+            paintResume({season:data.season,index:data.episode_index,time:data.position_seconds,duration:data.duration_seconds});
+        } catch {}
+    }
+    async function refreshStatus() {
+        if (!owner || root.hidden || toggle.disabled) return;
+        const request = revision;
+        const refresh = ++refreshRevision;
+        const ownerId = owner;
+        try {
+            const {data,error} = await client.from('komi_anime_lists').select('status')
+                .eq('user_id',ownerId).eq('anime_id',animeId).maybeSingle();
+            if (error || request !== revision || refresh !== refreshRevision || owner !== ownerId || toggle.disabled) return;
+            const next = typeof data?.status === 'string' ? data.status : '';
+            if (next !== savedStatus) {
+                closeMenu();
+                savedStatus = next;
+                paint(next);
+            }
+        } catch {}
+    }
+    window.addEventListener('storage',event=>{
+        if(event.key === signalKey) {
+            try { if (Number(JSON.parse(event.newValue)?.animeId) === animeId) void refreshStatus(); } catch {}
+        }
+        if(event.key === 'komi_guest_watch_progress_v1' && !owner) void loadResume(null);
+    });
+    window.addEventListener('pageshow',event=>{
+        if(event.persisted) { void refreshStatus(); void loadResume(owner); }
+    });
 
     function paint(status) {
         const kind = visual.renderStatusToggle(toggle,title,status);
@@ -78,7 +139,7 @@
     }
     async function save(status) {
         if (!owner || toggle.disabled) return;
-        const request = revision;
+        const request = ++revision;
         const list = client.from('komi_anime_lists');
         const restoreFocus = root.contains(document.activeElement);
         closeMenu();
@@ -94,6 +155,7 @@
                 throw error || new Error('Status write not confirmed');
             if (request === revision) {
                 savedStatus = status;
+                try { localStorage.setItem(signalKey,JSON.stringify({animeId,at:Date.now()})); } catch {}
                 feedback.textContent = status ? 'Статус сохранён.' : 'Тайтл убран из списка.';
             }
         } catch {
@@ -122,6 +184,6 @@
     });
     client.auth.onAuthStateChange((_event,session) => {
         // Auth callbacks run under the session lock. Wait for it to release.
-        setTimeout(() => { void load(session?.user?.id || null); },0);
+        setTimeout(() => { const uid=session?.user?.id || null; void load(uid); void loadResume(uid); },0);
     });
 })();
