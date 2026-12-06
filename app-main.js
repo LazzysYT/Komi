@@ -2262,6 +2262,7 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            window.komiActivateRouteStyles?.(currentView);
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(
@@ -6529,6 +6530,7 @@ async function komiLoadCatalogPages() {
         }
 
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
+            window.komiActivateRouteStyles?.('watch');
             // Cold episode links can arrive before the signed-in account is restored.
             const accountReady = window.komiWaitForPlaybackAccount?.();
             if (accountReady) await accountReady;
@@ -7485,10 +7487,13 @@ async function komiLoadCatalogPages() {
         // Delay non-critical calendar work on all screen sizes.
         {
             void initialCatalogPromise.finally(() => {
-                if (document.hidden) return;
+                if (document.hidden || !['home','schedule'].includes(currentView)) return;
+                const loadWhenVisible = () => {
+                    if (!document.hidden && ['home','schedule'].includes(currentView)) void loadKomiEpisodeSchedule();
+                };
                 if (typeof window.requestIdleCallback === 'function')
-                    window.requestIdleCallback(() => { if (!document.hidden) loadKomiEpisodeSchedule(); }, {timeout:10000});
-                else setTimeout(() => { if (!document.hidden) loadKomiEpisodeSchedule(); }, 3500);
+                    window.requestIdleCallback(loadWhenVisible, {timeout:10000});
+                else setTimeout(loadWhenVisible, 3500);
             });
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden && !komiCalendarLastFetch && !komiCalendarLoading &&

@@ -109,6 +109,21 @@
   window.addEventListener('popstate',fontsForRoute);
   window.addEventListener('hashchange',fontsForRoute);
   const catalogStyles = [...(document.querySelectorAll?.('link[data-komi-catalog-href]') || [])];
+  const routeStyles = [...(document.querySelectorAll?.('link[data-komi-route-style-href]') || [])];
+  if (routeStyles.length) {
+    window.komiActivateRouteStyles = view => {
+      const group = view === 'watch' ? ['watch','comment-design','display'] :
+        view === 'shop' ? ['shop','living','cosmetics','editions','display','comment-design'] :
+        view === 'profile' ? ['profile','living','cosmetics','editions','display','comment-design','collection'] :
+        view === 'collection' ? ['collection'] : [];
+      for (const link of routeStyles) {
+        const owner = link.dataset.komiDeferredStyle || 'collection';
+        if (!link.dataset.komiRouteStyleHref || !group.includes(owner)) continue;
+        link.href = link.dataset.komiRouteStyleHref;
+        delete link.dataset.komiRouteStyleHref;
+      }
+    };
+  }
   if (catalogStyles.length) {
     const lead = document.querySelector('#mainContainer [data-komi-ordered-catalog] img[fetchpriority="high"]');
     const inputEvents = ['pointerdown','keydown','focusin','popstate'];

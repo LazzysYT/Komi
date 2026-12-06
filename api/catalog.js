@@ -125,6 +125,8 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
       link => link.replace(' href=', ' data-komi-catalog-href=').replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
     page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" data-komi-deferred-style="base">)/,
       '$1 data-komi-catalog-href=$2');
+    page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile|living|cosmetics|editions|display|comment-design)")>)/g,
+      '$1 data-komi-route-style-href=$2');
   }
   if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +
     html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
