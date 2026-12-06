@@ -115,6 +115,12 @@ function render(rows, indexable, ordered, checkingDub = false) {
   // the shared home/shop bootstrap and interactive application are loading.
   page = page.replace(/<script src="(\/(?:komi-home-entry|komi-home-boot|premium-entry|shop-first-paint)\.js[^"]*)"\s*><\/script>/g,
     '<script defer src="$1"></script>');
+  if (page.includes(' data-komi-first-paint>')) {
+    page = page.replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css(\?[^"]+)" data-komi-first-paint>/,
+      '<link rel="stylesheet" href="/komi.catalog-first-paint.css$1">');
+    page = page.replace(/<link rel="stylesheet" href="\/(?!komi\.(?:production|catalog-first-paint)\.css)[\w.-]+\.css(?:\?[^"]+)?">/g,
+      link => link.replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
+  }
   if (ordered) {
     const lead = rows.slice(0,EAGER_POSTER_WINDOW).map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
     if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +

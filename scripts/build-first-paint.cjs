@@ -63,6 +63,23 @@ function makeCritical(css,postcss){
   // Do not remove at-rules: layer ordering and declarations must survive.
   return root.toString();
 }
+// Catalog SSR has no mounted hero, player, shop or profile. Preserve the
+// masthead, toolbar, cards and bottom navigation until the full styles load.
+const catalogSelector = /(?:#(?:komi(?:Masthead|JourneyAccount|SearchTrigger|QuickAccess|Catalog[\w-]+)|catalog)\b|\.(?:komi-(?:catalog[\w-]*|discovery[\w-]*|card[\w-]*|editorial-card|motion-card|filter-pill|bottom-nav|hub-overlay|hub-brand|hub-tools|hub-catalog-toolbar|hub-main|icon-rail|side-nav|top-[\w-]+|header-[\w-]+|skip-link|a11y-text|journey-(?:catalog[\w-]*|nav|brand|random|active-filters)|public-footer[\w-]*)|app-layout|section-title)\b)/;
+const documentSelector = /^(?::root|\*|html|body|body\.komi-media-hub|(?:body(?:\.komi-media-hub)?\s+)?#(?:mainContainer|mainAppLayoutContainer)|a|img|button|input|select|\[hidden\])(?:\s*::?(?:before|after))?$/;
+function makeCatalogCritical(css,postcss) {
+  const root=postcss.parse(css);
+  root.walkRules(rule=>{
+    if (rule.parent.type==='atrule' && /keyframes$/i.test(rule.parent.name)) return;
+    const relevant=rule.selectors.filter(selector=>documentSelector.test(selector.trim()) || catalogSelector.test(selector));
+    if (relevant.length) rule.selectors=relevant;
+    else rule.remove();
+  });
+  root.walkAtRules(rule=>{
+    if (rule.nodes?.length===0) rule.remove();
+  });
+  return root.toString();
+}
 function postcssPackage(){
   for(const bin of process.env.PATH.split(path.delimiter)){
     const packagePath=path.join(bin,'..','postcss','package.json');
@@ -84,9 +101,14 @@ function buildFirstPaint(root){
   if(first.length>=full.length||first.length<50000)throw Error('Unexpected first-paint CSS size');
   const href=match[0].match(/href="([^"]+)"/)[1];
   const firstHref=href.replace('/komi.production.css','/komi.first-paint.css');
+  const blockingStyles=[...original.matchAll(/<link rel="stylesheet" href="\/([\w.-]+\.css)(?:\?[^"]+)?">/g)];
+  const catalog=makeCatalogCritical(blockingStyles.map(([,file])=>
+    file==='komi.production.css' ? full : fs.readFileSync(path.join(root,file),'utf8')).join('\n'),postcss);
+  fs.writeFileSync(path.join(root,'komi.catalog-first-paint.css'),catalog);
   const tag='<link rel="stylesheet" href="'+firstHref+'" data-komi-first-paint>\n    '+match[0].replace('>',' media="print" data-komi-deferred-style="base">')+'\n    <noscript><link rel="stylesheet" href="'+href+'"></noscript>';
   fs.writeFileSync(path.join(root,'komi.first-paint.css'),first);
   fs.writeFileSync(path.join(root,'index.html'),original.replace(match[0],tag));
   console.log('First-paint stylesheet: '+Buffer.byteLength(first)+' / '+Buffer.byteLength(full)+' bytes; original full cascade retained');
+  console.log('Catalog first-paint stylesheet: '+Buffer.byteLength(catalog)+' bytes');
 }
-module.exports={makeCritical,buildFirstPaint,isFeatureRule};
+module.exports={makeCritical,makeCatalogCritical,buildFirstPaint,isFeatureRule};

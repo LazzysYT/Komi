@@ -158,7 +158,15 @@
   styleObserver.observe(document.head,{childList:true});
   window.addEventListener('popstate',ensureShopStyle);
   window.addEventListener('hashchange',ensureShopStyle);
-  document.addEventListener('DOMContentLoaded',()=>{ensureShopStyle();styleObserver.disconnect();},{once:true});
+  document.addEventListener('DOMContentLoaded',()=>{
+    ensureShopStyle();
+    // A direct catalog response defers the bootstrap itself. Its noncritical
+    // CSS may have finished before the capture listener could be installed.
+    for (const link of document.querySelectorAll?.('link[data-komi-deferred-style="catalog"]') || []) {
+      if (link.sheet) link.media = 'all';
+    }
+    styleObserver.disconnect();
+  },{once:true});
   const incomingAnime = new URLSearchParams(location.search).get('anime');
   if (/^\/(?:index\.html)?$/.test(location.pathname) && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
     const html = document.documentElement;
