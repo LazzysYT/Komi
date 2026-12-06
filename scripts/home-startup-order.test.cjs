@@ -10,7 +10,7 @@ const end=app.indexOf('// Let the public catalog load first',start);
 assert.ok(start>=0&&end>start);
 const source=app.slice(start,end)+'\ninitialCatalogPromise;';
 
-function fixture({route='home',ready=false,withImage=false}={}) {
+function fixture({route='home',ready=false,withImage=false,directTitle=false}={}) {
   let release, calls=0, next=0;
   const events=new EventTarget(), timers=new Map();
   const image=withImage?Object.assign(new EventTarget(),{complete:ready}):null;
@@ -19,7 +19,8 @@ function fixture({route='home',ready=false,withImage=false}={}) {
     window:Object.assign(events,{KomiHeroDaily:{firstImage:{ready,promise}}}),
     document:{querySelector:()=>image},currentView:route,
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
-    location:{search:''},URLSearchParams,
+    komiSeoTitleLookup:directTitle?promise:null,
+    location:{search:directTitle?'?anime=52991':''},URLSearchParams,
     loadDataFromCloud(){calls++;return Promise.resolve();},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},
     clearTimeout(id){timers.delete(id);}
@@ -70,4 +71,13 @@ test('a failed first frame releases background work instead of leaving an endles
   x.release(false);
   await x.completed;
   assert.equal(x.calls(),1);
+});
+
+test('a direct player link starts the catalog after its targeted title lookup',async()=>{
+  const x=fixture({directTitle:true});
+  assert.equal(x.calls(),0);
+  x.release(true);
+  await x.completed;
+  assert.equal(x.calls(),1);
+  assert.equal(x.timers.size,0);
 });
