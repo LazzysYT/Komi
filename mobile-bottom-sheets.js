@@ -73,6 +73,7 @@
         } else state.moved?.placeholder?.remove();
         state.layer.hidden = true;
         state.layer.classList.remove('is-open');
+        if (state.scope === 'catalog') delete state.layer.dataset.komiSheet;
         state.layer.querySelector('.komi-mobile-sheet-body').replaceChildren();
         state.layer.querySelector('.komi-mobile-sheet-footer').replaceChildren();
         if (state.bodyOverflow === null) document.body.style.removeProperty('overflow');

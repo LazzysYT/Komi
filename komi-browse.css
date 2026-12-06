@@ -265,7 +265,7 @@ body.komi-media-hub #mainContainer #catalog[data-komi-ssr-catalog] {
 }
 #catalog[data-komi-ssr-catalog] .komi-catalog-head-row { min-height: 44px; }
 #catalog[data-komi-ssr-catalog] .komi-catalog-quick-chips { min-height: 34px; }
-#catalog[data-komi-ssr-catalog] .komi-catalog-basic .form-group { min-height: 86px; }
+#catalog[data-komi-ssr-catalog] .komi-catalog-basic .form-group { min-height: 72px; }
 .komi-catalog-boot-trigger { display: none; }
 .komi-media-hub #mainContainer #catalog.komi-catalog-v6 > h1 {
   grid-column: 1 / -1 !important;
@@ -377,10 +377,10 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .catalog-filters-box
 .komi-catalog-v6 .form-group {
   display: grid;
   align-content: start;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   margin: 0 !important;
-  padding: 9px 10px;
+  padding: 7px 10px;
   border: 1px solid rgb(255 255 255 / .10);
   border-radius: 12px;
   background: #0d0d0d;
@@ -390,14 +390,16 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .catalog-filters-box
   font: 600 12px/1.25 Inter,sans-serif;
   color: var(--komi-muted);
 }
+.komi-catalog-v6 .form-group label { margin: 0; }
+.komi-catalog-v6 .komi-catalog-basic > .form-group { min-height: 72px; }
 .komi-catalog-v6 .komi-catalog-range {
   position: relative;
-  padding-top: 30px;
+  padding-top: 26px;
   font-variant-numeric: tabular-nums;
 }
 .komi-catalog-range legend {
   position: absolute;
-  top: 10px;
+  top: 8px;
   inset-inline-start: 10px;
   padding: 0;
 }
@@ -428,7 +430,8 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(.form-control,[d
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .form-group .form-control {
   width: 100%;
   min-width: 0;
-  min-height: 34px;
+  height: 34px !important;
+  min-height: 34px !important;
   background: #050505 !important;
   color: #fafafa !important;
   border-color: rgb(255 255 255 / .10) !important;

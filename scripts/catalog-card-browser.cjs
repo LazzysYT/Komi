@@ -94,7 +94,7 @@ const style=node=>{
    assert.equal(await stat.locator('a').getAttribute('href'),'/anime/4001');
    assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'Сериал · 2026 · 64 сер. + 4 доп.');
    await plain.close();
-   const page=await browser.newPage({viewport:{width,height:850},hasTouch:touch,isMobile:touch});
+   const page=await browser.newPage({viewport:{width,height:900},hasTouch:touch,isMobile:touch});
    const errors=[];
    page.on('pageerror',err=>errors.push(err.message));
    await page.route('https://**/*',r=>r.request().url().includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@')
@@ -117,6 +117,7 @@ const style=node=>{
        metadata.getBoundingClientRect().bottom<=link.getBoundingClientRect().bottom;
    }),'Long titles and metadata must fit the reserved card copy');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+   assert.ok((await first.boundingBox()).y<450,'The first card begins in the upper half of a 900px viewport');
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.getByRole('button',{name:/Смотреть:/});
    assert.equal(await first.locator('[data-komi-quick-open], .komi-catalog-watch, [data-komi-quick-status]').count(),0);
