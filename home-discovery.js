@@ -449,10 +449,10 @@
       .find(button => button.getAttribute('data-komi-onclick') === focusedAction)?.focus({preventScroll:true});
     return true;
   }
-  function visibleShelfAnchor(current, candidates) {
+  function visibleShelfAnchor(current, candidates, knownScrollY) {
     const view = current.ownerDocument.defaultView;
     // Leave people at the hero in place so the new shelf is easy to discover.
-    if (!view?.scrollY) return;
+    if (!view || (knownScrollY ?? view.scrollY) <= 0) return;
     const anchorLine = Math.min(160, view.innerHeight / 4);
     for (const node of candidates) {
       if (node.parentElement !== current) continue;
@@ -460,16 +460,19 @@
       if (top <= anchorLine && bottom > 0) return {node, top, view};
     }
   }
-  function beforeFreshShelf(container, markup) {
+  function beforeFreshShelf(container, markup, initialScrollY) {
     if (!markup.includes('id="komiHomeRecentTitle"') || markup.includes('data-komi-fresh-placeholder')) return;
     const current = container.querySelector(':scope > .komi-home-discovery');
     if (!current || current.querySelector(':scope > .komi-home-updated:not([data-komi-fresh-placeholder])')) return;
+    // null says the preflight ran and no viewport correction is needed.
+    if (initialScrollY !== undefined && initialScrollY <= 0) return null;
     // The app can also update the hero during this render. Capture the public
     // shelf the reader is looking at before either mutation changes its offset.
     return visibleShelfAnchor(current, [...current.children].filter(node =>
-      node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-upcoming, .komi-home-browse-footer')));
+      node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-upcoming, .komi-home-browse-footer')), initialScrollY) ?? null;
   }
   function keepViewportOnFreshShelf(current, desired, before) {
+    if (before === null) return;
     const recentIndex = desired.findIndex(node => node.matches('.komi-home-updated:not([data-komi-fresh-placeholder])'));
     if (recentIndex < 0 || current.querySelector(':scope > .komi-home-updated:not([data-komi-fresh-placeholder])')) return;
     const following = desired.slice(recentIndex + 1);
