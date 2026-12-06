@@ -37,6 +37,8 @@ const decode = request => {
     const page=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:1,hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
     const requested=[];
     const lateAttempts=new Set();
+    let losingError;
+    const sawLosingError=new Promise(resolve=>{losingError=resolve;});
     await page.addInitScript(() => { Date.now=() => Date.parse('2026-12-15T12:00:00Z'); });
     await page.route('**/*',async route => {
       if(new URL(route.request().url()).origin===base) return route.continue();
@@ -57,6 +59,7 @@ const decode = request => {
       if(id==='35839' && source==='origin') {
         await after(4500);
         lateAttempts.add(id+':origin-error');
+        losingError();
         return route.abort().catch(()=>{}); // cancelled by the winning CDN
       }
       return route.fulfill({status:200,contentType:'image/gif',body:servedPixel}).catch(error=>{
@@ -75,13 +78,12 @@ const decode = request => {
     const size=await rect('759');
     assert.equal(await lookup('759','loading').getAttribute('data-komi-poster-quiet'),null);
     assert.ok(!requested.some(x=>x.id==='35838'),'Far rail artwork remains deferred');
-    await page.locator('#winter-picks-rail').evaluate(rail=>rail.scrollLeft=rail.children[1].offsetLeft-rail.children[0].offsetLeft);
     assert.ok(size[0]>0 && size[1]>0);
     assert.ok(Math.abs(size[1]/size[0]-1.5)<.025);
     const directWinner=lookup('34798','ready');
     await directWinner.waitFor({timeout:6500});
     const directWinMs=performance.now()-requested.find(hit=>hit.id==='34798' && hit.source==='cdn').at;
-    assert.ok(directWinMs>=1750 && directWinMs<3600,'Direct poster should win near 2s; observed '+Math.round(directWinMs)+'ms');
+    assert.ok(directWinMs>=2700 && directWinMs<5000,'Direct poster wins after the ~2.6s guard; observed '+Math.round(directWinMs)+'ms');
     await directWinner.evaluate(el=>{
       window.winterDirectWinner=el;
       window.winterDirectMutations=[];
@@ -89,22 +91,29 @@ const decode = request => {
         .observe(el,{attributes:true,attributeOldValue:true,attributeFilter:['src','data-komi-poster-state']});
     });
     await lookup('55866','ready').waitFor({timeout:6500});
+    await page.locator('#winter-picks-rail').evaluate(rail=>rail.scrollLeft=rail.children[1].offsetLeft-rail.children[0].offsetLeft);
     const quiet = lookup('759','loading').and(page.locator('[data-komi-poster-quiet]'));
     await quiet.waitFor({timeout:6500});
     const hungSince=()=>performance.now()-requested.find(hit=>hit.id==='759' && hit.source==='cdn').at;
     assert.ok(hungSince()>=4250 && hungSince()<5750,'Shimmer should stop near 4.8s; observed '+Math.round(hungSince())+'ms');
     assert.deepEqual(await quiet.evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).backgroundImage]),['none','none']);
-    const slowCdn=lookup('35839','ready');
-    await slowCdn.waitFor({timeout:6500});
-    assert.match(await slowCdn.getAttribute('src'),/^https:\/\/wsrv\.nl\//);
-    assert.equal(await slowCdn.evaluate(el=>el.naturalWidth),1);
-    assert.ok(requested.some(x=>x.id==='35839' && x.source==='origin'),'Direct fallback remains pending while CDN can win');
-    assert.equal(await slowCdn.getAttribute('data-komi-poster-quiet'),null);
     await lookup('759','fallback').waitFor({state:'attached',timeout:6500});
     assert.ok(hungSince()>=7900 && hungSince()<9700,'Hard timeout should settle near 8.5s; observed '+Math.round(hungSince())+'ms');
     assert.deepEqual(await rect('759'),size,'Timeout must not resize the poster slot');
     assert.match(await card('759').evaluate(el=>getComputedStyle(el).backgroundImage),/gradient/,'Settled fallback paints the stable card background');
     assert.equal(await lookup('759','fallback').getAttribute('src'),'/anime-artwork.svg');
+    const slowCdn=lookup('35839','ready');
+    await slowCdn.waitFor({timeout:6500});
+    assert.match(await slowCdn.getAttribute('src'),/^https:\/\/wsrv\.nl\//);
+    assert.equal(await slowCdn.evaluate(el=>el.naturalWidth),1);
+    assert.ok(requested.some(x=>x.id==='35839' && x.source==='origin'),'A valid CDN at 5.4s still wins against a pending direct request');
+    assert.equal(await slowCdn.getAttribute('data-komi-poster-quiet'),null);
+    let lateDeadline;
+    try {
+      await Promise.race([sawLosingError,new Promise((_,reject)=>{
+        lateDeadline=setTimeout(()=>reject(Error('Missing late error fixture')),4000);
+      })]);
+    } finally {clearTimeout(lateDeadline);}
     assert.ok(lateAttempts.has('34798:cdn'));
     assert.ok(lateAttempts.has('35839:origin-error'));
     assert.match(await slowCdn.getAttribute('src'),/^https:\/\/wsrv\.nl\//,'Late direct-source error cannot overwrite the CDN winner');
@@ -123,8 +132,8 @@ const decode = request => {
       assert.equal(hits.filter(x=>x.source==='origin').length,1,'No double request for the winning source');
       assert.equal(hits[0].source,'cdn');
       assert.equal(hits[1].source,'origin');
-      if(id==='34798') assert.ok(hits[1].at-hits[0].at>=1050 && hits[1].at-hits[0].at<3300,'Hung CDN is hedged without immediately downloading both images');
-      if(id==='55866') assert.ok(hits[1].at-hits[0].at<1250,'Failed CDN switches immediately');
+      assert.ok(hits[1].at-hits[0].at>=2250 && hits[1].at-hits[0].at<4700,'Direct request respects the cold-start delay, even when CDN already failed');
+      assert.deepEqual(await image.evaluate(el=>[el.fetchPriority,el.decoding]),['low','async']);
     }
     assert.ok(!requested.some(x=>x.id==='35838'),'Far rail artwork remains deferred');
     assert.ok(await card('35838').locator('img').getAttribute('data-komi-lazy-src'));
@@ -167,7 +176,7 @@ const decode = request => {
         if(mockVisibility) window.winterTestVisibility('hidden');
       },checkVisibility);
       if (checkVisibility) {
-        await routePage.waitForTimeout(1700);
+        await routePage.waitForTimeout(2800);
         assert.ok(!journey.some(hit=>hit.source==='origin'),'Hidden tab must not start a speculative origin request');
         await Promise.all([requestFor('origin'),routePage.evaluate(()=>window.winterTestVisibility('visible'))]);
         await routePage.evaluate(()=>{
@@ -179,11 +188,57 @@ const decode = request => {
       await routePage.waitForURL('**/catalog');
       await routePage.waitForFunction(()=>!window.abandonedWinterPoster.isConnected && !window.abandonedWinterPoster.hasAttribute('src'));
       if(checkVisibility) assert.equal(await routePage.evaluate(()=>window.abandonedWinterBackup?.getAttribute('src')),null,'Navigation aborts an in-flight backup');
-      await routePage.waitForTimeout(1750);
+      await routePage.waitForTimeout(2750);
       assert.equal(journey.length,earlierRequests,'Departing the shelf stops future CDN/origin attempts');
+      await routePage.goBack();
+      await routePage.waitForFunction(()=>document.querySelector('#winter-picks [data-komi-anime-id="34798"] img')!==null);
+      assert.ok(await routePage.evaluate(()=>document.querySelector('#winter-picks [data-komi-anime-id="34798"] img')!==window.abandonedWinterPoster),'Back mounts independent new artwork');
       await routePage.close();
     }
-    console.log('PASS 390px: navigation cancels pending winter work; visibility guard suspends hedges until foreground.');
+    console.log('PASS 390px: navigation and Back isolate pending winter work; visibility guard suspends hedges until foreground.');
+
+    const gatePage=await browser.newPage({viewport:{width:390,height:780},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+    const gated=[];
+    await gatePage.addInitScript(()=>{Date.now=()=>Date.parse('2026-12-15T12:00:00Z');});
+    await gatePage.route('**/*',route=>{
+      const requestUrl=new URL(route.request().url());
+      if(requestUrl.origin===base) {
+        if(route.request().resourceType()==='image' && requestUrl.pathname.startsWith('/assets/hero/')){
+          hung.add(route);
+          return;
+        }
+        return route.continue();
+      }
+      const hit=decode(route.request());
+      if(!winterIds.includes(hit.id)) return route.abort();
+      gated.push({...hit,at:performance.now()});
+      if(hit.source==='cdn') return route.abort(); // even a known primary failure must await the Hero guard
+      return route.fulfill({status:200,contentType:'image/gif',body:servedPixel});
+    });
+    const takeWinterRequest=(id,source)=>gatePage.waitForRequest(req=>{const r=decode(req);return r.id===id&&r.source===source;},{timeout:7500});
+    await Promise.all([takeWinterRequest('34798','cdn'),gatePage.goto(base+'/#winter-picks',{waitUntil:'domcontentloaded'})]);
+    await gatePage.waitForFunction(()=>{
+      const img=document.querySelector('#heroSlider .hero-slide.active .komi-hub-hero-art');
+      return img?.src.includes('/assets/hero/') && !img.complete && document.readyState!=='complete';
+    });
+    const lastMap=gatePage.locator('#winter-picks-rail');
+    await Promise.all([takeWinterRequest('35838','cdn'),lastMap.evaluate(rail=>rail.scrollLeft=rail.scrollWidth)]);
+    assert.ok(await gatePage.evaluate(()=>{
+      const rail=document.getElementById('winter-picks-rail');
+      const first=rail.querySelector('[data-komi-anime-id="34798"] img');
+      return first.getBoundingClientRect().right<=rail.getBoundingClientRect().left;
+    }),'First poster is really clipped out by the horizontal rail');
+    await gatePage.waitForTimeout(3000);
+    assert.ok(!gated.some(x=>x.source==='origin'),'No direct requests while the Hero is pending, even after the first-source wait');
+    await gatePage.locator('#winter-picks [data-komi-anime-id="35838"] img[data-komi-poster-state="ready"]').waitFor({timeout:5000});
+    const lastDirect=gated.find(x=>x.id==='35838'&&x.source==='origin');
+    const lastCdn=gated.find(x=>x.id==='35838'&&x.source==='cdn');
+    assert.ok(lastDirect.at-lastCdn.at>=3700 && lastDirect.at-lastCdn.at<6400,'Finite Hero release permits a visible card to recover');
+    assert.ok(!gated.some(x=>x.id==='34798'&&x.source==='origin'),'An offscreen poster never begins a fallback after the gate opens');
+    await Promise.all([takeWinterRequest('34798','origin'),lastMap.evaluate(rail=>rail.scrollLeft=0)]);
+    await gatePage.locator('#winter-picks [data-komi-anime-id="34798"] img[data-komi-poster-state="ready"]').waitFor({timeout:5000});
+    await gatePage.close();
+    console.log('PASS 390px: hanging Hero blocks early direct work; finite release serves the visible, horizontally clipped rail only.');
   } finally {
     await Promise.all([...hung].map(route=>route.abort().catch(()=>{})));
     await browser?.close();

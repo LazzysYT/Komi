@@ -591,6 +591,8 @@
       delete node.dataset.komiLazySrc;
       if (source) {
         if (root.komiActivateWinterPoster && node.closest('#' + winterRailId)) {
+          node.fetchPriority='low';
+          node.decoding='async';
           node.src=source;
           root.komiActivateWinterPoster(node);
         } else if (root.komiActivateVisiblePoster && node.hasAttribute('data-komi-release-poster')) {
