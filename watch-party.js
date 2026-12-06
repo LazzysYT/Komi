@@ -1050,7 +1050,7 @@ async function enterParty(room) {
             const messageRevisionAtRead = chatRevision;
             const mayApplyMessages = chatWrites === 0;
             const state = await partyCall(heartbeat ? 'heartbeat' : 'read', room.id);
-            if (!isActive()) return;
+            if (!isActive() || navigator.onLine===false) return;
             roomOnline = true;
             status.textContent = '';
             if(chatStatus.textContent==='Нет связи. Черновик сохранён.')chatStatus.textContent='';
