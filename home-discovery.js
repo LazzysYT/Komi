@@ -376,6 +376,7 @@
       '<h1 class="komi-a11y-text">KomiAnime — смотреть аниме онлайн</h1>' +
       hero(lineup, context) +
       renderResume({...context, animeList}) +
+      '<div id="komiHomePublicParty" class="komi-home-public-party" hidden></div>' +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, railControls(winterRailId, 'Прокрутка зимней подборки')) : '') +

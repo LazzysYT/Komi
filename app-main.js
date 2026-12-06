@@ -2255,6 +2255,7 @@ async function komiLoadCatalogPages() {
                             ? previousRender : {signature, markup:heroMarkup};
                     }
                     window.KomiHomeDiscovery.afterRender(container, komiLoadHomeReleaseStill);
+                    window.KomiHomeHoverPreview?.setItems(komiHomeCatalogReady ? animeList : komiHomePreviewCatalog);
                     if (!nextHero || nextHero !== previousHero || (adoptedBootHero && bootHeroWasPending)) startHeroAutoSlide();
                     return;
                 }
@@ -4298,9 +4299,31 @@ async function komiLoadCatalogPages() {
             rating.textContent = komiCatalogAnnounced(anime) ? 'Анонс' :
                 Number.isFinite(score) && score > 0 ? '★ ' + score.toFixed(1) : 'Без оценки';
             button.append(poster,details,rating);
-            return button;
+            return komiCatalogPlayable(anime) ? window.KomiHybridSearch?.titleResultRow(button,anime,id=>{
+                window.KomiHybridSearch?.closeHeaderSearch?.(false);
+                closeSearchDropdown();
+                void openWatchModal(id);
+            }) || button : button;
         }
 
+        let komiHeaderYearCache={},komiHeaderYearRevision=-1;
+        function komiHeaderSearchYears(){
+            if(komiHeaderYearCache.source!==animeList || komiHeaderYearRevision!==komiCatalogRevision){
+                const years=[...new Set(animeList.filter(Boolean).map(komiAnimeYear).filter(value=>/^\d{4}$/.test(String(value))).map(String))];
+                komiHeaderYearCache={source:animeList,years};
+                komiHeaderYearRevision=komiCatalogRevision;
+            }
+            return komiHeaderYearCache.years;
+        }
+        function komiHeaderYearMatch(anime) {
+            const year=window.KomiHybridSearch?.year;
+            return anime && (!year || String(komiAnimeYear(anime))===year);
+        }
+        function komiRenderHeaderTitles(dropdown,elements){
+            if(window.KomiHybridSearch?.renderTitleResults)
+                window.KomiHybridSearch.renderTitleResults(dropdown,komiHeaderSearchYears(),elements);
+            else dropdown.replaceChildren(...elements);
+        }
         function showSearchDropdown() {
             const dd = document.getElementById('searchDropdown');
             if (!dd) return;
@@ -4316,8 +4339,19 @@ async function komiLoadCatalogPages() {
             const heading = document.createElement('div');
             heading.textContent = 'Популярное';
             heading.style.cssText = 'padding:5px 10px;font-size:10px;color:var(--text-muted)';
-            dd.replaceChildren(heading,...animeList.slice(0,5).filter(Boolean).map(a=>komiSearchSuggestion(a,true)));
-            window.KomiHybridSearch?.decorate(dd);
+            const items=[];
+            for(const anime of animeList){
+                if(komiHeaderYearMatch(anime))items.push(komiSearchSuggestion(anime,true));
+                if(items.length===5)break;
+            }
+            if(!items.length){
+                const empty=document.createElement('div');
+                empty.className='komi-search-results-head';
+                empty.setAttribute('role','status');
+                empty.textContent='Пока нет тайтлов для этого года.';
+                items.push(empty);
+            }
+            komiRenderHeaderTitles(dd,[heading,...items]);
             dd.classList.add('active');
         }
         function komiSearchSeasonLabel(anime) {
@@ -4342,11 +4376,12 @@ async function komiLoadCatalogPages() {
         // shown underneath the popup and reset card/image loading.
         function submitKomiHeaderSearch() {
             const raw = document.getElementById('searchInput')?.value.trim().slice(0,120) || '';
-            if (!raw || window.KomiHybridSearch?.isUsers(raw)) return;
+            const year=window.KomiHybridSearch?.year || 'Все';
+            if ((!raw && year==='Все') || window.KomiHybridSearch?.isUsers(raw)) return;
             catalogSearchQuery = raw;
             catalogVisibleCount = komiCatalogPageSize();
             catalogFilterGenre = 'Все';
-            catalogFilterYear = 'Все';
+            catalogFilterYear = year;
             catalogFilterType = 'Все';
             catalogDubLanguage = '';
             catalogCollection = 'all';
@@ -4383,7 +4418,7 @@ async function komiLoadCatalogPages() {
                 return;
             }
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-            const results = [...dropdown.querySelectorAll('button:is(.search-dropdown-item,.komi-search-user-result,.komi-search-view-all):not([disabled])')];
+            const results = [...dropdown.querySelectorAll('button:is(.search-dropdown-item,.komi-search-user-result,.komi-search-view-all,.komi-search-play):not([disabled])')];
             if (!results.length) return;
             const here = results.indexOf(event.target);
             if (!inInput && here < 0) return;
@@ -4405,8 +4440,8 @@ async function komiLoadCatalogPages() {
         function komiRefreshOpenTitleSearch() {
             const dropdown = document.getElementById('searchDropdown');
             const query = document.getElementById('searchInput')?.value.trim();
-            if (query && dropdown?.classList.contains('active') && !window.KomiHybridSearch?.isUsers(query))
-                handleInstantSearch(query);
+            if (dropdown?.classList.contains('active') && !window.KomiHybridSearch?.isUsers(query))
+                showSearchDropdown();
         }
 
         function handleInstantSearch(q) {
@@ -4427,26 +4462,26 @@ async function komiLoadCatalogPages() {
                 return;
             }
             const scores = komiCatalogSearchScores(queries);
-            const ranked = [...scores.entries()].map(([anime, score]) => [anime, score +
+            const ranked = [...scores.entries()].filter(([anime])=>komiHeaderYearMatch(anime)).map(([anime, score]) => [anime, score +
                 (score >= 50 && komiPrimaryTitleMatch(anime, queries) ? 30 : 0)])
                 .sort((a,b)=>b[1]-a[1]||(Number(b[0].shikiRating)||0)-(Number(a[0].shikiRating)||0));
             const matches = ranked.map(([anime])=>anime);
             const results = matches.slice(0,24);
             const progress = komiCatalogSearchProgress();
-            dd.replaceChildren(...results.map(a=>komiSearchSuggestion(a)));
+            const elements=results.map(a=>komiSearchSuggestion(a));
             if (ranked[0]?.[1]>=40 && ranked[0][1]<50) {
                 const hint=document.createElement('div');
                 hint.className='komi-search-correction';
                 hint.textContent='Возможно, вы имели в виду:';
                 hint.style.cssText='padding:8px 10px;color:var(--text-muted,#a7a7a7);font-size:12px';
-                dd.prepend(hint);
+                elements.unshift(hint);
             }
             if (progress || !results.length) {
                 const status = document.createElement('div');
                 status.setAttribute('role', 'status');
                 status.textContent = progress || 'По запросу «' + input.trim() + '» ничего не найдено. Проверьте название.';
                 status.style.cssText = 'padding:16px;color:#a7a7a7;font-size:12px;text-align:center';
-                dd.prepend(status);
+                elements.unshift(status);
             }
             if (komiCatalogSearchReady || results.length || catalogInitialLoadFailed) {
                 const retry = catalogInitialLoadFailed && !komiCatalogSearchReady;
@@ -4455,9 +4490,9 @@ async function komiLoadCatalogPages() {
                 action.className = 'komi-search-view-all';
                 action.textContent = retry ? 'Повторить загрузку' : komiCatalogSearchReady ? 'Все результаты · ' + matches.length : 'Открыть каталог';
                 action.addEventListener('click', retry ? () => void loadDataFromCloud() : submitKomiHeaderSearch);
-                dd.append(action);
+                elements.push(action);
             }
-            window.KomiHybridSearch?.decorate(dd);
+            komiRenderHeaderTitles(dd,elements);
             dd.classList.add('active');
             dd.scrollTop=0;
         }

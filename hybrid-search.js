@@ -5,6 +5,7 @@
 (function(root){
   'use strict';
   let mode='anime';
+  let year='';
   let epoch=0;
   let timer=null;
   const input=()=>document.getElementById('searchInput');
@@ -47,6 +48,75 @@
     if(!dropdown)return;
     dropdown.querySelector('.komi-search-mode-tabs')?.remove();
     dropdown.prepend(tabs());
+  }
+  function normalizeYear(value){
+    const candidate=String(value??'');
+    return /^(?:19|20)\d{2}$/.test(candidate)?candidate:'';
+  }
+  function titleYearSelect(){
+    const select=document.createElement('select');
+    select.className='komi-search-year';
+    select.setAttribute('aria-label','Год выпуска аниме');
+    select.addEventListener('change',()=>{
+      year=normalizeYear(select.value);
+      // The select stays mounted when results are replaced and retains focus.
+      // Reuse the existing title renderer, including when browsing without text.
+      root.showSearchDropdown?.();
+    });
+    return select;
+  }
+  function renderTitleResults(dropdown,years,elements){
+    if(!dropdown)return;
+    let bar=dropdown.firstElementChild;
+    if(!bar?.classList.contains('komi-search-title-tabs')){
+      bar=tabs();
+      bar.classList.add('komi-search-title-tabs');
+      bar.append(titleYearSelect());
+      dropdown.replaceChildren(bar);
+    }
+    const select=bar.querySelector('.komi-search-year');
+    const options=[...new Set([...years,year].map(normalizeYear).filter(Boolean))].sort((a,b)=>Number(b)-Number(a));
+    const optionKey=options.join(',');
+    if(select.getAttribute('data-komi-years')!==optionKey){
+      select.setAttribute('data-komi-years',optionKey);
+      select.replaceChildren(...['',...options].map(value=>{
+        const option=document.createElement('option');
+        option.value=value;
+        option.textContent=value||'Все годы';
+        return option;
+      }));
+    }
+    select.value=year;
+    while(bar.nextSibling)bar.nextSibling.remove();
+    dropdown.append(...elements);
+  }
+  function titleResultRow(suggestion,anime,onPlay){
+    const id=String(anime?.id??'');
+    if(typeof onPlay!=='function'||!/^[1-9]\d{0,11}$/.test(id))return suggestion;
+    const row=document.createElement('div');
+    row.className='komi-search-play-row';
+    const play=document.createElement('button');
+    play.type='button';
+    play.className='komi-search-play';
+    const label='Смотреть: '+String(anime.title||'Аниме');
+    play.title=label;
+    play.setAttribute('aria-label',label);
+    const ns='http://www.w3.org/2000/svg';
+    const icon=document.createElementNS(ns,'svg');
+    for(const [name,value] of Object.entries({
+      viewBox:'0 0 24 24',width:'17',height:'17',fill:'none',stroke:'currentColor',
+      'stroke-width':'1.5','stroke-linejoin':'round','aria-hidden':'true'
+    }))icon.setAttribute(name,value);
+    const outline=document.createElementNS(ns,'path');
+    outline.setAttribute('d','M8 5.5 19 12 8 18.5Z');
+    icon.append(outline);
+    play.append(icon);
+    play.addEventListener('click',()=>{
+      closeHeaderSearch(false);
+      onPlay(id);
+    });
+    row.append(suggestion,play);
+    return row;
   }
   // Supabase profile SELECT policies already filter hidden profiles and require
   // authentication. Never query auth.users or legacy localStorage accounts here.
@@ -194,7 +264,8 @@
     field.select();
     return true;
   }
-  root.KomiHybridSearch={decorate,showUsers,isUsers,openHeaderSearch,closeHeaderSearch,get mode(){return mode}};
+  root.KomiHybridSearch={decorate,renderTitleResults,titleResultRow,showUsers,isUsers,openHeaderSearch,closeHeaderSearch,
+    get mode(){return mode},get year(){return year}};
   function closeHeaderSearch(restoreFocus = true) {
     if (!panel?.open) return;
     ++epoch;
