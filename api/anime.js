@@ -99,6 +99,14 @@ module.exports = async function animePage(req,res) {
     const release = /^(released|finished|вышло|завершено)$/.test(status) ? 'Вышло' :
       /^(ongoing|releasing|онгоинг|выходит)$/.test(status) ? 'Выходит' : player.announcedRelease(data,year) ? 'Анонс' : '';
     const metadata = [rating > 0 && rating <= 10 ? rating.toFixed(1) + ' / 10' : '', year, format, release].filter(Boolean);
+    const bento = [
+      ['Тип',format],['Год / сезон', [year,plainText(data.seasonName || '')].filter(Boolean).join(' · ')],
+      ['Статус',release],['Эпизоды',count ? String(count) : '—'],['Студия',studios.join(', ')],
+      ['Возрастной рейтинг',plainText(data.ageRating || data.age_rating || data.contentRating || '')],
+      ['Оценка',rating > 0 && rating <= 10 ? rating.toFixed(1) + ' / 10' : ''],
+      ['Жанры',genres.join(', ')],['Первоисточник',plainText(data.sourceType || data.sourceMaterial || '')],
+      ['Длительность',Number.isInteger(duration) && duration > 0 && duration <= 360 ? duration+' мин.' : '']
+    ];
     const coverage = new Map();
     for (const episode of playable) {
       for (const voice of new Set(episode.voices.map(player.playbackVoiceLabel).filter(Boolean)))
@@ -138,7 +146,7 @@ module.exports = async function animePage(req,res) {
 <link rel="stylesheet" href="/komi-mobile.css?v=20261205-chrome">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-cinema-unified">
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261205-profile-finish">
-<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261205-cinema-unified">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261206-bento">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">
@@ -168,7 +176,7 @@ module.exports = async function animePage(req,res) {
 <a href="/profile" aria-label="Профиль"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg><span>Профиль</span></a></nav></header><main>
 <div class="komi-title-backdrop" aria-hidden="true"><img src="${html(poster)}" alt="" referrerpolicy="no-referrer"></div>
 <div class="komi-journey-detail-art"><img id="komiSeoPoster" data-komi-poster src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
-<article><h1>${html(title)}</h1><ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
+<article><h1>${html(title)}</h1>${original && original !== title ? '<p class="komi-title-original">'+html(original)+'</p>' : ''}<ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
 <div class="actions komi-journey-title-actions">${showWatchAction ? '<a class="action primary" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}
 <a class="action" id="komiTitleListLink" href="/?anime=${rawId}&amp;list=1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>В список</a>
 <div class="komi-title-status" id="komiTitleStatus" data-anime-id="${rawId}" data-anime-title="${html(title)}" hidden>
@@ -176,21 +184,23 @@ module.exports = async function animePage(req,res) {
 <div class="komi-card-quick-menu" id="komiTitleStatusMenu" role="group" aria-label="Статус просмотра" hidden></div>
 </div></div>
 <p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p>
+<section class="komi-title-bento" aria-label="Характеристики аниме">${bento.map(([label,value])=>'<div class="komi-title-bento-cell"><small>'+html(label)+'</small><strong>'+html(value || '—')+'</strong></div>').join('')}</section>
 <details id="komiSeoRelations" open><summary>Сезоны и связанные фильмы</summary><p role="status"></p><ul><li data-komi-current-relation><div class="komi-title-relation-current" aria-current="page"><span class="komi-title-relation-art" aria-hidden="true">K<img src="${html(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><small>Текущий тайтл</small><strong>${html(title)}</strong></span></div></li></ul></details>
 ${seasons.length > 1 ? '<nav class="komi-journey-seasons" aria-label="Сезоны">' + seasons.map(number => {
   const first=playable.find(episode=>episode.season===number);
   return first ? '<a class="action" href="'+episodeUrl(first)+'"'+(number===(exactEpisode?.season || seasons[0])?' aria-current="true"':'')+'>Сезон '+number+'</a>' : '';
 }).join('') + '</nav>' : ''}
-${original && original !== title ? '<p>'+html(original)+'</p>' : ''}
+
 <p>${html(episodeCopy)}</p>
 ${scheduleNote?'<p role="status">'+html(scheduleNote)+'</p>':''}
 ${externalNotice}
-${studios.length ? '<p>Студия: '+studios.map(html).join(', ')+'</p>' : ''}
-${Number.isInteger(duration) && duration > 0 && duration <= 360 ? '<p>Длительность: '+duration+' мин.</p>' : ''}
+
+
 ${translations ? '<p>Перевод по доступным сериям: '+translations+(coverage.size>8?' и ещё '+(coverage.size-8):'')+'</p>' : ''}
-${genres.length?'<p>Жанры: '+genres.map(html).join(', ')+'</p>':''}
-<p>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
+
+<section class="komi-title-description" aria-label="Описание"><p>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
 ${previewEnd < description.length ? '<details><summary>Полное описание</summary><p>'+html(description)+'</p></details>' : ''}
+</section>
 ${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpisodes">Доступные серии</h2><div class="actions">'+playableLinks+'</div>'+
   (playable.length>24 ? '<a href="'+watchUrl+'">Все серии</a>' : '')+'</section>' : ''}
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
