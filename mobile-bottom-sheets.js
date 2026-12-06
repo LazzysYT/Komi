@@ -227,30 +227,28 @@
     function openFilters(origin) {
         if (!mobileCatalog.matches || !document.getElementById('komiCatalogGrid')) return false;
         const fieldSpec = [
-            ['genre','komiCatalogGenre','Жанр'],
-            ['year','komiCatalogYear','Год'],
-            ['type','komiCatalogType','Тип'],
+            ['genre','komiCatalogGenre','Жанр',true],
+            ['year','komiCatalogYear','Год',true],
+            ['type','komiCatalogType','Тип',true],
             ['yearFrom','komiCatalogYearFrom','Год от'],
             ['yearTo','komiCatalogYearTo','Год до'],
             ['status','komiCatalogReleaseStatus','Статус выхода'],
             ['age','komiCatalogAgeRating','Возрастной рейтинг'],
-            ['sort','komiCatalogSort','Сортировка']
+            ['sort','komiCatalogSort','Сортировка',true],
+            ['category','komiCatalogCategory','Доступность'],
+            ['audio','komiCatalogAudio','Язык озвучки']
         ];
         const fields = Object.create(null);
-        for (const [key,id,label] of fieldSpec) {
+        for (const [key,id,label,required] of fieldSpec) {
             const field = filterInput(id,label);
-            if (!field) return false;
-            fields[key] = field;
+            if (!field && required) return false;
+            if (field) fields[key] = field;
         }
-        const categoryField=filterInput('komiCatalogCategory','Доступность');
-        const audioField=filterInput('komiCatalogAudio','Язык озвучки');
         const view = open('filters', 'Фильтры каталога', origin, 'catalog');
         if (!view) return false;
         const form = document.createElement('form');
         form.className = 'komi-mobile-sheet-filters';
-        for (const [key] of fieldSpec) form.append(fields[key].row);
-        if(categoryField)form.append(categoryField.row);
-        if(audioField)form.append(audioField.row);
+        for (const {row} of Object.values(fields)) form.append(row);
         const switchSource = document.getElementById('komiHideWatched');
         const switchRow = switchSource?.parentElement.cloneNode(true);
         const hide = switchRow?.querySelector('input');
@@ -262,12 +260,16 @@
             hide.checked = switchSource.checked;
             form.append(switchRow);
         }
-        fields.year.select.addEventListener('change', () => {
-            if (fields.year.select.value !== 'Все') fields.yearFrom.select.value = fields.yearTo.select.value = '';
-        });
-        for (const key of ['yearFrom','yearTo']) fields[key].select.addEventListener('change', () => {
-            if (fields[key].select.value) fields.year.select.value = 'Все';
-        });
+        for (const key of ['yearFrom','yearTo']) {
+            const bound = fields[key]?.select;
+            if (!bound) continue;
+            fields.year.select.addEventListener('change', () => {
+                if (fields.year.select.value !== 'Все') bound.value = '';
+            });
+            bound.addEventListener('change', () => {
+                if (bound.value) fields.year.select.value = 'Все';
+            });
+        }
         let resetAll = false;
         const reset = button('Сбросить все', 'komi-mobile-sheet-reset');
         reset.addEventListener('click', () => {
@@ -277,8 +279,6 @@
                 else select.value = '';
             }
             if (hide) hide.checked=false;
-            if(categoryField)categoryField.select.value='all';
-            if(audioField)audioField.select.value='';
         });
         const apply = button('Применить', 'komi-mobile-sheet-apply');
         apply.type='submit';
@@ -286,7 +286,7 @@
             event.preventDefault();
             const snapshot = {
                 ...Object.fromEntries(Object.entries(fields).map(([key,{select}]) => [key,select.value])),
-                resetAll,hide:hide?.checked,category:categoryField?.select.value,audio:audioField?.select.value
+                resetAll,hide:hide?.checked
             };
             const applied = typeof root.komiApplyMobileFilters === 'function' &&
                 root.komiApplyMobileFilters(snapshot);
