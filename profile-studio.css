@@ -1,7 +1,7 @@
 /* Profile composition: identity, useful summary, then viewing and collection.
  * Interface colors come from the shared Komi theme.
  */
-#profile.komi-profile-studio{
+:is(#profile,#komiProfileFirstPaint).komi-profile-studio{
   --studio-bg:var(--komi-bg);--studio-panel:var(--komi-card);
   --studio-raised:var(--komi-panel);--studio-ink:var(--komi-ink);
   --studio-line:var(--komi-divider);--studio-muted:var(--komi-muted);--studio-scroll-thumb:#55555E;
@@ -15,7 +15,7 @@
 #profile.komi-profile-studio ::-webkit-scrollbar-track{background:var(--studio-panel)}
 #profile.komi-profile-studio ::-webkit-scrollbar-thumb{background:var(--studio-scroll-thumb);border-radius:999px}
 #profile.komi-profile-studio ::-webkit-scrollbar-thumb:hover{background:#777781}
-#profile.komi-profile-studio.komi-profile-guest{
+:is(#profile,#komiProfileFirstPaint).komi-profile-studio.komi-profile-guest{
   position:relative;isolation:isolate;overflow:hidden!important;
   display:grid;justify-items:start;align-content:center;gap:12px;
   width:min(100% - 28px,760px);min-height:clamp(280px,42vh,380px);
@@ -34,7 +34,7 @@
   font:800 30px/1 Manrope,Inter,sans-serif;
 }
 .komi-profile-guest-label{font-size:12px;letter-spacing:.13em;color:#c5c5cc;font-weight:800}
-.komi-profile-guest h1{font:800 clamp(28px,5vw,53px)/1.06 Manrope,Inter,sans-serif;max-width:17ch;letter-spacing:-.04em;margin:0}
+.komi-profile-guest h1{font:800 clamp(28px,5vw,53px)/1.06 system-ui,sans-serif;max-width:17ch;letter-spacing:-.04em;margin:0}
 .komi-profile-guest p{color:var(--studio-muted);max-width:45ch;font-size:16px;line-height:1.55;margin:0}
 .komi-profile-guest-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:7px}
 .komi-profile-guest-actions :is(a,button){

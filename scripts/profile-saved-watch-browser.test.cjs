@@ -25,7 +25,21 @@ test('watched collection uses current cards; its play button and history open th
           const file = path.join(root, ['/', '/profile'].includes(url.pathname) ? 'index.html' : url.pathname);
           return fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({ path: file }) : route.abort();
         });
-        await page.goto(origin + '/profile', { waitUntil: 'load' });
+        if (width === 320) {
+          let releaseApp;
+          const gate = new Promise(resolve => { releaseApp = resolve; });
+          await page.route('**/app-main.js?*',async route => {await gate;await route.fallback();});
+          try {
+            await page.goto(origin + '/profile', {waitUntil:'commit'});
+            const first = page.locator('#komiProfileFirstPaint h1');
+            await first.waitFor({state:'visible'});
+            assert.equal(await first.textContent(),'Твой уголок в KomiAnime');
+            await first.evaluate(el => {window.firstProfileHeading=el;});
+            assert.equal(await page.locator('#komiProfileFirstPaint [data-profile-guest-login]').isDisabled(),true);
+          } finally {releaseApp();}
+          await page.locator('#profile [data-profile-guest-login]:enabled').waitFor();
+          assert.equal(await page.locator('#profile h1').evaluate(el=>el===window.firstProfileHeading),true);
+        } else await page.goto(origin + '/profile', { waitUntil: 'load' });
         await page.evaluate(({ uid, id }) => {
           const anime = { id, shikimoriId: Number(id), title: 'Тайтл из просмотренных', originalTitle:'Original fixture title',
             poster: '/anime-artwork.svg', komiCardUpdatedAt: '2026-12-04T00:00:00Z',

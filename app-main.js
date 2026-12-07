@@ -3131,7 +3131,16 @@ async function komiLoadCatalogPages() {
         }
         function renderProfileView(container) {
             if (!profileTargetUser && !currentUser) {
-                container.innerHTML = KomiProfileUI.guest();
+                const firstPaint = container.querySelector(':scope > #komiProfileFirstPaint');
+                if (firstPaint && document.documentElement.dataset.komiProfileEntry === 'loading' &&
+                    _supabase && !komiSessionResolved) return;
+                if (firstPaint) {
+                    for (const child of [...container.children]) if (child !== firstPaint) child.remove();
+                    firstPaint.id = 'profile';
+                    firstPaint.querySelector('[data-profile-guest-login]').disabled = false;
+                } else if (!container.querySelector(':scope > #profile.komi-profile-guest')) {
+                    container.innerHTML = KomiProfileUI.guest();
+                }
                 return;
             }
             const username = profileTargetUser || currentUser.username;
@@ -7377,7 +7386,14 @@ async function komiLoadCatalogPages() {
         }
         setInterval(() => { if (!document.hidden) loadKomiEpisodeSchedule(); }, 30 * 60 * 1000);
         queueKomiSessionRestore().finally(() => {
-            if (komiRouteView() === 'profile') applyKomiHashRoute();
+            if (komiRouteView() === 'profile') {
+                applyKomiHashRoute();
+                const boot = document.getElementById('komiProfileFirstPaintLoading');
+                if (boot && !currentUser && !komiSessionResolved) {
+                    document.documentElement.dataset.komiProfileEntry = 'guest';
+                    render();
+                }
+            }
             const q=new URLSearchParams(location.search);
             if(location.pathname==='/'&&q.get('watch-party')==='1'){
                 q.delete('watch-party');
