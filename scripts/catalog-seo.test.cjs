@@ -114,7 +114,7 @@ test('placeholders and invalid covers do not consume priority or promote lower c
   }
 });
 
-test('the eager AniList cover uses the smaller native CDN rendition and keeps the original', async () => {
+test('the eager AniList cover uses the shared poster cache for the smaller rendition and keeps the original', async () => {
   const cover = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx42-cover.jpg';
   await withRows([posterRow(42,cover)], async () => {
     const res = response();
@@ -122,9 +122,10 @@ test('the eager AniList cover uses the smaller native CDN rendition and keeps th
     const posters = catalogPosters(res.body);
     assertLoading(posters,[0],[0]);
     const resized = cover.replace('/large/','/medium/');
-    assert.ok(posters[0].includes('src="'+resized+'"'));
+    const cached = '/api/poster?src=' + encodeURIComponent(resized);
+    assert.ok(posters[0].includes('src="'+cached+'"'));
     assert.ok(posters[0].includes('data-poster-direct="'+cover+'"'));
-    assert.ok(res.headers.link.includes(resized));
+    assert.ok(res.headers.link.includes(cached));
   });
 });
 

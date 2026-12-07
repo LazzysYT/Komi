@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
-const {catalogPosterUrl} = require('../poster-cache-client');
+const {catalogPosterUrl, posterApiUrl} = require('../poster-cache-client');
 const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
@@ -12,7 +12,14 @@ const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фил
 const URL = CANONICAL + '/catalog';
 const EAGER_POSTER_WINDOW = 2;
 const LEGACY_CARD_LIMIT = 48;
+const NATIVE_MEDIUM_COVER = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
 let template;
+
+function leadPoster(source) {
+  // Reuse the page connection and shared poster cache for the one priority
+  // thumbnail. The rest keep their existing direct or resize-CDN URLs.
+  return source.startsWith(NATIVE_MEDIUM_COVER) ? posterApiUrl(source) : source;
+}
 
 function shell() {
   // Included explicitly in vercel.json. Read after the build has produced its
@@ -57,8 +64,8 @@ function card(row, original, eager, high, interactive) {
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
   const preferred = catalogPosterUrl(original);
-  const hasMediumCover = preferred.startsWith('https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/') && preferred !== original;
-  const image = !interactive && hasMediumCover ? original : preferred;
+  const hasMediumCover = preferred.startsWith(NATIVE_MEDIUM_COVER) && preferred !== original;
+  const image = !interactive ? (hasMediumCover ? original : preferred) : high ? leadPoster(preferred) : preferred;
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
@@ -194,7 +201,7 @@ module.exports = async function catalogPage(req, res) {
     if (!rows.length) throw new Error('Catalog returned no public entries');
     const firstCover = ordered && rows.slice(0,EAGER_POSTER_WINDOW)
       .map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
-    const lead = firstCover ? catalogPosterUrl(firstCover) : '';
+    const lead = firstCover ? leadPoster(catalogPosterUrl(firstCover)) : '';
     if (lead) res.setHeader('Link','<'+lead+'>; rel=preload; as=image; fetchpriority=high');
     const page = render(rows, indexable, ordered, false, lead);
     return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
