@@ -21,7 +21,9 @@
             window.KomiPremium?.setClient(_supabase);
             window.KomiPremiumMedia?.setClient(_supabase);
         }
-        if (location.pathname !== '/catalog' && location.hash.toLowerCase() !== '#catalog') komiBindPremiumClient();
+        const komiDeferPremiumEntry = ['/catalog','/shop'].includes(location.pathname) ||
+            ['#catalog','#shop'].includes(location.hash.toLowerCase());
+        if (!komiDeferPremiumEntry) komiBindPremiumClient();
         window.KomiProfileExtras?.configure({client:_supabase,getViewer:()=>currentUser?.authUserId,onWallet:async(uid)=>{if(currentUser?.authUserId!==uid)return;try{await window.komiShopReloadStore?.();}catch{}}});
         const availableGenresList = ['Экшен', 'Романтика', 'Фэнтези', 'Киберпанк', 'Комедия', 'Приключения', 'Драма', 'Мистика', 'Меха', 'Спорт', 'Детектив', 'Повседневность', 'Исекай', 'Ужасы', 'Психологическое'];
         let audioCtx = null; // Create only after a user gesture; audio support is optional.
@@ -346,6 +348,7 @@ function komiMaybeOpenSeoAnime() {
 }
 
 let komiCatalogLoadPending = null;
+let komiStartCatalogAfterShop = null;
 let komiStartCatalogFromGuestProfile = null;
 function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
@@ -2318,8 +2321,10 @@ async function komiLoadCatalogPages() {
                 // out a hidden homepage/skeleton on startup or session restore.
                 if (watchEntryId && location.pathname === '/anime/' + watchEntryId) return;
             }
+            if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
+            if (currentView !== 'shop') window.komiRestoreShopDeferredStyles?.();
             if (currentView !== 'profile' || profileTargetUser || currentUser?.authUserId) komiStartCatalogFromGuestProfile?.();
-            if (currentView !== 'catalog' || currentUser?.authUserId) komiBindPremiumClient();
+            if (!['catalog','shop'].includes(currentView) || currentUser?.authUserId) komiBindPremiumClient();
             if (currentView !== 'catalog') {
                 komiStartCatalogFromSeed?.();
                 window.komiActivateCatalogExtensions?.();
@@ -5385,6 +5390,8 @@ async function komiLoadCatalogPages() {
                 const { data: { session }, error } = await _supabase.auth.getSession();
                 if (error) throw error;
                 if (!session?.user) {
+                    const signedOutShop = !currentUser && currentView === 'shop' &&
+                        Boolean(document.querySelector('#shop.komi-shop-v3:not(.komi-static-shop)'));
                     // Resolving guest → guest changes the account chrome only.
                     // Replacing an already interactive catalog would rebuild the
                     // filters and lose their DOM state for no content change.
@@ -5404,7 +5411,7 @@ async function komiLoadCatalogPages() {
                     // Drop the previously authenticated target before painting the own-profile route.
                     if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).has('profile'))
                         profileTargetUser = null;
-                    if (unchangedGuestCatalog) renderHeaderUser();
+                    if (signedOutShop || unchangedGuestCatalog) renderHeaderUser();
                     else render();
                     window.resumeKomiPartyInvite?.(false);
                     return;
@@ -7153,9 +7160,17 @@ async function komiLoadCatalogPages() {
             const entryHeading = document.getElementById('komiWatchEntryTitle');
             if (entryHeading) {
                 const playerHeading = document.querySelector('#watchModalContent .komi-player-heading h1');
-                if (playerHeading?.textContent === entryHeading.textContent) {
+                const entryBlock = entryHeading.closest('.komi-watch-entry-heading');
+                if (entryBlock && playerHeading?.textContent === entryHeading.textContent) {
+                    // Adopt the visible heading group instead of rebuilding
+                    // its title and back link from the loading screen.
+                    entryBlock.querySelector('.komi-watch-entry-meta')?.remove();
+                    for (const detail of [...playerHeading.parentElement.children]) {
+                        if (detail !== playerHeading && !detail.matches('.komi-watch-title-back')) entryBlock.append(detail);
+                    }
                     entryHeading.removeAttribute('id');
-                    playerHeading.replaceWith(entryHeading);
+                    entryBlock.classList.remove('komi-watch-entry-heading');
+                    playerHeading.parentElement.replaceWith(entryBlock);
                 }
             }
             presentWatch();
@@ -7678,6 +7693,21 @@ async function komiLoadCatalogPages() {
                 for (const event of events) window.addEventListener(event,start,{capture:true,once:true,passive:true});
                 void komiSeoTitleLookup.then(start,start);
                 timer=setTimeout(start,4000);
+                return;
+            }
+            if (currentView==='shop') {
+                const onShopCatalogIntent = event => {
+                    if (event.target.closest?.('#searchInput,[data-komi-click="random"]')) resume();
+                };
+                const resume = () => {
+                    komiStartCatalogAfterShop = null;
+                    document.removeEventListener('focusin',onShopCatalogIntent,true);
+                    document.removeEventListener('click',onShopCatalogIntent,true);
+                    start();
+                };
+                komiStartCatalogAfterShop = resume;
+                document.addEventListener('focusin',onShopCatalogIntent,true);
+                document.addEventListener('click',onShopCatalogIntent,true);
                 return;
             }
             if (currentView === 'catalog' && komiCatalogFirstCards && komiCatalogIsDefaultBrowse()) {

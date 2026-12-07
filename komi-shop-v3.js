@@ -2,7 +2,11 @@
 (function(root){
 'use strict';
 const PAGE_SIZE=24;
-const state={owner:null,view:'catalog',category:'all',rarity:'',sort:'default',query:'',affordableOnly:false,hideOwned:false,limit:PAGE_SIZE,trial:Object.create(null),sheetOpen:false,filtersOpen:false,earnOpen:false,comparison:'trial',previewMode:'profile',reactionPreview:null,busy:false,status:'',routeRead:false,routeSignature:''};
+// Six 2-column rows are already well beyond the first mobile viewport.
+// Shared page URLs keep their existing 24-item increments.
+const INITIAL_LIMIT=root.matchMedia?.('(max-width: 767px)')?.matches?12:PAGE_SIZE;
+const loadMoreStep=limit=>limit<PAGE_SIZE?PAGE_SIZE-limit:PAGE_SIZE;
+const state={owner:null,view:'catalog',category:'all',rarity:'',sort:'default',query:'',affordableOnly:false,hideOwned:false,limit:INITIAL_LIMIT,trial:Object.create(null),sheetOpen:false,filtersOpen:false,earnOpen:false,comparison:'trial',previewMode:'profile',reactionPreview:null,busy:false,status:'',routeRead:false,routeSignature:''};
 let latestCtx=null,pendingConfirmation=null,resetPreviewScroll=false,lastTrySelector=null,activePromo=null,dismissedOperation='';
 const pendingPromos=new Map();
 const catalog=()=>root.KomiShopCatalog?.items||[];
@@ -63,10 +67,10 @@ function route(read=false,replace=false){
    state.sort=sorts.some(x=>x[0]===q.get('shop_sort'))?q.get('shop_sort'):'default';
    state.query=(q.get('shop_q')||'').slice(0,100);
    state.affordableOnly=q.get('shop_available')==='1';state.hideOwned=q.get('shop_hide_owned')==='1';
-   state.limit=Math.min(240,Math.max(1,Number(q.get('shop_page'))||1))*PAGE_SIZE;
+   state.limit=q.has('shop_page')?Math.min(240,Math.max(1,Number(q.get('shop_page'))||1))*PAGE_SIZE:INITIAL_LIMIT;
    return;
   }
-  const values={shop_owned:state.view==='owned'?'1':'',shop_category:state.category==='all'?'':state.category,shop_rarity:state.rarity,shop_sort:state.sort==='default'?'':state.sort,shop_q:state.query,shop_collection:season,shop_available:state.affordableOnly?'1':'',shop_hide_owned:state.hideOwned?'1':'',shop_page:state.limit>PAGE_SIZE?String(Math.ceil(state.limit/PAGE_SIZE)):''};
+  const values={shop_owned:state.view==='owned'?'1':'',shop_category:state.category==='all'?'':state.category,shop_rarity:state.rarity,shop_sort:state.sort==='default'?'':state.sort,shop_q:state.query,shop_collection:season,shop_available:state.affordableOnly?'1':'',shop_hide_owned:state.hideOwned?'1':'',shop_page:state.limit>INITIAL_LIMIT?String(Math.ceil(state.limit/PAGE_SIZE)):''};
   for(const [key,value] of Object.entries(values)){if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);}
   if(url.href!==root.location.href){
    const method=!replace&&typeof root.history.pushState==='function'?'pushState':'replaceState';
@@ -87,7 +91,7 @@ function browseFilters(fastCategories){
   state.hideOwned&&state.view==='catalog'&&'Скрыть купленные'
  ].filter(Boolean);
 }
-function resetFilters(){season='';state.category='all';state.rarity='';state.sort='default';state.query='';state.affordableOnly=false;state.hideOwned=false;state.limit=PAGE_SIZE;}
+function resetFilters(){season='';state.category='all';state.rarity='';state.sort='default';state.query='';state.affordableOnly=false;state.hideOwned=false;state.limit=INITIAL_LIMIT;}
 function currentItems(ctx){
  const owned=new Set(ctx.store?.owned||[]),query=normalized(state.query.trim());
  let items=catalog().filter(p=>(state.category==='all'||p.type===state.category)&&
@@ -401,7 +405,8 @@ function card(p,ctx,avatar,name){
  const context=(sceneLabels[p.type]||'Профиль')+(!onSale(p)?' · Архив':'');
  return '<article class="komi-coin-card sv3-item kc-obsidian-card '+(equipped?'is-equipped ':'')+(chosen?'is-trying':'')+'" data-rarity="'+esc(p.rarity||'common')+'" data-item-id="'+esc(p.id)+'" data-item-type="'+esc(p.type)+'">'+
  '<div class="sv3-item-badges"><span class="komi-shop-rarity">'+esc(rarityLabels[p.rarity]||rarityLabels.common)+'</span>'+badge+'</div>'+
- '<div class="komi-coin-sample sv3-item-scene" aria-hidden="true">'+cardArtwork(p,avatar,name,ctx.favorites)+'</div><span class="kc-card-glare" aria-hidden="true"></span>'+
+ '<div class="komi-coin-sample sv3-item-scene">'+cardArtwork(p,avatar,name,ctx.favorites)+
+ '<button type="button" class="sv3-art-try" data-v3-try-art="'+esc(p.id)+'" aria-label="Открыть примерку: '+esc(p.label)+'" aria-pressed="'+String(chosen)+'"'+(state.busy||ctx.busy?' disabled':'')+'></button></div><span class="kc-card-glare" aria-hidden="true"></span>'+
  '<div class="sv3-item-copy"><p class="sv3-unit-price">'+icon('coins',16)+' <strong>'+fmt(p.cost)+'</strong> <span>AniCoin</span></p>'+
  '<h3>'+esc(p.label)+'</h3><p class="sv7-item-kind">'+esc(p.shopWave||p.profileEdition?p.description||context:context)+'</p>'+
  (p.character&&p.anime?'<p class="sv13-title-origin">'+esc(p.character)+' <span>· '+esc(p.anime)+'</span></p>':'')+'</div>'+
@@ -430,12 +435,17 @@ function layout(ctx){
  const loadingOwned=state.view==='owned'&&!!owner&&!store;
  const empty=needsLogin?(state.view==='owned'?'Войди, чтобы увидеть свои предметы.':'Войди, чтобы подобрать товары по балансу.'):loadingOwned?(ctx.failedFor?'Не удалось загрузить твои предметы.':'Загружаем твои предметы…'):state.view==='owned'&&!ownedCount?'Здесь появятся твои покупки.':'Ничего не найдено';
  const countable=(state.view==='owned'?catalog().filter(p=>store?.owned?.includes(p.id)):forSale()).filter(p=>!season||p.collection===season);
- const counts=Object.fromEntries(categories.map(([id])=>[id,countable.filter(p=>id==='all'||p.type===id).length]));
- const rarityCounts=Object.fromEntries(Object.keys(rarityLabels).map(id=>[id,countable.filter(p=>
-  (p.rarity||'common')===id&&(state.category==='all'||p.type===state.category)).length]));
- const options=availableCategories(ctx).map(([id,label])=>'<option value="'+id+'"'+(state.category===id?' selected':'')+'>'+esc(label)+' · '+counts[id]+'</option>').join('');
- const reaction=find(state.reactionPreview);
+ const counts=Object.fromEntries(categories.map(([id])=>[id,0]));
+ const rarityCounts=Object.fromEntries(Object.keys(rarityLabels).map(id=>[id,0]));
+ for(const product of countable){
+  if(Object.hasOwn(counts,product.type))counts[product.type]++;
+  const rarity=product.rarity||'common';
+  if((state.category==='all'||product.type===state.category)&&Object.hasOwn(rarityCounts,rarity))rarityCounts[rarity]++;
+ }
+ counts.all=countable.length;
  const allowedCategories=availableCategories(ctx);
+ const options=allowedCategories.map(([id,label])=>'<option value="'+id+'"'+(state.category===id?' selected':'')+'>'+esc(label)+' · '+counts[id]+'</option>').join('');
+ const reaction=find(state.reactionPreview);
  const fastCategories=Object.entries(fastCategoryLabels).filter(([id])=>allowedCategories.some(([key])=>key===id));
  const filters=browseFilters(fastCategories);
  const canReset=!!(filters.length||state.query||state.rarity||state.affordableOnly||state.category!=='all');
@@ -448,7 +458,7 @@ function layout(ctx){
 
  const gallery=setGallery(ctx,avatar,name);
  const showWaveNav=forSale().some(p=>p.shopWave);
- const showGallery=state.view==='catalog'&&state.category==='title'&&!state.rarity&&!state.query&&!state.affordableOnly&&!state.hideOwned&&state.sort==='default'&&state.limit===PAGE_SIZE;
+ const showGallery=state.view==='catalog'&&state.category==='title'&&!state.rarity&&!state.query&&!state.affordableOnly&&!state.hideOwned&&state.sort==='default'&&state.limit===INITIAL_LIMIT;
  const sheetSummary=reaction?(items.length?items.length+' выбрано · '+fmt(total)+' AC + реакции':'Реакции · отдельно'):frameDesign&&items.length===0?'Своя рамка':items.length+' выбрано · '+fmt(total)+' AC';
  return '<section id="shop" class="anicoin-shop komi-shop-v3 komi-shop-v4 komi-shop-v5 komi-shop-studio komi-sv16" data-fitting-active="'+String(hasContent)+'" aria-labelledby="anicoin-title">'+
  '<header class="sv3-topbar"><div class="sv3-heading">'+icon('layers',25)+'<h1 id="anicoin-title">Витрина</h1></div>'+
@@ -475,7 +485,7 @@ function layout(ctx){
  (filters.length?'<ul class="sv7-active-filters" aria-label="Выбранные фильтры">'+filters.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':'')+
  '<div class="komi-coin-grid sv3-product-grid">'+(visible.length?visible.map(p=>card(p,ctx,avatar,name)).join(''):'<div class="sv3-no-results"><h3>'+esc(empty)+'</h3>'+
  (loadingOwned?'':needsLogin?'<button type="button" data-v7-login>Войти</button>':state.view==='owned'&&!ownedCount?'<button type="button" data-v7-browse>Открыть каталог</button>':'<p>Измени запрос или сбрось фильтры.</p>')+'</div>')+'</div>'+
- (products.length>visible.length?'<div class="sv7-load-more"><button type="button" data-v7-more>Показать ещё '+Math.min(PAGE_SIZE,products.length-visible.length)+'</button><span>Показано '+visible.length+' из '+products.length+'</span></div>':'')+'</div>'+
+ (products.length>visible.length?'<div class="sv7-load-more"><button type="button" data-v7-more>Показать ещё '+Math.min(loadMoreStep(state.limit),products.length-visible.length)+'</button><span>Показано '+visible.length+' из '+products.length+'</span></div>':'')+'</div>'+
  '<aside class="sv3-fitting'+(hasContent?' has-content':'')+(state.sheetOpen&&hasContent?' is-open':'')+'" aria-label="Примерочная"><button type="button" class="sv3-sheet-toggle" aria-controls="sv7FittingBody" aria-expanded="'+String(state.sheetOpen&&hasContent)+'" data-v3-sheet><span>'+icon('palette',20)+' Примерочная <small>'+esc(sheetSummary)+'</small></span><span class="sv3-sheet-chevron">'+icon('chevron',18)+'</span></button>'+
  (!hasContent?'<div class="sv7-fitting-empty"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2>'+icon('palette',20)+'</div><p>Нажми «Примерить» на карточке, чтобы увидеть оформление на своём профиле.</p></div>':'')+
  '<div class="sv3-fitting-body" id="sv7FittingBody"><div class="sv7-fitting-header"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2><div class="sv14-fit-actions"><button type="button" class="sv3-reset sv14-close" data-sv14-close aria-label="Свернуть примерочную">×</button><button type="button" class="sv3-reset" data-v3-reset aria-label="Сбросить примерку"'+(!items.length&&!frameDesign&&!reaction||state.busy||ctx.busy?' disabled':'')+'>'+icon('reset',16)+'</button></div></div>'+
@@ -608,13 +618,14 @@ function refresh(selector){
  if(typeof renderAniCoinShop==='function'&&typeof currentView!=='undefined'&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
  if(selector)focusCurrent(selector);
 }
-function filterChanged(selector,replaceRoute=false){state.limit=PAGE_SIZE;route(false,replaceRoute);refresh(selector);}
+function filterChanged(selector,replaceRoute=false){state.limit=INITIAL_LIMIT;route(false,replaceRoute);refresh(selector);}
 function tryItem(id,trigger){
  if(state.busy||latestCtx?.busy)return;
  const p=find(id);if(!p||(!onSale(p)&&!latestCtx?.store?.owned?.includes(id)))return;
+ const fromArtwork=trigger?.hasAttribute?.('data-v3-try-art');
  if(p.type==='frame')frameDesign=null;
- if(p.type==='reaction'){state.reactionPreview=state.reactionPreview===id?null:id;}
- else{state.trial[p.type]=state.trial[p.type]===id?null:id;}
+ if(p.type==='reaction'){state.reactionPreview=!fromArtwork&&state.reactionPreview===id?null:id;}
+ else{state.trial[p.type]=!fromArtwork&&state.trial[p.type]===id?null:id;}
  lastTrySelector=(trigger?.closest?.('.sv12-gallery')?'.sv12-gallery ':'.sv3-item ')+'[data-v3-try="'+id+'"]';state.comparison='trial';
  const chosen=p.type==='reaction'?state.reactionPreview===id:state.trial[p.type]===id;
  state.previewMode=chosen?(p.type==='reaction'?'reaction':['plate','commentfx'].includes(p.type)?'comment':'profile'):(state.reactionPreview?'reaction':(state.trial.plate||state.trial.commentfx)?'comment':'profile');
@@ -706,14 +717,14 @@ function mount(section,ctx){
   if(t.hasAttribute('data-v7-rarity-chip')){const id=t.dataset.v7RarityChip;state.rarity=Object.hasOwn(rarityLabels,id)?id:'';filterChanged('[data-v7-rarity-chip="'+state.rarity+'"]');return;}
   if(t.hasAttribute('data-v3-sort')){if(sorts.some(s=>s[0]===t.dataset.v3Sort))state.sort=t.dataset.v3Sort;filterChanged('[data-v3-sort]');return;}
   if(t.hasAttribute('data-animated-set')){if(state.busy||ctx.busy)return;const set=animeSets().find(s=>s.id===t.dataset.animatedSet);if(!set)return;state.trial=Object.create(null);frameDesign=null;for(const id of set.items){const p=find(id);state.trial[p.type]=id;}state.reactionPreview=null;fittingStart();lastTrySelector='[data-animated-set="'+set.id+'"]';refresh(narrow()?'[data-v3-sheet]':lastTrySelector);if(set.shopWave&&!narrow())revealFitting();return;}
-  if(t.hasAttribute('data-v3-try')){tryItem(t.dataset.v3Try,t);return;}
+  if(t.hasAttribute('data-v3-try')||t.hasAttribute('data-v3-try-art')){tryItem(t.dataset.v3Try||t.dataset.v3TryArt,t);return;}
   if(t.hasAttribute('data-v17-replay')){root.KomiComments?.playReaction?.(t);return;}
   if(t.hasAttribute('data-v7-preview')){const mode=t.dataset.v7Preview;state.previewMode=mode==='reaction'&&state.reactionPreview?'reaction':mode==='comment'?'comment':'profile';resetPreviewScroll=true;refresh('[data-v7-preview="'+state.previewMode+'"]');return;}
   if(t.hasAttribute('data-v3-remove')){delete state.trial[t.dataset.v3Remove];if(!selected().length&&!state.reactionPreview){state.sheetOpen=false;state.status='';}refresh(narrow()&&!selected().length&&!state.reactionPreview?'[data-v7-search]':'[data-v3-reset]');return;}
   if(t.hasAttribute('data-v3-reset')){state.trial=Object.create(null);frameDesign=null;state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';resetPreviewScroll=true;refresh(lastTrySelector||(narrow()?'[data-v7-search]':'.sv3-fitting-head h2'));return;}
   if(t.hasAttribute('data-v3-reset-filters')||t.hasAttribute('data-v7-browse')){if(t.hasAttribute('data-v7-browse'))state.view='catalog';resetFilters();route();refresh('[data-v7-search]');return;}
   if(t.hasAttribute('data-v7-clear-search')){state.query='';filterChanged('[data-v7-search]');return;}
-  if(t.hasAttribute('data-v7-more')){const nextId=currentItems(ctx)[state.limit]?.id;state.limit+=PAGE_SIZE;route();refresh(nextId?'[data-v3-try="'+nextId+'"]':'[data-v7-more]');return;}
+  if(t.hasAttribute('data-v7-more')){const nextId=currentItems(ctx)[state.limit]?.id;state.limit+=loadMoreStep(state.limit);route();refresh(nextId?'[data-v3-try="'+nextId+'"]':'[data-v7-more]');return;}
   if(t.hasAttribute('data-v3-sheet')||t.hasAttribute('data-sv14-close')){state.sheetOpen=t.hasAttribute('data-v3-sheet')&&!state.sheetOpen;refresh(!state.sheetOpen&&lastTrySelector?lastTrySelector:'[data-v3-sheet]');return;}
   if(t.hasAttribute('data-v7-login')){if(typeof openAuthModal==='function')openAuthModal('login');return;}
   if(t.hasAttribute('data-v3-promo')){openPromo(ctx.owner||'',section.parentElement);return;}
@@ -747,6 +758,31 @@ function mount(section,ctx){
   if(state.sheetOpen&&narrow()){state.sheetOpen=false;refresh(lastTrySelector||'[data-v3-sheet]');}
  });
 }
+function hydrateShopEntry(container, markup) {
+ const entry=container.querySelector(':scope > #shop.komi-static-shop');
+ if(!entry)return null;
+ const next=document.createElement('template');
+ next.innerHTML=markup;
+ const shop=next.content.firstElementChild;
+ const header=entry.querySelector('.sv3-topbar'),newHeader=shop.querySelector('.sv3-topbar');
+ const heading=header?.querySelector('h1'),newHeading=newHeader?.querySelector('h1');
+ if(!heading||!newHeading)return null;
+ heading.id=newHeading.id;
+ if(heading.textContent!==newHeading.textContent)heading.textContent=newHeading.textContent;
+ const icon=newHeading.previousElementSibling;
+ if(icon)heading.before(icon);
+ for(const child of [...header.children])if(!child.contains(heading))child.remove();
+ header.append(...[...newHeader.children].slice(1));
+ const notice=entry.querySelector('[data-shop-first-paint-notice]');
+ const nextNotice=shop.querySelector(':scope > .sv3-price-notice');
+ const keepNotice=notice && nextNotice && notice.textContent===nextNotice.textContent;
+ for(const child of [...entry.children])if(child!==header && !(keepNotice&&child===notice))child.remove();
+ if(keepNotice)nextNotice.remove();
+ entry.append(...[...shop.children].slice(1));
+ for(const node of [...container.children])if(node!==entry)node.remove();
+ for(const attr of shop.attributes)entry.setAttribute(attr.name,attr.value);
+ return entry;
+}
 function render(container,ctx){
  if(!container)return;latestCtx=ctx;
  // Read native disclosures before replacing the storefront, even before their toggle event.
@@ -764,14 +800,22 @@ function render(container,ctx){
  if(state.owner!==owner){dismissPromo(activePromo,false);if(pendingConfirmation&&pendingConfirmation.owner!==owner)pendingConfirmation.cancel();state.owner=owner;dismissedOperation='';state.comparison='trial';lastTrySelector=null;state.trial=Object.create(null);frameDesign=null;savedLook='';lookDraft='';appearanceMessage='';state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.earnOpen=false;state.busy=false;state.status='';resetPreviewScroll=true;}
  const previewScroll=resetPreviewScroll?0:container.querySelector?.('.sv7-fitting-scroll')?.scrollTop||0;
  resetPreviewScroll=false;
- container.innerHTML=layout(ctx);const section=container.querySelector('#shop.komi-shop-v3');
+ const markup=layout(ctx);
+ let section=hydrateShopEntry(container,markup);
+ if(!section){container.innerHTML=markup;section=container.querySelector('#shop.komi-shop-v3');}
  root.KomiCollectMotion?.paintBalance(section?.querySelector('[data-shop-wallet]'),ctx.store?.balance??ctx.wallet?.balance,ctx.owner,'shop');
  root.KomiCollection?.bindCardTilt?.(container);
  if(section){
   mount(section,ctx);
-  const previewRegion=section.querySelector?.('.sv7-fitting-scroll');
-  if(previewRegion)previewRegion.scrollTop=previewScroll;
-  railSelectors.forEach((selector,index)=>{const rail=section.querySelector?.(selector);if(rail)rail.scrollLeft=railPositions[index];});
+  if(previewScroll){
+   const previewRegion=section.querySelector?.('.sv7-fitting-scroll');
+   if(previewRegion)previewRegion.scrollTop=previewScroll;
+  }
+  railSelectors.forEach((selector,index)=>{
+   if(!railPositions[index])return;
+   const rail=section.querySelector?.(selector);
+   if(rail)rail.scrollLeft=railPositions[index];
+  });
  }
  // Session/catalogue hydration can repaint after an input or clear handler has
  // already restored focus. Preserve only the current owner's active search.

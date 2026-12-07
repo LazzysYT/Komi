@@ -18,14 +18,14 @@
   }
   if (hasSDK()) return;
 
-  // Defer auto-ads on home, catalog and direct watch until
+  // Defer auto-ads on home, catalog, shop and direct watch until
   // a visitor actually engages with the page. Other entry routes retain the
   // ordinary after-paint startup. No audit/browser-specific behavior.
   const directWatch = Boolean(document.querySelector?.('meta[name="komi-watch-entry-id"]'));
   function isBrowseEntry() {
     const loc=root.location;
     if (!loc) return false;
-    if (directWatch || loc.pathname==='/catalog') return true;
+    if (directWatch || loc.pathname==='/catalog' || loc.pathname==='/shop' || loc.hash?.toLowerCase()==='#shop') return true;
     return /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
       (!loc.hash || loc.hash==='#home') && !/(?:^|[?&])anime=/.test(loc.search||'');
   }

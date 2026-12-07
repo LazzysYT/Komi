@@ -116,6 +116,16 @@
   const fontsForRoute = () => { if (!isHomeEntry()) activateFonts(); };
   window.addEventListener('popstate',fontsForRoute);
   window.addEventListener('hashchange',fontsForRoute);
+  let coldShopEntry = location.pathname === '/shop' || location.hash.toLowerCase() === '#shop';
+  if (coldShopEntry) {
+    window.komiRestoreShopDeferredStyles = () => {
+      coldShopEntry = false;
+      for (const link of document.querySelectorAll('link[data-komi-deferred-style="watch"],link[data-komi-deferred-style="profile"]')) {
+        if (link.sheet) link.media = 'all';
+      }
+      delete window.komiRestoreShopDeferredStyles;
+    };
+  }
   const catalogStyles = [...(document.querySelectorAll?.('link[data-komi-catalog-href]') || [])];
   const routeStyles = [...(document.querySelectorAll?.('link[data-komi-route-style-href]') || [])];
   if (routeStyles.length) {
@@ -197,8 +207,10 @@
     }
     if (event.target?.matches?.('link[data-komi-deferred-style]')) {
       if (event.target.dataset.komiCatalogHref) return;
+      const owner = event.target.dataset?.komiDeferredStyle;
+      if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
       event.target.media = 'all';
-      if (event.target.dataset?.komiDeferredStyle === 'base') {
+      if (owner === 'base') {
         // Full stylesheet includes the same rules in their original order.
         // Once ready, discard the temporary first-paint stylesheet.
         document.querySelector('link[data-komi-first-paint]')?.remove();

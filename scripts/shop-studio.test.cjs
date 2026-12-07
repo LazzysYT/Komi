@@ -78,6 +78,7 @@ function fixture(options={}){
  const window={location,
    history:{state:null,replaceState(_state,_title,url){setUrl(url);}},
    matchMedia:query=>({matches:query==='(max-width: 980px)'?viewport.narrow:
+     query==='(max-width: 767px)'?!!options.mobilePage:
      query==='(max-height: 800px)'?viewport.height<=800:
      query==='(prefers-reduced-motion: reduce)'?viewport.reducedMotion:false}),
    addEventListener(name,listener){windowHandlers[name]=listener;},
@@ -137,6 +138,22 @@ test('pagination exposes each title and new cosmetic once, without retired produ
  assert.equal(new Set(f.ids).size,44);
  assert.deepEqual(f.ids.filter(id=>f.product(id).type!=='title').sort(),['frame_ghoul_seal','name_mangaka_ink','showcase_personal_cinema','xp_story_rhythm']);
  assert.match(f.html,/data-v7-category-select/);
+});
+
+test('mobile first page is smaller, expanding preserves order and existing shared page URLs',async()=>{
+ const f=fixture({mobilePage:true});
+ assert.equal(f.ids.length,12);
+ const first=f.ids;assert.match(f.html,/Показать ещё 12/);
+ await f.click('data-v7-more');assert.equal(f.ids.length,24);
+ assert.deepEqual(f.ids.slice(0,12),first);
+ assert.equal(f.url.searchParams.get('shop_page'),'1');
+ await f.click('data-v7-more');assert.equal(f.ids.length,44);
+ assert.equal(new Set(f.ids).size,44);
+ assert.equal(f.url.searchParams.get('shop_page'),'2');
+ const shared=fixture({mobilePage:true,url:'https://komianime.online/shop?shop_page=2'});
+ assert.deepEqual(shared.ids,f.ids);
+ f.input('кОлЛеКцИоНеР');assert.deepEqual(f.ids,['title_collector']);
+ assert.equal(f.url.searchParams.has('shop_page'),false);
 });
 
 test('local search is case-insensitive, retains fitting choices, and clear restores focus and results',async()=>{

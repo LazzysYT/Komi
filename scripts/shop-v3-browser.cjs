@@ -7,7 +7,7 @@ const entry=new URL('/#shop',origin).href;
 async function verifyShopEntry(browser,width){
  const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
  let resumeApp;
- const appGate=new Promise(resolve=>{resumeApp=resolve;});
+ let appGate=new Promise(resolve=>{resumeApp=resolve;});
  try{
   await page.route('**/app-main.js?*',async route=>{await appGate;await route.continue();});
   // Static CI servers do not have Vercel's /shop rewrite.
@@ -43,12 +43,18 @@ async function verifyShopEntry(browser,width){
   resumeApp();
   const hydrated='#shop.komi-shop-studio:not(.komi-static-shop)';
   assertShopGap(await geometry(hydrated),expectedMargin);
-  await page.goto(new URL('/shop',origin).href,{waitUntil:'domcontentloaded'});
+  appGate=new Promise(resolve=>{resumeApp=resolve;});
+  await page.goto(new URL('/shop',origin).href,{waitUntil:'commit'});
+  await shell.waitFor();
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('komiMasthead')).position==='fixed');
+  const directFirst=await geometry('#shop.komi-static-shop');
+  resumeApp();
   const direct=await geometry(hydrated);
   assert.equal(direct.target,false);
   assert.equal(direct.margin,0,JSON.stringify(direct));
   assert.equal(direct.gap,68,JSON.stringify(direct));
-  console.log('PASS '+width+'px: legacy #shop before/after hydration, direct /shop unchanged');
+  assert.equal(directFirst.gap,direct.gap,JSON.stringify({first:directFirst,hydrated:direct}));
+  console.log('PASS '+width+'px: legacy #shop and direct /shop maintain the same geometry from first paint');
  }finally{resumeApp();await page.close();}
 }
 function assertShopGap(geometry,expectedMargin){
@@ -60,7 +66,7 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
-  for(const width of [390,850,1536]) await verifyShopEntry(browser,width);
+  for(const width of [320,375,390,768,850,1440,1536]) await verifyShopEntry(browser,width);
   for(const width of [1536,390]){
    const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
    const writes=[];
@@ -108,17 +114,16 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    assert.equal(geometry.mastheadPosition,'fixed',JSON.stringify(geometry));
    assert.ok(hasClearance,
      'The fixed masthead reserves room for the storefront tools: '+JSON.stringify(geometry));
-   const cards=shop.locator('.sv3-item');
+   const cards=shop.locator('.sv3-item'),initialCount=width<=767?12:24;
    const available=await page.evaluate(()=>{
     const c=window.KomiShopCatalog;
     return c.items.filter(item=>!item.setPiece&&c.isOnSale(item.id)).map(item=>item.id);
    });
-   assert.equal(await cards.count(),24);
+   assert.equal(await cards.count(),initialCount);
    assert.equal(await shop.locator('.sv12-gallery').count(),0,'no gallery in the general catalog');
    assert.equal(await shop.locator('[data-v7-category-select]').count(),1);
    for(const id of expectedIds)assert.ok(available.includes(id),id+' stays on sale');
    assert.ok(await shop.locator('.sv3-item:not([data-item-type="title"])').count()>=4);
-   if(available.includes('frame_torii'))assert.equal(await shop.locator('[data-item-id="frame_torii"]').count(),1);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    const chooseCategory=async value=>{
     if(width<=767)await shop.getByLabel('Категория товаров').selectOption(value);
@@ -128,17 +133,17 @@ const expectedIds=['title_gojo_infinity','title_tanjiro_current','title_frieren_
    assert.equal(await shop.locator('.sv12-gallery').count(),1,'gallery is shown in Titles');
    assert.equal(await shop.locator('.sv3-item:not([data-item-type="title"])').count(),0);
    await chooseCategory('all');
-   assert.equal(await cards.count(),24);
+   assert.equal(await cards.count(),initialCount);
    assert.equal(await shop.locator('.sv12-gallery').count(),0);
    await shop.locator('[data-v7-more]').click();
-   assert.equal(await cards.count(),Math.min(48,available.length));
+   assert.equal(await cards.count(),Math.min(width<=767?24:48,available.length));
    const visible=await cards.evaluateAll(nodes=>nodes.map(node=>node.dataset.itemId));
    assert.equal(new Set(visible).size,visible.length,'load more does not duplicate cards');
    assert.equal(await shop.locator('.sv12-gallery').count(),0);
    const search=shop.locator('[data-v7-search]');
    // New cosmetics can move existing items below the first two pages, but the
    // customer must still be able to find and preview every prior product.
-   for(const id of expectedIds){
+   for(const id of [...expectedIds,...(available.includes('frame_torii')?['frame_torii']:[])]){
     const label=await page.evaluate(x=>window.KomiShopCatalog.find(x).label,id);
     await search.fill(label);
     const previous=shop.locator('[data-item-id="'+id+'"]');

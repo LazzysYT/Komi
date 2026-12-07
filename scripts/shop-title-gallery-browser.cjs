@@ -93,7 +93,7 @@ const html='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta nam
    await p.evaluate(()=>window.KomiShopV3.reset());
    await p.locator('[data-v7-view="catalog"]').click();
    assert.equal(await p.locator('.sv12-gallery').count(),1);
-   assert.equal(await p.locator('.sv3-item').count(),24);
+   assert.equal(await p.locator('.sv3-item').count(),width<=767?12:24);
    assert.equal(await p.locator('.sv3-item:not([data-item-type="title"])').count(),4);
    await p.locator('.sv12-gallery [data-v3-try="title_gojo_infinity"]').click();
    assert.deepEqual(await p.evaluate(()=>window.KomiShopV3.selected()),['title_gojo_infinity']);

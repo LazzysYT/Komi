@@ -110,7 +110,11 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
    assert.equal(await earlyHeading.textContent(),title.title);
    assert.equal(await inline.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).display),'none',
      'Do not lay out the shared homepage chrome under a direct-player first paint');
-   await earlyHeading.evaluate(node=>{node.dataset.watchEntryTest='same-heading';});
+   await earlyHeading.evaluate(node=>{
+    node.dataset.watchEntryTest='same-heading';
+    node.parentElement.dataset.watchEntryGroupTest='same-group';
+    node.parentElement.querySelector('.komi-watch-title-back').dataset.watchEntryBackTest='same-back';
+   });
    releaseApp();
    await inline.waitForFunction(()=>typeof openWatchModal==='function');
    assert.equal(await inline.locator('#watchModal.active .komi-player-heading h1').count(),0,
@@ -122,6 +126,10 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   }
   assert.equal(await inline.locator('#watchModal .komi-player-heading h1').textContent(),title.title);
   assert.equal(await inline.locator('#watchModal .komi-player-heading h1').getAttribute('data-watch-entry-test'),'same-heading');
+  assert.equal(await inline.locator('#watchModal .komi-player-heading > div').first().getAttribute('data-watch-entry-group-test'),'same-group');
+  assert.equal(await inline.locator('#watchModal .komi-player-heading .komi-watch-title-back').getAttribute('data-watch-entry-back-test'),'same-back');
+  assert.equal(await inline.locator('#watchModal .komi-player-heading .komi-watch-entry-meta').count(),0,
+    'Use real episode metadata when the persistent heading is hydrated');
   const episodeLabel=inline.locator('#watchModal.active .komi-player-heading p').first();
   assert.match(await episodeLabel.textContent(),/Сезон 1 · Серия 2 из 2/);
   assert.equal(new URL(inline.url()).searchParams.get('autoplay'),'1','Initial player startup retains the direct-entry route');

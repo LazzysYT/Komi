@@ -179,3 +179,17 @@
   border:2px solid transparent;
   background:linear-gradient(#111,#111) padding-box,linear-gradient(130deg,#494949,#fff 24%,#7c7c7c 42%,#eee 70%,#5a5a5a) border-box;
 }
+
+
+@media (any-pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  html:not([data-komi-motion="limited"]) :is(.kc-page .kc-card.kc-owned,.kcs-showcase .kcs-tile,#shop .sv3-item-scene,#shop .sv3-art-try) {
+    touch-action:pan-y pinch-zoom;
+  }
+  html:not([data-komi-motion="limited"]) .kc-obsidian-card.kc-touch-tilt {
+    transform:perspective(1000px) rotateX(var(--kc-tilt-x,0deg)) rotateY(var(--kc-tilt-y,0deg));
+    position:relative;z-index:2;
+  }
+  html:not([data-komi-motion="limited"]) .kc-obsidian-card.kc-touch-tilt > .kc-card-glare {
+    opacity:var(--kc-chrome-glare);
+  }
+}
