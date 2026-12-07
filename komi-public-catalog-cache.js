@@ -207,7 +207,11 @@
         if (data.snapshot) {
           let items;
           try {
-            if (!root.KomiHomeSnapshot) root.importScripts('/komi-home-snapshot.js?v=20261207-sample-worker');
+            if (!root.KomiHomeSnapshot) root.importScripts(
+              '/home-release-shelves.js?v=20261207-home-week-calendar',
+              '/home-discovery.js?v=20261207-bounded-home',
+              '/komi-home-snapshot.js?v=20261207-bounded-home'
+            );
             items=root.KomiHomeSnapshot.sample(cards,root.KomiPlayerCore.titleReleaseYear,root.KomiPlayerCore.titleTypeLabel);
           } catch {}
           root.postMessage({kind:'snapshot',items});

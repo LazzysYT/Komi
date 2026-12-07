@@ -285,7 +285,7 @@
   }
 
   // Keep the ranked set bounded even for the full public catalogue.
-  function popularTitles(animeList, now, excluded) {
+  function popularTitles(animeList, now, excluded, limit = 12) {
     const currentYear = new Date(now).getFullYear(), best = [];
     const compare = (a,b) => b.current - a.current || b.season - a.season || b.score - a.score;
     const seen = new Set(excluded);
@@ -299,13 +299,22 @@
       const season = current && Number(aired?.[1]) === year && Number(aired?.[2]) >= 1 && Number(aired?.[2]) <= 12
         ? Math.ceil(Number(aired[2])/3) : 0;
       const candidate = {anime,score:rating,current,season};
-      if (best.length === 12 && !(compare(candidate,best[11]) < 0)) continue;
+      if (best.length === limit && !(compare(candidate,best[limit - 1]) < 0)) continue;
       let at = best.length;
       while (at > 0 && compare(candidate,best[at-1]) < 0) at--;
       best.splice(at,0,candidate);
-      if (best.length > 12) best.pop();
+      if (best.length > limit) best.pop();
     }
     return best.map(item => item.anime);
+  }
+
+  // Exact candidates for a public home feed. Keep eight extra ranked
+  // candidates so recommendations can be recomputed if their fresh exclusions
+  // expire. Preserve source order for equal-ranked titles across both shelves.
+  function publicFeedCandidates(animeList, now) {
+    const recent = root.KomiHomeReleases?.selectRecent(animeList, {now}) || [];
+    const selected = new Set([...popularTitles(animeList, now, null, 20), ...recent.map(entry => entry.anime)]);
+    return animeList.filter(anime => selected.has(anime));
   }
 
   // Public recommendations reuse the loaded catalog. No view counts are implied.
@@ -380,7 +389,7 @@
       publicShelf = makePublicShelves();
     }
     const recentShelf = context.freezePublic ? recent?.markup ||
-      (releases?.renderRecent({reserveRecent:true,recentReady:context.scheduleReady===true,recentFailed:context.catalogFailed===true}) || '')
+      (releases?.renderRecent({reserveRecent:true,recentReady:(context.recentReady ?? context.scheduleReady)===true,recentFailed:context.catalogFailed===true}) || '')
       : recent.markup;
     const publicSections = context.freezePublic ? publicShelf : (cachedPublicHome.recommendations ??= makePublicShelves());
     const publicShelves = publicSections?.markup || '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
@@ -398,7 +407,7 @@
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, railControls(winterRailId, 'Прокрутка зимней подборки')) : '') +
       publicShelves +
-      (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context) || '' : '') +
+      (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context.scheduleAnimeList ? {...context,animeList:context.scheduleAnimeList} : context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +
       '</div>';
   }
@@ -676,5 +685,5 @@
       if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
     }
   }
-  root.KomiHomeDiscovery = {render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,renderResume,resumeEpisode,unfinished};
+  root.KomiHomeDiscovery = {publicFeedCandidates,render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,renderResume,resumeEpisode,unfinished};
 })(globalThis);

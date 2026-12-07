@@ -56,3 +56,46 @@ test('partial preview makes no fresh-release claim and an empty saved preview ca
  assert.match(full,/Свежий тайтл/);
  assert.doesNotMatch(full,/data-komi-fresh-placeholder/);
 });
+
+test('bounded public rows and persisted preview retain exact release links and quarter-ranked shelf IDs',()=>{
+ const now=new Date(2026,11,7,14).getTime();
+ const store=new Map();
+ const setup=()=>{
+  const context=vm.createContext({localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)}});
+  for(const file of ['player-core.js','home-release-shelves.js','home-discovery.js','komi-home-snapshot.js'])
+   vm.runInContext(code(file),context);
+  return context;
+ };
+ const fixtures=Array.from({length:10491},(_,i)=>item(String(i+1),'Title '+(i+1),{
+  shikiRating:9.8-(i%100)/100,airedOn:'2026-02-01'
+ }));
+ // The low-rated Q4 group must beat all the higher rated Q1 candidates.
+ // Equal rank must keep the source order, including across fresh exclusions.
+ for(let i=0;i<28;i++){
+  const key=['airedOn','aired_on','airDate'][i%3];
+  fixtures[10000+i]=item(String(10001+i),'Title '+(10001+i),{[key]:'2026-11-25',shikiRating:7,
+   ...(i<8?{lastEpisodeAddedAt:new Date(now-(i+1)*3600000).toISOString(),lastEpisodeNumber:'7',lastEpisodeSeason:'2'}:{})});
+ }
+ const cold=setup(), warm=setup(), preview=cold.KomiHomeSnapshot;
+ const rank=(scope,list,options={})=>{
+  const out=scope.KomiHomeDiscovery.render(input(list,{now,renderCard:a=>'<article data-test-title="'+a.id+'"></article>',...options}));
+  const from=out.indexOf('id="home-recommendations"');
+  const to=out.indexOf('<footer',from);
+  return [...out.slice(from,to).matchAll(/data-test-title="(\d+)"/g)].map(m=>m[1]);
+ };
+ const releases=(scope,list)=>Array.from(scope.KomiHomeReleases.selectRecent(list,{now}),entry=>entry.href);
+ const expected=rank(cold,fixtures);
+ const bounded=cold.KomiHomeDiscovery.publicFeedCandidates(fixtures,now);
+ assert.ok(bounded.length<=28);
+ assert.equal(expected.length,12);
+ assert.equal(expected[0],'10009');
+ assert.deepEqual(rank(setup(),bounded),expected);
+ assert.equal(releases(cold,fixtures).length,8);
+ assert.deepEqual(releases(cold,bounded),releases(cold,fixtures));
+ preview.persist(preview.sample(fixtures,a=>a.year,a=>a.type,now));
+ const restored=warm.KomiHomeSnapshot.read();
+ const frozen={freezePublic:true,publicReady:true,scheduleReady:false};
+ assert.deepEqual(releases(warm,restored),releases(cold,fixtures));
+ assert.deepEqual(rank(warm,restored,frozen),expected);
+ assert.deepEqual(rank(warm,fixtures,{...frozen,scheduleReady:true,catalogRevision:1}),expected);
+});

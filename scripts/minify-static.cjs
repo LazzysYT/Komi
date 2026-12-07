@@ -37,7 +37,11 @@ try {
   fs.writeFileSync(overrideOutput,overrides.css);
   const marker='<meta name="komi-turnstile-sitekey" content="">';
   if(overrides.html.split(marker).length!==2)throw Error('Missing or duplicate Turnstile configuration');
-  fs.writeFileSync(builtIndex,overrides.html.replace(marker,'<meta name="komi-turnstile-sitekey" content="'+publicSiteKey+'">'));
+  const feedLab=process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='test/bounded-home-feed';
+  const builtHtml=overrides.html.replace(marker,'<meta name="komi-turnstile-sitekey" content="'+publicSiteKey+'">');
+  fs.writeFileSync(builtIndex,feedLab
+    ? builtHtml.replace('</head>','<meta name="komi-bounded-home-lab" content="1"></head>')
+    : builtHtml);
   pending.push({input:index,output:builtIndex});
   for(const {input,output} of pending)fs.renameSync(output,input);
   require('./build-first-paint.cjs').buildFirstPaint(root);
