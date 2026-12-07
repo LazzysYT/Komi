@@ -5448,6 +5448,8 @@ async function komiLoadCatalogPages() {
                 if (event === 'SIGNED_OUT') komiClearGoogleAudio();
                 if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
                     window.KomiCollection?.authChanged(session?.user?.id || '');
+                    // The startup restore below already handles an empty initial session.
+                    if (event === 'INITIAL_SESSION' && !session?.user) return;
                     // Never call Supabase APIs synchronously inside an auth callback.
                     setTimeout(() => queueKomiSessionRestore(), 0);
                 }
