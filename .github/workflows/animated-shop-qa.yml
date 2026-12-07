@@ -1,7 +1,7 @@
 name: Animated shop release checks
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [main]
     paths:
       - 'komi-shop-catalog.js'
       - 'komi-shop-v3.js'

@@ -11,7 +11,7 @@ test('pending or failed avatar refresh never interrupts guest room sync; a faile
   let readFails=false, applied=0, pauses=0, refreshes=0, requests=0, rejectPresence;
   const context={
     isActive:()=>true,sampling:false,host:false,partyHeartbeat:0,performance:{now:()=>20000},
-    navigator:{onLine:true},chatStatus:{textContent:""},chatRevision:0,chatWrites:0,room:{id:'room'},partyRoom:null,roomOnline:false,
+    chatRevision:0,chatWrites:0,room:{id:'room'},partyRoom:null,roomOnline:false,
     status:{textContent:''},sampleAt:0,partyTimer:null,lastQueueRefresh:20000,lastPresenceRefresh:0,presencePending:false,
     async partyCall(){if(readFails)throw Error('room unavailable');return {};},
     partyPresenceCall(){requests++;return new Promise((_resolve,reject)=>{rejectPresence=reject;});},

@@ -21,7 +21,7 @@
             window.KomiPremium?.setClient(_supabase);
             window.KomiPremiumMedia?.setClient(_supabase);
         }
-        if (!['/catalog','/shop'].includes(location.pathname) && !['#catalog','#shop'].includes(location.hash.toLowerCase())) komiBindPremiumClient();
+        if (location.pathname !== '/catalog' && location.hash.toLowerCase() !== '#catalog') komiBindPremiumClient();
         window.KomiProfileExtras?.configure({client:_supabase,getViewer:()=>currentUser?.authUserId,onWallet:async(uid)=>{if(currentUser?.authUserId!==uid)return;try{await window.komiShopReloadStore?.();}catch{}}});
         const availableGenresList = ['Экшен', 'Романтика', 'Фэнтези', 'Киберпанк', 'Комедия', 'Приключения', 'Драма', 'Мистика', 'Меха', 'Спорт', 'Детектив', 'Повседневность', 'Исекай', 'Ужасы', 'Психологическое'];
         let audioCtx = null; // Create only after a user gesture; audio support is optional.
@@ -261,8 +261,6 @@ const komiSeoFirstPaintMarkup = /^\/(?:index\.html)?$/.test(location.pathname)
     ? (document.getElementById('mainContainer')?.innerHTML || '') : '';
 let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
-let komiSeoTitleLookup = null;
-let komiDirectWatchTitle = null;
 let komiWatchEntryReady = document.readyState === 'complete';
 if (!komiWatchEntryReady) document.addEventListener('DOMContentLoaded', () => {
     komiWatchEntryReady = true;
@@ -276,39 +274,19 @@ function komiMaybeOpenSeoAnime() {
     // Support existing shared /?anime= links while normalizing to a single permalink.
     const params = new URLSearchParams(location.search);
     const legacyId = params.get('anime');
-    const watchEntryId = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
-    const directId = location.pathname === '/anime/' + watchEntryId && params.get('autoplay') === '1' ? watchEntryId : null;
     const season = komiPositiveRouteNumber(params.get('season'));
     const episode = komiPositiveRouteNumber(params.get('episode'));
     let pendingId = '';
     try { pendingId = sessionStorage.getItem('komi_watch_deeplink_v1') || ''; } catch {}
-    const requested = directId || legacyId || pendingId;
+    const requested = legacyId || pendingId;
     if (!requested || !/^[1-9][0-9]{0,11}$/.test(requested)) return;
-    if (directId && !animeList.some(anime => String(anime.id) === directId)) {
-        const seed = document.getElementById('komiWatchEntryData');
-        if (seed) {
-            try {
-                const entry = JSON.parse(seed.textContent);
-                if (entry.id === directId && entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)) {
-                    const episodes = Array.isArray(entry.data.episodes) ? entry.data.episodes : [];
-                    komiDirectWatchTitle = {...entry.data,id:directId,shikimoriId:Number(directId),episodes,episodeCount:episodes.length,
-                        komiCardUpdatedAt:entry.updatedAt,komiDetailsLoadedAt:entry.updatedAt,komiDetailsLoaded:true};
-                    animeList.push(komiDirectWatchTitle);
-                }
-            } catch { /* The ordinary title lookup also handles a missing seed. */ }
-            seed.remove();
-        }
-    }
     if (!animeList.some(anime => String(anime.id) === requested)) {
         // A direct link must not wait for pagination through the whole catalogue.
         if (_supabase && komiSeoLookupId !== requested) {
             komiSeoLookupId = requested;
             const candidate = {id:requested,shikimoriId:Number(requested),komiCardUpdatedAt:null};
-            komiSeoTitleLookup = ensureKomiAnimeDetails(candidate).then(() => {
-                const stillRequested = directId ? location.pathname==='/anime/'+directId &&
-                    new URLSearchParams(location.search).get('autoplay')==='1' :
-                    new URLSearchParams(location.search).get('anime') === requested;
-                if (komiSeoDeepLinkOpened || !stillRequested) return;
+            void ensureKomiAnimeDetails(candidate).then(() => {
+                if (komiSeoDeepLinkOpened || new URLSearchParams(location.search).get('anime') !== requested) return;
                 const existing = animeList.find(anime => String(anime.id) === requested);
                 if (!existing) animeList.push(candidate);
                 komiMaybeOpenSeoAnime();
@@ -331,8 +309,6 @@ function komiMaybeOpenSeoAnime() {
         if (season) query.set('season',String(season));
         query.set('episode',String(episode));
     }
-    // The URL must continue to request the seeded player on reload, not the SEO page.
-    if (directId) query.set('autoplay','1');
     history.replaceState(null, '', '/anime/' + requested + (query.size ? '?' + query.toString() : '') + '#player');
     if (episode) void openWatchModal(requested, season, 0, null, episode);
     else void (async () => {
@@ -347,7 +323,6 @@ function komiMaybeOpenSeoAnime() {
 
 let komiCatalogLoadPending = null;
 let komiStartCatalogFromGuestProfile = null;
-let komiStartCatalogAfterShop = null;
 function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
     const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
@@ -2314,9 +2289,7 @@ async function komiLoadCatalogPages() {
 
         function render() {
             if (currentView !== 'profile' || profileTargetUser || currentUser?.authUserId) komiStartCatalogFromGuestProfile?.();
-            if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
-            if (currentView !== 'shop') window.komiRestoreShopDeferredStyles?.();
-            if (!['catalog','shop'].includes(currentView) || currentUser?.authUserId) komiBindPremiumClient();
+            if (currentView !== 'catalog' || currentUser?.authUserId) komiBindPremiumClient();
             if (currentView !== 'catalog') {
                 komiStartCatalogFromSeed?.();
                 window.komiActivateCatalogExtensions?.();
@@ -5379,8 +5352,6 @@ async function komiLoadCatalogPages() {
                 const { data: { session }, error } = await _supabase.auth.getSession();
                 if (error) throw error;
                 if (!session?.user) {
-                    const signedOutShop = !currentUser && currentView === 'shop' &&
-                        Boolean(document.querySelector('#shop.komi-shop-v3:not(.komi-static-shop)'));
                     komiSessionResolved = true;
                     window.komiSignalPlaybackAccountReady?.();
                     if (currentUser?.authUserId) {
@@ -5394,8 +5365,7 @@ async function komiLoadCatalogPages() {
                     // Drop the previously authenticated target before painting the own-profile route.
                     if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).has('profile'))
                         profileTargetUser = null;
-                    if (signedOutShop) renderHeaderUser();
-                    else render();
+                    render();
                     window.resumeKomiPartyInvite?.(false);
                     return;
                 }
@@ -6151,7 +6121,6 @@ async function komiLoadCatalogPages() {
             const owner = currentUser?.authUserId;
             // Profile lists can show titled cards before their catalog page arrives.
             // The early card cache is usable only for its verified account.
-            if (komiDirectWatchTitle?.id === id) return komiDirectWatchTitle;
             return animeList.find(anime => String(anime.id) === id) ||
                 (owner && komiSavedCardsOwner === owner ? komiSavedAnimeCards.get(id) : null);
         }
@@ -6688,7 +6657,6 @@ async function komiLoadCatalogPages() {
                 komiFindWatchTitle(id);
             if (!anime) return;
             komiActiveWatchTitle = anime;
-            if (komiDirectWatchTitle === anime) komiDirectWatchTitle = null;
             // Carry the visible source across episode/season navigation. A remembered
             // preference alone ranks below direct streams, so it cannot preserve an
             // explicit iframe voice choice. This does not persist automatic fallbacks.
@@ -6978,7 +6946,6 @@ async function komiLoadCatalogPages() {
                 : 'Серия ' + displayNumber + ' из ' + episodePresentation.mainCount;
             if (/^\/anime\/[1-9][0-9]{0,11}$/.test(location.pathname) && location.hash === '#player') {
                 const query = new URLSearchParams({season:String(activeSeason),episode:String(displayNumber)});
-                if (new URLSearchParams(location.search).get('autoplay') === '1') query.set('autoplay','1');
                 history.replaceState(null,'','/anime/' + anime.id + '?' + query.toString() + '#player');
                 window.KomiPageMeta?.syncWatch({
                     id:anime.id, title:anime.title, description:cleanAnimeDescriptionText(anime.desc),
@@ -7128,14 +7095,6 @@ async function komiLoadCatalogPages() {
                         related.map(title => renderCard(title,{variant:'watch-related'})).join('') + '</div></section>' : ''}
                 </div>
             `;
-            const entryHeading = document.getElementById('komiWatchEntryTitle');
-            if (entryHeading) {
-                const playerHeading = document.querySelector('#watchModalContent .komi-player-heading h1');
-                if (playerHeading?.textContent === entryHeading.textContent) {
-                    entryHeading.removeAttribute('id');
-                    playerHeading.replaceWith(entryHeading);
-                }
-            }
             presentWatch();
             document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
                 const group = playbackGroups.find(item => item.key === event.target.value);
@@ -7588,8 +7547,7 @@ async function komiLoadCatalogPages() {
 
         // Return visits paint the last complete PUBLIC home selection immediately.
         // Never read user progress/avatars from this cache; Supabase auth restores those.
-        if (currentView === 'home' && !new URLSearchParams(location.search).has('anime') &&
-            !document.querySelector('meta[name="komi-watch-entry-id"]')?.content) {
+        if (currentView === 'home' && !new URLSearchParams(location.search).has('anime')) {
             const cached = window.KomiHomeSnapshot?.read();
             komiHomeHasSavedPreview = Array.isArray(cached) && cached.length >= 5;
             const preview = komiHomeHasSavedPreview ? cached : window.KomiHomeSeed;
@@ -7627,28 +7585,6 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
-            const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
-            if (canonicalWatchEntry) {
-                for (const event of events) if (event !== 'focusin')
-                    window.addEventListener(event,start,{capture:true,once:true,passive:true});
-                const hasTitle = () => animeList.some(anime => String(anime.id) === canonicalWatchEntry && anime.komiDetailsLoaded);
-                // Large titles use a single targeted read. Only fall back to
-                // the whole catalogue if the read supplies no playable details.
-                if (!hasTitle()) {
-                    timer = setTimeout(() => { if (!hasTitle()) start(); },4000);
-                    if (komiSeoTitleLookup) void komiSeoTitleLookup.then(() => {
-                        if (hasTitle()) clearTimeout(timer);
-                        else start();
-                    },start);
-                }
-                return;
-            }
-            if (komiSeoTitleLookup && new URLSearchParams(location.search).has('anime')) {
-                for (const event of events) window.addEventListener(event,start,{capture:true,once:true,passive:true});
-                void komiSeoTitleLookup.then(start,start);
-                timer=setTimeout(start,4000);
-                return;
-            }
             if (currentView === 'catalog' && komiCatalogFirstCards && komiCatalogIsDefaultBrowse()) {
                 const resume = () => {
                     komiStartCatalogFromSeed = null;
@@ -7673,21 +7609,6 @@ async function komiLoadCatalogPages() {
                 komiStartCatalogFromGuestProfile = resume;
                 document.addEventListener('focusin',onSearchIntent,true);
                 document.addEventListener('click',onSearchIntent,true);
-                return;
-            }
-            if (currentView==='shop') {
-                const onShopCatalogIntent = event => {
-                    if (event.target.closest?.('#searchInput,[data-komi-click="random"]')) resume();
-                };
-                const resume = () => {
-                    komiStartCatalogAfterShop = null;
-                    document.removeEventListener('focusin',onShopCatalogIntent,true);
-                    document.removeEventListener('click',onShopCatalogIntent,true);
-                    start();
-                };
-                komiStartCatalogAfterShop = resume;
-                document.addEventListener('focusin',onShopCatalogIntent,true);
-                document.addEventListener('click',onShopCatalogIntent,true);
                 return;
             }
             if(currentView!=='home'||!komiHomePreviewCatalog||

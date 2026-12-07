@@ -34,7 +34,7 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
   overflow-wrap:anywhere;
 }
 #watchPartyModal.komi-party-room-active .komi-party-social-panel {
-  background:rgb(13 13 13 / .96) !important;
+  background:rgb(10 10 10 / .90) !important;
   border-color:rgb(255 255 255 / .10) !important;
   /* Keep this single glass pane while the general mobile rules disable blur
      on the denser catalog controls. The dark fallback remains readable. */
@@ -76,8 +76,7 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
 }
 #watchPartyModal.komi-party-room-active #partyParticipants {
   display:flex;align-items:center;position:relative;
-  min-width:0;margin-top:8px;width:fit-content;max-width:100%;
-  padding-inline:5px;background:#0d0d0d;border:1px solid var(--komi-divider);border-radius:10px;
+  min-width:0;margin-top:8px;
 }
 #watchPartyModal #partyParticipants summary {
   display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;
@@ -111,17 +110,7 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
   list-style:none;background:#161616;color:#fafafa;border:1px solid var(--pt-line);border-radius:10px;
   box-shadow:0 10px 25px #0009;
 }
-#watchPartyModal .komi-party-member-list li {
-  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-  padding:5px 8px;font-size:12px;overflow-wrap:anywhere;
-}
-#watchPartyModal .komi-party-member-role {
-  flex:none;padding:2px 5px;border:1px solid var(--pt-line);border-radius:5px;color:#d0d0d0;
-}
-#watchPartyModal .komi-party-member-role[data-host="true"] {background:#fafafa;color:#050505}
-#watchPartyModal.komi-party-room-active :is(#partyEpisode,#partyQueueList,#partyChatLength) {
-  font-variant-numeric:tabular-nums;
-}
+#watchPartyModal .komi-party-member-list li {padding:5px 8px;font-size:12px;overflow-wrap:anywhere}
 #watchPartyModal.komi-party-room-active #partyCopyInvite {
   background:#fafafa;color:#050505;border-color:#fafafa;
   transition:background-color .22s var(--party-motion), box-shadow .22s var(--party-motion), transform .22s var(--party-motion);

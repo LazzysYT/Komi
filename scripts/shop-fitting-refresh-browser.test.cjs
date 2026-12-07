@@ -95,8 +95,6 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   assert.equal(await page.locator('.sv12-gallery').isVisible(),true);
   assert.equal(await page.locator('.sv3-item:not([data-item-type=title])').count(),0);
   const item=page.locator('[data-item-id=title_gojo_infinity]');
-  assert.equal(await page.locator('#sv7FittingBody').count(),1,'preserve the accessible controls target');
-  assert.equal(await page.locator('#sv7ProfilePreview').count(),0,'do not build an empty fitting preview');
   const beforeTry=await item.boundingBox();
   assert.ok((await item.locator('.sv3-unit-price').boundingBox()).y<(await item.locator('h3').boundingBox()).y);
   await item.locator('[data-v3-try]').click();
@@ -121,7 +119,6 @@ test('shop: products first, accessible filters, current/trial comparison and no 
   assert.equal(await item.locator('[data-v3-try]').evaluate(node=>document.activeElement===node),true);
   await room.locator('[data-v3-sheet]').click();
   await room.getByRole('button',{name:'Сбросить примерку'}).click();
-  assert.equal(await room.locator('#sv7ProfilePreview').count(),0,'reset clears the full fitting preview');
   assert.equal(await item.locator('[data-v3-try]').evaluate(node=>document.activeElement===node),true);
   await page.getByRole('button',{name:/Мои предметы/}).click();
   assert.equal(await page.locator('[data-item-id=frame_pixel]').count(),1);

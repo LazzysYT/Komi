@@ -185,16 +185,6 @@
     // These deferred scripts run after the blocking catalog stylesheet.
     if (!document.getElementById('komiCatalogFirstPaintStyle')?.sheet) loadCatalogStyles();
   }
-  let coldShopEntry = location.pathname === '/shop' || location.hash.toLowerCase() === '#shop';
-  if (coldShopEntry) {
-    window.komiRestoreShopDeferredStyles = () => {
-      coldShopEntry = false;
-      for (const link of document.querySelectorAll('link[data-komi-deferred-style="watch"],link[data-komi-deferred-style="profile"]')) {
-        if (link.sheet) link.media = 'all';
-      }
-      delete window.komiRestoreShopDeferredStyles;
-    };
-  }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
     if (event.target?.id === 'komi-font-css') {
@@ -204,10 +194,8 @@
     }
     if (event.target?.matches?.('link[data-komi-deferred-style]')) {
       if (event.target.dataset.komiCatalogHref) return;
-      const owner = event.target.dataset?.komiDeferredStyle;
-      if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
       event.target.media = 'all';
-      if (owner === 'base') {
+      if (event.target.dataset?.komiDeferredStyle === 'base') {
         // Full stylesheet includes the same rules in their original order.
         // Once ready, discard the temporary first-paint stylesheet.
         document.querySelector('link[data-komi-first-paint]')?.remove();
@@ -257,11 +245,8 @@
     }
     styleObserver.disconnect();
   },{once:true});
-  const canonicalWatch = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
-  const incomingAnime = canonicalWatch || new URLSearchParams(location.search).get('anime');
-  const isWatchHandoff = canonicalWatch ? location.pathname === '/anime/' + canonicalWatch :
-    /^\/(?:index\.html)?$/.test(location.pathname);
-  if (isWatchHandoff && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
+  const incomingAnime = new URLSearchParams(location.search).get('anime');
+  if (/^\/(?:index\.html)?$/.test(location.pathname) && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
     const html = document.documentElement;
     html.classList.add('komi-watch-entry');
     // If scripts or the title lookup fail, offer a real exit instead of exposing a flash of home.

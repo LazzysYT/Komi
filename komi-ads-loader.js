@@ -21,11 +21,10 @@
   // Defer auto-ads on home and catalog until
   // a visitor actually engages with the page. Other entry routes retain the
   // ordinary after-paint startup. No audit/browser-specific behavior.
-  const directWatch = Boolean(document.querySelector?.('meta[name="komi-watch-entry-id"]'));
   function isBrowseEntry() {
     const loc=root.location;
     if (!loc) return false;
-    if (directWatch || ['/catalog','/shop'].includes(loc.pathname) || loc.hash?.toLowerCase()==='#shop') return true;
+    if (loc.pathname==='/catalog') return true;
     return /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
       (!loc.hash || loc.hash==='#home') && !/(?:^|[?&])anime=/.test(loc.search||'');
   }

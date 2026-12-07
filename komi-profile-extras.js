@@ -306,18 +306,14 @@ function renderShop(details,data,uid,opts){
 function mountShop(container,opts){
  const shop=container?.querySelector('#shop');if(!shop)return;
  style();const uid=opts.owner||'';if(shopOwner!==uid){shopOwner=uid;shopOpen=false;shopLinkOpened=false;}
- const previous=shop.querySelector('[data-kpe-shop]');
- const restoreFocus=previous?.contains(document.activeElement);
- const wasOpen=previous?.open===true;
- if(previous)previous.remove();
+ const previous=shop.querySelector('[data-kpe-shop]');if(previous)previous.remove();
  const directLink=new URL(root.location.href).searchParams.get('profile_extras')==='1';
  if(!directLink)shopLinkOpened=false;
- const panel=el('details','kpe-shop');panel.dataset.kpeShop='';panel.open=shopOpen||wasOpen||directLink&&!shopLinkOpened;
+ const panel=el('details','kpe-shop');panel.dataset.kpeShop='';panel.open=shopOpen||directLink&&!shopLinkOpened;
  const summary=el('summary','','Эффекты мини-карточки');summary.append(el('span','kpe-count',cat.products.length+' эффектов'));
  const content=el('div','kpe-shop-content');panel.append(summary,content);
  const tools=shop.querySelector('.sv7-shop-tools-content'),header=shop.querySelector('.sv3-topbar');
  if(tools)tools.prepend(panel);else if(header)header.after(panel);else shop.prepend(panel);
- if(restoreFocus)summary.focus({preventScroll:true});
  let loaded=false;function load(){if(loaded)return;loaded=true;renderShop(panel,null,uid,opts);if(uid)void read(uid).then(data=>{if(active(panel,uid))renderShop(panel,data,uid,opts);}).catch(()=>{if(active(panel,uid)){loaded=false;panel.querySelector('.kpe-shop-content')?.append(button('Повторить загрузку',load));}});}
  panel.addEventListener('toggle',()=>{shopOpen=panel.open;if(panel.open)load();});if(panel.open)load();
  if(directLink&&!shopLinkOpened){shopOpen=true;shopLinkOpened=true;if(tools)panel.scrollIntoView({block:'start'});}
