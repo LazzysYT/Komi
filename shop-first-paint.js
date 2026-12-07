@@ -4,7 +4,7 @@
     const isShopAnchor=()=>location.pathname==='/'&&location.hash.toLowerCase()==='#shop';
     const isShop=()=>location.pathname==='/shop'||location.hash.toLowerCase()==='#shop';
     const waitLimit=8000;
-    let deferredDone=false, timer=0;
+    let deferredDone=false, timer=0, pendingStyle=null;
     function container(){return document.getElementById('mainContainer');}
     function rendered(main){return !!main?.querySelector(':scope > #shop:not(.komi-static-shop)');}
     function unavailable(main){
@@ -19,9 +19,37 @@
         // The initial shell may already have been replaced by another route.
         main.innerHTML='<section id="shop" class="komi-static-shop komi-shop-v3 komi-shop-v5 komi-shop-studio" aria-labelledby="komi-static-shop-title"><div class="sv3-heading"><h1 id="komi-static-shop-title">Витрина</h1></div><div class="komi-shop-entry-error"><p role="alert">Не удалось загрузить товары.</p><button type="button" data-komi-shop-retry>Повторить</button></div></section>';
     }
+    function shopStyleReady(){
+        const link=document.querySelector('link[data-komi-deferred-style="shop"]');
+        if(!link)return true; // An embedded shop may already load its own CSS.
+        if(link.sheet){
+            if(link.media!=='all')link.media='all';
+            return true;
+        }
+        if(pendingStyle?.link===link)return false;
+        pendingStyle?.stop();
+        // Keep the reserved, styled entry shell. Hydrating against the generic
+        // grid before the dedicated CSS loads shifts the visible shop.
+        const stop=()=>{
+            clearTimeout(deadline);
+            link.removeEventListener('load',loaded);
+            link.removeEventListener('error',failed);
+            if(pendingStyle?.link===link)pendingStyle=null;
+        };
+        const loaded=()=>{stop();render();};
+        const failed=()=>{stop();const main=container();if(!rendered(main))unavailable(main);};
+        const deadline=setTimeout(failed,waitLimit);
+        pendingStyle={link,stop};
+        link.addEventListener('load',loaded,{once:true});
+        link.addEventListener('error',failed,{once:true});
+        // A route-specific shell can defer even the URL; the app has already
+        // requested it when switching from the catalog.
+        return false;
+    }
     function render(main=container()){
         if(!main||!isShop()||!deferredDone)return;
         clearTimeout(timer);
+        if(!shopStyleReady())return;
         try{
             if(typeof root.renderAniCoinShop!=='function'||typeof root.KomiShopV3?.render!=='function'||!Array.isArray(root.KomiShopCatalog?.items)||!root.KomiShopCatalog.items.length){
                 unavailable(main);return;

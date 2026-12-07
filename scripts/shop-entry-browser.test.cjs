@@ -144,3 +144,53 @@ test('six-digit AniCoin balance fits the mobile shop masthead without covering t
   }
  }finally{await browser.close();}
 });
+
+test('direct shop keeps the first-paint shell until dedicated CSS loads, and offers retry on CSS failure',{skip:!chromium,timeout:25000},async()=>{
+ const origin='https://shop-style-entry.test';
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+ try{
+  for(const fail of [false,true]){
+   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+   const gate=promise(),requested=promise();
+   try{
+    await page.addInitScript(()=>{
+     window.shopLayoutShifts=[];
+     new PerformanceObserver(list=>{
+      for(const entry of list.getEntries())if(!entry.hadRecentInput)window.shopLayoutShifts.push(entry.value);
+     }).observe({type:'layout-shift',buffered:true});
+    });
+    await page.route('**/*',async route=>{
+     const url=new URL(route.request().url());
+     if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
+     const rel=url.pathname==='/shop'?'index.html':url.pathname.slice(1);
+     if(rel==='komi-shop-v5.css'){
+      requested.resolve();await gate.wait;
+      if(fail)return route.abort();
+     }
+     const file=path.resolve(root,rel);
+     if(!file.startsWith(root+path.sep))return route.abort();
+     try{return await route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]});}
+     catch{return route.fulfill({status:404});}
+    });
+    await page.goto(origin+'/shop',{waitUntil:'commit'});
+    await requested.wait;
+    await page.waitForFunction(()=>document.readyState!=='loading'&&!!window.KomiShopV3);
+    const shell=page.locator('#shop.komi-static-shop');
+    await shell.getByRole('heading',{name:'Витрина'}).waitFor();
+    assert.equal(await page.locator('#shop:not(.komi-static-shop) .sv3-item').count(),0);
+    gate.resolve();
+    if(fail){
+     await shell.getByRole('alert').getByText('Не удалось загрузить товары.').waitFor();
+     await shell.getByRole('button',{name:'Повторить'}).waitFor();
+     assert.equal(await page.locator('#shop:not(.komi-static-shop) .sv3-item').count(),0);
+    }else{
+     await page.locator('#shop:not(.komi-static-shop) .sv3-item').first().waitFor();
+     assert.equal(await page.locator('link[data-komi-deferred-style="shop"]').getAttribute('media'),'all');
+     // Allow the observer to deliver the hydration frame, not just its DOM.
+     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+     assert.ok(await page.evaluate(()=>shopLayoutShifts.reduce((sum,value)=>sum+value,0))<.03);
+    }
+   }finally{gate.resolve();await page.close();}
+  }
+ }finally{await browser.close();}
+});
