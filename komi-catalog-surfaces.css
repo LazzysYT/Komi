@@ -45,6 +45,7 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-card { back
   pointer-events: none;
 }
 :is(.komi-poster-card .komi-discovery-poster, .komi-title-sidebar .komi-journey-detail-art) > img[data-komi-poster-state="loading"] { opacity: 0; }
+:is(.komi-poster-card .komi-discovery-poster, .komi-title-sidebar .komi-journey-detail-art):has(> img[data-komi-poster-quiet])::before { animation: none; }
 @keyframes komi-poster-pulse { 50% { opacity: .5; } }
 
 body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-rating {
@@ -143,7 +144,28 @@ body.komi-media-hub #mainContainer .komi-poster-overlay .komi-poster-details { b
   body.komi-media-hub #mainContainer .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-discovery-poster img { transform: scale(1.02); }
   .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-poster-overlay { visibility: visible; opacity: 1; }
 }
+.komi-saved-card-play { display: none; }
 @media (hover: none), (pointer: coarse) {
+  body.komi-media-hub #mainContainer .komi-saved-card-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 42px;
+    margin-block: 6px;
+    padding-inline: 6px;
+    border: 1px solid var(--komi-mono-edge);
+    border-radius: 8px;
+    background: var(--komi-mono-control);
+    color: var(--komi-mono-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .komi-saved-card-play svg { width: 16px; height: 16px; flex: 0 0 16px; }
   .komi-poster-card-body:has([data-komi-poster-status] :focus-visible) .komi-poster-overlay { visibility: hidden; opacity: 0; }
 }
 

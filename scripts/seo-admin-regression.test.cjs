@@ -134,7 +134,7 @@ test('exact episode share gets its own preview while the anime card owns the can
     assert.match(res.body, /<title>Тест — серия 2 — KomiAnime<\/title>/);
     assert.match(res.body, /rel="canonical" href="https:\/\/komianime\.online\/anime\/42"/);
     assert.match(res.body, /property="og:url" content="https:\/\/komianime\.online\/anime\/42\?season=1&amp;episode=2#player"/);
-    assert.match(res.body, /Студия: Studio/);
+    assert.match(res.body, /<dl class="komi-title-bento"[^>]*>[\s\S]*?<dt>Студия<\/dt>\s*<dd>Studio<\/dd>/);
     assert.match(res.body, /Союзники, друзья и враги/);
     assert.match(res.body, /Доступные серии/);
     const json = JSON.parse(res.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);

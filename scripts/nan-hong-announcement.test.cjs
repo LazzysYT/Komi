@@ -39,14 +39,14 @@ test('actual SSR catalog and title render the announcement; a valid future alter
   const original=global.fetch;
   let verified=false;
   global.fetch=async url=>{
-    const isCard=new URL(url).pathname.endsWith('komi_catalog_cards');
+    const isCard=/\/komi_catalog_(?:cards|first_screen)$/.test(new URL(url).pathname);
     return {ok:true,json:async()=>[{shikimori_id:id,data:isCard?(verified?{...stale,mainEpisodeCount:1,extraEpisodeCount:1,komiCvhSourceChecked:true}:stale):
       {...base,episodes:verified?mixed:wrong}}]};
   };
   try {
     let res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
     assert.equal(res.statusCode,200);
-    assert.match(res.body,new RegExp(year+' · Анонс'));
+    assert.match(res.body,new RegExp(year+' • ONA • Анонс'));
     assert.doesNotMatch(res.body,/32 сер\./);
     res=response(); await anime({method:'GET',query:{id:String(id)}},res);
     assert.equal(res.statusCode,200);
@@ -54,9 +54,9 @@ test('actual SSR catalog and title render the announcement; a valid future alter
     assert.doesNotMatch(res.body,/Доступно серий|Смотреть в KomiAnime|Открыть плеер|#player|Доступен внешний плеер/);
     verified=true;
     res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
-    assert.match(res.body,new RegExp(year+' · 1 сер\\. \\+ 1 доп\\.'));
+    assert.match(res.body,new RegExp(year+' • ONA • 1 сер\\. \\+ 1 доп\\.'));
     res=response(); await anime({method:'GET',query:{id:String(id)}},res);
     assert.match(res.body,/Доступно серий: 1\. Дополнительных выпусков: 1\./);
-    assert.match(res.body,/>Смотреть<\/a>/);
+    assert.match(res.body,/id="komiTitleWatchAction"[^>]*href="\/anime\/60566#player">▷ Смотреть онлайн<\/a>/);
   } finally {global.fetch=original;}
 });

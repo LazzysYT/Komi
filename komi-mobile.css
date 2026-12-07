@@ -50,7 +50,7 @@
 
 @media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
   html:not([data-komi-motion="limited"]) :is(.komi-catalog-card-grid,.komi-home-rail)
-  > .komi-motion-card:nth-child(-n+4) .komi-discovery-poster:has(>img[data-komi-poster-state="loading"])::before {
+  > .komi-motion-card:nth-child(-n+4) .komi-discovery-poster:has(>img[data-komi-poster-state="loading"]:not([data-komi-poster-quiet]))::before {
     content: "";
     position: absolute;
     z-index: 1;

@@ -257,12 +257,16 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 {
 body.komi-media-hub #mainContainer [data-komi-ssr-catalog] {
   min-height: 0 !important;
 }
-#catalog[data-komi-ssr-catalog] .komi-journey-catalog-title { min-height: 44px; }
+/* The first paint and live toolbar reserve the same title row, even when
+   the live reset button is not yet mounted. */
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-journey-catalog-title { min-height: 44px; }
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-journey-catalog-title h1 {
+  font-size: clamp(17px, 1.9vw, 23px) !important;
+}
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6[data-komi-ssr-catalog] > .komi-catalog-search {
   min-height: 50px;
 }
 #catalog[data-komi-ssr-catalog] .komi-catalog-quick-chips { min-height: 40px; }
-#catalog[data-komi-ssr-catalog] .komi-catalog-basic .form-group { min-height: 72px; }
 .komi-catalog-boot-trigger { display: none; }
 .komi-media-hub #mainContainer #catalog.komi-catalog-v6 > h1 {
   grid-column: 1 / -1 !important;
@@ -388,7 +392,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .catalog-filters-box
   color: var(--komi-muted);
 }
 .komi-catalog-v6 .form-group label { margin: 0; }
-.komi-catalog-v6 .komi-catalog-basic > .form-group { min-height: 68px; }
+.komi-catalog-v6 .komi-catalog-basic > .form-group { min-height: 69px; }
 .komi-catalog-v6 .komi-catalog-range {
   position: relative;
   padding-top: 26px;

@@ -54,13 +54,13 @@ test('actual SSR catalog and title handlers render the split with no episode fet
   try{
     let res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
     assert.equal(res.statusCode,200); assert.equal(calls.length,1);
-    assert.match(res.body,/<small>Сериал · 64 сер\. \+ 4 доп\.<\/small>/);
+    assert.match(res.body,/<small>Сериал • 64 сер\. \+ 4 доп\.<\/small>/);
     assert.doesNotMatch(res.body,/<small>Фильм[^<]+сер\./);
     res=response(); await anime({method:'GET',query:{id:'5114'}},res);
     assert.equal(res.statusCode,200); assert.equal(calls.length,2);
     assert.match(res.body,/<p>Доступно серий: 64\. Дополнительных выпусков: 4\.<\/p>/);
     assert.doesNotMatch(res.body,/Доступно серий: 68/);
-    assert.match(res.body,/>Смотреть<\/a>/);
+    assert.match(res.body,/id="komiTitleWatchAction"[^>]*href="\/anime\/5114#player">▷ Смотреть онлайн<\/a>/);
     res=response(); await anime({method:'GET',query:{id:'20'}},res);
     assert.match(res.body,/<p>Фильм доступен\.<\/p>/);
     res=response(); await anime({method:'GET',query:{id:'23'}},res);

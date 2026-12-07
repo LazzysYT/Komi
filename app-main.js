@@ -4241,9 +4241,12 @@ async function komiLoadCatalogPages() {
                     '<option value="'+status+'"'+(profileStatus===status?' selected':'')+'>'+(status||'Без статуса')+'</option>'
                 ).join('')+'</select></label>';
             const hideWatch=(KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) && !komiCatalogPlayable(anime);
+            const savedPlay = !hideWatch && (profileStatus !== null || libraryStatus !== null) ?
+                '<button class="komi-saved-card-play" type="button" data-komi-card-play="' + id + '" aria-label="Смотреть: ' + name + '">' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Смотреть</button>' : '';
             return '<article class="komi-catalog-card komi-motion-card komi-editorial-card komi-poster-card" data-komi-anime-id="' + id +
                 '"' + (hideWatch ? '' : ' data-komi-card-watch="inline"') + '><div class="komi-poster-card-body">' + link +
-                '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div>'+statusControl+
+                '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div>'+savedPlay+statusControl+
                 (libraryStatus !== null ? komiLibraryEpisodeProgress(anime,libraryStatus) : '')+'</article>';
         }
 

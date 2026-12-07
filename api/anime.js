@@ -213,12 +213,12 @@ module.exports = async function animePage(req,res) {
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="/komi-journey.css?v=20261205-chrome">
-<link rel="stylesheet" href="/komi-mobile.css?v=20261207-monochrome-layout">
+<link rel="stylesheet" href="/komi-mobile.css?v=20261207-monochrome-layout-quiet-posters">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261207-cinema-controls">
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261207-monochrome-layout">
-<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261207-monochrome-title">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261207-monochrome-title-backdrop">
 <link rel="stylesheet" href="/komi-comments.css?v=20261207-monochrome-title">
-<link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261207-monochrome">
+<link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261207-monochrome-saved-play">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">

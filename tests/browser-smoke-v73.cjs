@@ -18,7 +18,8 @@ const server=http.createServer((req,res)=>{
  if(titleRoute){
   res.writeHead(200,{'Content-Type':types['.html'],'Content-Security-Policy':csp,'Cache-Control':'no-store'});
   return res.end('<!doctype html><meta charset="utf-8"><meta name="komi-anime-id" content="'+titleRoute[1]+'">'+
-    '<h1>Карточка тестового аниме</h1><script defer src="/anime-watch-bridge.js"></script>');
+    '<h1>Карточка тестового аниме</h1><a class="action primary" href="/anime/'+titleRoute[1]+'#player">Смотреть онлайн</a>'+
+    '<script defer src="/anime-watch-bridge.js"></script>');
  }
  const route=['/','/catalog','/shop','/profile','/partners','/collection','/packs'].includes(pathname)?'/index.html':pathname;
  const file=path.resolve(root,'.'+route);
@@ -114,13 +115,21 @@ async function run(){
     });
     assert.deepEqual(reconcile,{same:true,updated:true,isolated:true,publicOnly:true},'reuse unchanged DOM without crossing account boundary');
 
-    if(name==='desktop') await card.hover();
-    else {
-      const actions=card.getByRole('button',{name:'Действия: QA Test 1',exact:true});
-      await actions.tap();
-      assert.equal(await actions.getAttribute('aria-expanded'),'true');
+    if(name==='desktop') {
+      await card.hover();
+      await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
+    } else {
+      const status=card.getByRole('button',{name:'Войти, чтобы добавить в список: QA Test 1',exact:true});
+      await status.tap();
+      await page.locator('#authModal.active').waitFor();
+      assert.equal(await status.getAttribute('aria-expanded'),'false','A guest sees sign-in, not a private status menu');
+      await page.locator('#authModal.active .komi-auth-close').click();
+      assert.equal(await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).isVisible(),false);
+      await card.locator('a.komi-discovery-card').tap();
+      await page.waitForURL(origin+'/anime/900001');
+      assert.equal(await page.getByRole('heading',{name:'Карточка тестового аниме'}).isVisible(),true);
+      await page.getByRole('link',{name:'Смотреть онлайн',exact:true}).tap();
     }
-    await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
     await page.locator('#watchModal.active').waitFor({state:'visible',timeout:20000});
     if (name.startsWith('mobile')) {
       await page.locator('#watchModal .komi-mobile-watch-episodes').click();
