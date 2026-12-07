@@ -136,10 +136,19 @@
       for (const event of inputEvents) window.removeEventListener(event,loadCatalogStyles,true);
       lead?.removeEventListener('load',afterPaint);
       lead?.removeEventListener('error',loadCatalogStyles);
-      for (const link of catalogStyles) {
+      // Keep one complete cascade in force. Applying the base bundle before
+      // its catalog overrides briefly changes the grid from two columns to three.
+      const loads = catalogStyles.map(link => new Promise(resolve => {
+        link.addEventListener('load',resolve,{once:true});
+        link.addEventListener('error',resolve,{once:true});
         link.href = link.dataset.komiCatalogHref;
-        delete link.dataset.komiCatalogHref;
-      }
+      }));
+      void Promise.all(loads).then(() => {
+        for (const link of catalogStyles) {
+          delete link.dataset.komiCatalogHref;
+          link.media = 'all';
+        }
+      });
     };
     const afterPaint = () => window.requestAnimationFrame(() => window.requestAnimationFrame(loadCatalogStyles));
     for (const event of inputEvents) window.addEventListener(event,loadCatalogStyles,{capture:true,once:true});
@@ -158,6 +167,7 @@
       return;
     }
     if (event.target?.matches?.('link[data-komi-deferred-style]')) {
+      if (event.target.dataset.komiCatalogHref) return;
       event.target.media = 'all';
       if (event.target.dataset?.komiDeferredStyle === 'base') {
         // Full stylesheet includes the same rules in their original order.
@@ -171,7 +181,7 @@
   const ensureShopStyle=()=>{
     if (/^\/(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.pathname) || /^#(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.hash.toLowerCase())) {
       const base=document.querySelector('link[data-komi-deferred-style="base"]');
-      if (base) base.media='all';
+      if (base && !base.dataset.komiCatalogHref) base.media='all';
     }
     if (location.pathname==='/shop'||location.hash.toLowerCase()==='#shop') {
       const link=document.querySelector('link[data-komi-deferred-style="shop"]');
@@ -205,7 +215,7 @@
     // A direct catalog response defers the bootstrap itself. Its noncritical
     // CSS may have finished before the capture listener could be installed.
     for (const link of document.querySelectorAll?.('link[data-komi-deferred-style="catalog"]') || []) {
-      if (link.sheet) link.media = 'all';
+      if (link.sheet && !link.dataset.komiCatalogHref) link.media = 'all';
     }
     styleObserver.disconnect();
   },{once:true});

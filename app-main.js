@@ -4636,9 +4636,21 @@ async function komiLoadCatalogPages() {
 
         function komiRefreshOpenTitleSearch() {
             const dropdown = document.getElementById('searchDropdown');
-            const query = document.getElementById('searchInput')?.value.trim();
-            if (dropdown?.classList.contains('active') && !window.KomiHybridSearch?.isUsers(query))
-                showSearchDropdown();
+            const input = document.getElementById('searchInput');
+            if (!dropdown?.classList.contains('active') || window.KomiHybridSearch?.isUsers(input?.value.trim())) return;
+            const focused = document.activeElement;
+            const resultId = dropdown.contains(focused) && focused?.dataset.komiSearchAnimeId;
+            const viewAll = dropdown.contains(focused) && focused?.classList.contains('komi-search-view-all');
+            const scrollTop = dropdown.scrollTop;
+            showSearchDropdown();
+            if (!resultId && !viewAll) return;
+            const next = resultId ? [...dropdown.querySelectorAll('[data-komi-search-anime-id]')]
+                .find(result => result.dataset.komiSearchAnimeId === resultId) : dropdown.querySelector('.komi-search-view-all');
+            if (next) {
+                dropdown.scrollTop = scrollTop;
+                next.focus({preventScroll:true});
+                next.scrollIntoView({block:'nearest',behavior:'instant'});
+            } else input?.focus({preventScroll:true});
         }
 
         function handleInstantSearch(q) {
@@ -7498,12 +7510,11 @@ async function komiLoadCatalogPages() {
                 const resume = () => {
                     komiStartCatalogFromSeed = null;
                     for (const event of events) window.removeEventListener(event,resume,true);
-                    window.removeEventListener('scroll',resume,true);
-                    start();
+                    if (komiHomeCatalogReady) resolve();
+                    else start();
                 };
                 komiStartCatalogFromSeed = resume;
                 for (const event of events) window.addEventListener(event,resume,{capture:true,once:true,passive:true});
-                window.addEventListener('scroll',resume,{capture:true,once:true,passive:true});
                 return;
             }
             if(currentView!=='home'||!komiHomePreviewCatalog||

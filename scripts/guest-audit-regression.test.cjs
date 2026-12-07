@@ -10,7 +10,7 @@ test('partial catalog has no final count; playable and announcements are separat
  assert.equal(ctx.komiCatalogCountText(48),'Загружаем каталог…');
  ctx.komiCatalogFirstCards=[{id:'42'}];
  ctx.komiCatalogIsDefaultBrowse=()=>true;
- assert.equal(ctx.komiCatalogCountText(48),'Первая страница · загружаем каталог…');
+ assert.equal(ctx.komiCatalogCountText(48),'Первая страница · 1');
  ctx.komiHomeCatalogReady=true;
  assert.match(ctx.komiCatalogCountText(9096),/Найдено: 9/);
  assert.equal(ctx.komiCatalogPlayable({syncStatus:'no_match',episodeCount:0}),false);

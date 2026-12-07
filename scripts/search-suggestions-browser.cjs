@@ -104,6 +104,10 @@ const assert=require('node:assert/strict');
    await field.press('ArrowDown');
    assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('search-dropdown-item')),true);
    assert.ok(await dropdown.evaluate(el=>el.scrollTop<100),'Keyboard returns to first result');
+   const focusedId=await page.evaluate(()=>document.activeElement.dataset.komiSearchAnimeId);
+   await page.evaluate(()=>komiRefreshOpenTitleSearch());
+   assert.equal(await page.evaluate(()=>document.activeElement.dataset.komiSearchAnimeId),focusedId,
+     'Arriving catalog pages keep focus on the same title');
    await field.press('Escape');await dropdown.waitFor({state:'hidden'});
    await trigger.click();
    await field.fill('аниме 2');

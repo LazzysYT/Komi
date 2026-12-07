@@ -19,7 +19,7 @@ function fixture({route='home',ready=false,withImage=false,seeded=false}={}) {
     window:Object.assign(events,{KomiHeroDaily:{firstImage:{ready,promise}}}),
     document:{querySelector:()=>image},currentView:route,
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
-    komiCatalogFirstCards:seeded?[{id:'61316'}]:null,
+    komiCatalogFirstCards:seeded?[{id:'61316'}]:null,komiHomeCatalogReady:false,
     komiCatalogIsDefaultBrowse:()=>true,komiStartCatalogFromSeed:null,
     location:{search:''},URLSearchParams,
     loadDataFromCloud(){calls++;return Promise.resolve();},
@@ -72,8 +72,9 @@ test('the ordered catalog stays ready to browse and loads the full index on firs
   assert.equal(x.calls(),0);
   assert.equal(x.timers.size,0);
   x.events.dispatchEvent(new Event('scroll'));
-  await x.completed;
+  assert.equal(x.calls(),0);
   x.events.dispatchEvent(new Event('keydown'));
+  await x.completed;
   assert.equal(x.calls(),1);
 });
 
