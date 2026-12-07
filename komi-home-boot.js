@@ -124,6 +124,32 @@
       }
     };
   }
+  const moduleTags = [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
+  if (moduleTags.length) {
+    const pendingModules = new Map();
+    const waitingViews = new Set();
+    window.komiWaitForCatalogModules = (view, ready) => {
+      if (!['shop','collection','profile'].includes(view)) return false;
+      const required = moduleTags.filter(tag => tag.isConnected &&
+        (view === 'shop' || tag.dataset.komiCatalogModule === 'komi-collection'));
+      if (!required.length) return false;
+      if (waitingViews.has(view)) return true;
+      waitingViews.add(view);
+      const loads = required.map(tag => {
+        if (!pendingModules.has(tag)) pendingModules.set(tag,new Promise(resolve => {
+          const script = document.createElement('script');
+          const done = () => { tag.remove(); pendingModules.delete(tag); resolve(); };
+          script.addEventListener('load',done,{once:true});
+          script.addEventListener('error',done,{once:true});
+          script.src = tag.dataset.src;
+          tag.after(script);
+        }));
+        return pendingModules.get(tag);
+      });
+      void Promise.all(loads).then(() => { waitingViews.delete(view); ready(); });
+      return true;
+    };
+  }
   if (catalogStyles.length) {
     const inputEvents = ['pointerdown','keydown','popstate','hashchange'];
     let released = false;

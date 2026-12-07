@@ -141,6 +141,8 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
       '$1 data-komi-catalog-href=$2');
     page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile|living|cosmetics|editions|display|comment-design)")>)/g,
       '$1 data-komi-route-style-href=$2');
+    page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
+      '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
   }
   if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +
     html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');

@@ -2285,6 +2285,10 @@ async function komiLoadCatalogPages() {
                 window.komiActivateCatalogExtensions?.();
             }
             window.komiActivateRouteStyles?.(currentView);
+            const requestedView = currentView;
+            if (window.komiWaitForCatalogModules?.(requestedView, () => {
+                if (currentView === requestedView) render();
+            })) return;
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(

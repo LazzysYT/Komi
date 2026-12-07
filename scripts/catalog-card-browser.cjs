@@ -303,5 +303,19 @@ const style=node=>{
    await page.close();
    console.log('PASS SSR, guest isolation, filter URLs, status sync, Ctrl+K and overflow at '+width+'px');
   }
+  const routePage=await browser.newPage({viewport:{width:1440,height:900}});
+  await routePage.route('https://**/*',r=>r.request().url().includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@')
+    ? r.fulfill({contentType:'application/javascript',body:sdk}) : r.abort());
+  await routePage.goto(base+'/catalog',{waitUntil:'domcontentloaded'});
+  if(await routePage.locator('script[data-komi-catalog-module]').count()){
+    assert.equal(await routePage.evaluate(()=>Boolean(window.KomiShopV3||window.KomiCollection)),false);
+    await routePage.evaluate(()=>navigate('shop'));
+    await routePage.locator('#shop .sv3-item').first().waitFor({timeout:10000});
+    assert.equal(new URL(routePage.url()).pathname,'/shop');
+    assert.equal(await routePage.evaluate(()=>typeof KomiCollection.render),'function');
+    assert.equal(await routePage.locator('script[data-komi-catalog-module]').count(),0);
+    console.log('PASS built catalog loads deferred modules before opening the shop in the same document');
+  }
+  await routePage.close();
  }finally{global.fetch=realFetch;await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1});
