@@ -16,6 +16,7 @@
 #profile.komi-profile-studio ::-webkit-scrollbar-thumb{background:var(--studio-scroll-thumb);border-radius:999px}
 #profile.komi-profile-studio ::-webkit-scrollbar-thumb:hover{background:#777781}
 :is(#profile,#komiProfileFirstPaint).komi-profile-studio.komi-profile-guest{
+  font-family:system-ui,sans-serif;
   position:relative;isolation:isolate;overflow:hidden!important;
   display:grid;justify-items:start;align-content:center;gap:12px;
   width:min(100% - 28px,760px);min-height:clamp(280px,42vh,380px);
@@ -31,7 +32,7 @@
 .komi-profile-guest-emblem{
   display:grid;place-items:center;width:58px;aspect-ratio:1;
   border:1px solid #ffffff30;border-radius:18px;background:#17171b;
-  font:800 30px/1 Manrope,Inter,sans-serif;
+  font:800 30px/1 system-ui,sans-serif;
 }
 .komi-profile-guest-label{font-size:12px;letter-spacing:.13em;color:#c5c5cc;font-weight:800}
 .komi-profile-guest h1{font:800 clamp(28px,5vw,53px)/1.06 system-ui,sans-serif;max-width:17ch;letter-spacing:-.04em;margin:0}
@@ -39,7 +40,7 @@
 .komi-profile-guest-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:7px}
 .komi-profile-guest-actions :is(a,button){
   display:inline-flex;align-items:center;justify-content:center;padding:9px 17px;min-height:44px;
-  border:1px solid #ffffff38;border-radius:999px;background:var(--studio-raised);color:var(--studio-ink);text-decoration:none;font:800 14px/1.3 Manrope,Inter,sans-serif;
+  border:1px solid #ffffff38;border-radius:999px;background:var(--studio-raised);color:var(--studio-ink);text-decoration:none;font:800 14px/1.3 system-ui,sans-serif;
 }
 .komi-profile-guest-actions button{background:var(--komi-accent);border-color:var(--komi-accent);color:var(--komi-accent-ink);cursor:pointer}
 .komi-profile-guest-actions button:hover{background:var(--komi-accent-hover)}
