@@ -107,6 +107,7 @@ function bootFixture({date='2026-11-25T12:00:00Z',pathname='/',hash='',search=''
   Date:class extends Date{constructor(...args){super(...(args.length?args:[timestamp]));}static now(){return timestamp;}},
   MutationObserver:class{constructor(fn){this.callback=fn;observers.push(this);}observe(){}disconnect(){this.disconnected=true;}},
   addEventListener:(name,fn)=>register(windowEvents,name,fn),
+  removeEventListener:(name,fn)=>windowEvents.set(name,(windowEvents.get(name)||[]).filter(item=>item!==fn)),
   requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},
   setTimeout:(fn,delay)=>{const key={delay};timers.set(key,fn);return key;},clearTimeout:key=>timers.delete(key)};
  scope.window=scope;
@@ -262,15 +263,18 @@ test('font activation remains bounded on image failure, decode failure, missing 
  for(const route of [{pathname:'/catalog'},{pathname:'/profile'},{pathname:'/anime/61316'},{hash:'#shop'},{search:'?anime=61316'}])
   assert.equal(bootFixture(route).fontLoaded().media,'all','Other routes keep their normal font activation');
 });
-test('cosmetics promote for both shop and profile routes and other deferred styles activate on load',()=>{
+test('cosmetics promote on shop/profile and homepage intent while home motion activates immediately',()=>{
  for(const route of [{pathname:'/shop'},{pathname:'/profile'},{hash:'#shop'},{hash:'#profile'}]) {
   const f=bootFixture(route),cosmetics=new BootNode('link',{'data-komi-deferred-style':'cosmetics'});
   cosmetics.media='print';f.head.append(cosmetics);f.observers[0].callback();
   assert.equal(cosmetics.media,'all');
  }
  const f=bootFixture();
- for(const kind of ['motion','cosmetics']) {
-  const link=new BootNode('link',{'data-komi-deferred-style':kind});link.media='print';
-  f.stylesheetLoaded(link);assert.equal(link.media,'all','Non-font styles are not gated by hero paint');
- }
+ const motion=new BootNode('link',{'data-komi-deferred-style':'motion'});motion.media='print';
+ f.stylesheetLoaded(motion);assert.equal(motion.media,'all','Hover feedback must not wait for interaction');
+ const cosmetics=new BootNode('link',{'data-komi-deferred-style':'cosmetics'});
+ cosmetics.media='print';cosmetics.sheet={};f.head.append(cosmetics);
+ f.stylesheetLoaded(cosmetics);assert.equal(cosmetics.media,'print');
+ f.scope.komiActivateHomeBaseStyles();
+ assert.equal(cosmetics.media,'all','Warm off-route sheets apply with the full base on intent');
 });

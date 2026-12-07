@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
   for(const width of [1440,390]){
    const page=await browser.newPage({viewport:{width,height:844}});
@@ -20,6 +20,12 @@ const assert=require('node:assert/strict');
     assert.equal(await page.locator('#watchModal').isVisible(),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
     release();
+    await page.waitForFunction(()=>typeof window.komiActivateHomeBaseStyles==='function');
+    assert.notEqual(await page.locator('link[data-komi-deferred-style="base"]').getAttribute('media'),'all',
+      'The complete stylesheet must not recalculate the idle homepage');
+    // A genuine keyboard interaction applies the already fetched full
+    // bundle without losing the SSR first-paint cascade or inline focus.
+    await page.keyboard.press('Tab');
     await page.waitForFunction(()=>!document.querySelector('link[data-komi-first-paint]')&&document.querySelector('link[data-komi-deferred-style="base"]')?.media==='all');
     assert.deepEqual(errors,[]);
     console.log('PASS critical CSS fallback and original cascade '+width);

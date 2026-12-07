@@ -1,6 +1,7 @@
 """Local Lighthouse server with normal HTTP gzip negotiation, no external access."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+from urllib.parse import urlsplit
 import gzip, io, os
 from functools import lru_cache
 
@@ -10,6 +11,25 @@ def compressed(path, mtime):
 
 class Handler(SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    def do_GET(self):
+        if urlsplit(self.path).path == '/api/home-feed':
+            feed = os.environ.get('KOMI_LH_FEED_PATH')
+            if not feed:
+                self.send_error(404)
+                return
+            is_gzip = 'gzip' in self.headers.get('Accept-Encoding', '').lower()
+            data = compressed(feed, Path(feed).stat().st_mtime_ns) if is_gzip else Path(feed).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json; charset=utf-8')
+            if is_gzip:
+                self.send_header('Content-Encoding', 'gzip')
+                self.send_header('Vary', 'Accept-Encoding')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        super().do_GET()
+
     def send_head(self):
         path = self.translate_path(self.path)
         if os.path.isdir(path):

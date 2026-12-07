@@ -16,15 +16,15 @@ function plainText(input) {
   return String(input || '').replace(/<[^>]*>/g, ' ').replace(/\[[^\]]+\]/g,' ')
     .replace(/https?:\/\/\S+/gi,' ').replace(/\s+/g,' ').trim();
 }
-async function read(table, search) {
+async function read(table, search, {timeoutMs=12000,parse=response=>response.json()} = {}) {
   const url = new URL('/rest/v1/' + table, SOURCE);
   for (const [key, value] of Object.entries(search)) url.searchParams.set(key, String(value));
   const response = await fetch(url, {
-    headers: { apikey: KEY, accept: 'application/json' },
-    signal: AbortSignal.timeout(12000)
+    headers: { apikey: KEY, Accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs)
   });
   if (!response.ok) throw new Error('Catalog upstream failed (' + response.status + ')');
-  const rows = await response.json();
+  const rows = await parse(response);
   if (!Array.isArray(rows)) throw new Error('Invalid catalog response');
   return rows;
 }

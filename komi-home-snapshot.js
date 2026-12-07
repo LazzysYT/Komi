@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const KEY = 'komi.public.home.preview.v2';
+  const KEY = 'komi.public.home.preview.v3';
   const TTL = 72 * 60 * 60 * 1000;
   const MAX_ITEMS = 150;
   const cleanText = (value, max = 400) => String(value == null ? '' : value).slice(0, max);
@@ -37,6 +37,10 @@
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []
     };
+    // Same nullish precedence and YYYY-MM prefix as the recommendation
+    // comparator. Do not cache a longer or arbitrary upstream string.
+    const aired = /^\d{4}-\d{2}/.exec(String(a.airedOn ?? a.aired_on ?? a.airDate ?? ''));
+    if (aired) card.airedOn = aired[0];
     if (countFields.every(key=>Number.isSafeInteger(a[key])&&a[key]>=0&&a[key]<=2147483647))
       for (const key of countFields) card[key]=a[key];
     if (a.komiCvhSourceChecked === true) card.komiCvhSourceChecked = true;
@@ -93,24 +97,36 @@
       best(metadata.filter(a=>a.type==='Фильм'),byScore,14),
       all.slice(0,22)
     ];
+    const feed = root.KomiHomeDiscovery?.publicFeedCandidates(all, now) || [];
     const seen = new Set(), picked = [];
-    for (const group of groups) for (const item of group) {
+    collect: for (const group of [feed,...groups]) for (const item of group) {
       const key = id(item);
       if (seen.has(key)) continue;
       const card = safeCard(item);
       if (!card) continue;
       seen.add(key);
       picked.push(card);
-      if (picked.length >= MAX_ITEMS) return picked;
+      if (picked.length >= MAX_ITEMS) break collect;
     }
-    return picked;
+    // Restore canonical scan order only for selected records so stable ties
+    // resolve the same way live and from storage.
+    const byId = new Map(picked.map(card => [card.id,card]));
+    const ordered = [];
+    for (const anime of all) {
+      const key = id(anime), card = byId.get(key);
+      if (!card) continue;
+      ordered.push(card);
+      byId.delete(key);
+      if (!byId.size) break;
+    }
+    return ordered;
   }
   function read() {
     try {
       const raw = root.localStorage?.getItem(KEY);
       if (!raw || raw.length > 500000) return null;
       const value = JSON.parse(raw);
-      if (value?.version !== 2 || !Number.isFinite(value.savedAt) ||
+      if (value?.version !== 3 || !Number.isFinite(value.savedAt) ||
           value.savedAt > Date.now() || Date.now() - value.savedAt > TTL ||
           !Array.isArray(value.items) || value.items.length < 5 ||
           value.items.length > MAX_ITEMS) return null;
@@ -118,17 +134,19 @@
       return items.length >= 5 ? items : null;
     } catch { return null; }
   }
-  function write(catalog, yearFn, typeFn) {
-    if (!Array.isArray(catalog) || catalog.length < 48) return;
+  function persist(items) {
+    if (!Array.isArray(items) || items.length < 5 || items.length > MAX_ITEMS) return;
     try {
-      const items = sample(catalog, yearFn, typeFn);
-      if (items.length < 5) return;
-      root.localStorage?.setItem(KEY, JSON.stringify({version:2,savedAt:Date.now(),items}));
+      root.localStorage?.setItem(KEY, JSON.stringify({version:3,savedAt:Date.now(),items}));
     } catch {
       // Quota/private browsing must never interrupt the live catalog.
     }
   }
-  const api = {read, write, sample, featured, KEY};
+  function write(catalog, yearFn, typeFn) {
+    if (!Array.isArray(catalog) || catalog.length < 48) return;
+    try { persist(sample(catalog,yearFn,typeFn)); } catch {}
+  }
+  const api = {read, write, sample, featured, persist, safeCard, KEY};
   root.KomiHomeSnapshot = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

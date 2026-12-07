@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
 const vm=require('node:vm');
-const {ENTRY_FILE,STARTUP_FILES,rewriteStartup,prepareStartup}=require('./build-startup.cjs');
+const {ENTRY_FILE,STARTUP_FILES,rewriteStartup,prepareStartup,warmDailyHero}=require('./build-startup.cjs');
 const sourceRoot=path.join(__dirname,'..');
 const tags=STARTUP_FILES.map((name,i)=>'<script src="/'+name+'?v=20261125-r'+(i+6)+'"></script>');
 const fixture='<html><head><style>.guard{display:none}</style>\n'+tags.join('\n<!-- entry order -->\n')+
@@ -74,6 +74,23 @@ function browserFixture(url){
     documentEvents:documentListeners.map(listener=>listener.name)
   })};
 }
+
+test('warmed hero matches Kyiv midnight across the DST change and falls back on an older deployment',()=>{
+  const source=fs.readFileSync(path.join(sourceRoot,STARTUP_FILES[0]),'utf8');
+  const warm=warmDailyHero(source,Date.parse('2027-03-26T11:45:00Z'));
+  const at=(code,iso)=>{
+    let calls=0;
+    class Clock extends Date {static now(){return Date.parse(iso);}}
+    const context={Date:Clock,Intl:{DateTimeFormat:function(...args){calls++;return new Intl.DateTimeFormat(...args);}}};
+    new vm.Script(code).runInNewContext(context);
+    return {first:context.KomiHeroDaily.first,calls};
+  };
+  for(const iso of ['2027-03-25T01:00:00Z','2027-03-27T21:59:59.999Z','2027-03-27T22:00:00Z','2027-03-28T20:59:59.999Z','2027-03-28T21:00:00Z','2027-04-06T22:00:00Z']){
+    const {first,calls}=at(warm,iso);
+    assert.equal(first,at(source,iso).first,iso);
+    assert.equal(calls,iso.startsWith('2027-03-25')||iso.startsWith('2027-04-06')?1:0,iso);
+  }
+});
 
 test('real startup IIFEs preserve home, premium, shop and watch entry behavior when combined',()=>{
   const combined=prepareStartup(sourceRoot).source;

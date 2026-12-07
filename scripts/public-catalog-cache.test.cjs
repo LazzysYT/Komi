@@ -70,7 +70,7 @@ test('public cache is optional and unavailable storage fails closed',async()=>{
   assert.equal(await cache.write([]),false);
   assert.match(html,/komi-public-catalog-cache\.js[^"]*"><\/script>[\s\S]*app-main\.js/);
   assert.match(app,/KomiPublicCatalogCache\.read\(\)/);
-  assert.match(app,/KomiPublicCatalogCache\?\.write\(catalog\)/);
+  assert.match(app,/KomiPublicCatalogCache\.write\(catalog,saveSnapshot\)/);
   assert.match(app,/if \(!komiHomeCatalogReady/);
 });
 test('profile index remains account-agnostic and is version invalidated',()=>{
