@@ -1,0 +1,66 @@
+name: Isolated real Supabase shop checkout
+on:
+  push:
+    branches: [qa/local-shop-auth-20261207]
+    paths:
+      - '.github/workflows/qa-shop-real-auth.yml'
+      - 'scripts/qa-shop-*.cjs'
+      - 'scripts/*shop*db-fixture.sql'
+      - 'docs/animated-shop-*.sql'
+      - 'supabase/migrations/**'
+permissions:
+  contents: read
+concurrency:
+  group: isolated-real-shop-qa
+  cancel-in-progress: true
+jobs:
+  checkout-rpc:
+    if: github.ref == 'refs/heads/qa/local-shop-auth-20261207' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned disposable Supabase tooling
+        run: npm install --no-save supabase@2.39.2
+      - name: Start isolated local Supabase, with no linked project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          docker info >/dev/null
+          qa="$(mktemp -d)"
+          echo "KOMI_SHOP_QA_DIR=$qa" >> "$GITHUB_ENV"
+          cli="$GITHUB_WORKSPACE/node_modules/.bin/supabase"
+          cd "$qa"
+          "$cli" init
+          "$cli" start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta >"$qa/start.log" 2>&1 || { tail -n 40 "$qa/start.log"; exit 1; }
+          "$cli" status -o json > "$qa/status.json"
+          node - "$qa/status.json" <<'NODE'
+          const assert = require('node:assert/strict'), fs = require('node:fs');
+          const s = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(s.API_URL, 'http://127.0.0.1:54321', 'Nonlocal gateway forbidden');
+          assert.equal(s.DB_URL, 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', 'Nonlocal database forbidden');
+          for (const [key, field] of [['KOMI_SHOP_QA_API','API_URL'], ['KOMI_SHOP_QA_DB','DB_URL'], ['KOMI_SHOP_QA_ANON','ANON_KEY'], ['KOMI_SHOP_QA_ADMIN','SERVICE_ROLE_KEY']]) {
+            const value = s[field];
+            assert.ok(typeof value === 'string' && value && !/[\r\n]/.test(value), 'Invalid local field ' + field);
+            if (field.endsWith('_KEY')) console.log('::add-mask::' + value);
+            fs.appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
+          }
+          NODE
+      - name: Apply canonical checkout SQL to the native disposable Auth schema
+        run: node scripts/qa-shop-local-db.cjs
+      - name: Verify real password sessions, checkout concurrency and wallet isolation
+        run: node scripts/qa-shop-real-auth.cjs
+      - name: Stop disposable local services
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${KOMI_SHOP_QA_DIR:-}" && -x "$GITHUB_WORKSPACE/node_modules/.bin/supabase" ]]; then
+            cd "$KOMI_SHOP_QA_DIR"
+            "$GITHUB_WORKSPACE/node_modules/.bin/supabase" stop --no-backup
+          fi
