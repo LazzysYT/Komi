@@ -225,5 +225,6 @@ button.komi-comment-v17-chip:disabled{opacity:.65;cursor:wait}
  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 #watchModal #komiAnimeComments .komi-written-name:has(.komi-written-author-label) > .komi-premium-badge {
- flex:none;
+ flex:none;filter:grayscale(1);
 }
+#watchModal #komiAnimeComments .komi-written-name > .komi-premium-badge:empty {display:none!important}

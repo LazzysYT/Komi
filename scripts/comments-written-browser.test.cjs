@@ -40,8 +40,8 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
    window._supabase={
     auth:{getUser:async()=>({data:{user:{id:window.currentUser?.authUserId}}}),getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({})},
     from(table){
-     let select='',op='read',data=null,authors=[];
-     const q={eq:()=>q,is:()=>q,in(key,values){if(key==='user_id')authors=values;return q;},gt:()=>q,order:()=>q,limit:()=>q,maybeSingle:()=>q,
+     let select='',op='read',data=null,ids=[];
+     const q={eq:()=>q,is:()=>q,in(key,values){if(key==='comment_id'||key==='user_id')ids=values;return q;},gt:()=>q,order:()=>q,limit:()=>q,maybeSingle:()=>q,
       select(s){select=s;return q;},insert(v){op='insert';data=v;return q;},delete(){op='delete';return q;},update(v){op='update';data=v;return q;},
       then(a,b){return Promise.resolve().then(async()=>{
        if(op==='insert'){
@@ -51,8 +51,9 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
        }
        if(op==='delete'){window.reactionWrites.push({table,op});window.reactionRows=[];}
        if(table==='komi_comments')return {data:rows};
-       if(table==='komi_profiles'){
-        window.authorReads.push({select,authors,viewer:window.currentUser?.authUserId});
+       if(table==='komi_comment_author_profiles'||table==='komi_profiles'){
+        window.authorReads.push({table,select,ids,viewer:window.currentUser?.authUserId});
+        if(table==='komi_comment_author_profiles'&&window.missingAuthorView)return {error:{code:'PGRST205'}};
         if(window.failAuthors)return {error:{code:'42501'}};
         if(window.pauseAuthors)await new Promise(resolve=>{window.finishAuthors=resolve;});
         return {data:[
@@ -135,13 +136,14 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   await own.getByRole('button',{name:'Скрыть спойлер'}).press('Enter');
   const legacy=written.filter({has:page.getByText('Актуальный ник',{exact:true})});
   await legacy.scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>document.querySelector('[data-komi-comment-id="104"] img')?.getAttribute('src')?.endsWith('icon.svg?legacy'));
+  await legacy.locator('img').waitFor({state:'detached'});
+  assert.equal(await legacy.locator('.komi-written-avatar').textContent(),'АН');
   const broken=written.filter({has:page.getByText('Аватар сломан',{exact:true})});
   await broken.scrollIntoViewIfNeeded();
   await broken.locator('img').waitFor({state:'detached'});
-  assert.equal(await broken.locator('.komi-written-avatar').textContent(),'А');
+  assert.equal(await broken.locator('.komi-written-avatar').textContent(),'АС');
   assert.deepEqual(await page.evaluate(()=>window.authorReads),[{
-   select:'user_id,username,avatar_url',authors:['viewer','friend','another','fallback','broken'],viewer:'viewer'
+   table:'komi_comment_author_profiles',select:'user_id,username,avatar_url',ids:[101,102,103,104,105],viewer:'viewer'
   }]);
   const composer=page.getByRole('textbox',{name:'Текст комментария'});
   assert.equal(await composer.evaluate(e=>e.offsetHeight),44);
@@ -211,6 +213,13 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   await page.waitForFunction(()=>!document.getElementById('komiAnimeComments').hasAttribute('aria-busy'));
   assert.equal(await page.getByText('Легаси',{exact:true}).count(),1);
   assert.equal(await page.getByText('Актуальный ник',{exact:true}).count(),0);
+  await page.evaluate(()=>{
+   window.failAuthors=false;window.missingAuthorView=true;
+   void window.KomiComments.refresh(5114,true);
+  });
+  await page.getByText('Актуальный ник',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.authorReads.slice(-2).map(read=>read.table)),
+   ['komi_comment_author_profiles','komi_profiles']);
 
   // Reusable fitting button uses exactly the same sprite/class contract.
   await page.evaluate(()=>{

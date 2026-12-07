@@ -211,7 +211,8 @@
             identity.label.textContent = author;
             identity.label.title = author;
         }
-        const initial = Array.from(author.trim().replace(/^@/, ''))[0]?.toLocaleUpperCase('ru-RU') || 'К';
+        const initial = author.trim().replace(/^@/, '').split(/\s+/, 2)
+            .map(part => Array.from(part)[0]).join('').toLocaleUpperCase('ru-RU') || 'К';
         if (identity.initial.data !== initial) identity.initial.data = initial;
         // The sidebar cache belongs to the current account, not a public author directory.
         const own = viewer && item.user_id === viewer && typeof komiReadCachedAvatar === 'function'
@@ -220,26 +221,20 @@
         const legacy = safeAvatar(item.author_avatar);
         // The profile form writes the server-confirmed upload to this owner cache.
         // A fresher version must win over the comment thread's older profile snapshot.
-        const urls = [...new Set(((own && (!canonical || avatarVersion(own) > avatarVersion(canonical)))
-            ? [own, canonical, legacy] : [canonical, legacy, own]).filter(Boolean))];
-        const key = JSON.stringify(urls);
-        if (identity.sources === key) return;
-        identity.sources = key;
+        const url = own && (!canonical || avatarVersion(own) > avatarVersion(canonical))
+            ? own : canonical || legacy;
+        if (identity.source === url) return;
+        identity.source = url;
         const { stamp } = identity;
         stamp.querySelector('img')?.remove();
-        if (!urls.length) return;
+        if (!url) return;
         const img = element('img');
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
         img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => {
-            if (img.parentNode !== stamp) return;
-            const next = urls.shift();
-            if (next) img.src = next;
-            else img.remove();
-        });
-        img.src = urls.shift();
+        img.addEventListener('error', () => img.remove(), { once: true });
+        img.src = url;
         stamp.append(img);
     }
 
@@ -254,18 +249,21 @@
         }
     }
 
-    async function loadVisibleAuthors(viewer, ids) {
+    async function loadVisibleAuthors(viewer, commentIds, authorIds) {
         const profiles = new Map();
-        // The public comments table links to auth.users, not to komi_profiles.
-        // Only signed-in callers may read profile rows; existing RLS filters hidden profiles.
-        if (!viewer || !ids.length) return profiles;
+        if (!viewer || !commentIds.length || !authorIds.length) return profiles;
         try {
-            const query = _supabase.from('komi_profiles')
-                .select('user_id,username,avatar_url').in('user_id', ids);
             const signal = typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(1800) : null;
-            const response = await (signal && typeof query.abortSignal === 'function' ? query.abortSignal(signal) : query);
+            const read = query => signal && typeof query.abortSignal === 'function' ? query.abortSignal(signal) : query;
+            const fields = 'user_id,username,avatar_url';
+            let response = await read(_supabase.from('komi_comment_author_profiles')
+                .select(fields).in('comment_id', commentIds));
+            // Keep older deployments working until their schema cache sees the new view.
+            if (response.error?.code === 'PGRST205' && viewerId() === viewer) {
+                response = await read(_supabase.from('komi_profiles').select(fields).in('user_id', authorIds));
+            }
             if (!response.error && viewerId() === viewer) {
-                const wanted = new Set(ids);
+                const wanted = new Set(authorIds);
                 for (const profile of response.data || []) {
                     if (wanted.has(profile.user_id)) profiles.set(profile.user_id, profile);
                 }
@@ -322,7 +320,7 @@
             stamp.setAttribute('aria-hidden', 'true');
             stamp.append(initial);
             name.append(label);
-            const identity = { label, stamp, initial, sources: '' };
+            const identity = { label, stamp, initial, source: '' };
             authors.push({ identity, item });
             paintAuthor(identity, item, profiles?.get(item.user_id), viewer);
             if (item.user_id) name.dataset.komiPremiumId = String(item.user_id);
@@ -399,9 +397,9 @@
                     ? row.season == null && row.episode_number == null
                     : Number(row.season) === scope.season && Number(row.episode_number) === scope.episodeNumber));
             const authorIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
-            const profilesPending = loadVisibleAuthors(viewer, authorIds);
-            const highlights = new Map();
             const ids = rows.map(row => Number(row.id)).filter(Number.isSafeInteger);
+            const profilesPending = loadVisibleAuthors(viewer, ids, authorIds);
+            const highlights = new Map();
             if (ids.length) {
                 try {
                     const promotions = await _supabase.from('komi_comment_highlights')
