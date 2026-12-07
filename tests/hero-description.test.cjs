@@ -45,7 +45,7 @@ function storefront() {
   return {scope,html:scope.KomiHomeDiscovery.render(context)};
 }
 
-test('the actual first-paint seed renders five complete editorial summaries and real score/year separators', () => {
+test('the actual first-paint seed renders five complete editorial summaries and separate metadata badges', () => {
   const {scope,html} = storefront();
   const hero = html.match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)[0];
   const slides = hero.match(/<article\b[\s\S]*?<\/article>/g).filter(slide=>slide.includes('data-komi-anime-id='));
@@ -58,13 +58,13 @@ test('the actual first-paint seed renders five complete editorial summaries and 
     assert.ok(text.length <= description.HERO_LIMIT);
     assert.ok(text.endsWith('.'));
     assert.doesNotMatch(text,/\[(?:\/?character|\/?c)| \./);
-    assert.match(slide,/<div class="hero-meta">★ \d+\.\d{2} \/ 2026 \/ (?:TV|ONA|ona)<\/div>/);
+    assert.match(slide,/<div class="hero-meta"><span>★ \d+\.\d{2}<\/span> <span>2026<\/span> <span>(?:TV|ONA|ona)<\/span><\/div>/);
   });
   assert.doesNotMatch(hero,/data-komi-promo=/);
   assert.match(hero,/class="hero-dot active" aria-label="Показать слайд 1"/);
 });
 
-test('hero content is escaped once after cleaning, and missing years add no orphan separator', () => {
+test('hero content is escaped once after cleaning, and missing metadata adds no empty badges', () => {
   const {scope} = storefront();
   // Isolate the renderer's optional metadata from featured-selection rules.
   scope.KomiHomeSnapshot = {featured:items=>items};
@@ -72,7 +72,7 @@ test('hero content is escaped once after cleaning, and missing years add no orph
     poster:'https://example.org/1.jpg',desc:'[b]Tom &amp; Jerry[/b] «История».',episodeCount:1}],
     currentUser:null,currentSlideIndex:0,year:()=>'',type:()=>'',artwork:a=>a.poster,renderCard:()=>'',genres:()=>''});
   assert.match(html,/<p class="komi-hub-description line-clamp-3">Tom &amp; Jerry «История»\.<\/p>/);
-  assert.match(html,/<div class="hero-meta">★ 9\.00<\/div>/);
+  assert.match(html,/<div class="hero-meta"><span>★ 9\.00<\/span><\/div>/);
   assert.doesNotMatch(html,/Tom &amp;amp;/);
 });
 
