@@ -35,8 +35,10 @@ jobs:
           node-version: '22'
       - name: Install pinned Lighthouse
         run: npm install --prefix "$RUNNER_TEMP/komi-lh" --no-save --package-lock=false --ignore-scripts lighthouse@13.6.0
+      - name: Install pinned repository build dependencies
+        run: npm install --ignore-scripts --include=dev --no-package-lock
       - name: Minify candidate as in Vercel build
-        run: npx --yes --package=esbuild@0.25.12 --package=postcss@8.5.6 -- node scripts/minify-static.cjs
+        run: npm run build
       - name: Compare production and local candidate
         env:
           DEVICE: ${{ matrix.device }}
