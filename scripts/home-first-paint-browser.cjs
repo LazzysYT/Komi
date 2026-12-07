@@ -292,7 +292,7 @@ const make=(id,year,score)=>({
     await coldBoot.image.dispose();
 
     await page.waitForFunction(ids=>{try{
-      const items=JSON.parse(localStorage.getItem('komi.public.home.preview.v2')||'null')?.items;
+      const items=JSON.parse(localStorage.getItem(window.KomiHomeSnapshot.KEY)||'null')?.items;
       return ids.every(id=>items?.some(a=>a.id===id&&a.title==='First paint '+id));
     }catch{return false}},curatedIds,{timeout:20000});
     const completeSize=first.length+second.length;
