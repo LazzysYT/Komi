@@ -8,6 +8,8 @@ const {chromium} = require('playwright');
 const catalog = require('../api/catalog');
 const root = path.resolve(__dirname,'..');
 const poster = id => 'https://shikimori.io/uploads/poster/animes/'+id+'/cover.jpeg';
+const aniLarge = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx169999-QAtest.jpg';
+const aniMedium = aniLarge.replace('/large/','/medium/');
 const oldRows = Array.from({length:48},(_,i)=>({
   shikimori_id:4001+i,data:{title:'Будущий тайтл '+i,year:2099,shikiRating:9.9,poster:poster(4001+i)}
 }));
@@ -40,15 +42,26 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
   let browser;
   try {
     browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
-    for(const width of [320,375,390,768,1440]) {
+    for (const cover of ['shikimori','anilist']) for(const width of [320,375,390,768,1440]) {
+      orderedRows[0].data.poster = cover === 'anilist' ? aniLarge : poster(5001);
       const page=await browser.newPage({viewport:{width,height:850}});
       const requests = [];
-      await page.route('https://**/*',route=>{
-        const id = keyFromPoster(route.request().url());
+      const leadRequests = [];
+      const serveImage = route => {
+        const url = new URL(route.request().url());
+        const cachedLead = url.pathname === '/api/poster' && url.searchParams.get('src') === aniMedium;
+        if (cachedLead || url.href === aniMedium || url.href === aniLarge) {
+          leadRequests.push(cachedLead ? 'cache' : url.href === aniMedium ? 'medium' : 'original');
+          requests.push('5001');
+          return route.fulfill({status:200,contentType:'image/gif',body:pixel});
+        }
+        const id = keyFromPoster(url.href);
         if (!id) return route.abort();
         requests.push(id);
         return route.fulfill({status:200,contentType:'image/gif',body:pixel});
-      });
+      };
+      await page.route('https://**/*',serveImage);
+      await page.route('**/api/poster?*',serveImage);
       await page.goto('http://127.0.0.1:'+server.address().port+'/catalog');
       assert.equal(await page.locator('[data-komi-ordered-catalog] > article').count(),24);
       const first = page.locator('.komi-catalog-card').first().locator('img');
@@ -88,12 +101,13 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
       assert.equal(await first.getAttribute('fetchpriority'),'high');
       assert.equal(await first.getAttribute('loading'),'eager');
       assert.equal(requests.filter(id=>id==='5001').length,1);
+      if (cover === 'anilist') assert.deepEqual(leadRequests,['cache']);
       assert.equal(requests.filter(id=>Number(id)<5001).length,0);
       await lowerPoster.scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>document.querySelector('[data-komi-anime-id="5024"] img')?.naturalWidth>0);
       assert.equal(requests.includes('5024'),true);
       await page.close();
-      console.log('PASS '+width+'px: first cover requested once, kept through partial and full hydration; no requests for temporary rows.');
+      console.log('PASS '+cover+' '+width+'px: first cover requested once, kept through partial and full hydration; no requests for temporary rows.');
     }
     const spa = await browser.newPage({viewport:{width:390,height:850}});
     await spa.route('https://**/*',route=>route.abort());

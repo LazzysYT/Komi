@@ -489,6 +489,18 @@
     }
   }
 
+  function sameCatalogPosterSource(current, incoming) {
+    const before = catalogPosterSource(current);
+    const after = catalogPosterSource(incoming);
+    if (before === after) return true;
+    // The server preloads the lead AniList thumbnail through the first-party
+    // cache. Hydration uses the same rendition directly: reuse the existing
+    // image rather than fetching it again or discarding decoded artwork.
+    return typeof after === 'string' &&
+      after.startsWith('https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/') &&
+      validatePosterSource(after) === after && before === posterApiUrl(after);
+  }
+
   function retainCatalogPosters(oldGrid, newGrid) {
     if (!oldGrid || !newGrid) return;
     const selector = ':scope > [data-komi-anime-id]';
@@ -497,7 +509,7 @@
     for (const card of newGrid.querySelectorAll(selector)) {
       const current = previous.get(card.dataset.komiAnimeId);
       const incoming = card.querySelector('.komi-discovery-poster img');
-      if (!current || !incoming || catalogPosterSource(current) !== catalogPosterSource(incoming) ||
+      if (!current || !incoming || !sameCatalogPosterSource(current, incoming) ||
           current.dataset.posterDirect !== incoming.dataset.posterDirect ||
           current.dataset.posterOriginal !== incoming.dataset.posterOriginal) continue;
       // Preserve loaded/in-flight artwork but hydrate the current semantics.
@@ -523,7 +535,7 @@
       const img=card.querySelector('.komi-discovery-poster img');
       const newImg=next.querySelector('.komi-discovery-poster img');
       return card.dataset.komiAnimeId===next.dataset.komiAnimeId && img && newImg &&
-        catalogPosterSource(img)===catalogPosterSource(newImg) &&
+        sameCatalogPosterSource(img, newImg) &&
         img.dataset.posterDirect===newImg.dataset.posterDirect &&
         img.dataset.posterOriginal===newImg.dataset.posterOriginal;
     };
