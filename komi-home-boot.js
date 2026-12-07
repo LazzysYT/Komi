@@ -198,6 +198,28 @@
     // These deferred scripts run after the blocking catalog stylesheet.
     if (!document.getElementById('komiCatalogFirstPaintStyle')?.sheet) loadCatalogStyles();
   }
+  // The generated first-paint sheet already covers the public storefront.
+  // Preload the full bundle in its original slot, but don't apply and recalculate
+  // the entire page twice before the visitor opens an interactive surface.
+  let holdHomeBase = isHomeEntry() && !new URLSearchParams(location.search).has('watch-party') &&
+    !new URLSearchParams(location.search).has('panel');
+  const homeBaseEvents = ['pointerdown', 'keydown', 'click', 'popstate', 'hashchange'];
+  function applyBaseStyle(link) {
+    link.media = 'all';
+    if (link.sheet) document.querySelector('link[data-komi-first-paint]')?.remove();
+  }
+  function activateHomeBase() {
+    if (!holdHomeBase) return;
+    holdHomeBase = false;
+    for (const event of homeBaseEvents) window.removeEventListener(event, activateHomeBase, true);
+    delete window.komiActivateHomeBaseStyles;
+    const link = document.querySelector('link[data-komi-deferred-style="base"]');
+    if (link && !link.dataset.komiCatalogHref) applyBaseStyle(link);
+  }
+  if (holdHomeBase) {
+    window.komiActivateHomeBaseStyles = activateHomeBase;
+    for (const event of homeBaseEvents) window.addEventListener(event, activateHomeBase, {capture:true, passive:true});
+  }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
     if (event.target?.id === 'komi-font-css') {
@@ -209,12 +231,9 @@
       if (event.target.dataset.komiCatalogHref) return;
       const owner = event.target.dataset?.komiDeferredStyle;
       if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
-      event.target.media = 'all';
       if (owner === 'base') {
-        // Full stylesheet includes the same rules in their original order.
-        // Once ready, discard the temporary first-paint stylesheet.
-        document.querySelector('link[data-komi-first-paint]')?.remove();
-      }
+        if (!holdHomeBase) applyBaseStyle(event.target);
+      } else event.target.media = 'all';
     }
   }, true);
   // Shop-only rules stay nonblocking on the homepage; retain their original

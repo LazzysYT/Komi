@@ -44,6 +44,7 @@ const make=(id,year,score)=>({
   page.on('pageerror',error=>errors.push(error.message));
   const first=Array.from({length:48},(_,i)=>make(i+1,2007,7));
   let second=[...Array.from({length:9},(_,i)=>make(i+49,2026,8+i/10)),
+    ...Array.from({length:300},(_,i)=>make(i+100,2007,7)),
     {...make(58,2027,0),data:{...make(58,2027,0).data,episodeCount:0}},
     ...curatedIds.map((id,i)=>make(Number(id),2026,9.1+i/100))]
     .sort((a,b)=>a.shikimori_id-b.shikimori_id);
@@ -294,6 +295,20 @@ const make=(id,year,score)=>({
       const items=JSON.parse(localStorage.getItem('komi.public.home.preview.v2')||'null')?.items;
       return ids.every(id=>items?.some(a=>a.id===id&&a.title==='First paint '+id));
     }catch{return false}},curatedIds,{timeout:20000});
+    const completeSize=first.length+second.length;
+    await page.waitForFunction(async n=>(await window.KomiPublicCatalogCache.read())?.length===n,
+      completeSize,{timeout:15000,polling:250});
+    const rollback=await page.evaluate(async ()=>{
+      const cache=window.KomiPublicCatalogCache;
+      const before=await cache.read();
+      const cards=[...before.slice(0,257),{title:'invalid second chunk row'}];
+      cards[0]={...cards[0],title:'aborted first chunk update'};
+      const written=await cache.write(cards);
+      const after=await cache.read();
+      return {written,unchanged:JSON.stringify(before)===JSON.stringify(after)};
+    });
+    assert.deepEqual(rollback,{written:false,unchanged:true},
+      'Invalid second chunk must atomically roll back the already written first chunk');
     // The public snapshot is now cached; keep the same finished hero visible
     // during the next refresh, even while the first 48 IDs are fetched again.
     secondFetched=new Promise(resolve=>releaseSecond=resolve);
@@ -337,8 +352,13 @@ const make=(id,year,score)=>({
     assert.ok(cachedRecommendations.length>=7 && !cachedRecommendations.includes('/anime/70001'));
     const cachedCover=await featuredCover.elementHandle();
     assert.ok(cachedCover);
-    // A complete usable cache is already ready. Awaiting secondRequested while
-    // secondFetched remains unresolved proves the background refresh is pending.
+    // Wait for the full IndexedDB catalog while live page two stays held:
+    // the localStorage first paint sample alone cannot provide every row.
+    await page.waitForFunction(n=>komiHomeCatalogReady&&animeList.length===n,
+      completeSize,{timeout:10000});
+    assert.ok(await page.evaluate(()=>animeList.some(item=>item.id==='399')));
+    // Awaiting secondRequested while secondFetched remains unresolved proves
+    // the background refresh still cannot have supplied the full list.
     releaseSecond();
     await page.waitForFunction(()=>komiHomeCatalogReady&&!komiCatalogLoadPending,null,{timeout:20000});
     assert.deepEqual(await readActiveHero(),finalFrame);

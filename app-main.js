@@ -226,6 +226,12 @@ let komiCatalogRevision = 0;
 let komiHomePreviewCatalog = null;
 let komiHomeHasSavedPreview = false;
 let komiLastHomeMarkup = null;
+// Scroll state is sampled from scroll notifications, not on every homepage
+// refresh: reading scrollY during render can force a synchronous layout.
+let komiHomeScrollY = 0;
+const updateKomiHomeScroll = () => { komiHomeScrollY = window.scrollY; };
+window.addEventListener('scroll', updateKomiHomeScroll, {passive:true});
+window.addEventListener('pageshow', event => { if (event.persisted) updateKomiHomeScroll(); });
 let komiStartupHomeCommitted = false;
 const komiHeroReadyImages = new Set();
 const komiHeroPendingImages = new Set();
@@ -2338,6 +2344,7 @@ async function komiLoadCatalogPages() {
             }
             window.komiActivateRouteStyles?.(currentView);
             const requestedView = currentView;
+            if (requestedView !== 'home') window.komiActivateHomeBaseStyles?.();
             if (window.komiWaitForCatalogModules?.(requestedView, () => {
                 if (currentView === requestedView) render();
             })) return;
@@ -2346,9 +2353,7 @@ async function komiLoadCatalogPages() {
             const homeAwaitingFreshShelf = home && !home.querySelector(
                 ':scope > .komi-home-updated:not([data-komi-fresh-placeholder])'
             );
-            // Read the opening scroll position before updating the header and
-            // metadata. Reading it again after those changes can flush styles.
-            const initialHomeScrollY = homeAwaitingFreshShelf ? window.scrollY : undefined;
+            const initialHomeScrollY = homeAwaitingFreshShelf ? komiHomeScrollY : undefined;
             window.KomiCardStatus?.schedule();
             komiRefreshSearchListStatuses();
             window.KomiPageMeta?.sync(currentView);
@@ -5537,6 +5542,7 @@ async function komiLoadCatalogPages() {
         }
 
         function openAuthModal(mode = 'login', reason = '') {
+            window.komiActivateHomeBaseStyles?.();
             const intro = document.getElementById('komiAuthIntroText');
             if (intro) intro.textContent = reason || 'Войди, чтобы сохранять историю просмотра и списки.';
             switchAuthTab(mode);
@@ -6696,6 +6702,7 @@ async function komiLoadCatalogPages() {
         }
 
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
+            window.komiActivateHomeBaseStyles?.();
             komiBindPremiumClient();
             window.komiActivateCatalogExtensions?.();
             window.komiActivateRouteStyles?.('watch');

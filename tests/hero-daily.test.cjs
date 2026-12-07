@@ -107,6 +107,7 @@ function bootFixture({date='2026-11-25T12:00:00Z',pathname='/',hash='',search=''
   Date:class extends Date{constructor(...args){super(...(args.length?args:[timestamp]));}static now(){return timestamp;}},
   MutationObserver:class{constructor(fn){this.callback=fn;observers.push(this);}observe(){}disconnect(){this.disconnected=true;}},
   addEventListener:(name,fn)=>register(windowEvents,name,fn),
+  removeEventListener:(name,fn)=>windowEvents.set(name,(windowEvents.get(name)||[]).filter(item=>item!==fn)),
   requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},
   setTimeout:(fn,delay)=>{const key={delay};timers.set(key,fn);return key;},clearTimeout:key=>timers.delete(key)};
  scope.window=scope;
