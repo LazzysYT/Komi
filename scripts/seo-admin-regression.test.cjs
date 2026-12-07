@@ -64,25 +64,54 @@ test('anime SEO handler validates IDs and escapes catalog text',async()=>{
     assert.match(res.body,/og:image" content="https:\/\/komianime\.online\/anime-artwork\.svg"/);
   }finally{global.fetch=previous;}
 });
-test('dynamic sitemap publishes a valid URL collection with dates',async()=>{
+test('sitemap lists only canonical public URLs, in stable ID batches without churn dates',async()=>{
   const handle=require('../api/sitemap.js');
   const previous=global.fetch;
-  let calls=0;
-  global.fetch=async()=>{
-    calls++;
-    return {ok:true,status:200,json:async()=>[
-      {shikimori_id:42,updated_at:'2026-11-11T00:00:00Z'},
-      {shikimori_id:57,updated_at:'2026-11-11T00:00:00Z'}]};
+  const cursors=[];
+  global.fetch=async(input)=>{
+    const url=new URL(input);
+    assert.equal(url.searchParams.get('select'),'shikimori_id');
+    assert.equal(url.searchParams.has('offset'),false);
+    const cursor=url.searchParams.get('shikimori_id');
+    cursors.push(cursor);
+    const rows=cursor==='gt.0' ? Array.from({length:1000},(_,i)=>({shikimori_id:i+1,updated_at:'2026-11-11T00:00:00Z'})):
+      [{shikimori_id:1003,updated_at:'2026-11-11T00:00:00Z'}];
+    return {ok:true,status:200,json:async()=>rows};
   };
   try{
     const res=mockResponse();
     await handle({method:'GET'},res);
     assert.equal(res.statusCode,200);
-    assert.equal(calls,1);
+    assert.deepEqual(cursors,['gt.0','gt.1000']);
     assert.match(res.body,/<urlset/);
-    assert.match(res.body,/https:\/\/komianime\.online\/anime\/42/);
-    assert.match(res.body,/<lastmod>2026-11-11<\/lastmod>/);
+    assert.equal((res.body.match(/<loc>/g)||[]).length,1005);
+    assert.match(res.body,/<loc>https:\/\/komianime\.online\/anime\/1003<\/loc>/);
+    assert.doesNotMatch(res.body,/<lastmod>|\/profile|\/shop|vercel\.app/);
+    const head=mockResponse();
+    await handle({method:'HEAD'},head);
+    assert.equal(head.statusCode,200);
+    assert.equal(head.headers['Content-Type'],'application/xml; charset=utf-8');
+    assert.equal(head.body,'');
   }finally{global.fetch=previous;}
+});
+
+test('sitemap never publishes a partial index on an upstream failure',async()=>{
+  const handle=require('../api/sitemap.js');
+  const previous=global.fetch;
+  global.fetch=async(url)=>{
+    const cursor=new URL(url).searchParams.get('shikimori_id');
+    return cursor==='gt.0'
+      ? {ok:true,status:200,json:async()=>Array.from({length:1000},(_,i)=>({shikimori_id:i+1}))}
+      : {ok:false,status:503};
+  };
+  try {
+    const res=mockResponse();
+    await handle({method:'GET'},res);
+    assert.equal(res.statusCode,503);
+    assert.equal(res.headers['Cache-Control'],'no-store');
+    assert.equal(res.headers['Retry-After'],'120');
+    assert.doesNotMatch(res.body,/<urlset/);
+  } finally {global.fetch=previous;}
 });
 
 test('exact episode share gets its own preview while the anime card owns the canonical URL', async () => {
@@ -91,7 +120,7 @@ test('exact episode share gets its own preview while the anime card owns the can
   global.fetch = async () => ({
     ok:true, status:200, json:async () => [{
       shikimori_id:42,
-      data:{title:'Тест', originalTitle:'Original', year:'2026', studio:'Studio', durationMinutes:24,
+      data:{title:'Тест', originalTitle:'Original', aired_on:'2026-10-01', studio:'Studio', durationMinutes:24,
         desc:'Союзники , друзья и враги.', status:'released', episodes:[
           {season:1,number:1,sources:{AniDUB:'https://kodikplayer.com/episode/1'}},
           {season:1,number:2,sources:{'Субтитры Crunchyroll':'https://cvh.example/embed/2'}}
@@ -108,6 +137,17 @@ test('exact episode share gets its own preview while the anime card owns the can
     assert.match(res.body, /Студия: Studio/);
     assert.match(res.body, /Союзники, друзья и враги/);
     assert.match(res.body, /Доступные серии/);
+    const json = JSON.parse(res.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    const nodes = json['@graph'];
+    const breadcrumbs = nodes.find(node=>node['@type']==='BreadcrumbList');
+    const entity = nodes.find(node=>node['@type']==='TVSeries');
+    assert.deepEqual(breadcrumbs.itemListElement.map(item=>[item.position,item.item]),[
+      [1,'https://komianime.online/'],[2,'https://komianime.online/catalog'],[3,'https://komianime.online/anime/42']
+    ]);
+    assert.equal(entity.alternateName,'Original');
+    assert.equal(entity.datePublished,'2026');
+    assert.match(res.body, /aria-label="Путь к странице"><a href="\/">Главная<\/a>.*<a href="\/catalog">Каталог аниме<\/a>.*aria-current="page">Тест/);
+
   } finally { global.fetch = previous; }
 });
 
