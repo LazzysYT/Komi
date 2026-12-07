@@ -21,7 +21,7 @@
     if (!wrapper || !heading || !controls || !sidebar) return;
 
     const titleActions = heading.querySelector('.komi-title-actions');
-    stage.classList.add('komi-cinema-v7');
+    stage.classList.add('komi-cinema-v7','komi-two-row-layout');
     const navigation = controls.querySelector('.komi-episode-navigation') || heading.querySelector('.komi-episode-navigation');
     if (navigation) {
       navigation.querySelectorAll('.komi-watch-navbtn').forEach((btn, index) => {
@@ -34,9 +34,8 @@
       });
     }
 
-    const actions = create('div', 'komi-watch-quick-actions');
+    const actions = create('div', 'komi-watch-quick-actions komi-two-row-actions');
     const lights = content.querySelector('.komi-cinema-lights');
-    if (lights) actions.append(lights);
     const status = titleActions?.querySelector('.komi-status-picker');
     const favorite = titleActions?.querySelector(':scope > button');
     if (status) {
@@ -56,15 +55,16 @@
     if (party) {
       party.textContent = 'Смотреть вместе';
       party.removeAttribute('aria-label');
-      party.title = 'Создать комнату на текущей серии';
-      party.remove();
+      if (!party.disabled) party.title = 'Создать комнату на текущей серии';
+      actions.append(party);
     }
+    if (lights) actions.append(lights);
 
     let more = controls.querySelector('.komi-deck-more');
     if (!more) {
       more = create('details', 'komi-deck-more');
       const trigger = create('summary', '', '•••');
-      trigger.setAttribute('aria-label', 'Дополнительные действия');
+      trigger.setAttribute('aria-label', 'Дополнительные действия плеера');
       more.append(trigger, create('div', 'komi-deck-menu'));
     }
     const menu = more.querySelector('.komi-deck-menu');
@@ -77,6 +77,7 @@
       const field = translation.parentElement;
       const filtered = create('select','komi-filtered-track');
       filtered.setAttribute('aria-label','Выбрать перевод для текущей серии');
+      filtered.title = 'Студия перевода';
       const tabs = root.KomiPlayerUX.createTrackTabs(translation, options => {
         filtered.replaceChildren(...options.map(option => new Option(option.textContent,option.value)));
         filtered.value = translation.value;
@@ -86,6 +87,13 @@
           filtered.prepend(placeholder);
         }
         filtered.disabled = !options.length;
+      });
+      [...tabs.querySelectorAll('button')].forEach((tab,index) => {
+        const label = tab.firstChild;
+        if (label?.nodeType !== 3) return;
+        const name = label.textContent;
+        label.replaceWith(create('span','komi-track-full',name),
+          create('span','komi-track-short',index ? 'Суб.' : 'Озв.'));
       });
       filtered.addEventListener('change', () => {
         if (!filtered.value || filtered.value === translation.value) return;
@@ -99,61 +107,56 @@
       field.querySelector('label').hidden = true;
       field.append(tabs,filtered);
     }
-    // One persistent bar: desktop uses the original select, while phones
-    // keep the existing sheets. Neither relies on a hover-only iframe HUD.
-    let mobileDock = controls.querySelector('.komi-mobile-watch-actions');
-    if (!mobileDock && root.KomiMobileSheets) {
-      mobileDock = create('div','komi-mobile-watch-actions');
-      const episodes = create('button','komi-mobile-watch-episodes','Серии');
-      mobileDock.append(episodes);
-      if (source?.querySelector('#komiWatchPlayerSelect')) mobileDock.append(create('button','komi-mobile-watch-player','Плеер'));
-      if (source) mobileDock.append(create('button','komi-mobile-watch-source','Озвучка'));
-      for (const btn of mobileDock.children) { btn.type='button'; btn.setAttribute('aria-haspopup','dialog'); btn.setAttribute('aria-controls','komiMobileSheet'); }
+    // First row: the same native provider and studio controls on desktop
+    // and phones, plus previous/next. Keep the existing touch sheets as
+    // alternatives in the More menu and the episode sidebar.
+    const mobileDock = controls.querySelector('.komi-mobile-watch-actions') ||
+      create('div','komi-mobile-watch-actions');
+    mobileDock.classList.add('komi-player-support','komi-two-row-source');
+    const episodes = mobileDock.querySelector('.komi-mobile-watch-episodes');
+    if (episodes) {
+      episodes.classList.add('komi-sidebar-episode-sheet');
+      sidebar.querySelector('.komi-watch-side-heading')?.append(episodes);
     }
-    if (mobileDock) {
-      mobileDock.classList.add('komi-player-support');
-      if (source) mobileDock.prepend(source);
-      const episodes = mobileDock.querySelector('.komi-mobile-watch-episodes');
-      if (navigation) (episodes || mobileDock.querySelector('#komiPlayerHelp'))?.before(navigation);
-      if (episodes) mobileDock.append(episodes);
-      for (const [key,caption,selector] of [
-        ['player','Плеер','#komiWatchPlayerSelect'],
-        ['source','Озвучка','#komiWatchSourceSelect']
-      ]) {
-        const trigger = mobileDock.querySelector('.komi-mobile-watch-' + key);
-        const selected = source?.querySelector(selector)?.selectedOptions[0]?.textContent.trim();
-        if (!trigger || !selected) continue;
-        trigger.replaceChildren(create('span','komi-cinema-dock-caption',caption),
-          create('strong','komi-cinema-dock-value',selected));
-        trigger.setAttribute('aria-label',caption+': '+selected);
-      }
-      const help = mobileDock.querySelector('#komiPlayerHelp');
-      if (help) {
-        mobileDock.append(help);
-        help.setAttribute('aria-label','Видео не работает?');
-        help.title='Видео не работает?';
-        help.replaceChildren(create('span','komi-cinema-help-icon','?'));
-        help.firstChild.setAttribute('aria-hidden','true');
-      }
-      const wide = root.matchMedia?.('(min-width:1051px)');
-      const placeControls = () => {
-        if (!stage.isConnected) return;
-        const focused = document.activeElement;
-        const move = (control,target) => {
-          if (!control || control.parentElement === target) return;
-          if (target === actions && party?.parentElement === actions) party.before(control);
-          else target.append(control);
-          if (control.contains(focused)) focused?.focus({preventScroll:true});
-        };
-        move(navigation, mobileDock);
-        move(help, wide?.matches && context.video ? actions : mobileDock);
-      };
-      placeControls();
-      wide?.addEventListener?.('change',placeControls,context.abort?.signal ? {signal:context.abort.signal} : undefined);
-      const playerRow = wrapper.parentElement === stage ? wrapper : wrapper.closest('.komi-watch-main');
-      if (playerRow?.parentElement === stage) playerRow.after(mobileDock);
-      else stage.append(mobileDock);
-    } else { if (source && menu) menu.append(source); if (navigation) heading.append(navigation); }
+    for (const [key,caption,selector] of [
+      ['player','Плеер','#komiWatchPlayerSelect'],
+      ['source','Озвучка','#komiWatchSourceSelect']
+    ]) {
+      const trigger = mobileDock.querySelector('.komi-mobile-watch-' + key);
+      const select = source?.querySelector(selector);
+      const selected = select?.selectedOptions[0]?.textContent.trim();
+      if (select && selected) select.title = selected;
+      if (!trigger || !selected) continue;
+      trigger.textContent = caption + ': ' + selected;
+      trigger.setAttribute('aria-label',trigger.textContent);
+      trigger.classList.remove('komi-mobile-watch-' + key);
+      trigger.classList.add('komi-alternate-player-sheet');
+      trigger.addEventListener('click', () => {
+        // The overflow closes when its sheet opens; return focus to the
+        // always-visible summary rather than a hidden item inside it.
+        more.open = false;
+        void root.KomiMobileSheets?.openSource(more.firstElementChild,key === 'player');
+      },context.abort?.signal ? {signal:context.abort.signal} : undefined);
+      menu?.append(trigger);
+    }
+    const help = mobileDock.querySelector('#komiPlayerHelp') || controls.querySelector('#komiPlayerHelp');
+    if (help && menu) {
+      menu.append(help);
+      help.addEventListener('click', () => {
+        more.open = false;
+        // When the recovery panel closes, the focused menu item is no
+        // longer visible. Opening recovery already focuses its retry button.
+        if (content.querySelector('#komiPlayerRecovery')?.hidden)
+          more.firstElementChild?.focus({preventScroll:true});
+      },context.abort?.signal ? {signal:context.abort.signal} : undefined);
+    }
+    if (source) mobileDock.append(source);
+    if (navigation) mobileDock.append(navigation);
+    mobileDock.setAttribute('role','group');
+    mobileDock.setAttribute('aria-label','Плеер, перевод и серии');
+    stage.append(mobileDock);
+    actions.setAttribute('role','group');
+    actions.setAttribute('aria-label','Действия просмотра');
     const playbackNotes = content.querySelector('.komi-watch-playback-notes');
     const markWatched = content.querySelector('.komi-cinema-mark-watched');
     if (playbackNotes && markWatched && !context.video) playbackNotes.append(markWatched);
@@ -187,7 +190,21 @@
     const views = sidebar.querySelector('.komi-episode-view-toggle');
     if (views) sidebar.querySelector('.komi-episode-number-grid')?.before(views);
     const drawer = controls.querySelector('.komi-episodes-toggle');
-    if (drawer) actions.append(drawer);
+    if (drawer && lights) {
+      // A single cinema mode owns dimming and wide-screen episode placement.
+      // Reuse the sidebar's original action so opening and closing the mode
+      // does not reset the active episode, watch history, or focus.
+      const narrow = root.matchMedia?.('(max-width:767px)');
+      const syncCinemaLayout = () => {
+        const below = lights.getAttribute('aria-pressed') === 'true' && !narrow?.matches;
+        if (context.modal.classList.contains('komi-episodes-collapsed') !== below) drawer.click();
+      };
+      const options = context.abort?.signal ? {signal:context.abort.signal} : undefined;
+      lights.addEventListener('click',syncCinemaLayout,options);
+      narrow?.addEventListener?.('change',syncCinemaLayout,options);
+      syncCinemaLayout();
+    }
+    drawer?.remove();
     const share = controls.querySelector('.komi-cinema-share');
     if (share) {
       const arrow = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -213,21 +230,13 @@
     }
     more.querySelector('summary')?.setAttribute('title', 'Дополнительно');
     if (more.parentElement !== actions) actions.append(more);
-    if (party || share) {
-      const phone = root.matchMedia?.('(max-width:767px)');
-      const placeSecondaryActions = () => {
-        const target = phone?.matches && menu ? menu : actions;
-        if (share) {
-          if (target === actions) more.before(share);
-          else target.append(share);
-        }
-        if (party) target.append(party);
-      };
-      placeSecondaryActions();
-      phone?.addEventListener?.('change', placeSecondaryActions, context.abort?.signal ? {signal:context.abort.signal} : undefined);
-    }
+    // More stays visually and semantically after cinema and share.
+    actions.append(more);
     const feedback = controls.querySelector('.komi-cinema-action-status');
-    if (feedback) actions.append(feedback);
+    if (feedback) {
+      feedback.classList.add('komi-two-row-feedback');
+      actions.append(feedback);
+    }
 
     stage.prepend(heading);
     stage.append(actions);
@@ -296,26 +305,6 @@
       const section = content?.querySelector('#komiAnimeComments');
       if (!stage || !section) return result;
       stage.append(section);
-      const field = section.querySelector('.komi-comments-input');
-      if (field) {
-        field.rows = 2;
-      }
-      const form = section.querySelector('.komi-comments-form');
-      if (form && !form.querySelector('.komi-comment-compose-avatar')) {
-        const avatar = create('span', 'komi-comment-compose-avatar', 'K');
-        avatar.setAttribute('aria-hidden','true');
-        const existing = document.querySelector('#sidebarAvatarIcon img');
-        if (existing?.src) {
-          const img = existing.cloneNode(false);
-          img.alt = '';
-          avatar.replaceChildren(img);
-        }
-        form.prepend(avatar);
-        // The author is determined by Supabase; the explanatory debug text
-        // is redundant for a signed-in user, but login help stays visible.
-        const hint = form.querySelector('.komi-comments-actions small');
-        if (hint?.textContent?.includes('Имя берётся из твоего профиля')) hint.remove();
-      }
       return result;
     };
   }

@@ -130,6 +130,13 @@
                 return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
             } catch { return ''; }
         }
+        function komiVersionUploadedAvatar(raw, uploadedAt = Date.now()) {
+            const safe = komiSafeAvatarUrl(raw);
+            if (!safe) throw new Error('Хранилище не вернуло корректный URL аватара.');
+            const url = new URL(safe);
+            url.searchParams.set('t', String(uploadedAt));
+            return url.href;
+        }
         function komiReadCachedAvatar(userId) {
             if (!/^[a-f0-9-]{36}$/i.test(String(userId || ''))) return '';
             try { return komiSafeAvatarUrl(localStorage.getItem(komiSidebarAvatarCachePrefix + userId)); }
@@ -3896,7 +3903,7 @@ async function komiLoadCatalogPages() {
                 contentType: 'image/jpeg', upsert: false, cacheControl: '3600'
             });
             if (error) throw new Error('Не удалось загрузить аватар. ' + error.message);
-            return storage.getPublicUrl(filename).data.publicUrl;
+            return komiVersionUploadedAvatar(storage.getPublicUrl(filename).data?.publicUrl);
         }
 
         async function updateUserProfile(button) {

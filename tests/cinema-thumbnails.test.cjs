@@ -95,7 +95,7 @@ test('episode images become frames only after load, with no misleading title pos
   const kinds=buttons.slice(0,7).map(button=>button.querySelector('.komi-episode-thumb').dataset.previewKind);
   assert.deepEqual(kinds,['frame','unavailable','unavailable','unavailable','unavailable','unavailable','frame']);
   assert.equal(buttons[0].querySelector('.komi-episode-thumb-kind').textContent,'Кадр серии');
-  assert.match(buttons[0].getAttribute('aria-label'),/Выбрана.*Кадр серии/);
+  assert.match(buttons[0].getAttribute('aria-label'),/Сейчас.*Кадр серии/);
   for(const index of [2,3,4,5]) assert.equal(buttons[index].querySelector('img'),null);
   assert.equal(buttons[6].querySelector('img').src,'data:image/jpeg;base64,captured');
 });

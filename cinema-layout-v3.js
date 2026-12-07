@@ -156,8 +156,8 @@
     context.sidebar.removeAttribute('aria-hidden');
     context.drawer.setAttribute('aria-expanded', String(expanded));
     context.drawer.setAttribute('aria-pressed', String(hidden));
-    context.drawer.setAttribute('aria-label', 'Режим театра');
-    context.drawer.textContent = hidden ? 'Вернуть серии' : 'Театр';
+    context.drawer.setAttribute('aria-label', hidden ? 'Вернуть серии сбоку' : 'Переместить серии под плеер');
+    context.drawer.textContent = hidden ? 'Вернуть серии' : 'Серии под плеером';
   }
   function episodePreview(raw) {
     try {
@@ -176,7 +176,7 @@
   function paintEpisodeCaption(button) {
     const caption = button.querySelector('.komi-list-label small');
     if (!caption) return;
-    const status = button.classList.contains('active') ? 'Выбрана' : button.classList.contains('komi-episode-watched') ? 'Просмотрена' : '';
+    const status = button.classList.contains('active') ? 'Сейчас' : button.classList.contains('komi-episode-watched') ? 'Просмотрена' : '';
     caption.textContent = [button.dataset.episodeDuration, status]
         .filter(Boolean).join(' · ');
     caption.hidden = !caption.textContent;
@@ -302,13 +302,13 @@
         if (selected) {
           const caption = document.createElement('span');
           caption.className = 'komi-episode-grid-current';
-          caption.textContent = 'Выбрана';
+          caption.textContent = 'Сейчас';
           episodeButton.append(makeEpisodeThumb(context,index,label),caption);
         } else episodeButton.textContent = label;
         episodeButton.setAttribute('aria-label',[
           (episodeButton.dataset.supplementalLabel ? 'Дополнительный выпуск ' : 'Серия ') + label,
           episodeButton.dataset.supplementalLabel,
-          episodeButton.classList.contains('active') ? 'Выбрана' : ''
+          episodeButton.classList.contains('active') ? 'Сейчас' : ''
         ].filter(Boolean).join('. '));
       }
       if (watchedIcon) episodeButton.append(watchedIcon);

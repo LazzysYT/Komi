@@ -10,7 +10,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{for(const width of [1920,1440,1366,390,320]){
   const height=width===1366?768:900;
-  const p=await b.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  const p=await b.newPage({viewport:{width,height},hasTouch:width===390,reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
   const art=fs.readFileSync(path.join(root,wide));
   await p.route('**/*',async r=>{
@@ -60,10 +60,15 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
     })
   }));
   assert.ok(strip.bottom<=height-2,JSON.stringify({width,height,head,player,strip,stageGeometry}));
-  const nextButton=await next.evaluate(layout),nextText=await next.locator('.komi-cinema-next-text').evaluate(layout);
-  assert.ok(nextButton.left<nextText.left&&nextButton.right>=nextText.right+2,'Next label must fit within the button');
-  const helpBox=await dock.getByRole('button',{name:'Видео не работает?',exact:true}).evaluate(layout);
-  assert.ok(helpBox.right<=strip.right);
+  const nextButton=await next.evaluate(layout);
+  const nextText=next.locator('.komi-cinema-next-text');
+  if(await nextText.isVisible()){
+   const box=await nextText.evaluate(layout);
+   assert.ok(nextButton.left<box.left&&nextButton.right>=box.right+2,'Next label must fit within the button');
+  }else{
+   assert.equal(await next.getAttribute('aria-label'),'Следующая серия','Icon keeps an accessible name');
+   assert.equal(await next.locator('svg').isVisible(),true);
+  }
   assert.ok(nextButton.bottom<=height-2);
   assert.equal(await dock.locator('#komiNextEpisode').count(),1);
   if(width===1920){
@@ -77,7 +82,9 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   }
   assert.equal(await p.locator('.komi-cinema-v7 .player-wrapper').getByRole('group',{name:'Управление видео'}).count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-  const help=dock.getByRole('button',{name:'Видео не работает?',exact:true});await help.click();
+  await p.locator('.komi-watch-quick-actions .komi-deck-more > summary').click();
+  const help=p.locator('.komi-watch-quick-actions .komi-deck-menu').getByRole('button',{name:'Видео не работает?',exact:true});
+  await help.click();
   const recovery=p.locator('#komiPlayerRecovery');await recovery.getByRole('button',{name:'Сменить озвучку',exact:true}).waitFor();
   assert.equal(await recovery.getByRole('button',{name:'Повторить',exact:true}).evaluate(x=>x===document.activeElement),true);
   if(width===390){
@@ -104,26 +111,22 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    await recovery.getByText('Скопируйте выделенный текст вручную.').waitFor();
    assert.equal(await report.evaluate(input=>input.selectionStart===0&&input.selectionEnd===input.value.length),true);
   }
+  await p.locator('.komi-watch-quick-actions .komi-deck-more > summary').click();
   await help.click();
-  if(width<=767)await dock.getByRole('button',{name:'Серии',exact:true}).click();
+  assert.equal(await recovery.isVisible(),false);
+  assert.equal(await p.locator('.komi-watch-quick-actions .komi-deck-more > summary')
+    .evaluate(el=>!el.parentElement.open&&el===document.activeElement),true);
   const sidebar=p.locator('.komi-watch-sidebar');
+  if(width<=767)await sidebar.getByRole('button',{name:'Серии',exact:true}).click();
   assert.equal(await sidebar.getByRole('heading',{level:3}).locator('span').textContent(),'64');
   assert.equal(await sidebar.locator('.komi-cinema-extra-count').textContent(),'+4');
   assert.equal(await sidebar.locator('.komi-cinema-extra-divider').count(),1);
   assert.equal(await sidebar.locator('.komi-episode-number[data-supplemental-label]:not([data-supplemental-label=""])').count(),4);
   const search=sidebar.getByRole('searchbox');await search.fill('1');assert.equal(await sidebar.locator('.komi-cinema-extra-divider').isVisible(),false);
   await search.fill('65');assert.equal(await sidebar.locator('.komi-cinema-extra-divider').isVisible(),true);
-  if(width<=767){
-   await p.keyboard.press('Escape');
-   await dock.getByRole('button',{name:'Озвучка: AniLibria',exact:true}).click();
-   const sheet=p.getByRole('dialog',{name:'Озвучка и субтитры'});
-   await sheet.getByRole('button',{name:'Субтитры · 64 сер.'}).click();
-   await sheet.getByRole('button',{name:'Субтитры',exact:true}).click();
-  }
-  else {
-   await dock.getByRole('button',{name:'Субтитры · 64 сер.'}).click();
-   await dock.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).selectOption('Субтитры');
-  }
+  if(width<=767) await p.keyboard.press('Escape');
+  await dock.getByRole('button',{name:'Субтитры · 64 сер.'}).click();
+  await dock.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).selectOption('Субтитры');
   assert.match(await frame.getAttribute('src'),/sub=1/);
   assert.ok(Math.abs((await frame.evaluate(layout)).h-player.h)<=1);
   await next.click();
@@ -140,8 +143,8 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const native=p.locator('#animeVideoPlayer');
   await p.waitForFunction(()=>document.querySelector('#animeVideoPlayer')?.readyState>=1);
   assert.equal(await p.locator('.komi-v4-picker').isVisible(),false);
-  assert.equal(await p.locator('#komiWatchPlayerSelect').isVisible(),width>=768);
-  assert.equal(await dock.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).isVisible(),width>=768);
+  assert.equal(await p.locator('#komiWatchPlayerSelect').isVisible(),true);
+  assert.equal(await dock.getByRole('combobox',{name:'Выбрать перевод для текущей серии'}).isVisible(),true);
   assert.equal(await native.count(),1);
   if(width>1050){
     const playback=await dock.evaluate(layout);
@@ -160,24 +163,25 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const general=comments.getByRole('button',{name:'Об аниме',exact:true});
   const input=comments.getByRole('textbox',{name:'Текст комментария'});
   const bounds=await shelf.evaluate(layout);
-  const primaryControls = width > 767 ? [list,favorite,party,overflow,share] : [list,favorite,overflow];
+  const cinema=shelf.getByRole('button',{name:'Режим кинотеатра',exact:true});
+  const primaryControls = [list,favorite,party,cinema,share,overflow];
   for(const button of primaryControls){
    assert.equal(await button.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'999px');
    const box=await button.evaluate(layout);
    assert.ok(box.h>=44&&box.w>=44&&box.left>=bounds.left-1&&box.right<=bounds.right+1,JSON.stringify({width,bounds,box}));
   }
-  if(width>1050) assert.ok(Math.abs((await party.evaluate(layout)).right-bounds.right)<=2,'Party should hug the right edge');
-  assert.equal(await shelf.locator('.komi-episodes-toggle').isVisible(),width>767);
+  assert.ok((await party.evaluate(layout)).right<=(await cinema.evaluate(layout)).left+1,'Party belongs to the left action group');
+  assert.equal(await shelf.locator('.komi-episodes-toggle').count(),0);
+  assert.equal(await cinema.count(),1);
   await list.click();
   assert.equal(await shelf.locator('.komi-status-picker').getAttribute('open'),'');
   await p.keyboard.press('Escape');
   assert.equal(await shelf.locator('.komi-status-picker').getAttribute('open'),null);
   await overflow.click();
   assert.equal(await shelf.locator('.komi-deck-more').getAttribute('open'),'');
-  if (width <= 767) {
-   assert.equal(await shelf.locator('.komi-deck-menu .komi-cinema-share').isVisible(),true);
-   assert.equal(await shelf.locator('.komi-deck-menu').getByRole('button',{name:'Смотреть вместе',exact:true}).isVisible(),true);
-  }
+  assert.equal(await shelf.locator('.komi-deck-menu .komi-cinema-share,.komi-deck-menu .komi-cinema-party').count(),0);
+  assert.equal(await share.isVisible(),true);
+  assert.equal(await party.isVisible(),true);
   await p.keyboard.press('Escape');
   assert.equal(await shelf.locator('.komi-deck-more').getAttribute('open'),null);
   const login=comments.getByRole('button',{name:'Войти, чтобы написать комментарий'});
@@ -187,14 +191,23 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    currentUser={authUserId:'cinema-fixture',username:'cinema_fixture'};
    window.KomiComments.refreshAuth();
   });
+  const activateThread = button => width===390 ? button.tap() : button.click();
+  await p.waitForFunction(()=>document.querySelector('.komi-comments-input')?.offsetHeight===44);
+  await input.focus();
+  await p.waitForFunction(()=>document.querySelector('.komi-comments-input')?.offsetHeight===96);
+  await activateThread(general);
+  assert.equal(await general.getAttribute('aria-pressed'),'true','first activation works with the composer focused but empty');
+  assert.equal(await general.evaluate(button=>button===document.activeElement),true);
+  await thread.press('Enter');
+  assert.equal(await thread.getAttribute('aria-pressed'),'true','keyboard can switch back to the episode');
   await input.fill('Черновик к серии');
-  await general.click();
-  assert.equal(await general.getAttribute('aria-pressed'),'true');
+  await activateThread(general);
+  assert.equal(await general.getAttribute('aria-pressed'),'true','first activation works with a focused draft');
   assert.equal(await input.inputValue(),'');
-  await thread.click();
+  await activateThread(thread);
   assert.equal(await input.inputValue(),'Черновик к серии');
   assert.equal(await thread.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'999px');
-  assert.equal(await input.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'22px');
+  assert.equal(await input.evaluate(x=>getComputedStyle(x).borderTopLeftRadius),'12px');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await p.evaluate(()=>{
    currentUser=null;
@@ -218,11 +231,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    });
    assert.equal(await allow.count(),0);
    assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria · media.test','AniLibria · CVH','Субтитры']);
-   if (width<=767) {
-    await dock.getByRole('button',{name:/^Плеер:/}).click();
-    const dialog=p.getByRole('dialog',{name:'Плеер',exact:true});
-    await dialog.getByRole('button',{name:'CVH',exact:true}).click();
-   } else await playerChoice.selectOption('cvh');
+   await playerChoice.selectOption('cvh');
    assert.match(await frame.getAttribute('src'),/cvh=1/);
    assert.equal(await voice.inputValue(),cvhVoice);
    assert.deepEqual(await voice.locator('option').allTextContents(),['AniLibria · media.test','AniLibria · CVH','Субтитры']);
