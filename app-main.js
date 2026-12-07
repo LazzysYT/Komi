@@ -21,7 +21,9 @@
             window.KomiPremium?.setClient(_supabase);
             window.KomiPremiumMedia?.setClient(_supabase);
         }
-        if (location.pathname !== '/shop' && location.hash.toLowerCase() !== '#shop') komiBindPremiumClient();
+        const komiDeferPremiumEntry = ['/catalog','/shop'].includes(location.pathname) ||
+            ['#catalog','#shop'].includes(location.hash.toLowerCase());
+        if (!komiDeferPremiumEntry) komiBindPremiumClient();
         window.KomiProfileExtras?.configure({client:_supabase,getViewer:()=>currentUser?.authUserId,onWallet:async(uid)=>{if(currentUser?.authUserId!==uid)return;try{await window.komiShopReloadStore?.();}catch{}}});
         const availableGenresList = ['Экшен', 'Романтика', 'Фэнтези', 'Киберпанк', 'Комедия', 'Приключения', 'Драма', 'Мистика', 'Меха', 'Спорт', 'Детектив', 'Повседневность', 'Исекай', 'Ужасы', 'Психологическое'];
         let audioCtx = null; // Create only after a user gesture; audio support is optional.
@@ -323,6 +325,7 @@ function komiMaybeOpenSeoAnime() {
 
 let komiCatalogLoadPending = null;
 let komiStartCatalogAfterShop = null;
+let komiStartCatalogFromGuestProfile = null;
 function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
     const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
@@ -339,27 +342,33 @@ function komiCatalogYield() {
     if (typeof window.scheduler?.yield === 'function') return window.scheduler.yield();
     return new Promise(resolve => setTimeout(resolve, 0));
 }
+function komiNormalizeCatalogCard(row) {
+    const anime = row?.data;
+    if (!anime || typeof anime !== 'object' || Array.isArray(anime)) return null;
+    return {
+        ...anime,
+        id: String(row.shikimori_id),
+        shikimoriId: Number(row.shikimori_id),
+        title: anime.title || anime.originalTitle || 'Без названия',
+        poster: anime.poster || '',
+        shikiRating: anime.shikiRating || 0,
+        genres: Array.isArray(anime.genres) ? anime.genres : [],
+        episodeCount: Math.max(0, Number(anime.episodeCount) || 0),
+        komiCardUpdatedAt: row.updated_at,
+        episodes: []
+    };
+}
 async function komiNormalizeCatalogRows(rows, catalog) {
     let batch = 0;
     for (const row of rows) {
         if (++batch % 96 === 0) await komiCatalogYield();
-        const anime = row.data;
-        if (!anime || typeof anime !== 'object') continue;
-        catalog.push({
-            ...anime,
-            id: String(row.shikimori_id),
-            shikimoriId: Number(row.shikimori_id),
-            title: anime.title || anime.originalTitle || 'Без названия',
-            poster: anime.poster || '',
-            shikiRating: anime.shikiRating || 0,
-            genres: Array.isArray(anime.genres) ? anime.genres : [],
-            episodeCount: Math.max(0, Number(anime.episodeCount) || 0),
-            komiCardUpdatedAt: row.updated_at,
-            episodes: []
-        });
+        const card = komiNormalizeCatalogCard(row);
+        if (card) catalog.push(card);
     }
 }
 let komiCatalogFirstCards = null;
+let komiStartCatalogFromSeed = null;
+let komiCatalogMorePending = false;
 let komiCatalogFirstRequest = false;
 async function komiLoadCatalogFirstScreen() {
     if (!_supabase || komiHomeCatalogReady || komiCatalogFirstRequest || komiCatalogFirstCards) return;
@@ -993,6 +1002,36 @@ async function komiLoadCatalogPages() {
         let catalogCollection = 'all';
         let catalogCategory = 'all'; // all | ongoing | series | movies | top100
         const komiCollections = {all:'Все аниме', recent:'Свежие серии', short:'На один вечер', movies:'Фильмы', best:'Высокая оценка'};
+        const komiCatalogSorts = {popular:'Сначала доступные',updated:'Новые серии',rating:'По рейтингу',year:'Сначала новые',alphabet:'По алфавиту'};
+        const komiCatalogCategories = {all:'Всё',watchable:'Можно смотреть',announced:'Анонсы',ongoing:'Онгоинги',series:'Сериалы',movies:'Фильмы',top100:'Топ 100'};
+        const komiReleaseStatuses = {'':'Любой статус',ongoing:'Выходит',released:'Завершён',announced:'Анонс'};
+        const komiAgeRatings = {'':'Любой рейтинг',g:'G',pg:'PG',pg13:'PG-13',r:'R (17+)',rplus:'R+ (17+)',rx:'Rx (18+)',
+            '0':'0+','6':'6+','12':'12+','16':'16+','18':'18+'};
+        let catalogYearFrom = '', catalogYearTo = '', catalogReleaseStatus = '', catalogAgeRating = '';
+        const komiCatalogYearValue = value => /^(?:19|20)\d{2}$/.test(value || '') ? String(value) : '';
+        function komiCatalogYearRange(from, to) {
+            const start = komiCatalogYearValue(from), end = komiCatalogYearValue(to);
+            return start && end && start > end ? [end,start] : [start,end];
+        }
+        function komiCatalogReleaseStatus(anime) {
+            const status = String(anime.releaseStatus || anime.status || anime.animeStatus || '').trim();
+            if (KomiPlayerCore.announcedRelease({status},komiAnimeYear(anime))) return 'announced';
+            if (/^(released|finished(?:[ _-]airing)?|completed|заверш[её]н|вышел)$/i.test(status)) return 'released';
+            if (Date.parse(anime.nextEpisodeAt)>Date.now() || /ongoing|releasing|currently[ _-]airing|онгоинг|выходит|выпускается/i.test(status)) return 'ongoing';
+            return '';
+        }
+        function komiCatalogAgeRating(anime) {
+            const explicit = [anime.ageRating,anime.age_rating,anime.contentRating]
+                .find(value => value != null && String(value).trim());
+            const value = String(explicit ?? anime.rating ?? '').trim().toLowerCase();
+            const age = value.match(explicit == null ? /^(0|6|12|16|18)\+$/ : /^(0|6|12|16|18)\+?$/);
+            if (age) return age[1];
+            const code = value.match(/^(r\+|pg[ _-]?13|r_plus|rplus|rx|pg|r|g)(?=$|\s|:)/)?.[1];
+            return code === 'r+' ? 'rplus' : code?.replace(/[ _-]/g,'') || '';
+        }
+        function komiResetCatalogExtraFilters() {
+            catalogYearFrom = catalogYearTo = catalogReleaseStatus = catalogAgeRating = '';
+        }
         // Catalog state belongs to the URL; only the return position belongs to this tab.
         const komiCatalogStorageKey = 'komi.catalog.position.v1';
         let komiHideWatched = false;
@@ -1036,6 +1075,9 @@ async function komiLoadCatalogPages() {
             catalogDubLanguage = komiDubChoice(query.get('audio'));
             catalogFilterGenre = genre && availableGenresList.includes(genre) ? genre : 'Все';
             catalogFilterYear = year && /^(?:19|20)[0-9]{2}$/.test(year) ? year : 'Все';
+            [catalogYearFrom,catalogYearTo] = catalogFilterYear === 'Все' ? komiCatalogYearRange(query.get('yearFrom'),query.get('yearTo')) : ['',''];
+            catalogReleaseStatus = Object.hasOwn(komiReleaseStatuses,query.get('status')) ? query.get('status') : '';
+            catalogAgeRating = Object.hasOwn(komiAgeRatings,query.get('age')) ? query.get('age') : '';
             catalogFilterType = ['Сериал','Фильм','OVA','ONA','Special'].includes(type) ? type : 'Все';
             catalogSort = ['popular','updated','rating','year','alphabet'].includes(sort) ? sort : 'popular';
             catalogCollection = Object.hasOwn(komiCollections, collection) ? collection : 'all';
@@ -1047,6 +1089,10 @@ async function komiLoadCatalogPages() {
             const query = new URLSearchParams();
             if (catalogFilterGenre !== 'Все') query.set('genre', catalogFilterGenre);
             if (catalogFilterYear !== 'Все') query.set('year', catalogFilterYear);
+            if (catalogYearFrom) query.set('yearFrom', catalogYearFrom);
+            if (catalogYearTo) query.set('yearTo', catalogYearTo);
+            if (catalogReleaseStatus) query.set('status', catalogReleaseStatus);
+            if (catalogAgeRating) query.set('age', catalogAgeRating);
             if (catalogFilterType !== 'Все') query.set('type', catalogFilterType);
             if (catalogDubLanguage) query.set('audio',catalogDubLanguage);
             if (catalogSort !== 'popular') query.set('sort', catalogSort);
@@ -1117,21 +1163,31 @@ async function komiLoadCatalogPages() {
             const type = String(values.type || 'Все');
             const sort = String(values.sort || 'popular');
             const audio = values.audio === undefined ? catalogDubLanguage : komiDubChoice(values.audio);
+            const audioChanged = audio !== catalogDubLanguage;
             if(values.audio!==undefined&&values.audio!==audio)return false;
             if(audio&&audio!==catalogDubLanguage&&!(komiCatalogDubCoverage().available&komiDubMasks[audio]))return false;
-            const audioChanged=audio!==catalogDubLanguage;
             if (genre !== 'Все' && !availableGenresList.includes(genre)) return false;
             if (year !== 'Все' && (!/^(?:19|20)[0-9]{2}$/.test(year) ||
                 !animeList.some(anime => komiAnimeYear(anime) === year))) return false;
             if (!['Все','Сериал','Фильм','OVA','ONA','Special'].includes(type)) return false;
             if (!['popular','updated','rating','year','alphabet'].includes(sort)) return false;
+            const status = values.status ?? catalogReleaseStatus;
+            const age = values.age ?? catalogAgeRating;
+            if (!Object.hasOwn(komiReleaseStatuses,status) || !Object.hasOwn(komiAgeRatings,age)) return false;
             catalogFilterGenre = genre;
             catalogFilterYear = year;
+            [catalogYearFrom,catalogYearTo] = year === 'Все' ? komiCatalogYearRange(values.yearFrom ?? catalogYearFrom,values.yearTo ?? catalogYearTo) : ['',''];
+            catalogReleaseStatus = status;
+            catalogAgeRating = age;
             catalogFilterType = type;
             catalogSort = sort;
             catalogDubLanguage = audio;
-            komiHideWatched = values.hide === true;
-            if (['all','watchable','announced','ongoing','series','movies','top100'].includes(values.category)) catalogCategory=values.category;
+            if (currentUser?.authUserId) komiHideWatched = values.hide === true;
+            if (Object.hasOwn(komiCatalogCategories,values.category)) catalogCategory=values.category;
+            if (values.resetAll === true) {
+                catalogCollection = 'all';
+                catalogSearchQuery = '';
+            }
             komiCatalogStateChanged(audioChanged);
             return true;
         }
@@ -1273,10 +1329,21 @@ async function komiLoadCatalogPages() {
                 const chosenMenu = (quickSort || quickYear).closest('details');
                 if (chosenMenu) chosenMenu.open = false;
                 if (sort) catalogSort = sort;
-                if (year) catalogFilterYear = year;
+                if (year) {
+                    catalogFilterYear = year;
+                    catalogYearFrom = catalogYearTo = '';
+                }
                 if (currentView === 'catalog') komiCatalogStateChanged();
                 else navigate('catalog');
                 komiSmoothToCatalog();
+                return;
+            }
+            const clear = event.target.closest?.('#catalog [data-komi-clear-filter]');
+            if (clear) {
+                event.stopImmediatePropagation();
+                komiClearCatalogFilter(clear.dataset.komiClearFilter);
+                (document.querySelector('#catalog .komi-journey-active-filters:not([hidden]) button') ||
+                    document.getElementById('komiCatalogSearchInput'))?.focus({preventScroll:true});
                 return;
             }
             const expand = event.target.closest?.('[data-komi-more-filters]');
@@ -1303,6 +1370,24 @@ async function komiLoadCatalogPages() {
             if (key === 'sort') { komiChooseCatalogSort(value); return; }
             if (key === 'category') { komiChooseCatalogCategory(value); return; }
             if (key === 'audio') { komiChooseCatalogDub(value); return; }
+            if (key === 'yearFrom' || key === 'yearTo') {
+                if (!field.reportValidity()) return;
+                [catalogYearFrom,catalogYearTo] = komiCatalogYearRange(
+                    key === 'yearFrom' ? value : catalogYearFrom,key === 'yearTo' ? value : catalogYearTo);
+                if (catalogYearFrom || catalogYearTo) catalogFilterYear = 'Все';
+                komiCatalogStateChanged();
+                return;
+            }
+            if (key === 'status' && Object.hasOwn(komiReleaseStatuses,value)) {
+                catalogReleaseStatus = value;
+                komiCatalogStateChanged();
+                return;
+            }
+            if (key === 'age' && Object.hasOwn(komiAgeRatings,value)) {
+                catalogAgeRating = value;
+                komiCatalogStateChanged();
+                return;
+            }
             if (key === 'type' && ['Все','Сериал','Фильм','OVA','ONA','Special'].includes(value)) {
                 catalogFilterType = value;
                 komiCatalogStateChanged();
@@ -1319,6 +1404,7 @@ async function komiLoadCatalogPages() {
             catalogFilterType='Все';
             catalogFilterGenre='Все';
             catalogFilterYear='Все';
+            komiResetCatalogExtraFilters();
             catalogSort=value==='top100'?'rating':'popular';
             catalogSearchQuery='';
             catalogVisibleCount=komiCatalogPageSize();
@@ -1340,6 +1426,7 @@ async function komiLoadCatalogPages() {
             catalogDubLanguage = '';
             catalogFilterGenre = 'Все';
             catalogFilterYear = 'Все';
+            komiResetCatalogExtraFilters();
             catalogFilterType = 'Все';
             catalogSort = 'popular';
             catalogSearchQuery = '';
@@ -1569,6 +1656,7 @@ async function komiLoadCatalogPages() {
         function komiCatalogIsDefaultBrowse() {
             return catalogCollection === 'all' && catalogCategory === 'all' &&
                 catalogFilterGenre === 'Все' && catalogFilterYear === 'Все' &&
+                !catalogYearFrom && !catalogYearTo && !catalogReleaseStatus && !catalogAgeRating &&
                 catalogFilterType === 'Все' && catalogSort === 'popular' &&
                 !catalogSearchQuery.trim() && !komiHideWatched && !catalogDubLanguage;
         }
@@ -1610,6 +1698,12 @@ async function komiLoadCatalogPages() {
                     ['Просмотрено','Брошено'].includes(userAnimeStatuses[currentUser.username]?.[String(a.id)])) return false;
                 if(catalogFilterGenre!=='Все'&&!window.KomiGenreMoods.matches(a,catalogFilterGenre))return false;
                 if(catalogFilterYear!=='Все'&&komiAnimeYear(a)!==String(catalogFilterYear))return false;
+                if (catalogYearFrom || catalogYearTo) {
+                    const year = komiAnimeYear(a);
+                    if (!year || (catalogYearFrom && year < catalogYearFrom) || (catalogYearTo && year > catalogYearTo)) return false;
+                }
+                if (catalogReleaseStatus && komiCatalogReleaseStatus(a) !== catalogReleaseStatus) return false;
+                if (catalogAgeRating && komiCatalogAgeRating(a) !== catalogAgeRating) return false;
                 if(catalogFilterType!=='Все'&&komiCatalogType(a)!==catalogFilterType)return false;
                 if(queries.length){
                     if(!searchScores.has(a))return false;
@@ -1630,7 +1724,11 @@ async function komiLoadCatalogPages() {
         function komiCatalogChipsMarkup() {
             return ['Все', ...Array.from({length:3},(_,i)=>String(new Date().getFullYear()-i))].map(y=>'<button type="button" class="komi-catalog-chip'+(catalogFilterYear===y?' active':'')+'" data-komi-onclick="setKomiCatalogYear(\''+y+'\')">'+(y==='Все'?'Все годы':y)+'</button>').join('');
         }
-        function setKomiCatalogYear(year) {catalogFilterYear=String(year);komiCatalogStateChanged();}
+        function setKomiCatalogYear(year) {
+            catalogFilterYear=komiCatalogYearValue(year) || 'Все';
+            catalogYearFrom = catalogYearTo = '';
+            komiCatalogStateChanged();
+        }
         function komiChooseCatalogGenre(genre) {
             const value = window.KomiGenreMoods.canonicalName(genre || 'Все');
             if (value !== 'Все' && !availableGenresList.includes(value)) return;
@@ -1643,7 +1741,6 @@ async function komiLoadCatalogPages() {
             if (!collection && !['all','watchable','announced','ongoing','series','movies','top100'].includes(next)) return;
             catalogCategory = collection ? 'all' : next;
             catalogCollection = collection ? next : 'all';
-            catalogFilterType='Все';
             if(next==='top100')catalogSort='rating';
             if(next==='recent')catalogSort='updated';
             komiCatalogStateChanged();
@@ -1665,8 +1762,46 @@ async function komiLoadCatalogPages() {
         function komiResetCatalogFilters() {
             catalogCollection='all';catalogCategory='all';
             catalogFilterGenre='Все';catalogFilterYear='Все';catalogFilterType='Все';
-            const hadDub=!!catalogDubLanguage;
-            catalogDubLanguage='';catalogSort='popular';catalogSearchQuery='';komiHideWatched=false;komiCatalogStateChanged(hadDub);
+            komiResetCatalogExtraFilters();
+            const hadDub = !!catalogDubLanguage;
+            catalogDubLanguage='';catalogSort='popular';catalogSearchQuery='';komiHideWatched=false;
+            komiCatalogStateChanged(hadDub);
+        }
+        function komiClearCatalogFilter(key) {
+            switch (key) {
+                case 'genre': catalogFilterGenre = 'Все'; break;
+                case 'year': catalogFilterYear = 'Все'; catalogYearFrom = catalogYearTo = ''; break;
+                case 'status': catalogReleaseStatus = ''; break;
+                case 'age': catalogAgeRating = ''; break;
+                case 'type': catalogFilterType = 'Все'; break;
+                case 'sort': catalogSort = 'popular'; break;
+                case 'audio': catalogDubLanguage = ''; break;
+                case 'category': catalogCategory = 'all'; break;
+                case 'collection': catalogCollection = 'all'; break;
+                case 'hide': komiHideWatched = false; break;
+                default: return;
+            }
+            komiCatalogStateChanged(key === 'audio');
+        }
+        function komiActiveCatalogFilters() {
+            const range = catalogYearFrom && catalogYearTo ? catalogYearFrom + '–' + catalogYearTo :
+                catalogYearFrom ? 'От ' + catalogYearFrom : catalogYearTo ? 'До ' + catalogYearTo : '';
+            return [
+                ['genre',catalogFilterGenre !== 'Все' && catalogFilterGenre],
+                ['type',catalogFilterType !== 'Все' && catalogFilterType],
+                ['year',catalogFilterYear !== 'Все' ? catalogFilterYear : range],
+                ['status',catalogReleaseStatus && komiReleaseStatuses[catalogReleaseStatus]],
+                ['age',catalogAgeRating && komiAgeRatings[catalogAgeRating]],
+                ['sort',catalogSort !== 'popular' && komiCatalogSorts[catalogSort]],
+                ['category',catalogCategory !== 'all' && komiCatalogCategories[catalogCategory]],
+                ['collection',catalogCollection !== 'all' && komiCollections[catalogCollection]],
+                ['audio',komiDubLabels[catalogDubLanguage]],
+                ['hide',komiHideWatched && currentUser?.authUserId && 'Скрыты просмотренные и брошенные']
+            ].filter(([,label]) => label);
+        }
+        function komiCatalogOptions(options, selected) {
+            return Object.entries(options).map(([value,label]) =>
+                '<option value="' + value + '"' + (value === selected ? ' selected' : '') + '>' + label + '</option>').join('');
         }
         function komiCatalogSearchProgress() {
             if (komiCatalogSearchReady) return '';
@@ -1675,7 +1810,7 @@ async function komiLoadCatalogPages() {
         function komiCatalogCountText(count) {
             if(catalogInitialLoadFailed)return 'Каталог загружен не полностью';
             if(!komiHomeCatalogReady) return komiCatalogFirstCards && komiCatalogIsDefaultBrowse()
-                ? 'Первая страница · загружаем каталог…' : 'Загружаем каталог…';
+                ? 'Первая страница · ' + komiCatalogFirstCards.length : 'Загружаем каталог…';
             if(catalogDubLanguage&&!komiCatalogDubCoverage().ready)return 'Проверяем озвучку…';
             if(catalogDubLanguage&&!(komiCatalogDubCoverage().available&komiDubMasks[catalogDubLanguage]))return 'Озвучка пока не подтверждена';
             return 'Найдено: '+count.toLocaleString('ru-RU');
@@ -1683,12 +1818,15 @@ async function komiLoadCatalogPages() {
         function komiCatalogSkeletonCards() {
             return '<div class="komi-catalog-skeleton-card" aria-hidden="true"></div>'.repeat(8);
         }
-        function komiCatalogGridIsPending() { return !komiHomeCatalogReady && !catalogInitialLoadFailed; }
+        function komiCatalogGridIsPending() {
+            return !komiHomeCatalogReady && !catalogInitialLoadFailed &&
+                !(komiCatalogFirstCards && komiCatalogIsDefaultBrowse());
+        }
         function komiPrioritizeCatalogLead(grid) {
             const lead=grid?.querySelector('.komi-catalog-card .komi-discovery-poster img');
             // Select the mounted/reused image, not a soon-to-be-discarded
             // eager image inside the hydration template.
-            if (!lead || lead.getAttribute('src')==='/anime-artwork.svg') return;
+            if (!lead || (lead.dataset.komiPosterSrc || lead.getAttribute('src'))==='/anime-artwork.svg') return;
             if (lead.getAttribute('fetchpriority')!=='high') lead.setAttribute('fetchpriority','high');
             if (lead.loading!=='eager') lead.loading='eager';
         }
@@ -1705,7 +1843,7 @@ async function komiLoadCatalogPages() {
             const limit = window.matchMedia?.('(max-width: 767px)').matches ? 4 : 6;
             const candidates = komiHomeCatalogReady && !catalogInitialLoadFailed
                 ? filtered.slice(catalogVisibleCount,catalogVisibleCount+limit).map(anime=>({
-                    id:anime.id, source:komiCardPosterSource(anime.poster || anime.banner)
+                    id:anime.id, source:komiCardPosterSource(anime.poster || anime.banner,true)
                 })) : [];
             window.komiWarmCatalogNext(more,candidates);
         }
@@ -1764,6 +1902,15 @@ async function komiLoadCatalogPages() {
                 catalogVisibleCount = Math.max(komiCatalogPageSize(), Math.min(window.matchMedia?.('(max-width: 767px)').matches ? 240 : 2400, Math.ceil(saved.visibleCount / komiCatalogPageSize()) * komiCatalogPageSize()));
         }
         function showMoreCatalog() {
+            if (!komiHomeCatalogReady) {
+                if (komiCatalogMorePending) return;
+                komiCatalogMorePending = true;
+                void loadDataFromCloud().then(() => {
+                    komiCatalogMorePending = false;
+                    if (currentView === 'catalog' && komiHomeCatalogReady && !catalogInitialLoadFailed) showMoreCatalog();
+                });
+                return;
+            }
             const previouslyRendered = catalogVisibleCount;
             catalogVisibleCount += komiCatalogPageSize();
             // Append only newly revealed cards; retaining existing poster DOM avoids
@@ -2144,11 +2291,19 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
-            if (currentView !== 'shop' || currentUser?.authUserId) {
-                komiStartCatalogAfterShop?.();
-                komiBindPremiumClient();
-            }
+            if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
             if (currentView !== 'shop') window.komiRestoreShopDeferredStyles?.();
+            if (currentView !== 'profile' || profileTargetUser || currentUser?.authUserId) komiStartCatalogFromGuestProfile?.();
+            if (!['catalog','shop'].includes(currentView) || currentUser?.authUserId) komiBindPremiumClient();
+            if (currentView !== 'catalog') {
+                komiStartCatalogFromSeed?.();
+                window.komiActivateCatalogExtensions?.();
+            }
+            window.komiActivateRouteStyles?.(currentView);
+            const requestedView = currentView;
+            if (window.komiWaitForCatalogModules?.(requestedView, () => {
+                if (currentView === requestedView) render();
+            })) return;
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(
@@ -2158,6 +2313,7 @@ async function komiLoadCatalogPages() {
             // metadata. Reading it again after those changes can flush styles.
             const initialHomeScrollY = homeAwaitingFreshShelf ? window.scrollY : undefined;
             window.KomiCardStatus?.schedule();
+            komiRefreshSearchListStatuses();
             window.KomiPageMeta?.sync(currentView);
             window.KomiMobileNav?.syncSelectedTabs();
             renderHeaderUser();
@@ -2289,7 +2445,8 @@ async function komiLoadCatalogPages() {
                 if (slideInterval) clearInterval(slideInterval);
                 const defaultBrowse = komiCatalogIsDefaultBrowse();
                 const orderedSeed = container.querySelector('[data-komi-ordered-catalog]');
-                const hasFirstPage = defaultBrowse && (komiCatalogFirstCards || (catalogInitialLoadFailed && orderedSeed));
+                const hasFirstPage = defaultBrowse && (komiCatalogFirstCards || orderedSeed);
+                const seedMore = Boolean(hasFirstPage && !komiHomeCatalogReady && !catalogInitialLoadFailed);
                 if (!catalogInitialLoadComplete && !hasFirstPage) {
                     // Keep usable server-rendered links until the same public
                     // catalog has loaded. Filtered routes need their own state.
@@ -2312,20 +2469,22 @@ async function komiLoadCatalogPages() {
                     const index=saved?.anchor?filtered.findIndex(item=>String(item.id)===saved.anchor):-1;
                     if(index>=0)catalogVisibleCount=Math.max(catalogVisibleCount,Math.ceil((index+1)/komiCatalogPageSize())*komiCatalogPageSize());
                 }
-                const categories = [['all','Всё'],['watchable','Можно смотреть'],['announced','Анонсы'],['ongoing','Онгоинги'],['series','Сериалы'],['movies','Фильмы'],['top100','Топ 100']];
+                const categories = Object.entries(komiCatalogCategories);
                 const quickCategories = [['all',komiCollections.all],['recent',komiCollections.recent],['short',komiCollections.short],
                     ...categories.filter(([key]) => key !== 'all' && ['ongoing','announced',catalogCategory].includes(key))];
                 const selectedQuickCategory = ['recent','short'].includes(catalogCollection) ? catalogCollection : catalogCategory;
                 const quickGenres = ['Экшен','Романтика','Фэнтези','Комедия'].filter(genre => availableGenresList.includes(genre));
-                const advancedCount = Number(!!catalogDubLanguage) + Number(catalogFilterType !== 'Все') +
-                    Number(komiHideWatched) + Number(['watchable','series','movies','top100'].includes(catalogCategory));
-                const filterCount = Number(catalogFilterGenre !== 'Все') + Number(catalogFilterYear !== 'Все') +
-                    Number(catalogSort !== 'popular') + Number(['announced','ongoing'].includes(catalogCategory)) + advancedCount;
+                const activeFilters = komiActiveCatalogFilters();
+                const advancedCount = activeFilters.filter(([key]) => ['audio','hide','category'].includes(key)).length;
+                const filterCount = activeFilters.length;
                 const activeControl = document.activeElement?.closest('#catalog :is(button,select,input)');
                 const activeControlId = activeControl?.id;
                 const activeCategory = activeControl?.dataset.komiCategory;
                 const activeGenre = activeControl?.dataset.komiChipGenre;
-                const chipsScroll = container.querySelector('.komi-catalog-quick-chips')?.scrollLeft || 0;
+                const previousChips = container.querySelector('.komi-catalog-quick-chips');
+                // The empty SSR rail cannot have been scrolled. Avoid flushing
+                // layout just to read zero while its real controls are built.
+                const chipsScroll = previousChips?.hasChildNodes() ? previousChips.scrollLeft : 0;
                 const searchPreviouslyFocused = document.activeElement?.id === 'komiCatalogSearchInput';
                 const previousSearchCaret = searchPreviouslyFocused
                     ? document.activeElement.selectionStart : null;
@@ -2335,6 +2494,7 @@ async function komiLoadCatalogPages() {
                 const keepOrderedSeed = orderedSeed && !komiCatalogDubsLive && defaultBrowse;
                 const oldGrid = container.querySelector('.komi-catalog-card-grid');
                 const filterKey = JSON.stringify([catalogCollection,catalogCategory,catalogFilterGenre,catalogFilterYear,
+                    catalogYearFrom,catalogYearTo,catalogReleaseStatus,catalogAgeRating,
                     catalogFilterType,catalogDubLanguage,catalogSort,komiHideWatched]);
                 const previousFilter = oldGrid?.dataset.komiFilterKey;
                 const transition = previousFilter && previousFilter !== filterKey
@@ -2352,8 +2512,11 @@ async function komiLoadCatalogPages() {
                           <button type="button" id="komiCatalogClearSearch" class="komi-catalog-search-clear" aria-label="Очистить поиск" ${catalogSearchQuery?'':'hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
                         </div>
                         <div class="komi-a11y-text" id="komiCatalogSearchStatus" role="status">${catalogSearchQuery ? komiCatalogSearchProgress() : ''}</div>
-                        <button type="button" id="komiCatalogMobileFilters" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" ${catalogReady?'':'disabled'}>Фильтры${filterCount ? ' (' + filterCount + ')' : ''}</button>
-                        ${catalogFilterGenre !== 'Все' ? '<div class="komi-journey-active-filters"><button type="button" data-komi-click="remove-genre" aria-label="Снять фильтр: '+escapeFriendHtml(catalogFilterGenre)+'">'+escapeFriendHtml(catalogFilterGenre)+' <span aria-hidden="true">×</span></button></div>' : ''}
+                        <button type="button" id="komiCatalogMobileFilters" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" ${catalogReady||hasFirstPage?'':'disabled'}>Фильтры <span class="komi-catalog-filter-count">${filterCount}</span></button>
+                        <div class="komi-journey-active-filters" ${filterCount ? '' : 'hidden'}>
+                          ${activeFilters.map(([key,label]) => '<button type="button" data-komi-clear-filter="'+key+'"'+(key==='genre'?' data-komi-click="remove-genre"':'')+' aria-label="Снять фильтр: '+escapeFriendHtml(label)+'">'+escapeFriendHtml(label)+' <span aria-hidden="true">×</span></button>').join('')}
+                          <button type="button" id="komiCatalogResetFilters" class="komi-catalog-clear" data-komi-onclick="komiResetCatalogFilters()">Сбросить все</button>
+                        </div>
                         <div class="komi-catalog-quick-chips" role="group" aria-label="Быстрые фильтры">
                             ${quickCategories.map(([key,label]) => `<button type="button" data-komi-category="${key}" data-komi-onclick="komiChooseCatalogCategory(this.dataset.komiCategory)" aria-pressed="${selectedQuickCategory === key}">${selectedQuickCategory === key ? '<span class="komi-filter-pill" data-komi-filter-pill="category" aria-hidden="true"></span>' : ''}${label}</button>`).join('')}
                             ${quickGenres.map(genre => `<button type="button" data-komi-chip-genre="${escapeFriendHtml(genre)}" aria-pressed="${catalogFilterGenre === genre}">${catalogFilterGenre === genre ? '<span class="komi-filter-pill" data-komi-filter-pill="genre" aria-hidden="true"></span>' : ''}${escapeFriendHtml(genre)}</button>`).join('')}
@@ -2363,13 +2526,25 @@ async function komiLoadCatalogPages() {
                               <select id="komiCatalogGenre" class="form-control" data-komi-advanced-filter="genre">
                                 ${genres.map(g => `<option value="${escapeFriendHtml(g)}" ${catalogFilterGenre===g?'selected':''}>${g === 'Все' ? 'Все жанры' : escapeFriendHtml(g)}</option>`).join('')}
                               </select></div>
+                            <div class="form-group"><label for="komiCatalogType">Тип</label>
+                              <select id="komiCatalogType" class="form-control" data-komi-advanced-filter="type">
+                                ${types.map(t => `<option value="${t}" ${catalogFilterType===t?'selected':''}>${t === 'Все' ? 'Любой тип' : t}</option>`).join('')}
+                              </select></div>
                             <div class="form-group"><label for="komiCatalogYear">Год</label>
                               <select id="komiCatalogYear" class="form-control" data-komi-advanced-filter="year" ${catalogReady?'':'disabled'}>
                                 ${years.map(y => `<option value="${y}" ${catalogFilterYear===y?'selected':''}>${y === 'Все' ? 'Все годы' : y}</option>`).join('')}
                               </select></div>
+                            <fieldset class="form-group komi-catalog-range"><legend>Диапазон лет</legend><div>
+                              <input id="komiCatalogYearFrom" class="form-control" type="number" min="1900" max="2099" inputmode="numeric" aria-label="Год от" placeholder="От" value="${catalogYearFrom}" data-komi-advanced-filter="yearFrom">
+                              <input id="komiCatalogYearTo" class="form-control" type="number" min="1900" max="2099" inputmode="numeric" aria-label="Год до" placeholder="До" value="${catalogYearTo}" data-komi-advanced-filter="yearTo">
+                            </div></fieldset>
+                            <div class="form-group"><label for="komiCatalogReleaseStatus">Статус выхода</label>
+                              <select id="komiCatalogReleaseStatus" class="form-control" data-komi-advanced-filter="status">${komiCatalogOptions(komiReleaseStatuses,catalogReleaseStatus)}</select></div>
+                            <div class="form-group"><label for="komiCatalogAgeRating">Возрастной рейтинг</label>
+                              <select id="komiCatalogAgeRating" class="form-control" data-komi-advanced-filter="age">${komiCatalogOptions(komiAgeRatings,catalogAgeRating)}</select></div>
                             <div class="form-group"><label for="komiCatalogSort">Сортировка</label>
                               <select id="komiCatalogSort" class="form-control" data-komi-advanced-filter="sort">
-                                ${[['popular','Сначала доступные'],['updated','Новые серии'],['rating','По рейтингу'],['year','Сначала новые'],['alphabet','По алфавиту']].map(([value,label])=>`<option value="${value}" ${catalogSort===value?'selected':''}>${label}</option>`).join('')}
+                                ${komiCatalogOptions(komiCatalogSorts,catalogSort)}
                               </select></div>
                             <button type="button" id="komiCatalogMoreFilters" data-komi-more-filters aria-controls="komiCatalogAdvanced" aria-expanded="${komiShowAdvancedFilters}">Ещё фильтры${advancedCount ? ' · ' + advancedCount : ''}</button>
                         </div>
@@ -2381,13 +2556,8 @@ async function komiLoadCatalogPages() {
                                 ${Object.entries(komiDubLabels).map(([key,label])=>'<option value="'+key+'"'+(key===catalogDubLanguage?' selected':'')+(dubCoverage.available&komiDubMasks[key]?'':' disabled')+'>'+label+(dubCoverage.ready&&!(dubCoverage.available&komiDubMasks[key])?' · не подтверждена':'')+'</option>').join('')}
                               </select><small id="komiCatalogAudioHelp">${komiCatalogDubStatus(dubCoverage)}</small></div>
                             <div class="form-group"><label for="komiCatalogCategory">Доступность</label><select id="komiCatalogCategory" class="form-control" data-komi-advanced-filter="category">${categories.map(([key,label])=>'<option value="'+key+'"'+(catalogCategory===key?' selected':'')+'>'+label+'</option>').join('')}</select></div>
-                            <div class="form-group"><label for="komiCatalogType">Тип</label>
-                              <select id="komiCatalogType" class="form-control" data-komi-advanced-filter="type">
-                                ${types.map(t => `<option value="${t}" ${catalogFilterType===t?'selected':''}>${t === 'Все' ? 'Любой тип' : t}</option>`).join('')}
-                              </select></div>
                           </div>
-                          <label class="komi-catalog-hide-switch" for="komiHideWatched"><input id="komiHideWatched" type="checkbox" ${komiHideWatched?'checked':''} data-komi-onchange="komiToggleHiddenWatched(this.checked)"><span>Скрыть просмотренное и брошенное</span></label>
-                          <button type="button" id="komiCatalogResetFilters" class="komi-catalog-clear" data-komi-onclick="komiResetCatalogFilters()">Сбросить все фильтры</button>
+                          ${currentUser?.authUserId ? `<label class="komi-catalog-hide-switch" for="komiHideWatched"><input id="komiHideWatched" type="checkbox" ${komiHideWatched?'checked':''} data-komi-onchange="komiToggleHiddenWatched(this.checked)"><span>Скрыть просмотренное и брошенное</span></label>` : ''}
                         </div>
                     </section>
                     <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status">${komiCatalogCountText(filtered.length)}</span>
@@ -2395,8 +2565,8 @@ async function komiLoadCatalogPages() {
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid"${komiCatalogGridIsPending()?' aria-busy="true"':''}>
                       ${keepOrderedSeed ? '' : filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
                     </div>
-                    <div id="komiCatalogMore" style="display:${!keepOrderedSeed && catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
-                      ${filtered.length > catalogVisibleCount ? `<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · ${Math.min(catalogVisibleCount, filtered.length)} из ${filtered.length}</button>` : ''}
+                    <div id="komiCatalogMore" style="display:${seedMore || !keepOrderedSeed && catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
+                      ${seedMore ? '<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё</button>' : filtered.length > catalogVisibleCount ? `<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · ${Math.min(catalogVisibleCount, filtered.length)} из ${filtered.length}</button>` : ''}
                     </div>
                 `;
                 if (keepOrderedSeed) {
@@ -2405,7 +2575,8 @@ async function komiLoadCatalogPages() {
                     const next = document.createElement('template');
                     next.innerHTML = catalogMarkup;
                     orderedSeed.id = 'komiCatalogGrid';
-                    if (komiCatalogGridIsPending()) orderedSeed.setAttribute('aria-busy', 'true');
+                    if (komiCatalogGridIsPending()) orderedSeed.setAttribute('aria-busy','true');
+                    else orderedSeed.removeAttribute('aria-busy');
                     const nextNodes = [...next.content.childNodes];
                     const divider = nextNodes.indexOf(next.content.querySelector('#komiCatalogGrid'));
                     for (const child of [...container.childNodes]) if (child!==orderedSeed) child.remove();
@@ -2417,8 +2588,17 @@ async function komiLoadCatalogPages() {
                     const next = document.createElement('template');
                     next.innerHTML = catalogMarkup;
                     const incoming = document.adoptNode(next.content);
-                    window.komiRetainCatalogPosters?.(oldGrid, incoming.querySelector('#komiCatalogGrid'));
-                    container.replaceChildren(incoming);
+                    const incomingGrid = incoming.querySelector('#komiCatalogGrid');
+                    if (orderedSeed && defaultBrowse && window.komiHydrateOrderedCatalog?.(orderedSeed, incomingGrid)) {
+                        const nodes = [...incoming.childNodes];
+                        const divider = nodes.indexOf(incomingGrid);
+                        for (const child of [...container.childNodes]) if (child!==orderedSeed) child.remove();
+                        orderedSeed.before(...nodes.slice(0,divider));
+                        orderedSeed.after(...nodes.slice(divider+1));
+                    } else {
+                        window.komiRetainCatalogPosters?.(oldGrid, incomingGrid);
+                        container.replaceChildren(incoming);
+                    }
                 } else {
                     container.innerHTML = catalogMarkup;
                 }
@@ -2431,7 +2611,7 @@ async function komiLoadCatalogPages() {
                 komiWarmNextCatalogPosters(document.getElementById('komiCatalogMore'),filtered);
                 // Keep controls and the scrollable shortcut row stable through rerenders.
                 const chips = container.querySelector('.komi-catalog-quick-chips');
-                if (chips) chips.scrollLeft = chipsScroll;
+                if (chips && chipsScroll) chips.scrollLeft = chipsScroll;
                 const nextGrid = container.querySelector('#komiCatalogGrid');
                 if (nextGrid) nextGrid.dataset.komiFilterKey = filterKey;
                 if (transition) window.KomiCatalogMotion.play(container, nextGrid, transition);
@@ -3142,7 +3322,16 @@ async function komiLoadCatalogPages() {
         }
         function renderProfileView(container) {
             if (!profileTargetUser && !currentUser) {
-                container.innerHTML = KomiProfileUI.guest();
+                const firstPaint = container.querySelector(':scope > #komiProfileFirstPaint');
+                if (firstPaint && document.documentElement.dataset.komiProfileEntry === 'loading' &&
+                    _supabase && !komiSessionResolved) return;
+                if (firstPaint) {
+                    for (const child of [...container.children]) if (child !== firstPaint) child.remove();
+                    firstPaint.id = 'profile';
+                    firstPaint.querySelector('[data-profile-guest-login]').disabled = false;
+                } else if (!container.querySelector(':scope > #profile.komi-profile-guest')) {
+                    container.innerHTML = KomiProfileUI.guest();
+                }
                 return;
             }
             const username = profileTargetUser || currentUser.username;
@@ -3164,7 +3353,7 @@ async function komiLoadCatalogPages() {
             if (profilePageSection === 'activity' && !canSeeProfileActivity || profilePageSection === 'history' && !isMe) profilePageSection = 'overview';
             const amIFriend = currentUser && friendsFor(currentUser.username).includes(username);
 
-            const userStatuses = isPreview ? {} : (userAnimeStatuses[username] || {});
+            const userStatuses = isPreview ? {} : isMe ? komiDisplayedAnimeStatuses(currentUser) : (userAnimeStatuses[username] || {});
             const profileFavorites = isPreview ? {} : (userFavorites[username] || {});
             // Rendering a saved collection should not repeatedly scan all 7k+ cards.
             // Reuse the public index. Never add private saved-card data to it.
@@ -3253,10 +3442,13 @@ async function komiLoadCatalogPages() {
             const wallMessages = profileWalls[username] || [];
             const profileQuests = isMe && currentUser?.authUserId ? komiProfileQuests(userStatuses, userFavorites[username] || {}) : [];
 
-            const searchedList = listForTab.filter(an => {
-                if (!profileCollectionSearchQuery) return true;
-                return an.title.toLowerCase().includes(profileCollectionSearchQuery.toLowerCase());
-            });
+            const collectionQuery = profileCollectionSearchQuery && komiNormalizeCatalogSearch(profileCollectionSearchQuery);
+            const searchedList = collectionQuery
+                ? listForTab.filter(anime => komiCatalogTitleNames(anime).some(name => name.includes(collectionQuery)))
+                : listForTab;
+            const publicHandle = komiVisibleUsername(username, {}) === username ? username : '';
+            const walletTile = isMe && currentUser?.authUserId
+                ? '<button type="button" class="profile-summary-item profile-wallet-chip" data-komi-onclick="openAniCoinShop()"><strong data-profile-balance>—</strong><span>AniCoin</span></button>' : '';
 
             window.komiWallProfileName=username;
             window.komiViewedProfileName=username;
@@ -3293,7 +3485,7 @@ async function komiLoadCatalogPages() {
                                 <span class="profile-badge-item" data-profile-presence ${p.status?'':'hidden'}>${safeProfileText(p.status)}</span>
                                 ${tasteCompatibility}
                                 ${p.regDate?`<span class="profile-badge-item profile-reg-date">С нами с ${escapeFriendHtml(p.regDate)}</span>`:''}
-                                ${isMe ? '<button type="button" class="profile-badge-item profile-wallet-chip" data-komi-onclick="openAniCoinShop()">◈ <span data-profile-balance>—</span> AniCoin</button>' : ''}
+                                ${publicHandle ? '<span class="profile-badge-item profile-public-tag">@'+safeProfileText(publicHandle)+'</span>' : ''}
                             </div>
                             <div class="komi-profile-music" data-komi-profile-music-capsule hidden role="group" aria-label="Музыкальная тема профиля">
                                 <button type="button" class="komi-profile-music-btn" data-komi-profile-music aria-label="Воспроизвести музыкальную тему" aria-pressed="false"><span data-komi-profile-music-icon aria-hidden="true"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#play"/></svg></span></button>
@@ -3312,7 +3504,7 @@ async function komiLoadCatalogPages() {
                         </div>
                     </div>
                     ${KomiProfileUI.summary({level:calculatedLevel,xp:xpProgress,multiplier:xpMultiplier,friendCount:isMe?myFriends.length:null,canReadMetrics:canSeeProfileActivity,preview:isPreview,
-                        listCounts:isMe || Object.hasOwn(userAnimeStatuses,username) ? statsCounts : null})}
+                        listCounts:isMe || Object.hasOwn(userAnimeStatuses,username) ? statsCounts : null,walletTile})}
                     ${KomiProfileUI.navigation(profilePageSection, isMe?myFriends.length:null, isPreview?null:Object.keys(userStatuses).length, isPreview?null:profileExperience.badges.length, canSeeProfileActivity, isMe)}
                     ${isMe ? `
                             <div class="profile-settings-box" id="profile-settings">
@@ -3506,7 +3698,7 @@ async function komiLoadCatalogPages() {
                                     ${missingProfileCards} сохранённых аниме ещё загружаются или отсутствуют в каталоге. Статусы не удалены.
                                 </p>
                             ` : ''}
-                            ${searchedList.length === 0 ? `
+                            ${profilePageSection !== 'anime' ? '' : searchedList.length === 0 ? `
                                 <div class="empty-state">
                                     <div style="font-size:26px; margin-bottom:6px;"></div>
                                     <h3 style="font-size:13px; margin-bottom:3px;">${profileCollectionSearchQuery ? 'По запросу ничего не найдено' : profileSavedCount ? 'Ожидаем карточки каталога' : 'В этой категории пока пусто'}</h3>
@@ -3514,7 +3706,9 @@ async function komiLoadCatalogPages() {
                                 </div>
                             ` : `
                                 <div class="komi-catalog-card-grid" data-komi-profile-card-grid>
-                                    ${searchedList.map(renderKomiCatalogCard).join('')}
+                                    ${searchedList.map(anime=>renderCard(anime,{
+                                        profileStatus:isMe && currentUser?.authUserId ? userStatuses[anime.id] || '' : null
+                                    })).join('')}
                                 </div>
                             `}
                         </div>
@@ -3573,6 +3767,14 @@ async function komiLoadCatalogPages() {
             }
             if (isMe && currentUser?.authUserId) {
                 const owner = currentUser.authUserId;
+                container.querySelector('[data-komi-profile-card-grid]')?.addEventListener('change', event => {
+                    const choice = event.target.closest('select[data-profile-list-status]');
+                    if (!choice || currentUser?.authUserId !== owner) return;
+                    const id = choice.closest('[data-komi-anime-id]')?.dataset.komiAnimeId;
+                    if (!id || pendingAnimeStatuses.has(owner + ':' + id)) return;
+                    void setAnimeStatus(id, choice.value || null);
+                    container.querySelector('.profile-stat-card[aria-pressed="true"]')?.focus({preventScroll:true});
+                });
                 container.querySelector('[data-komi-account-audio]')?.addEventListener('submit', event => {
                     event.preventDefault();
                     void komiSaveAccountAudio(event.currentTarget, owner);
@@ -3874,11 +4076,13 @@ async function komiLoadCatalogPages() {
         }
         // Shikimori's legacy REST image API exposes original and preview sizes.
         // Prefer the smaller size in cards without rewriting saved anime metadata.
-        function komiCardPosterSource(raw) {
+        function komiCardPosterSource(raw, catalog = false) {
             const original = komiSafeUrl(raw) || '/anime-artwork.svg';
             const usePreview = /^https:\/\/shikimori\.(?:one|io)\/system\/animes\/original\/[0-9]+\.jpg(?:\?[0-9]+)?$/i.test(original);
             const preferred = usePreview ? original.replace('/system/animes/original/', '/system/animes/preview/') : original;
-            const proxied = typeof komiCachedPosterUrl === 'function' ? komiCachedPosterUrl(preferred) : preferred;
+            const format = catalog && typeof komiCatalogPosterUrl === 'function' ? komiCatalogPosterUrl :
+                typeof komiCachedPosterUrl === 'function' ? komiCachedPosterUrl : null;
+            const proxied = format ? format(preferred) : preferred;
             return {preferred:proxied, original:usePreview ? original : '', direct:proxied !== preferred ? preferred : ''};
         }
         // Shared, URL-sanitized artwork resolver for the home hero and player.
@@ -3915,7 +4119,7 @@ async function komiLoadCatalogPages() {
         function renderKomiCatalogCard(anime) {
             return renderCard(anime, {variant:'catalog'});
         }
-        function renderCard(anime, {variant='catalog', deferArtwork=true} = {}) {
+        function renderCard(anime, {variant='catalog', deferArtwork=true, profileStatus=null} = {}) {
             const id=String(anime.id);
             if (!/^[1-9][0-9]{0,14}$/.test(id)) return '';
             const year=komiAnimeYear(anime);
@@ -3925,12 +4129,13 @@ async function komiLoadCatalogPages() {
             const name=escapeFriendHtml(anime.title||anime.originalTitle||'Без названия');
             const inCatalog=variant==='catalog';
             const watchRelated=variant==='watch-related';
-            const source=komiCardPosterSource(anime.poster || anime.banner);
+            const source=komiCardPosterSource(anime.poster || anime.banner,inCatalog);
             const counts=KomiPlayerCore.episodeInventory(anime,id);
             const episodeText=counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                 KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
-            const metadata=[...new Set([year,type,episodeText].filter(Boolean))].map(escapeFriendHtml).join(' · ');
-            const imageAttrs=inCatalog ? 'src="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
+            const metadata=[...new Set((inCatalog ? [type,year,episodeText] : [year,type,episodeText]).filter(Boolean))].map(escapeFriendHtml).join(' · ');
+            const imageAttrs=inCatalog ? (source.preferred==='/anime-artwork.svg' ? 'src' : 'data-komi-poster-src') +
+                '="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                 (watchRelated || !deferArtwork) ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                 'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
             const link='<a class="komi-discovery-card" href="/anime/' + id + '">' +
@@ -3943,12 +4148,19 @@ async function komiLoadCatalogPages() {
                 '</span><span class="komi-discovery-copy"><strong>' + name + '</strong> <small>' + metadata + '</small>' +
                 (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>';
             if (watchRelated) return link;
+            const savingStatus = profileStatus !== null && pendingAnimeStatuses.has(currentUser?.authUserId + ':' + id);
+            const statusControl = profileStatus === null ? '' :
+                '<label class="profile-card-status"><span class="komi-a11y-text">Статус: '+name+'</span><select data-profile-list-status'+
+                (savingStatus?' disabled aria-busy="true"':'')+'>' +
+                ['', 'Смотрю', 'В планах', 'Просмотрено', 'Отложено', 'Брошено'].map(status =>
+                    '<option value="'+status+'"'+(profileStatus===status?' selected':'')+'>'+(status||'Без статуса')+'</option>'
+                ).join('')+'</select></label>';
             const hideWatch=(KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) && !komiCatalogPlayable(anime);
             return '<article class="komi-catalog-card komi-motion-card komi-editorial-card" data-komi-anime-id="' + id +
                 '"' + (hideWatch ? '' : ' data-komi-card-watch="inline"') + '>' + link +
                 '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + name + '" aria-expanded="false" data-komi-card-actions>' +
                 '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>' +
-                '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div></article>';
+                '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div>'+statusControl+'</article>';
         }
 
         let komiRouletteRun = 0;
@@ -4288,21 +4500,43 @@ async function komiLoadCatalogPages() {
 
         // Build search suggestions with DOM nodes, never interpolated HTML or
         // inline JavaScript from catalog metadata.
+        function komiPaintSearchListStatus(button) {
+            const details = button.querySelector('.komi-search-item-details');
+            const status = komiViewingStatus(button.dataset.komiSearchAnimeId);
+            let badge = details?.querySelector('.komi-search-item-status');
+            if (!status) { badge?.remove(); return; }
+            if (!details) return;
+            if (!badge) {
+                badge = document.createElement('small');
+                badge.className = 'komi-search-item-status';
+                details.append(badge);
+            }
+            badge.textContent = status;
+        }
+        function komiRefreshSearchListStatuses() {
+            const dropdown = document.querySelector('#searchDropdown.active');
+            dropdown?.querySelectorAll('[data-komi-search-anime-id]').forEach(komiPaintSearchListStatus);
+        }
         function komiSearchSuggestion(anime, compact = false) {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'search-dropdown-item';
+            button.dataset.komiSearchAnimeId = String(anime.id);
             button.addEventListener('click', () => selectAnimeFromSearch(String(anime.id)));
 
             const poster = document.createElement('img');
-            poster.src = komiSafeUrl(anime.poster) || '/anime-artwork.svg';
+            poster.width = 38;
+            poster.height = 57;
+            poster.addEventListener('error', () => { poster.src = '/anime-artwork.svg'; }, {once:true});
+            poster.src = komiSafeUrl(anime.poster) || komiSafeUrl(anime.banner) || '/anime-artwork.svg';
             poster.alt = '';
             poster.loading = 'lazy';
             poster.decoding = 'async';
             poster.style.cssText = compact
                 ? 'width:26px;height:36px;object-fit:cover;border-radius:6px;background:#222'
-                : 'width:38px;height:53px;object-fit:cover;border-radius:8px;background:#222';
+                : 'width:38px;height:57px;object-fit:cover;border-radius:8px;background:#222';
             const details = document.createElement('span');
+            details.className = 'komi-search-item-details';
             details.style.cssText = 'flex:1;min-width:0;text-align:left;overflow:hidden';
             const name = document.createElement('b');
             name.textContent = String(anime.title || 'Без названия');
@@ -4311,7 +4545,7 @@ async function komiLoadCatalogPages() {
             if (!compact) {
                 const subtitle = document.createElement('small');
                 subtitle.style.cssText = 'color:#a6a6a6';
-                subtitle.textContent = [komiAnimeYear(anime),komiSearchSeasonLabel(anime) || komiCatalogType(anime)].filter(Boolean).join(' · ');
+                subtitle.textContent = [komiCatalogType(anime),komiAnimeYear(anime),komiSearchSeasonLabel(anime)].filter(Boolean).join(' · ');
                 details.append(subtitle);
             }
             const rating = document.createElement('span');
@@ -4320,6 +4554,7 @@ async function komiLoadCatalogPages() {
             rating.textContent = komiCatalogAnnounced(anime) ? 'Анонс' :
                 Number.isFinite(score) && score > 0 ? '★ ' + score.toFixed(1) : 'Без оценки';
             button.append(poster,details,rating);
+            komiPaintSearchListStatus(button);
             return komiCatalogPlayable(anime) ? window.KomiHybridSearch?.titleResultRow(button,anime,id=>{
                 window.KomiHybridSearch?.closeHeaderSearch?.(false);
                 closeSearchDropdown();
@@ -4393,9 +4628,7 @@ async function komiLoadCatalogPages() {
             return queries.some(query => title === query || title.endsWith(' ' + query));
         }
 
-        // The header is a suggestion popover, NOT a second live catalog page.
-        // Rebuilding the catalog on every keystroke created the duplicate search
-        // shown underneath the popup and reset card/image loading.
+        // The dialog updates its own suggestions until the visitor asks for the catalog.
         function submitKomiHeaderSearch() {
             const raw = document.getElementById('searchInput')?.value.trim().slice(0,120) || '';
             const year=window.KomiHybridSearch?.year || 'Все';
@@ -4404,6 +4637,7 @@ async function komiLoadCatalogPages() {
             catalogVisibleCount = komiCatalogPageSize();
             catalogFilterGenre = 'Все';
             catalogFilterYear = year;
+            komiResetCatalogExtraFilters();
             catalogFilterType = 'Все';
             catalogDubLanguage = '';
             catalogCollection = 'all';
@@ -4413,11 +4647,7 @@ async function komiLoadCatalogPages() {
             closeSearchDropdown();
             if (currentView !== 'catalog') {
                 navigate('catalog');
-            }
-            komiSyncCatalogUrl();
-            const field = document.getElementById('komiCatalogSearchInput');
-            if (field) field.value = catalogSearchQuery;
-            komiRefreshCatalogGrid();
+            } else komiCatalogStateChanged();
         }
         function handleKomiHeaderSearchKeys(event) {
             if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -4440,7 +4670,7 @@ async function komiLoadCatalogPages() {
                 return;
             }
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-            const results = [...dropdown.querySelectorAll('button:is(.search-dropdown-item,.komi-search-user-result,.komi-search-view-all,.komi-search-play):not([disabled])')];
+            const results = [...dropdown.querySelectorAll('button:is(.search-dropdown-item,.komi-search-user-result,.komi-search-view-all):not([disabled])')];
             if (!results.length) return;
             const here = results.indexOf(event.target);
             if (!inInput && here < 0) return;
@@ -4461,12 +4691,26 @@ async function komiLoadCatalogPages() {
 
         function komiRefreshOpenTitleSearch() {
             const dropdown = document.getElementById('searchDropdown');
-            const query = document.getElementById('searchInput')?.value.trim();
-            if (dropdown?.classList.contains('active') && !window.KomiHybridSearch?.isUsers(query))
-                showSearchDropdown();
+            const input = document.getElementById('searchInput');
+            const query = input?.value.trim();
+            if (!dropdown?.classList.contains('active') || window.KomiHybridSearch?.isUsers(query)) return;
+            const focused = document.activeElement;
+            const resultId = dropdown.contains(focused) && focused?.dataset.komiSearchAnimeId;
+            const viewAll = dropdown.contains(focused) && focused?.classList.contains('komi-search-view-all');
+            const scrollTop = dropdown.scrollTop;
+            if (query) handleInstantSearch(query,true);
+            else showSearchDropdown();
+            if (!resultId && !viewAll) return;
+            const next = resultId ? [...dropdown.querySelectorAll('[data-komi-search-anime-id]')]
+                .find(result => result.dataset.komiSearchAnimeId === resultId) : dropdown.querySelector('.komi-search-view-all');
+            if (next) {
+                dropdown.scrollTop = scrollTop;
+                next.focus({preventScroll:true});
+                next.scrollIntoView({block:'nearest',behavior:'instant'});
+            } else input?.focus({preventScroll:true});
         }
 
-        function handleInstantSearch(q) {
+        function handleInstantSearch(q, preservePartialResults = false) {
             const dd = document.getElementById('searchDropdown');
             if (!dd) return;
             const input = String(q || '');
@@ -4490,6 +4734,10 @@ async function komiLoadCatalogPages() {
                 .sort((a,b)=>b[1]-a[1]||(Number(b[0].shikiRating)||0)-(Number(a[0].shikiRating)||0));
             const matches = ranked.map(([anime])=>anime);
             const results = matches.slice(0,24);
+            // A low-ID batch can briefly replace the ranked first screen while
+            // the full index is loading. Keep the visible suggestions usable.
+            if (preservePartialResults && !results.length && !komiCatalogSearchReady && !catalogInitialLoadFailed &&
+                dd.querySelector('[data-komi-search-anime-id]')) return;
             const progress = komiCatalogSearchProgress();
             const elements=results.map(a=>komiSearchSuggestion(a));
             if (ranked[0]?.[1]>=40 && ranked[0][1]<50) {
@@ -5114,6 +5362,12 @@ async function komiLoadCatalogPages() {
                 if (!session?.user) {
                     const signedOutShop = !currentUser && currentView === 'shop' &&
                         Boolean(document.querySelector('#shop.komi-shop-v3:not(.komi-static-shop)'));
+                    // Resolving guest → guest changes the account chrome only.
+                    // Replacing an already interactive catalog would rebuild the
+                    // filters and lose their DOM state for no content change.
+                    const unchangedGuestCatalog = !currentUser && currentView === 'catalog' &&
+                        !document.body.classList.contains('komi-authenticated') &&
+                        document.querySelector('#mainContainer #catalog #komiCatalogSearchInput');
                     komiSessionResolved = true;
                     window.komiSignalPlaybackAccountReady?.();
                     if (currentUser?.authUserId) {
@@ -5127,7 +5381,7 @@ async function komiLoadCatalogPages() {
                     // Drop the previously authenticated target before painting the own-profile route.
                     if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).has('profile'))
                         profileTargetUser = null;
-                    if (signedOutShop) renderHeaderUser();
+                    if (signedOutShop || unchangedGuestCatalog) renderHeaderUser();
                     else render();
                     window.resumeKomiPartyInvite?.(false);
                     return;
@@ -5672,7 +5926,30 @@ async function komiLoadCatalogPages() {
             return komiProgressWriter.enqueue(uid + ':' + animeId, {uid, animeId, progress:{...progress}});
         }
 
-        const pendingAnimeStatuses = new Set();
+        const pendingAnimeStatuses = new Map();
+        function komiViewingStatus(animeId) {
+            if (!currentUser?.authUserId) return '';
+            const key = currentUser.authUserId + ':' + animeId;
+            return pendingAnimeStatuses.has(key) ? pendingAnimeStatuses.get(key) :
+                userAnimeStatuses[currentUser.username]?.[animeId] || '';
+        }
+        function komiRefreshListStatusSurfaces() {
+            window.KomiCardStatus?.schedule();
+            komiRefreshSearchListStatuses();
+        }
+        function komiDisplayedAnimeStatuses(user) {
+            const saved = userAnimeStatuses[user.username] || {};
+            if (!user.authUserId || !pendingAnimeStatuses.size) return saved;
+            const display = {...saved};
+            const prefix = user.authUserId + ':';
+            for (const [key,value] of pendingAnimeStatuses) {
+                if (!key.startsWith(prefix)) continue;
+                const id = key.slice(prefix.length);
+                if (value) display[id] = value;
+                else delete display[id];
+            }
+            return display;
+        }
         function komiStatusFeedback(message) {
             let notice = document.getElementById('komiStatusFeedback');
             if (!notice) {
@@ -5742,27 +6019,30 @@ async function komiLoadCatalogPages() {
             dialog.showModal();
         }
         async function setAnimeStatus(animeId, status) {
-            if (!currentUser) { openAuthModal('login'); return; }
+            if (!currentUser?.authUserId) { openAuthModal('login','Войдите, чтобы добавить аниме в свой список.'); return; }
             const user = currentUser;
             const requestKey = (user.authUserId || user.username) + ':' + animeId;
             if (pendingAnimeStatuses.has(requestKey)) return;
             const previous = userAnimeStatuses[user.username]?.[animeId];
             const next = previous === status ? null : status;
-            pendingAnimeStatuses.add(requestKey);
+            pendingAnimeStatuses.set(requestKey,next);
+            komiRefreshListStatusSurfaces();
             // Optimistic paint keeps the existing Supabase mutation as source of truth.
-            const statusButtons = [...document.querySelectorAll('#watchModalContent [data-watch-status]')];
+            const statusButtons = String(window.komiActiveAnimeId) === String(animeId)
+                ? [...document.querySelectorAll('#watchModalContent [data-watch-status]')] : [];
             const paintWatchStatus = value => statusButtons.forEach(button => {
                 const selected = button.dataset.watchStatus === value;
                 button.classList.toggle('active',selected);
                 button.setAttribute('aria-pressed', String(selected));
             });
+            const repaintProfile = () => {
+                if (currentView === 'profile' && currentUser?.authUserId === user.authUserId &&
+                    currentUser?.username === user.username && (profileTargetUser || user.username) === user.username) render();
+            };
             paintWatchStatus(next);
             try {
-                if (user.authUserId) {
-                    await persistAuthenticatedStatus(animeId, next);
-                } else {
-                    throw new Error('Войдите через аккаунт Komi, чтобы сохранить список.');
-                }
+                repaintProfile();
+                await persistAuthenticatedStatus(animeId, next);
                 if (currentUser?.authUserId !== user.authUserId ||
                     currentUser?.username !== user.username) return;
                 if (!userAnimeStatuses[user.username]) userAnimeStatuses[user.username] = {};
@@ -5770,6 +6050,7 @@ async function komiLoadCatalogPages() {
                 try { localStorage.setItem('komi_list_changed_v1',JSON.stringify({animeId:Number(animeId),at:Date.now()})); } catch {}
                 if (next) userAnimeStatuses[user.username][animeId] = next;
                 else delete userAnimeStatuses[user.username][animeId];
+                pendingAnimeStatuses.delete(requestKey);
                 saveData();
                 render();
                 if (next) komiHydrateSavedAnimeCards(user.authUserId)
@@ -5783,10 +6064,15 @@ async function komiLoadCatalogPages() {
                     }
                 }
             } catch (error) {
-                paintWatchStatus(previous);
-                if (currentUser?.authUserId === user.authUserId) komiStatusFeedback('Не удалось сохранить статус. ' + error.message);
+                pendingAnimeStatuses.delete(requestKey);
+                repaintProfile();
+                if (currentUser?.authUserId === user.authUserId) {
+                    paintWatchStatus(previous);
+                    komiStatusFeedback('Не удалось сохранить статус. ' + error.message);
+                }
             } finally {
                 pendingAnimeStatuses.delete(requestKey);
+                komiRefreshListStatusSurfaces();
             }
         }
 
@@ -6371,6 +6657,8 @@ async function komiLoadCatalogPages() {
 
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
             komiBindPremiumClient();
+            window.komiActivateCatalogExtensions?.();
+            window.komiActivateRouteStyles?.('watch');
             // Cold episode links can arrive before the signed-in account is restored.
             const accountReady = window.komiWaitForPlaybackAccount?.();
             if (accountReady) await accountReady;
@@ -7287,6 +7575,14 @@ async function komiLoadCatalogPages() {
                 komiStartupHomeCommitted = !window.KomiHeroDaily;
             }
         }
+        const catalogBootRecords = document.getElementById('komiCatalogBootRecords');
+        if (catalogBootRecords && currentView === 'catalog' && komiCatalogIsDefaultBrowse()) {
+            try {
+                const rows = JSON.parse(catalogBootRecords.textContent);
+                const first = rows.slice(0,KomiPlayerCore.catalogFirstScreen.limit).map(komiNormalizeCatalogCard).filter(Boolean);
+                if (first.length) animeList = komiCatalogFirstCards = first;
+            } catch { /* The ordinary catalog scan can recover an unavailable seed. */ }
+        }
         komiMaybeOpenSeoAnime();
         render();
         // Public preview is interactive immediately; give the visible hero a
@@ -7321,6 +7617,32 @@ async function komiLoadCatalogPages() {
                 document.addEventListener('click',onShopCatalogIntent,true);
                 return;
             }
+            if (currentView === 'catalog' && komiCatalogFirstCards && komiCatalogIsDefaultBrowse()) {
+                const resume = () => {
+                    komiStartCatalogFromSeed = null;
+                    for (const event of events) window.removeEventListener(event,resume,true);
+                    if (komiHomeCatalogReady) resolve();
+                    else start();
+                };
+                komiStartCatalogFromSeed = resume;
+                for (const event of events) window.addEventListener(event,resume,{capture:true,once:true,passive:true});
+                return;
+            }
+            if (currentView==='profile' && !profileTargetUser && !currentUser?.authUserId) {
+                const onSearchIntent = event => {
+                    if (event.target.closest?.('#searchInput,[data-komi-click="random"]')) resume();
+                };
+                const resume = () => {
+                    komiStartCatalogFromGuestProfile = null;
+                    document.removeEventListener('focusin',onSearchIntent,true);
+                    document.removeEventListener('click',onSearchIntent,true);
+                    start();
+                };
+                komiStartCatalogFromGuestProfile = resume;
+                document.addEventListener('focusin',onSearchIntent,true);
+                document.addEventListener('click',onSearchIntent,true);
+                return;
+            }
             if(currentView!=='home'||!komiHomePreviewCatalog||
                 new URLSearchParams(location.search).has('anime')||new URLSearchParams(location.search).has('party')||komiRouteView()!=='home') {
                 start();return;
@@ -7342,10 +7664,13 @@ async function komiLoadCatalogPages() {
         // Delay non-critical calendar work on all screen sizes.
         {
             void initialCatalogPromise.finally(() => {
-                if (document.hidden) return;
+                if (document.hidden || !['home','schedule'].includes(currentView)) return;
+                const loadWhenVisible = () => {
+                    if (!document.hidden && ['home','schedule'].includes(currentView)) void loadKomiEpisodeSchedule();
+                };
                 if (typeof window.requestIdleCallback === 'function')
-                    window.requestIdleCallback(() => { if (!document.hidden) loadKomiEpisodeSchedule(); }, {timeout:10000});
-                else setTimeout(() => { if (!document.hidden) loadKomiEpisodeSchedule(); }, 3500);
+                    window.requestIdleCallback(loadWhenVisible, {timeout:10000});
+                else setTimeout(loadWhenVisible, 3500);
             });
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden && !komiCalendarLastFetch && !komiCalendarLoading &&
@@ -7355,7 +7680,14 @@ async function komiLoadCatalogPages() {
         }
         setInterval(() => { if (!document.hidden) loadKomiEpisodeSchedule(); }, 30 * 60 * 1000);
         queueKomiSessionRestore().finally(() => {
-            if (komiRouteView() === 'profile') applyKomiHashRoute();
+            if (komiRouteView() === 'profile') {
+                applyKomiHashRoute();
+                const boot = document.getElementById('komiProfileFirstPaintLoading');
+                if (boot && !currentUser && !komiSessionResolved) {
+                    document.documentElement.dataset.komiProfileEntry = 'guest';
+                    render();
+                }
+            }
             const q=new URLSearchParams(location.search);
             if(location.pathname==='/'&&q.get('watch-party')==='1'){
                 q.delete('watch-party');

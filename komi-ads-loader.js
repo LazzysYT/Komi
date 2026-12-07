@@ -18,13 +18,14 @@
   }
   if (hasSDK()) return;
 
-  // Defer home and shop auto-ads until
+  // Defer auto-ads on home, catalog and shop until
   // a visitor actually engages with the page. Other entry routes retain the
   // ordinary after-paint startup. No audit/browser-specific behavior.
   function isBrowseEntry() {
     const loc=root.location;
-    if (loc?.pathname==='/shop' || loc?.hash?.toLowerCase()==='#shop') return true;
-    return !!loc && /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
+    if (!loc) return false;
+    if (loc.pathname==='/catalog' || loc.pathname==='/shop' || loc.hash?.toLowerCase()==='#shop') return true;
+    return /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
       (!loc.hash || loc.hash==='#home') && !/(?:^|[?&])anime=/.test(loc.search||'');
   }
   let engaged = !isBrowseEntry();

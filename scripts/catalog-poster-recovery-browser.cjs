@@ -89,7 +89,8 @@ const server = createServer(async(req,res)=>{
         await page.evaluate(data=>{
           animeList=data.map(r=>({...r.data,id:String(r.shikimori_id)}));
           currentView='catalog';catalogInitialLoadComplete=true;catalogInitialLoadFailed=false;
-          komiCatalogSearchReady=komiHomeCatalogReady=true;
+          komiCatalogSearchReady=komiHomeCatalogReady=komiCatalogDubsLive=true;
+          komiCatalogFirstCards=null; // Match the live scan's readiness, not a cached SSR seed.
           render();
         },rows);
         assert.equal(await first.evaluate(img=>img===window.selectedRecoveredPoster),true,'Hydration must retain a recovered origin');

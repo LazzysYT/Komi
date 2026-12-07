@@ -27,6 +27,31 @@
         html.komi-home-booting[data-komi-shop-route="true"] body.komi-media-hub #mainContainer > .komi-boot-shell,
         html:not([data-komi-shop-route="true"]) #mainContainer > .komi-static-shop,
         #shop.komi-static-shop [hidden] { display: none !important; }
+        html:not([data-komi-profile-entry="guest"]) #komiProfileFirstPaint,
+        html[data-komi-profile-entry="guest"] #mainContainer:has(> #komiProfileFirstPaint) > :not(#komiProfileFirstPaint),
+        html:not([data-komi-profile-entry="loading"]) #komiProfileFirstPaintLoading,
+        html[data-komi-profile-entry="loading"] #mainContainer:has(> #komiProfileFirstPaintLoading) > :not(#komiProfileFirstPaintLoading) {
+            display: none !important;
+        }
+        #komiProfileFirstPaintLoading {
+            box-sizing: border-box;
+            width: min(100% - 28px, 1240px);
+            min-height: 300px;
+            margin: 18px auto;
+            padding: 24px;
+            border: 1px solid #ffffff1a;
+            border-radius: 24px;
+            background: #0d0d0d;
+            color: #fafafa;
+        }
+        #komiProfileFirstPaintLoading > span {
+            display: block;
+            width: min(100%, 280px);
+            height: 12px;
+            margin-top: 16px;
+            border-radius: 6px;
+            background: #202020;
+        }
         /* The hidden home fallback is still matched by :has() until hydration.
            Reserve the inner-page inset from the shop's first frame. */
         html[data-komi-shop-route="true"] body.komi-media-hub #mainContainer { padding-top: 68px; }
@@ -74,7 +99,7 @@
     <meta name="komi-seo-revision" content="20261128-brand-discovery">
     <meta name="google-site-verification" content="Nzv_eECGzk4WUEI3NHG6YX6nwstJ8jVuypU15341JGA">
     <meta name="theme-color" content="#050505">
-    <meta name="komi-ui-revision" content="20261206-editorial-interactions">
+    <meta name="komi-ui-revision" content="20261206-editorial-interactions-catalog-search">
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
     <meta name="komi-profile-revision" content="20261205-profile-porcelain">
@@ -110,14 +135,14 @@
     html.komi-watch-entry #komiWatchEntry a{color:#c9c9ce;font-size:14px;padding:8px 12px;border:1px solid #323237;border-radius:9px;text-decoration:none}
     #komiWatchEntry a:focus-visible{outline:2px solid #fff;outline-offset:2px}
     </style>
-    <script src="/komi-home-boot.js?v=20261207-shop-startup-styles"></script>
+    <script src="/komi-home-boot.js?v=20261207-catalog-profile-shop-entry"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
     <script src="/premium-entry.js?v=20261121"></script>
     <script src="/shop-first-paint.js?v=20261207-shop-layout-reservation"></script>
-    <script defer src="/komi-ads-loader.js?v=20261207-shop-engagement-startup"></script>
+    <script defer src="/komi-ads-loader.js?v=20261207-engagement-catalog-shop"></script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
-    <link rel="stylesheet" href="/komi.production.css?v=20261206-editorial-interactions">
+    <link rel="stylesheet" href="/komi.production.css?v=20261206-editorial-interactions-catalog-search">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
     <link rel="stylesheet" href="/komi-collection.css?v=20261207-collection-porcelain-touch" media="print" data-komi-collection-style>
     <link rel="stylesheet" href="/komi-shop-v5.css?v=20261207-fitting-effects-disclosure" media="print" data-komi-deferred-style="shop">
@@ -128,18 +153,18 @@
     <link rel="stylesheet" href="/komi-genre-moods.css?v=20261205-editorial-markup">
     <link rel="stylesheet" href="/komi-watch-compact-v6.css?v=20261204-watch-wide" media="print" data-komi-deferred-style="watch">
     <link rel="stylesheet" href="/komi-hero-senku.css?v=20261206-home-poster-polish">
-    <link rel="stylesheet" href="/profile-studio.css?v=20261205-profile-porcelain" media="print" data-komi-deferred-style="profile">
+    <link rel="stylesheet" href="/profile-studio.css?v=20261207-profile-stable-guest-font" media="print" data-komi-deferred-style="profile">
     <link rel="stylesheet" href="/komi-profile-display-v17.css?v=20261130-display" media="print" data-komi-deferred-style="display">
     <link rel="stylesheet" href="/komi-comment-design-v17.css?v=20261206-title-lazy" media="print" data-komi-deferred-style="comment-design">
     <link rel="stylesheet" href="/public-info.css?v=20261203-palette">
     <link rel="stylesheet" href="/komi-guest-audit.css?v=20261204-watch-profile">
     <link rel="stylesheet" href="/komi-party-menu.css?v=20261205-party-chat-recovery">
-    <link rel="stylesheet" href="/komi-browse.css?v=20261205-chrome">
+    <link rel="stylesheet" href="/komi-browse.css?v=20261207-catalog-toolbar-reservation">
     <link rel="stylesheet" href="/home-cinema.css?v=20261206-home-poster-polish">
-    <link rel="stylesheet" href="/komi-journey.css?v=20261206-editorial-interactions">
+    <link rel="stylesheet" href="/komi-journey.css?v=20261206-catalog-search">
     <link rel="stylesheet" href="/komi-collect-motion.css?v=20261206-editorial-interactions">
-    <link rel="stylesheet" href="/komi-mobile.css?v=20261206-editorial-interactions">
-    <link rel="stylesheet" href="/friends-obsidian.css?v=20261205-friends-obsidian">
+    <link rel="stylesheet" href="/komi-mobile.css?v=20261206-card-status">
+    <link rel="stylesheet" href="/friends-obsidian.css?v=20261207-friends-obsidian">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-cinema-unified">
     <link rel="stylesheet" href="/party-obsidian.css?v=20261206-editorial-interactions">
     <link rel="stylesheet" href="/cards-obsidian.css?v=20261207-collection-touch">
@@ -161,7 +186,7 @@
 
     <link id="komi-font-css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Manrope:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet" media="print">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Manrope:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet"></noscript>
-    <script defer src="/poster-cache-client.js?v=20261206-ios-winter-restore"></script>
+    <script defer src="/poster-cache-client.js?v=20261207-catalog-poster-hydration"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
   
     
@@ -265,6 +290,13 @@
 <button type="button" data-komi-click="profile" data-komi-tab="profile" aria-label="Профиль"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg><span>Профиль</span></button></nav>
         </header>
         <main id="mainContainer">
+            <!-- komi-profile-first-paint -->
+            <section id="komiProfileFirstPaint" class="komi-profile-studio komi-profile-guest" aria-labelledby="komi-profile-guest-title"><div class="komi-profile-guest-emblem" aria-hidden="true">K</div><span class="komi-profile-guest-label">ЛИЧНЫЙ ПРОФИЛЬ</span><h1 id="komi-profile-guest-title">Твой уголок в KomiAnime</h1><p>Войди, чтобы открыть свои списки, историю просмотра, друзей и достижения.</p><div class="komi-profile-guest-actions"><button type="button" data-profile-guest-login disabled>Войти в профиль</button><a href="/catalog">Открыть каталог</a></div></section>
+            <!-- /komi-profile-first-paint -->
+            <section id="komiProfileFirstPaintLoading" role="status">
+                Загружаем профиль…
+                <span aria-hidden="true"></span><span aria-hidden="true"></span>
+            </section>
             <!-- JS-only loading shell, same footprint as the hydrated homepage.
                  Static content below remains indexable and works with JS disabled. -->
             <div class="komi-boot-shell" inert role="status" aria-live="polite" aria-label="Загружаем главную KomiAnime">
@@ -506,7 +538,7 @@
     <script defer src="./komi-home-snapshot.js?v=20261201-cvh-announcement"></script>
     <script defer src="./komi-resume-cache.js?v=20261205-motion"></script>
     <script defer src="./komi-collect-motion.js?v=20261206-editorial-interactions"></script>
-    <script defer src="./profile-premium.js?v=20261205-profile-porcelain"></script>
+    <script defer src="./profile-premium.js?v=20261207-profile-porcelain-bento"></script>
     <script defer src="./komi-shop-icons.js?v=20261123-shopv5"></script>
     <script defer src="./komi-premium.js?v=20261204-avatar-media"></script>
     <script defer src="./komi-ref-capture.js?v=20261121"></script>
@@ -517,7 +549,7 @@
     <script defer src="./komi-shop-reactions.js?v=20261125-shop-v7-fix1"></script>
     <script defer src="./komi-shop-catalog.js?v=20261130-profile-editions"></script>
     <script defer src="./komi-premium-store.js?v=20261130-design-v17"></script>
-    <script defer src="./komi-public-catalog-cache.js?v=20261201-cvh-announcement-catalog-years"></script>
+    <script defer src="./komi-public-catalog-cache.js?v=20261206-catalog-languages-age"></script>
     <script defer src="./komi-home-seed.js?v=20261125-v811-cinematic"></script>
     <script defer src="/komi-page-meta.js?v=20261202-site-audit"></script>
     <script defer src="./komi-collection-art.js?v=20261126-ghoul-r7"></script>
@@ -528,14 +560,14 @@
     <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile-20261207-shop-effects-on-demand"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
     <script defer src="./home-hover-preview.js?v=20261206-home-hover"></script>
-    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-interactions-shop-guest-requests-profile-porcelain-wallet-ready-collection-porcelain-touch"></script>
-    <script defer src="./catalog-quick-actions.js?v=20261205-cinema-unified"></script>
+    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-catalog-profile-shop"></script>
+    <script defer src="./catalog-quick-actions.js?v=20261206-card-status"></script>
     <script defer src="./hero-hd-art.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
-    <script defer src="./hybrid-search.js?v=20261206-search-languages-year"></script>
+    <script defer src="./hybrid-search.js?v=20261206-catalog-search"></script>
     <script defer src="./komi-comments.js?v=20261205-obsidian"></script>
     <script defer src="./static-ui-events.js?v=20261205-obsidian"></script>
-    <script defer src="./accessibility.js?v=20261205-motion"></script>
+    <script defer src="./accessibility.js?v=20261206-catalog-sheet"></script>
     <script defer src="./player-controls.js"></script>
     <script defer src="./komi-watch-stats.js?v=20261128-watch-time"></script>
     <script defer src="./player-runtime.js?v=20261203-viewing-path"></script>
@@ -551,11 +583,11 @@
     <script defer src="./komi-shop-v3.js?v=20261207-fitting-first-frame"></script>
     <script defer src="./anicoin.js?v=20261206-wallet-ready"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
-    <script defer src="./dynamic-ui-events.js?v=20261206-editorial-interactions"></script>
-    <script defer src="./mobile-bottom-sheets.js?v=20261205-cinema-party"></script>
+    <script defer src="./dynamic-ui-events.js?v=20261206-editorial-interactions-catalog-search"></script>
+    <script defer src="./mobile-bottom-sheets.js?v=20261206-catalog-sheet"></script>
     <script defer src="./komi-ui-sound.js?v=20261128-collection-pack-experience"></script>
     <!-- Additive community tools; all existing scripts and handlers remain unchanged. -->
-    <script defer src="./komi-community.js?v=20261206-editorial-interactions"></script>
+    <script defer src="./komi-community.js?v=20261206-editorial-interactions-catalog-search"></script>
     <script defer src="./komi-anime-social.js?v=20261123-six-fixes"></script>
     <script defer src="./komi-party-quiz.js?v=20261129-chat-first"></script>
     <script defer src="./komi-watch-compact-v6.js?v=20261205-cinema-party"></script>

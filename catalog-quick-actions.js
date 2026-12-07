@@ -4,7 +4,9 @@
     const definitions = Object.freeze({
         watching: Object.freeze({label:'Смотрю', icon:'check'}),
         planned: Object.freeze({label:'В планах', icon:'bookmark'}),
-        completed: Object.freeze({label:'Просмотрено', icon:'check-check'})
+        completed: Object.freeze({label:'Просмотрено', icon:'check-check'}),
+        paused: Object.freeze({label:'Отложено', icon:'pause'}),
+        dropped: Object.freeze({label:'Брошено', icon:'x'})
     });
     const statusKinds = new Map(Object.entries(definitions).flatMap(([kind, info]) => [[kind,kind],[info.label,kind]]));
     const allowed = new Set(Object.values(definitions).map(info => info.label));
@@ -107,8 +109,8 @@
     }
     const ownedStatus = id => {
         const user = typeof currentUser === 'undefined' ? null : currentUser;
-        const raw = user?.authUserId && typeof userAnimeStatuses !== 'undefined'
-            ? userAnimeStatuses[user.username]?.[id] : null;
+        const raw = typeof komiViewingStatus === 'function' ? komiViewingStatus(id) :
+            user?.authUserId && typeof userAnimeStatuses !== 'undefined' ? userAnimeStatuses[user.username]?.[id] : null;
         return definitions[statusKinds.get(raw)]?.label || '';
     };
     function makeStatusHost(card) {
@@ -121,20 +123,32 @@
         host.append(toggle);
         return host;
     }
+    function syncListToggle(toggle, title, selected) {
+        renderStatusToggle(toggle,title,selected);
+        if (typeof currentUser !== 'undefined' && currentUser?.authUserId) {
+            toggle.removeAttribute('aria-haspopup');
+            return;
+        }
+        toggle.setAttribute('aria-haspopup','dialog');
+        toggle.title = 'Войти, чтобы добавить в список';
+        toggle.setAttribute('aria-label',toggle.title + ': ' + title);
+    }
     function syncCardStatus(card) {
         const panel = card?.querySelector('[data-komi-card-panel]');
         const id = card?.dataset.komiAnimeId;
         if (!panel || !/^[1-9][0-9]{0,14}$/.test(id || '')) return;
         const selected = ownedStatus(id);
         const pinned = card.querySelector(':scope > .komi-card-pinned-status');
-        if (!selected && !pinned) return;
-        const host = pinned || panel.querySelector(':scope > .komi-card-quick') || makeStatusHost(card);
+        const mounted = pinned || panel.querySelector(':scope > .komi-card-quick');
+        if (!selected && !mounted) return;
+        const host = mounted || makeStatusHost(card);
         const toggle = host.querySelector('[data-komi-quick-open]');
-        if (!toggle || (pinned && host.dataset.komiQuickSelected === selected)) return;
+        const guest = typeof currentUser === 'undefined' || !currentUser?.authUserId;
+        if (!toggle || (host.dataset.komiQuickSelected === selected && toggle.hasAttribute('aria-haspopup') === guest)) return;
         const restoreFocus = host.contains(document.activeElement);
         closeMenu(host);
         host.dataset.komiQuickSelected = selected;
-        renderStatusToggle(toggle,cardTitle(card),selected);
+        syncListToggle(toggle,cardTitle(card),selected);
         host.classList.toggle('komi-card-pinned-status',Boolean(selected));
         if (selected) card.append(host);
         else {
@@ -212,7 +226,7 @@
         if (!card.querySelector(':scope > .komi-card-pinned-status') &&
             !panel.querySelector(':scope > .komi-card-quick')) {
             const host = makeStatusHost(card);
-            renderStatusToggle(host.firstElementChild,name,null);
+            syncListToggle(host.firstElementChild,name,null);
             panel.append(host);
         }
     }
@@ -245,6 +259,10 @@
         host.querySelector('.komi-card-quick-menu')?.remove();
     }
     function toggleMenu(host, origin) {
+        if (typeof currentUser === 'undefined' || !currentUser?.authUserId) {
+            if (typeof openAuthModal === 'function') openAuthModal('login','Войдите, чтобы добавить аниме в свой список.');
+            return;
+        }
         if (host.classList.contains('is-open')) { closeMenu(host); return; }
         closeMenus(host);
         mountStatusMenu(host);

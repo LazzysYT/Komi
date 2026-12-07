@@ -277,6 +277,10 @@
   }
   trigger?.addEventListener('click', openHeaderSearch);
   document.getElementById('komiSearchClose')?.addEventListener('click', () => closeHeaderSearch(true));
+  panel?.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeHeaderSearch();
+  });
   panel?.addEventListener('click', event => {
     if (event.target !== panel) return;
     const rect = panel.getBoundingClientRect();

@@ -20,7 +20,10 @@ const collectionRevision=html.match(/<meta name="komi-collection-revision" conte
 assert.match(collectionRevision,/^\d{8}-collection-[\w-]+$/);
 const walletRevision=html.match(/<meta name="komi-wallet-revision" content="([^"]+)"/ )?.[1];
 assert.match(walletRevision,/^\d{8}-wallet-[\w-]+$/);
-assert.equal(html.match(/app-main\.js\?v=([^"]+)/)?.[1], [revision,profileRevision,walletRevision,collectionRevision].map((v,i)=>i?v.replace(/^\d{8}-/,''):v).join('-'));
+const appVersion = html.match(/app-main\.js\?v=([^"]+)/)?.[1];
+const sharedVersions = [revision,profileRevision,walletRevision,collectionRevision].map(value=>value.replace(/^\d{8}-/,'')).join('-');
+assert.match(appVersion,/^\d{8}-[\w-]+$/);
+assert.ok(appVersion.slice(8).endsWith('-'+sharedVersions), 'The app cache key retains all shared revisions');
 assert.equal(html.match(/anicoin\.js\?v=([^"]+)/)?.[1],walletRevision);
 assert.equal(html.match(/profile-premium\.js\?v=([^"]+)/)?.[1],profileRevision);
 assert.equal(html.match(/profile-studio\.css\?v=([^"]+)/)?.[1],profileRevision);

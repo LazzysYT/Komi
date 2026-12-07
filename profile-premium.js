@@ -76,8 +76,8 @@
       listMeters+'<div class="profile-summary-item profile-list-meter" data-profile-meter="3"><strong class="is-missing" data-profile-field="hours" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Время просмотра</span>'+
       '<span class="profile-insight-track" data-profile-time-bar aria-hidden="true"><i></i></span>'+
       (ctx.canReadMetrics?'<small class="profile-time-note" data-profile-watch-pending role="status" hidden>Ожидает синхронизации</small><button type="button" class="profile-stat-retry" data-profile-stat-retry hidden>Повторить</button>':'')+'</div>'+
-      '<div class="profile-insight-details"><span>Серий посмотрено <strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong></span>'+
-      '<button type="button" data-profile-jump="friends">Друзей <strong data-profile-friends-total>'+
+      '<div class="profile-summary-item profile-watch-episodes"><strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Серий посмотрено</span></div>'+
+      (ctx.walletTile||'')+'<div class="profile-insight-details"><button type="button" data-profile-jump="friends">Друзей <strong data-profile-friends-total>'+
       (ctx.friendCount==null?'—':format(ctx.friendCount))+'</strong></button></div></section>';
   }
   // Read only the authenticated owner's server-marked episodes and active time.

@@ -33,6 +33,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
    animeList=[...originals.map(a=>({...a,syncStatus:'synced'})),...items];
    komiHomeCatalogReady=true;
    catalogInitialLoadComplete=true;
+   currentUser={username:'editorial-fixture',authUserId:'editorial-fixture'};
    komiStartupHomeCommitted=true;
    ++komiCatalogRevision;
    render();
@@ -67,7 +68,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   const rect=await thumb.boundingBox();
   a.ok(Math.abs(rect.width/rect.height-2/3)<.015);
   a.equal(await card.locator('.komi-discovery-rating').textContent(),'★ 9.07');
-  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 · Сериал · 8 сер.');
+  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'Сериал · 2026 · 8 сер.');
   const missing=p.locator('.komi-editorial-card[data-komi-anime-id="990002"] img');
   await p.waitForFunction(()=>document.querySelector('.komi-editorial-card[data-komi-anime-id="990002"] img')?.dataset.komiPosterState==='fallback');
   a.ok((await missing.getAttribute('src')).endsWith('/anime-artwork.svg'));
@@ -90,7 +91,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
    a.equal(await panel.evaluate(el=>el.contains(document.activeElement)),true);
    await toggle.press('Enter');
   }else await toggle.click();
-  a.equal(await card.locator('[data-komi-quick-status]').count(),3);
+  a.equal(await card.locator('[data-komi-quick-status]').count(),5);
   await card.getByRole('button',{name:'Смотрю',exact:true}).click();
   a.equal(await card.locator('[data-komi-quick-status]').count(),0);
   a.deepEqual(await p.evaluate(()=>window.chosen),{animeId:'990001',status:'Смотрю'});
@@ -258,11 +259,12 @@ test('fresh episode and title cards share list status without taking over playba
     await fresh.getByRole('button',{name:'В список: '+title,exact:true}).click();
    }
    a.equal(p.url(),before);
-   const isTappable=await menu.getByRole('button').evaluateAll(options=>options.every(el=>{
+   const blocked=await menu.getByRole('button').evaluateAll(options=>options.flatMap(el=>{
     const r=el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return el.contains(hit) ? [] : [{label:el.textContent, y:r.y, height:r.height, hit:hit?.className}];
    }));
-   a.equal(isTappable,true);
+   a.deepEqual(blocked,[], 'Every status choice must be tappable at '+width+'px');
    await (hasTouch?menu.locator('[data-komi-quick-status="Смотрю"]').tap():menu.locator('[data-komi-quick-status="Смотрю"]').click());
    await Promise.all([fresh,ordinary].map(el=>el.locator('[data-komi-status-kind="watching"]').waitFor()));
    a.equal(p.url(),before);

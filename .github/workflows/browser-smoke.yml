@@ -82,6 +82,7 @@ jobs:
             scripts/catalog-poster-recovery-browser.cjs \
             scripts/catalog-poster-hydration-browser.cjs \
             scripts/catalog-stable-start-browser.cjs \
+            scripts/catalog-card-browser.cjs \
             scripts/resume-hydration-browser.cjs \
             scripts/profile-collection-browser.cjs \
             scripts/mobile-profile-browser.cjs \
