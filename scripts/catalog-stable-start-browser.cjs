@@ -172,17 +172,22 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     });
     // The old cache used the same store but lost numeric years. Invalidating
     // its record must lead to the skeleton, never a stale rating-only grid.
-    await page.evaluate(()=>new Promise((resolve,reject)=>{
+    const legacyItems=await page.evaluate(async()=>{
+      const cached=await KomiPublicCatalogCache.read();
+      return cached?.map(a=>({...a,year:undefined})) ?? null;
+    });
+    assert.equal(legacyItems?.length,rows.length,'The legacy fixture must start with a complete public cache');
+    await page.evaluate(items=>new Promise((resolve,reject)=>{
       const open=indexedDB.open('komi-public-catalog-v1',1);
-      open.onerror=reject;
+      open.onerror=()=>reject(open.error);
       open.onsuccess=()=>{
         const db=open.result,tx=db.transaction('catalog','readwrite'),store=tx.objectStore('catalog');
-        const read=store.get('latest');
-        read.onsuccess=()=>store.put({...read.result,version:2,items:read.result.items.map(a=>({...a,year:undefined}))},'latest');
         tx.oncomplete=()=>{db.close();resolve();};
-        tx.onerror=reject;
+        tx.onabort=()=>{db.close();reject(tx.error);};
+        // A v2 record stored a single array. Do not assume the current record still does.
+        store.put({version:2,savedAt:Date.now(),items},'latest');
       };
-    }));
+    }),legacyItems);
     await page.goto(base+'/catalog?year=2027&q='+encodeURIComponent('Премьера теста'),{waitUntil:'domcontentloaded'});
     await waitForPartial(page);
     assert.equal(await page.locator('.komi-catalog-card').count(),0);
@@ -193,7 +198,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     assert.deepEqual(await domIds(page),['4749']);
     assert.equal(new URL(page.url()).searchParams.get('year'),'2027');
     assert.deepEqual(errors,[]);
-    console.log('PASS '+width+'px: no partial flash, real v3 warm snapshot agrees with live, v2 discarded, URL filters retained');
+    console.log('PASS '+width+'px: no partial flash, real warm snapshot agrees with live, v2 discarded, URL filters retained');
     await page.close();
   }
  }finally{
