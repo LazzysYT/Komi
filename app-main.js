@@ -16,7 +16,8 @@
 
         let komiPremiumClientBound = false;
         function komiBindPremiumClient() {
-            if (komiPremiumClientBound) return;
+            if (komiPremiumClientBound || typeof _supabase?.auth?.onAuthStateChange !== 'function' ||
+                typeof _supabase?.from !== 'function') return;
             komiPremiumClientBound = true;
             window.KomiPremium?.setClient(_supabase);
             window.KomiPremiumMedia?.setClient(_supabase);
