@@ -24,6 +24,7 @@ const sdk=`
   window.supabase={createClient(){return {
     auth:{getSession:async()=>({data:{session:null}}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+    async rpc(name){return name==='komi_verified_xp' ? {data:{xp:0,level:1}} : {data:null};},
     from(table){
       window.catalogTables.push(table);
       let start=0,limit=48;
@@ -286,10 +287,24 @@ const style=node=>{
      assert.equal(await result.locator('.komi-search-item-status').textContent(),'Отложено');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
-   await page.evaluate(()=>window.finishCatalogStatus());
-   await page.waitForFunction(()=>userAnimeStatuses[currentUser.username]['4001']==='Отложено');
    await page.keyboard.press('Escape');
    await dialog.waitFor({state:'hidden'});
+   await page.evaluate(()=>{
+     window.sameCatalogDocument=true;
+     profilePageSection='anime';
+     profileActiveTab='Отложено';
+     openProfile(currentUser.username);
+   });
+   await page.waitForURL(base+'/profile');
+   const paused=page.locator('.profile-stat-card').filter({hasText:'Отложено'});
+   await paused.waitFor();
+   assert.equal(await paused.locator('.stat-num').textContent(),'1','The profile must show the optimistic status before the write returns');
+   assert.equal(await page.evaluate(()=>userAnimeStatuses[currentUser.username]['4001']),undefined);
+   await page.evaluate(()=>window.finishCatalogStatus());
+   await page.waitForFunction(()=>userAnimeStatuses[currentUser.username]['4001']==='Отложено');
+   assert.equal(await paused.locator('.stat-num').textContent(),'1');
+   await page.evaluate(()=>navigate('catalog'));
+   assert.equal(await page.evaluate(()=>window.sameCatalogDocument),true,'Catalog and profile kept the same document');
    await page.keyboard.press('Control+k');
    await search.press('ArrowDown');
    assert.equal(await page.evaluate(()=>document.activeElement.dataset.komiSearchAnimeId),'4001');

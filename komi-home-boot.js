@@ -83,6 +83,14 @@
 (() => {
   'use strict';
   if (typeof document === 'undefined') return;
+  if (location.pathname === '/profile' && !location.search && !location.hash) {
+    try {
+      // A stored Supabase session is only a presentation hint. The normal
+      // auth restore still determines whether any owner UI can render.
+      const hasSavedSession = Object.keys(window.localStorage).some(key => /^sb-[a-z0-9]+-auth-token$/i.test(key));
+      document.documentElement.dataset.komiProfileEntry = hasSavedSession ? 'loading' : 'guest';
+    } catch { /* Storage can be disabled. Let the normal route render. */ }
+  }
   const isHomeEntry = () => /^\/(?:index\.html)?$/.test(location.pathname) &&
     (!location.hash || location.hash === '#home') &&
     !new URLSearchParams(location.search).has('anime');

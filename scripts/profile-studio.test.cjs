@@ -47,6 +47,8 @@ function fixture({owner=true,user='Komi',section='overview',resumeReady=true,res
  vm.runInContext(read('profile-premium.js'),globals);
  const catalogStart=app.indexOf('function renderKomiCatalogCard(');
  vm.runInContext(app.slice(catalogStart,app.indexOf('function renderCard(',catalogStart)),globals);
+ const statusesStart=app.indexOf('const pendingAnimeStatuses =');
+ vm.runInContext(app.slice(statusesStart,app.indexOf('function komiStatusFeedback',statusesStart)),globals);
  vm.runInContext(renderProfile,globals);
  globals.renderProfileView(container);
  return {globals,listeners,html:()=>container.innerHTML,focus:()=>focus,renders:()=>renders,auth:()=>auth,navigationButtons,profile};

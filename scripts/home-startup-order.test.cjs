@@ -21,6 +21,7 @@ function fixture({route='home',ready=false,withImage=false,seeded=false}={}) {
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
     komiCatalogFirstCards:seeded?[{id:'61316'}]:null,komiHomeCatalogReady:false,
     komiCatalogIsDefaultBrowse:()=>true,komiStartCatalogFromSeed:null,
+    profileTargetUser:null,currentUser:null,komiStartCatalogFromGuestProfile:null,
     location:{search:''},URLSearchParams,
     loadDataFromCloud(){calls++;return Promise.resolve();},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},

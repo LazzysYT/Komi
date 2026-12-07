@@ -1,8 +1,11 @@
 name: Profile extras QA
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
     paths:
+      - 'profile-premium.js'
+      - 'profile-studio.css'
+      - 'scripts/profile-saved-watch-browser.test.cjs'
       - 'komi-profile-extras*'
       - 'docs/profile-extras-v1.sql'
       - 'docs/profile-mini-effects-v2.sql'
