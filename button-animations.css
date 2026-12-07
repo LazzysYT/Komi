@@ -355,3 +355,59 @@ body.komi-media-hub .komi-icon-rail :is(.komi-side-button,.komi-side-logo):not(:
     color: #FFFFFF !important;
   }
 }
+
+/* The masthead and drawer mix links and buttons. Plain navigation links have
+   no .btn class, so give both element types the same motion and keep their
+   current-route styling independent of hover. */
+:is(#komiMasthead, .komi-standalone-header) :is(
+  :is(.komi-journey-nav, .komi-layout-navigation-links, .komi-bottom-nav) > :is(a, button),
+  .komi-masthead-start > :is(.komi-journey-brand, .komi-top-control),
+  .komi-top-account > .komi-top-control,
+  .komi-layout-navigation-heading > button,
+  .komi-hub-tools-panel > .komi-tools-row
+) {
+  --komi-menu-scale: 1.04;
+}
+#komiMasthead :is(.komi-layout-navigation-links > :is(a,button), .komi-hub-tools-panel > .komi-tools-row) {
+  --komi-menu-scale: 1.02;
+}
+:is(#komiMasthead, .komi-standalone-header) :is(
+  :is(.komi-journey-nav, .komi-layout-navigation-links, .komi-bottom-nav) > :is(a, button),
+  .komi-masthead-start > :is(.komi-journey-brand, .komi-top-control),
+  .komi-top-account > .komi-top-control,
+  .komi-layout-navigation-heading > button,
+  .komi-hub-tools-panel > .komi-tools-row
+):not(:is(:disabled,[aria-disabled="true"],[inert],[aria-busy="true"])) {
+  transition: scale .18s var(--ease-spring), translate .18s var(--ease-spring),
+              background-color .16s ease-out, color .16s ease-out,
+              border-color .16s ease-out !important;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { scale: var(--komi-menu-scale); }
+  }
+  &:active {
+    scale: .96 !important;
+    transition-duration: .09s, .18s, .16s, .16s, .16s !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &, &:active {
+      scale: 1 !important;
+      translate: none !important;
+      transition: none !important;
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  body :is(#mainAppLayoutContainer > #komiMasthead, .komi-standalone-header)
+    :is(.komi-journey-nav, .komi-bottom-nav) >
+    :is(a,button):not(:is([aria-current="page"],[aria-pressed="true"],:disabled,[aria-disabled="true"],[inert],[aria-busy="true"])):hover {
+    background-color: var(--layout-active, #1C1C21) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #komiMasthead .komi-hub-tools-panel > .komi-tools-row > svg {
+    scale: 1 !important;
+    translate: none !important;
+    transition: none !important;
+  }
+}
