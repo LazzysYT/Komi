@@ -2266,6 +2266,32 @@ body:has(#mainAppLayoutContainer > #watchModal.komi-watch-page.active) .komi-win
   outline: 2px solid #fafafa !important;
   outline-offset: -2px !important;
 }
+/* Keep the visible provider caption on the first row wherever it fits. */
+@container komi-source-row (min-width: 575px) {
+  #watchModal.komi-watch-page #watchModalContent .komi-two-row-source > [data-watch-split-sources] > .komi-watch-source-field:first-child {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+  }
+  #watchModal.komi-watch-page #watchModalContent .komi-two-row-source .komi-watch-source-field > label[for="komiWatchPlayerSelect"]:not([hidden]) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: #e4e4e7;
+    font-size: 12px;
+  }
+  #watchModal.komi-watch-page #watchModalContent .komi-two-row-source label[for="komiWatchPlayerSelect"]::after { content: ":"; }
+}
+#watchModal.komi-watch-page #watchModalContent .komi-watch-sidebar .komi-episode-list .komi-episode-number.active .komi-list-label > small:not(.komi-episode-supplemental):not([hidden]) {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(9,9,13,.09);
+  color: #25252b !important;
+}
 @container komi-source-row (max-width: 500px) {
   #watchModal.komi-watch-page #watchModalContent .komi-two-row-source .komi-cinema-next-text { display:none !important; }
   #watchModal.komi-watch-page #watchModalContent .komi-two-row-layout .komi-two-row-source .komi-watch-navbtn { min-width:44px!important; width:44px!important; padding:0!important; }

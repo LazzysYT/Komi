@@ -136,6 +136,9 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.equal(await sidebar.locator('[aria-current="true"] img').getAttribute('src'),episodes[1].preview);
       assert.equal(await sidebar.locator('[data-episode-number="3"] img').count(),0);
       assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Сейчас/);
+      const badge=sidebar.locator('[aria-current="true"] .komi-list-label small').first();
+      assert.match(await badge.textContent(),/Сейчас/);
+      assert.equal(await badge.evaluate(el=>getComputedStyle(el).borderRadius),'999px');
       assert.equal(await sidebar.locator('[aria-current="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 250, 250)');
       if(width<768) assert.equal(await masthead.getByRole('navigation',{name:'Основная навигация'}).isVisible(),false);
       if([1440,390,320].includes(width)){
@@ -183,6 +186,14 @@ test('real episode route uses the shared header and preserves episode, source an
           'The desktop layout should use the window rather than a centered fixed-width column');
       }
       const firstRow=screen.getByRole('group',{name:'Плеер, перевод и серии',exact:true});
+      if(width>=1440){
+        const label=firstRow.locator('label[for="komiWatchPlayerSelect"]');
+        assert.equal(await label.textContent(),'Плеер');
+        const bounds=await rect(label);
+        const selectorBounds=await rect(firstRow.locator('#komiWatchPlayerSelect'));
+        assert.ok(bounds.w>20 && bounds.r<=selectorBounds.x+1 && bounds.y>=selectorBounds.y && bounds.b<=selectorBounds.b,
+          'the visible provider caption and select share one row');
+      }
       const secondRow=screen.getByRole('group',{name:'Действия просмотра',exact:true});
       const [provider,voice,tabs,prev,next,cinema,share,more,first,actions]=await Promise.all([
         rect(firstRow.locator('#komiWatchPlayerSelect')),
