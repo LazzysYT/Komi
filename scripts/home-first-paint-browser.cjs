@@ -26,6 +26,16 @@ const make=(id,year,score)=>({
   const width=Number(process.env.KOMI_HOME_TEST_WIDTH)||1280;
   const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'reduce'});
   const page=await context.newPage();
+  await page.addInitScript(()=>{
+    const desc=Object.getOwnPropertyDescriptor(window,'scrollY');
+    window.__homeRenderScrollReads=0;
+    if(!desc?.configurable||typeof desc.get!=='function') throw Error('Cannot instrument Chromium scroll position');
+    Object.defineProperty(window,'scrollY',{...desc,get(){
+      const caller=new Error().stack?.split('\n')[2] || '';
+      if (/\bat render \(/.test(caller)) window.__homeRenderScrollReads++;
+      return desc.get.call(this);
+    }});
+  });
   const coverRequests=[];
   // Block unrelated external work (calendar, ads, fonts) in this fixture.
   // Use the production SDK file locally when the runner cannot reach jsDelivr.
@@ -232,6 +242,8 @@ const make=(id,year,score)=>({
     await page.getByText('Загружаем подборки…',{exact:true}).waitFor();
     const pendingRelease=page.locator('.komi-home-updated[data-komi-fresh-placeholder]');
     await pendingRelease.waitFor();
+    assert.equal(await page.evaluate(()=>window.__homeRenderScrollReads),0,
+      'Cold guest render must not force layout just to read scroll while the recent shelf is pending');
     assert.equal(await pendingRelease.locator('.komi-home-release-card').count(),0,'A partial cold catalog never claims fresh releases');
     assert.equal(await pendingRelease.getByRole('link',{name:'Календарь серий'}).getAttribute('href'),'/schedule');
     const reservedRailHeight=await pendingRelease.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);

@@ -2335,13 +2335,6 @@ async function komiLoadCatalogPages() {
                 if (currentView === requestedView) render();
             })) return;
             const container = document.getElementById('mainContainer');
-            const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
-            const homeAwaitingFreshShelf = home && !home.querySelector(
-                ':scope > .komi-home-updated:not([data-komi-fresh-placeholder])'
-            );
-            // Read the opening scroll position before updating the header and
-            // metadata. Reading it again after those changes can flush styles.
-            const initialHomeScrollY = homeAwaitingFreshShelf ? window.scrollY : undefined;
             window.KomiCardStatus?.schedule();
             komiRefreshSearchListStatuses();
             window.KomiPageMeta?.sync(currentView);
@@ -2437,7 +2430,9 @@ async function komiLoadCatalogPages() {
                     template.innerHTML = heroMarkup;
                     const renderedHero = template.content.firstElementChild;
                     const signature = renderedHero ? heroSignature(renderedHero) : '';
-                    const beforeFresh = window.KomiHomeDiscovery.beforeFreshShelf?.(container, homeMarkup, initialHomeScrollY);
+                    // Scroll geometry is only needed when a real fresh shelf
+                    // replaces its placeholder, not on every cold/home render.
+                    const beforeFresh = window.KomiHomeDiscovery.beforeFreshShelf?.(container, homeMarkup);
                     const bootHeroWasPending = Boolean(container.querySelector(':scope > [data-komi-boot-preview]'));
                     const adoptedBootHero = previousHero?.komiHomeHeroRender?.signature !== signature &&
                         window.KomiHomeDiscovery.adoptBootHero?.(container, renderedHero, heroMarkup, heroOwner);
