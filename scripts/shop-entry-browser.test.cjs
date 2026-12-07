@@ -31,11 +31,13 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
   for(const [width,height] of [[390,844],[1280,800]]){
    const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
    let mode='deferred';
+   let effectsRequests=0;
    const gate=promise(),started=promise();
    await page.clock.install();
    await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
+    if(url.pathname==='/komi-profile-extras.js')effectsRequests++;
     if(url.pathname==='/anicoin.js'&&mode==='deferred'){started.resolve();await gate.wait;}
     if(url.pathname==='/komi-shop-catalog.js'&&mode==='fail')return route.abort();
     return route.continue();
@@ -70,6 +72,12 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),retry.click()]);
    assert.equal(page.url(),entry);
    await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   assert.equal(effectsRequests,0);
+   await ready.locator('.kpe-shop-loader > summary').press('Enter');
+   const effects=ready.locator('.kpe-shop:not(.kpe-shop-loader)[open]');
+   await effects.waitFor();
+   assert.equal(effectsRequests,1);
+   assert.equal(await effects.locator('summary').evaluate(el=>el===document.activeElement),true);
    const profileStyle=page.locator('link[data-komi-deferred-style="profile"]');
    const watchStyle=page.locator('link[data-komi-deferred-style="watch"]');
    assert.equal(await profileStyle.getAttribute('media'),'print');
