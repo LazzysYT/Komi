@@ -19,7 +19,7 @@
         html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] :is(#shop, #sv7ShopToolsTitle, #svWaveSets, .sv-wave-tools) {
             scroll-margin-top: calc(var(--obs-header-height, var(--komi-shop-header-fallback, 70px)) + var(--obs-header-top, env(safe-area-inset-top, 0px)) + 10px);
         }
-        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] #shop.komi-static-shop { margin-block-start: 10px !important; }
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] #mainContainer > #shop { margin-block-start: 10px !important; }
         @media (max-width: 990px) { :root { --komi-shop-header-fallback: 102px; } }
         @media (max-width: 767px) { :root { --komi-shop-header-fallback: 55px; } }
         /* Shared HTML selects the shop before deferred application scripts run. */
@@ -27,6 +27,10 @@
         html.komi-home-booting[data-komi-shop-route="true"] body.komi-media-hub #mainContainer > .komi-boot-shell,
         html:not([data-komi-shop-route="true"]) #mainContainer > .komi-static-shop,
         #shop.komi-static-shop [hidden] { display: none !important; }
+        /* The hidden home fallback is still matched by :has() until hydration.
+           Reserve the inner-page inset from the shop's first frame. */
+        html[data-komi-shop-route="true"] body.komi-media-hub #mainContainer { padding-top: 68px; }
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] body.komi-media-hub #mainContainer { padding-top: 0; }
         html:not([data-komi-shop-preview="true"]) .komi-static-shop [data-shop-first-paint-notice] { display: none !important; }
         #shop.komi-static-shop { box-sizing: border-box; width: 100%; min-width: 0; padding: 24px clamp(14px, 3vw, 36px) 88px; color: #fafafa; background: #050505; }
         #shop.komi-static-shop h1 { margin: 0; font: 800 clamp(27px, 3vw, 42px)/1.1 system-ui, sans-serif; }
@@ -544,7 +548,7 @@
     <script defer src="/komi-mikai.js?v=20261204-watch-audio"></script>
     <script defer src="./watch-party.js?v=20261206-public-party-rpc"></script>
     <script defer src="./friend-party.js?v=20261205-friends-obsidian"></script>
-    <script defer src="./komi-shop-v3.js?v=20261207-fitting-counts"></script>
+    <script defer src="./komi-shop-v3.js?v=20261207-fitting-on-demand"></script>
     <script defer src="./anicoin.js?v=20261206-wallet-ready"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
     <script defer src="./dynamic-ui-events.js?v=20261206-editorial-interactions"></script>

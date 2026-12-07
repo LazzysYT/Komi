@@ -7,7 +7,7 @@ const entry=new URL('/#shop',origin).href;
 async function verifyShopEntry(browser,width){
  const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce',serviceWorkers:'block'});
  let resumeApp;
- const appGate=new Promise(resolve=>{resumeApp=resolve;});
+ let appGate=new Promise(resolve=>{resumeApp=resolve;});
  try{
   await page.route('**/app-main.js?*',async route=>{await appGate;await route.continue();});
   // Static CI servers do not have Vercel's /shop rewrite.
@@ -43,12 +43,18 @@ async function verifyShopEntry(browser,width){
   resumeApp();
   const hydrated='#shop.komi-shop-studio:not(.komi-static-shop)';
   assertShopGap(await geometry(hydrated),expectedMargin);
-  await page.goto(new URL('/shop',origin).href,{waitUntil:'domcontentloaded'});
+  appGate=new Promise(resolve=>{resumeApp=resolve;});
+  await page.goto(new URL('/shop',origin).href,{waitUntil:'commit'});
+  await shell.waitFor();
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('komiMasthead')).position==='fixed');
+  const directFirst=await geometry('#shop.komi-static-shop');
+  resumeApp();
   const direct=await geometry(hydrated);
   assert.equal(direct.target,false);
   assert.equal(direct.margin,0,JSON.stringify(direct));
   assert.equal(direct.gap,68,JSON.stringify(direct));
-  console.log('PASS '+width+'px: legacy #shop before/after hydration, direct /shop unchanged');
+  assert.equal(directFirst.gap,direct.gap,JSON.stringify({first:directFirst,hydrated:direct}));
+  console.log('PASS '+width+'px: legacy #shop and direct /shop maintain the same geometry from first paint');
  }finally{resumeApp();await page.close();}
 }
 function assertShopGap(geometry,expectedMargin){
