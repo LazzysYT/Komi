@@ -174,12 +174,16 @@
     return seconds < 60 ? Math.ceil(seconds) + ' с' : Math.round(seconds / 60) + ' мин';
   }
   function paintEpisodeCaption(button) {
-    const caption = button.querySelector('.komi-list-label small');
-    if (!caption) return;
-    const status = button.classList.contains('active') ? 'Сейчас' : button.classList.contains('komi-episode-watched') ? 'Просмотрена' : '';
-    caption.textContent = [button.dataset.episodeDuration, status]
-        .filter(Boolean).join(' · ');
-    caption.hidden = !caption.textContent;
+    const meta = button.querySelector('.komi-episode-meta');
+    if (!meta) return;
+    const current = button.classList.contains('active');
+    const watched = button.classList.contains('komi-episode-watched');
+    const status = current ? 'Сейчас' : watched ? 'Просмотрена' : '';
+    const detail = meta.querySelector('.komi-episode-detail');
+    detail.textContent = [button.dataset.episodeDuration, current ? '' : status].filter(Boolean).join(' · ');
+    detail.hidden = !detail.textContent;
+    meta.querySelector('.komi-episode-current-badge').hidden = !current;
+    meta.hidden = detail.hidden && !current;
     button.setAttribute('aria-label',[
       (button.dataset.supplementalLabel ? 'Дополнительный выпуск ' : 'Серия ') + button.dataset.komiEpisodeLabel,
       button.dataset.supplementalLabel, status, button.dataset.episodeDuration,
@@ -287,6 +291,13 @@
         caption.className = 'komi-list-label';
         caption.textContent = (episodeButton.dataset.supplementalLabel ? 'Доп. выпуск ' : 'Серия ') + label;
         const explanation = document.createElement('small');
+        explanation.className = 'komi-episode-meta';
+        const detail = document.createElement('span');
+        detail.className = 'komi-episode-detail';
+        const badge = document.createElement('span');
+        badge.className = 'komi-episode-current-badge';
+        badge.textContent = 'Сейчас';
+        explanation.append(detail, badge);
         episodeButton.dataset.episodeDuration = durationLabel(measuredDurations.get(frameKey(context,index))) || durationLabel(meta?.duration);
         caption.append(explanation);
         if(episodeButton.dataset.supplementalLabel) {

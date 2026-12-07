@@ -136,8 +136,9 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.equal(await sidebar.locator('[aria-current="true"] img').getAttribute('src'),episodes[1].preview);
       assert.equal(await sidebar.locator('[data-episode-number="3"] img').count(),0);
       assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Сейчас/);
-      const badge=sidebar.locator('[aria-current="true"] .komi-list-label small').first();
-      assert.match(await badge.textContent(),/Сейчас/);
+      const badge=sidebar.locator('[aria-current="true"] .komi-episode-current-badge');
+      assert.equal(await badge.textContent(),'Сейчас');
+      assert.match(await sidebar.locator('[aria-current="true"] .komi-episode-detail').textContent(),/24 мин/);
       assert.equal(await badge.evaluate(el=>getComputedStyle(el).borderRadius),'999px');
       assert.equal(await sidebar.locator('[aria-current="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 250, 250)');
       if(width<768) assert.equal(await masthead.getByRole('navigation',{name:'Основная навигация'}).isVisible(),false);
@@ -224,11 +225,16 @@ test('real episode route uses the shared header and preserves episode, source an
         JSON.stringify({width,listButton,favoriteButton,togetherButton,cinema}));
       assert.ok(cinema.r<=share.x+1 && share.r<=more.x+1 && more.r<=actions.r+1 && Math.abs(cinema.y-more.y)<2,JSON.stringify({width,cinema,share,more,actions}));
       assert.equal(await screen.locator('.komi-episodes-toggle').count(),0);
+      assert.equal(await secondRow.locator('.komi-cinema-lights-label').isVisible(),false);
       await page.waitForFunction(()=>getComputedStyle(document.getElementById('watchModal')).backgroundColor==='rgb(9, 9, 13)',undefined,{timeout:2500});
       assert.equal(await screen.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
       if(width<768) assert.ok(actions.b<=sideBox.y+1,JSON.stringify({width,sideBox,actions}));
       const cardHeight=await sidebar.locator('.komi-episode-list .komi-episode-number').first().evaluate(el=>el.getBoundingClientRect().height);
-      assert.ok(cardHeight>=56 && cardHeight<=63,JSON.stringify({width,cardHeight}));
+      assert.equal(cardHeight,54,JSON.stringify({width,cardHeight}));
+      const [episodeHeading,episodeSearch]=await Promise.all([
+        rect(sidebar.locator('.komi-watch-side-heading')),rect(sidebar.locator('.komi-episode-search input'))
+      ]);
+      assert.equal(episodeSearch.y-episodeHeading.b,12,JSON.stringify({width,episodeHeading,episodeSearch}));
       if(width===1920 || width===390){
         const extras=screen.locator('.komi-clean-extras');
         await extras.locator('summary').first().click();
