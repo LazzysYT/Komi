@@ -11,10 +11,10 @@ const uid = '11111111-1111-1111-1111-111111111111';
 const id = '979797';
 
 test('watched collection uses current cards; its play button and history open the current watch page',
-  { skip: !chromium, timeout: 30000 }, async () => {
+  { skip: !chromium, timeout: 55000 }, async () => {
     const browser = await chromium.launch({ headless: true, executablePath: process.env.KOMI_CHROME || undefined });
     try {
-      for (const width of [1440, 390]) {
+      for (const width of [1440, 768, 390, 375, 320]) {
         const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 768, reducedMotion: 'reduce' });
         page.setDefaultTimeout(5000);
         await page.route('**/*', route => {
@@ -25,9 +25,23 @@ test('watched collection uses current cards; its play button and history open th
           const file = path.join(root, ['/', '/profile'].includes(url.pathname) ? 'index.html' : url.pathname);
           return fs.existsSync(file) && fs.statSync(file).isFile() ? route.fulfill({ path: file }) : route.abort();
         });
-        await page.goto(origin + '/profile', { waitUntil: 'load' });
+        if (width === 320) {
+          let releaseApp;
+          const gate = new Promise(resolve => { releaseApp = resolve; });
+          await page.route('**/app-main.js?*',async route => {await gate;await route.fallback();});
+          try {
+            await page.goto(origin + '/profile', {waitUntil:'commit'});
+            const first = page.locator('#komiProfileFirstPaint h1');
+            await first.waitFor({state:'visible'});
+            assert.equal(await first.textContent(),'Твой уголок в KomiAnime');
+            await first.evaluate(el => {window.firstProfileHeading=el;});
+            assert.equal(await page.locator('#komiProfileFirstPaint [data-profile-guest-login]').isDisabled(),true);
+          } finally {releaseApp();}
+          await page.locator('#profile [data-profile-guest-login]:enabled').waitFor();
+          assert.equal(await page.locator('#profile h1').evaluate(el=>el===window.firstProfileHeading),true);
+        } else await page.goto(origin + '/profile', { waitUntil: 'load' });
         await page.evaluate(({ uid, id }) => {
-          const anime = { id, shikimoriId: Number(id), title: 'Тайтл из просмотренных',
+          const anime = { id, shikimoriId: Number(id), title: 'Тайтл из просмотренных', originalTitle:'Original fixture title',
             poster: '/anime-artwork.svg', komiCardUpdatedAt: '2026-12-04T00:00:00Z',
             genres: ['Драма'], year: 2026, type: 'Сериал', shikiRating: 8.3, episodeCount: 3 };
           animeList = []; // Public catalog has not reached the saved title yet.
@@ -35,6 +49,8 @@ test('watched collection uses current cards; its play button and history open th
           komiSessionResolved = true;
           window.komiSignalPlaybackAccountReady?.();
           userProfiles.qa_owner = { displayName: 'QA owner' };
+          aniCoinOwner = uid;
+          aniCoinWallet = {balance:654321};
           userAnimeStatuses.qa_owner = { [id]: 'Просмотрено' };
           userCustomFolders.qa_owner = { 'На повтор': [id] };
           komiSavedCardsOwner = uid;
@@ -69,6 +85,9 @@ test('watched collection uses current cards; its play button and history open th
           profileActiveTab = 'Просмотрено';
           render();
         }, { uid, id });
+        const wallet = page.locator('[data-profile-balance]');
+        assert.equal((await wallet.textContent()).replace(/\s/g,''),'654321');
+        assert.equal(await wallet.evaluate(el=>el.scrollWidth<=el.closest('button').clientWidth),true);
         const list = page.locator('[data-komi-profile-card-grid]');
         const card = list.locator('.komi-catalog-card');
         assert.equal(await card.count(), 1);
@@ -102,6 +121,32 @@ test('watched collection uses current cards; its play button and history open th
         await frame.waitFor();
         assert.equal(new URL(await frame.getAttribute('src')).searchParams.get('ep'), '3');
         assert.equal(await page.evaluate(() => window.__watchLookups), 1);
+
+        await page.evaluate(() => {
+          closeWatchModal(true);
+          profilePageSection = 'anime';
+          profileActiveTab = 'Просмотрено';
+          window.profileStatusWrite = new Promise((resolve,reject) => { window.finishProfileWrite=resolve; window.rejectProfileWrite=reject; });
+          persistAuthenticatedStatus = () => window.profileStatusWrite;
+          render();
+        });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        const filter = page.getByRole('textbox',{name:'Поиск в коллекции'});
+        await filter.fill('Original fixture');
+        assert.equal(await card.count(),1);
+        await card.locator('[data-profile-list-status]').selectOption('Смотрю');
+        await page.getByRole('heading',{name:'По запросу ничего не найдено'}).waitFor();
+        const watching = page.locator('.profile-stat-card').filter({hasText:'Смотрю'});
+        assert.equal(await watching.locator('.stat-num').textContent(),'1');
+        assert.equal(await page.evaluate(id=>userAnimeStatuses.qa_owner[id],id),'Просмотрено');
+        await page.evaluate(()=>window.finishProfileWrite());
+        await page.waitForFunction(id=>userAnimeStatuses.qa_owner[id]==='Смотрю',id);
+        await watching.click();
+        assert.equal(await card.locator('[data-profile-list-status]').inputValue(),'Смотрю');
+        await page.evaluate(() => { persistAuthenticatedStatus = async () => { throw Error('fixture offline'); }; });
+        await card.locator('[data-profile-list-status]').selectOption('Брошено');
+        await page.getByText('Не удалось сохранить статус. fixture offline',{exact:true}).waitFor();
+        assert.equal(await card.locator('[data-profile-list-status]').inputValue(),'Смотрю');
 
         await page.evaluate(({ id }) => {
           closeWatchModal(true);
