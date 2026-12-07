@@ -260,6 +260,33 @@ function aniCoinShopXpPreview(id) {
 let aniCoinAnimatedPricingRequest=null,aniCoinAnimatedPricingChecked=false;
 let wavePricingRequest=null,wavePricingAttemptedAt=0;
 let editionPricingRequest=null,editionPricingAttemptedAt=0;
+// Guest stock revisions can finish in different network tasks. Each changes
+// catalogue metadata, but rebuilding the same product grid for all of them
+// forces repeated layout. Keep the first grid and batch the optional updates.
+let shopPricingPending=0,shopPricingPaintTimer=null,shopPricingNeedsPaint=false;
+function paintAniCoinPricing() {
+    if (shopPricingPaintTimer!==null) clearTimeout(shopPricingPaintTimer);
+    shopPricingPaintTimer=null;
+    if (!shopPricingNeedsPaint) return;
+    shopPricingNeedsPaint=false;
+    if (currentView==='shop') renderAniCoinShop(document.getElementById('mainContainer'));
+}
+function trackAniCoinPricing(request) {
+    ++shopPricingPending;
+    return request.then(ready=>{
+        if (!ready || currentView!=='shop') return;
+        if (currentUser?.authUserId) {
+            renderAniCoinShop(document.getElementById('mainContainer'));
+            return;
+        }
+        shopPricingNeedsPaint=true;
+        // Don't hold available items behind a slow or failed revision.
+        if (shopPricingPaintTimer===null) shopPricingPaintTimer=setTimeout(paintAniCoinPricing,160);
+    }).catch(()=>{}).finally(()=>{
+        --shopPricingPending;
+        if (!shopPricingPending) paintAniCoinPricing();
+    });
+}
 function renderAniCoinShop(container) {
     if (!container) return;
     const id=currentUser?.authUserId;
@@ -267,20 +294,25 @@ function renderAniCoinShop(container) {
     const store=id && id===aniCoinShopOwner ? aniCoinShopWallet : null;
     const items=window.KomiShopCatalog?.items || [];
     if(window.KomiShopV3?.render){
-        if(!aniCoinAnimatedPricingChecked&&!aniCoinAnimatedPricingRequest&&typeof _supabase!=='undefined'&&_supabase&&window.KomiShopCatalog?.isPreview?.()!==true&&window.KomiShopCatalog?.checkAnimatedPricing){aniCoinAnimatedPricingRequest=window.KomiShopCatalog.checkAnimatedPricing(_supabase).then(async ready=>{await window.KomiShopCatalog?.checkFrameAtelierPricing?.(_supabase);aniCoinAnimatedPricingChecked=true;if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));}).catch(()=>{}).finally(()=>{aniCoinAnimatedPricingRequest=null;});}
+        if(!aniCoinAnimatedPricingChecked&&!aniCoinAnimatedPricingRequest&&typeof _supabase!=='undefined'&&_supabase&&window.KomiShopCatalog?.isPreview?.()!==true&&window.KomiShopCatalog?.checkAnimatedPricing){
+            const animated=window.KomiShopCatalog.checkAnimatedPricing(_supabase).then(async ready=>{
+                await window.KomiShopCatalog?.checkFrameAtelierPricing?.(_supabase);
+                aniCoinAnimatedPricingChecked=true;
+                return ready;
+            });
+            aniCoinAnimatedPricingRequest=trackAniCoinPricing(animated).finally(()=>{aniCoinAnimatedPricingRequest=null;});
+        }
         if(!wavePricingRequest&&!window.KomiShopCatalog.waveReady?.()&&Date.now()-wavePricingAttemptedAt>15000&&
            typeof _supabase!=='undefined'&&_supabase&&window.KomiShopCatalog.isPreview?.()!==true&&window.KomiShopCatalog.checkWavePricing){
             wavePricingAttemptedAt=Date.now();
-            wavePricingRequest=window.KomiShopCatalog.checkWavePricing(_supabase).then(ready=>{
-                if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
-            }).catch(()=>{}).finally(()=>{wavePricingRequest=null;});
+            wavePricingRequest=trackAniCoinPricing(window.KomiShopCatalog.checkWavePricing(_supabase))
+                .finally(()=>{wavePricingRequest=null;});
         }
         if(!editionPricingRequest&&!window.KomiShopCatalog.profileEditionReady?.()&&Date.now()-editionPricingAttemptedAt>15000&&
            typeof _supabase!=='undefined'&&_supabase&&!window.KomiShopCatalog.isPreview?.()&&window.KomiShopCatalog.checkProfileEditionPricing){
             editionPricingAttemptedAt=Date.now();
-            editionPricingRequest=window.KomiShopCatalog.checkProfileEditionPricing(_supabase).then(ready=>{
-                if(ready&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
-            }).catch(()=>{}).finally(()=>{editionPricingRequest=null;});
+            editionPricingRequest=trackAniCoinPricing(window.KomiShopCatalog.checkProfileEditionPricing(_supabase))
+                .finally(()=>{editionPricingRequest=null;});
         }
         window.KomiShopV3.render(container,{
             owner:id||'',wallet,store,

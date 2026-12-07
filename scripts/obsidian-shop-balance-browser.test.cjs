@@ -11,7 +11,7 @@ const fixture='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="
 test('AniCoin storefront renders silver rarity and one accessible tabular balance while respecting reduced motion', {skip:!chromium,timeout:50000},async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
  try{
-  for(const [width,touch,reduced] of [[320,true,false],[390,true,false],[1440,false,false],[1440,false,true]]){
+  for(const [width,touch,reduced] of [[320,true,false],[375,true,false],[390,true,false],[768,true,false],[1440,false,false],[1440,false,true]]){
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:touch,reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block'});
    page.setDefaultTimeout(3500);
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -31,7 +31,8 @@ test('AniCoin storefront renders silver rarity and one accessible tabular balanc
     window.renderShop=(balance,id='fixture')=>{
      const header=document.querySelector('#komiHeaderAniCoinValue');
      KomiCollectMotion.paintBalance(header,balance,id,'header');
-     KomiShopV3.render(document.querySelector('main'),{owner:id,store:id?{balance,owned:[]}:null,displayName:'Киноман'});
+     window.renderAniCoinShop=()=>KomiShopV3.render(document.querySelector('main'),{owner:id,store:id?{balance,owned:[]}:null,displayName:'Киноман'});
+     window.renderAniCoinShop();
     };
     window.renderShop(997);
    });
@@ -70,9 +71,40 @@ test('AniCoin storefront renders silver rarity and one accessible tabular balanc
    assert.match(await legend.evaluate(el=>getComputedStyle(el,'::after').backgroundImage),/rgb\(115, 115, 115\)/);
    assert.equal(await legend.locator('.komi-tilt-foil').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal scrolling at '+width);
+   await page.evaluate(()=>renderShop(654321));
+   assert.equal((await wallet.textContent()).replace(/\s/g,''),'654321');
+   assert.equal(await wallet.evaluate(el=>el.scrollWidth<=el.closest('.sv3-balance').clientWidth),true);
    await page.evaluate(()=>renderShop(62,'new-owner'));
    assert.equal(await header.textContent(),'62');
    assert.equal(await header.evaluate(e=>e.getAnimations().length),0);
+   if(touch){
+    const tile=page.locator('.sv3-item').first();
+    await tile.scrollIntoViewIfNeeded();
+    const art=tile.locator('[data-v3-try-art]');
+    const id=await art.getAttribute('data-v3-try-art');
+    await art.evaluate(el=>{
+     const box=el.getBoundingClientRect();
+     const emit=(name,dx,dy)=>el.dispatchEvent(new PointerEvent(name,{
+      bubbles:true,pointerType:'touch',pointerId:4,isPrimary:true,clientX:box.left+20+dx,clientY:box.top+22+dy
+     }));
+     emit('pointerdown',0,0);
+     emit('pointermove',1,30);
+     if(el.closest('article').classList.contains('kc-touch-tilt'))throw Error('Vertical scrolling started a tilt');
+     emit('pointermove',36,3);
+    });
+    await tile.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await tile.evaluate(el=>el.classList.contains('kc-touch-tilt')),true);
+    await art.evaluate(el=>{
+     el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:4,isPrimary:true}));
+     el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+    });
+    assert.deepEqual(await page.evaluate(()=>KomiShopV3.selected()),[]);
+    await art.tap();
+    assert.ok(await page.evaluate(id=>KomiShopV3.selected().includes(id),id), 'Artwork tap did not select ' + width);
+    if(!await page.locator('[data-v3-reset]').isVisible())await page.locator('[data-v3-sheet]').click();
+    await page.locator('[data-v3-reset]').click();
+    assert.deepEqual(await page.evaluate(()=>KomiShopV3.selected()),[]);
+   }
    assert.deepEqual(errors,[]);
    await page.close();
   }

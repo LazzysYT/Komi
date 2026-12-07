@@ -19,7 +19,7 @@
         html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] :is(#shop, #sv7ShopToolsTitle, #svWaveSets, .sv-wave-tools) {
             scroll-margin-top: calc(var(--obs-header-height, var(--komi-shop-header-fallback, 70px)) + var(--obs-header-top, env(safe-area-inset-top, 0px)) + 10px);
         }
-        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] #shop.komi-static-shop { margin-block-start: 10px !important; }
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] #mainContainer > #shop { margin-block-start: 10px !important; }
         @media (max-width: 990px) { :root { --komi-shop-header-fallback: 102px; } }
         @media (max-width: 767px) { :root { --komi-shop-header-fallback: 55px; } }
         /* Shared HTML selects the shop before deferred application scripts run. */
@@ -52,19 +52,36 @@
             border-radius: 6px;
             background: #202020;
         }
-        #shop.komi-static-shop { box-sizing: border-box; width: 100%; min-width: 0; padding: 24px clamp(14px, 3vw, 36px) 88px; color: #f5f5f5; background: #09090b; }
+        /* The hidden home fallback is still matched by :has() until hydration.
+           Reserve the inner-page inset from the shop's first frame. */
+        html[data-komi-shop-route="true"] body.komi-media-hub #mainContainer { padding-top: 68px; }
+        html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] body.komi-media-hub #mainContainer { padding-top: 0; }
+        html:not([data-komi-shop-preview="true"]) .komi-static-shop [data-shop-first-paint-notice] { display: none !important; }
+        #shop.komi-static-shop { box-sizing: border-box; width: 100%; min-width: 0; padding: 24px clamp(14px, 3vw, 36px) 88px; color: #fafafa; background: #050505; }
         #shop.komi-static-shop h1 { margin: 0; font: 800 clamp(27px, 3vw, 42px)/1.1 system-ui, sans-serif; }
-        #shop.komi-static-shop .sv7-static-loading { display: block; min-height: 0; padding: 0; margin: 16px 0 12px; border: 0; background: none; text-align: start; color: #a6a6af; font: 500 14px/1.4 system-ui, sans-serif; }
+        #shop.komi-static-shop.komi-shop-studio .sv7-static-loading { display: block; min-height: 96px; padding: 0; margin: 10px 0 16px; border: 0; background: none; text-align: start; color: #a6a6af; font: 500 14px/1.4 system-ui, sans-serif; }
         .komi-shop-entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-        .komi-shop-entry-card { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #ffffff18; border-radius: 16px; background: #131316; }
-        .komi-shop-entry-card::before { content: ""; border-radius: 10px; aspect-ratio: 2 / 1; background: #1d1d22; }
+        .komi-shop-entry-card { display: grid; align-content: start; gap: 10px; min-width: 0; min-height: 313px; padding: 12px; border: 1px solid #ffffff18; border-radius: 16px; background: #0d0d0d; }
+        .komi-shop-entry-card::before { content: ""; border-radius: 10px; height: 145px; background: #1d1d22; }
         .komi-shop-entry-card::after { content: ""; height: 12px; width: 65%; border-radius: 8px; background: #242429; }
         .komi-shop-entry-card span { display: block; height: 28px; border-radius: 8px; background: #1b1b20; }
         .komi-shop-entry-error { margin-top: 18px; padding: 18px; border: 1px solid #ffffff20; border-radius: 16px; background: #131316; }
         .komi-shop-entry-error p { margin: 0 0 12px; }
         .komi-shop-entry-error button { min-height: 44px; padding: 9px 17px; border: 1px solid #ffffff45; border-radius: 999px; background: #242429; color: #fff; cursor: pointer; font: 650 14px/1.4 system-ui, sans-serif; }
         .komi-shop-entry-error button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-        @media(max-width:767px) { .komi-shop-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+        @media(max-width:767px) {
+            html[data-komi-shop-route="true"] body.komi-media-hub #mainAppLayoutContainer > #mainContainer {
+                box-sizing: border-box;
+                width: calc(100vw - 20px) !important;
+                max-width: 100% !important;
+                margin-inline: auto !important;
+            }
+            #shop.komi-static-shop.komi-shop-studio .sv7-static-loading { min-height: 148px; }
+            .komi-shop-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .komi-shop-entry-card { min-height: 305px; }
+            .komi-shop-entry-card::before { height: 137px; }
+        }
+        html[data-komi-shop-route="true"] #shop .sv3-price-notice { font-family: system-ui, sans-serif; }
     </style>
     <style id="komi-first-paint-fresh-rail">
         /* Reserve the same rail height for loading, empty and confirmed episodes. */
@@ -86,7 +103,7 @@
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
     <meta name="komi-profile-revision" content="20261205-profile-porcelain">
-    <meta name="komi-collection-revision" content="20261205-collection-porcelain">
+    <meta name="komi-collection-revision" content="20261207-collection-porcelain-touch">
     <meta name="komi-wallet-revision" content="20261206-wallet-ready">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="ru_RU">
@@ -118,17 +135,17 @@
     html.komi-watch-entry #komiWatchEntry a{color:#c9c9ce;font-size:14px;padding:8px 12px;border:1px solid #323237;border-radius:9px;text-decoration:none}
     #komiWatchEntry a:focus-visible{outline:2px solid #fff;outline-offset:2px}
     </style>
-    <script src="/komi-home-boot.js?v=20261207-catalog-profile-visible-modules"></script>
+    <script src="/komi-home-boot.js?v=20261207-catalog-profile-shop-entry"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
     <script src="/premium-entry.js?v=20261121"></script>
-    <script src="/shop-first-paint.js?v=20261206-shop-anchor"></script>
-    <script defer src="/komi-ads-loader.js?v=20261207-engagement-browse"></script>
+    <script src="/shop-first-paint.js?v=20261207-shop-styled-hydration"></script>
+    <script defer src="/komi-ads-loader.js?v=20261207-engagement-catalog-shop"></script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
     <link rel="stylesheet" href="/komi.production.css?v=20261206-editorial-interactions-catalog-search">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
-    <link rel="stylesheet" href="/komi-collection.css?v=20261205-collection-porcelain" media="print" data-komi-collection-style>
-    <link rel="stylesheet" href="/komi-shop-v5.css?v=20261203-palette" media="print" data-komi-deferred-style="shop">
+    <link rel="stylesheet" href="/komi-collection.css?v=20261207-collection-porcelain-touch" media="print" data-komi-collection-style>
+    <link rel="stylesheet" href="/komi-shop-v5.css?v=20261207-fitting-effects-disclosure" media="print" data-komi-deferred-style="shop">
     <link rel="stylesheet" href="/komi-living-profile.css?v=20261130-illustrated-frames" media="print" data-komi-deferred-style="living">
     <link rel="stylesheet" href="/komi-shop-v6-goods.css?v=20261130-try-only" media="print" data-komi-deferred-style="cosmetics">
     <link rel="stylesheet" href="/komi-shop-profile-editions.css?v=20261130-profile-editions" media="print" data-komi-deferred-style="editions">
@@ -150,7 +167,7 @@
     <link rel="stylesheet" href="/friends-obsidian.css?v=20261207-friends-obsidian">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261205-cinema-unified">
     <link rel="stylesheet" href="/party-obsidian.css?v=20261206-editorial-interactions">
-    <link rel="stylesheet" href="/cards-obsidian.css?v=20261206-editorial-interactions">
+    <link rel="stylesheet" href="/cards-obsidian.css?v=20261207-collection-touch">
     
     
     
@@ -175,7 +192,7 @@
     
     
     
-    <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261206-home-poster-polish">
+    <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261207-shop-balance">
 </head>
 <body class="komi-media-hub">
 <a class="komi-skip-link" href="#mainContainer">К содержанию</a>
@@ -384,7 +401,8 @@
             <footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a><noscript><p>Для интерактивного поиска и воспроизведения требуется JavaScript. Информация об аниме и ссылки доступны без него.</p></noscript></footer>
             </div>
             <section id="shop" class="komi-static-shop komi-shop-v3 komi-shop-v5 komi-shop-studio" aria-labelledby="komi-static-shop-title">
-              <header class="sv3-topbar"><div class="sv3-heading"><h1 id="komi-static-shop-title">Витрина</h1></div></header>
+              <header class="sv3-topbar"><div class="sv3-heading"><h1 id="komi-static-shop-title">Витрина</h1></div><span class="sv7-shop-tools-link" aria-hidden="true">Кошелёк</span><div class="sv7-search" aria-hidden="true"></div></header>
+              <p class="sv3-price-notice" data-shop-first-paint-notice role="status">Предпросмотр оформления. Покупки и подарки здесь отключены.</p>
               <div class="sv7-static-loading" role="status">Загружаем магазин…</div>
               <div class="komi-shop-entry-grid" aria-hidden="true">
                 <div class="komi-shop-entry-card"><span></span></div>
@@ -537,12 +555,12 @@
     <script defer src="./komi-collection-art.js?v=20261126-ghoul-r7"></script>
     <script defer src="./komi-collection-perks.js?v=20261130-history-only"></script>
     <script defer src="./komi-community-cinema.js?v=20261129-frame-cinema"></script>
-    <script defer src="./komi-collection.js?v=20261205-collection-porcelain"></script>
-    <script defer src="./komi-collector-showcase.js?v=20261205-collection-porcelain"></script>
-    <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile"></script>
+    <script defer src="./komi-collection.js?v=20261207-collection-porcelain-touch"></script>
+    <script defer src="./komi-collector-showcase.js?v=20261207-collection-porcelain-touch"></script>
+    <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile-20261207-shop-effects-on-demand"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
     <script defer src="./home-hover-preview.js?v=20261206-home-hover"></script>
-    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-interactions-catalog-profile-release-stable-guest-collection-porcelain"></script>
+    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-catalog-profile-shop-collection-porcelain-touch"></script>
     <script defer src="./catalog-quick-actions.js?v=20261206-card-status"></script>
     <script defer src="./hero-hd-art.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
@@ -562,8 +580,8 @@
     <script defer src="/komi-mikai.js?v=20261204-watch-audio"></script>
     <script defer src="./watch-party.js?v=20261206-public-party-rpc"></script>
     <script defer src="./friend-party.js?v=20261205-friends-obsidian"></script>
-    <script defer src="./komi-shop-v3.js?v=20261206-editorial-interactions"></script>
-    <script defer src="./anicoin.js?v=20261206-wallet-ready"></script>
+    <script defer src="./komi-shop-v3.js?v=20261207-mobile-page-size"></script>
+    <script defer src="./anicoin.js?v=20261207-shop-price-paint"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
     <script defer src="./dynamic-ui-events.js?v=20261206-editorial-interactions-catalog-search"></script>
     <script defer src="./mobile-bottom-sheets.js?v=20261206-catalog-sheet"></script>
