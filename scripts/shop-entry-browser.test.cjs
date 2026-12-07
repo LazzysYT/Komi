@@ -49,6 +49,7 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    await firstTitle.waitFor({state:'visible'});
    await firstTitle.evaluate(el=>{window.shopFirstHeading=el;});
    await staticShop.getByText('Предпросмотр оформления. Покупки и подарки здесь отключены.').waitFor();
+   const initialMainBounds=await page.locator('#mainContainer').boundingBox();
    assert.equal(await staticShop.locator('.komi-shop-entry-card:visible').count(),6);
    assert.equal(await page.locator(':is('+homeSkeleton+'):visible').count(),0);
    assert.deepEqual(await page.locator('#mainContainer > :not(.komi-static-shop):visible').evaluateAll(nodes=>nodes.map(node=>({tag:node.tagName,id:node.id,className:node.className,style:getComputedStyle(node).display}))),[]);
@@ -61,6 +62,11 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    gate.resolve();
    const ready=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   if(width===390){
+    const mountedMainBounds=await page.locator('#mainContainer').boundingBox();
+    assert.ok(Math.abs(initialMainBounds.x-mountedMainBounds.x)<=1);
+    assert.ok(Math.abs(initialMainBounds.width-mountedMainBounds.width)<=1);
+   }
    assert.equal(await ready.locator('.sv3-item').count(),1);
    assert.equal(await ready.getByRole('heading',{name:'Витрина',exact:true}).evaluate(el=>el===window.shopFirstHeading),true);
    mode='fail';

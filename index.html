@@ -41,11 +41,18 @@
         .komi-shop-entry-error button { min-height: 44px; padding: 9px 17px; border: 1px solid #ffffff45; border-radius: 999px; background: #242429; color: #fff; cursor: pointer; font: 650 14px/1.4 system-ui, sans-serif; }
         .komi-shop-entry-error button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
         @media(max-width:767px) {
+            html[data-komi-shop-route="true"] body.komi-media-hub #mainAppLayoutContainer > #mainContainer {
+                box-sizing: border-box;
+                width: calc(100vw - 20px) !important;
+                max-width: 100% !important;
+                margin-inline: auto !important;
+            }
             #shop.komi-static-shop.komi-shop-studio .sv7-static-loading { min-height: 148px; }
             .komi-shop-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
             .komi-shop-entry-card { min-height: 305px; }
             .komi-shop-entry-card::before { height: 137px; }
         }
+        html[data-komi-shop-route="true"] #shop .sv3-price-notice { font-family: system-ui, sans-serif; }
     </style>
     <style id="komi-first-paint-fresh-rail">
         /* Reserve the same rail height for loading, empty and confirmed episodes. */
