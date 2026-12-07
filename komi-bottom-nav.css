@@ -66,6 +66,14 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
     flex: 0 1 auto; max-width: 70px; padding: 0 6px; overflow: hidden;
   }
   body #komiMasthead #komiHeaderAniCoinValue { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* Shop balance is part of the transaction UI. Keep the full six-digit
+     label even alongside all four masthead tools on a 320px screen. */
+  html[data-komi-shop-route="true"] body #komiMasthead #komiHeaderAniCoin:not([hidden]) {
+    max-width: 76px; padding-inline: 3px; gap: 2px;
+  }
+  html[data-komi-shop-route="true"] body #komiMasthead #komiHeaderAniCoin > svg {
+    width: 14px; height: 14px; flex-basis: 14px;
+  }
   body #komiMasthead #komiJourneyAccount > span { display: none !important; }
 }
 @media (max-width: 410px) {

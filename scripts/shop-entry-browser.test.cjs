@@ -98,3 +98,49 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
   await new Promise(resolve=>server.close(resolve));
  }
 });
+
+test('six-digit AniCoin balance fits the mobile shop masthead without covering tools',{skip:!chromium,timeout:35000},async()=>{
+ const origin='https://shop-entry-geometry.test';
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
+ try{
+  for(const [width,routePath] of [[320,'/shop'],[320,'/#shop'],[375,'/shop']]){
+   const page=await browser.newPage({viewport:{width,height:850},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
+   try{
+    await page.route('**/*',async route=>{
+     const url=new URL(route.request().url());
+     if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
+     const rel=url.pathname==='/'||url.pathname==='/shop'?'index.html':url.pathname.slice(1);
+     const file=path.resolve(root,rel);
+     if(!file.startsWith(root+path.sep))return route.abort();
+     try{return await route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]});}
+     catch{return route.fulfill({status:404});}
+    });
+    await page.goto(origin+routePath,{waitUntil:'load'});
+    assert.equal(await page.locator('html').getAttribute('data-komi-shop-route'),'true');
+    const geometry=await page.evaluate(()=>{
+     const wallet=document.querySelector('#komiHeaderAniCoin');
+     const number=wallet.querySelector('#komiHeaderAniCoinValue');
+     const nav=['#komiSearchTrigger','#komiTopFriends','#komiHeaderNotifications','#komiJourneyAccount'].map(key=>document.querySelector(key));
+     // A fixture just for header geometry: no login, service or wallet writes.
+     wallet.hidden=false;
+     document.querySelector('#komiHeaderNotifications').hidden=false;
+     number.textContent=new Intl.NumberFormat('ru-RU').format(999999);
+     const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
+     const range=document.createRange();
+     range.selectNodeContents(number);
+     const text=range.getBoundingClientRect();
+     const box=rect(number);
+     return {full:text.width>0&&text.left>=box.left-.3&&text.right<=box.right+.3,
+      text:{left:text.left,right:text.right},box,inside:document.documentElement.scrollWidth<=innerWidth,
+      controls:[document.querySelector('#komiMasthead .komi-journey-brand'),wallet,...nav].map(rect)};
+    });
+    assert.ok(geometry.full,width+' '+routePath+' balance clipping: '+JSON.stringify(geometry));
+    assert.ok(geometry.inside,width+' '+routePath+' horizontal overflow');
+    for(const [index,control] of geometry.controls.entries()){
+     assert.ok(control.left>=0&&control.right<=width&&control.right>control.left,JSON.stringify({width,routePath,index,control}));
+     if(index>0)assert.ok(geometry.controls[index-1].right<=control.left+.3,JSON.stringify({width,routePath,index,controls:geometry.controls}));
+    }
+   }finally{await page.close();}
+  }
+ }finally{await browser.close();}
+});
