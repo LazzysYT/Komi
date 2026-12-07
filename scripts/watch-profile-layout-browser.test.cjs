@@ -16,7 +16,7 @@ const id = '99001';
 const uid = 'dc218409-9610-4557-a2d0-b4d301eba8db';
 const longTitle = 'Очень длинное название аниме про путешествие после бури и возвращение домой';
 const source = number => ({
-  'RUS · Студия': 'https://media.test/player?episode=' + number,
+  'RUS · Студия': 'https://kodikplayer.com/player?episode=' + number,
   'UKR SUB · Команда': 'https://media.test/player?subtitles=' + number,
   'UKR · Дубляж (Плеер CVH)': 'https://media.test/player?ukrainian=' + number
 });
@@ -56,7 +56,7 @@ async function fixture(browser,width) {
   await page.route('**/*', async route=>{
     const url = new URL(route.request().url());
     const file = decodeURIComponent(url.pathname.slice(1));
-    if(url.hostname === 'media.test' && url.pathname === '/player')
+    if(['media.test','kodikplayer.com'].includes(url.hostname) && url.pathname === '/player')
       return route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><style>body{margin:0;background:#171717 url("'+origin+art+'") center/cover;height:100vh;display:grid;place-items:center}button{border:0;border-radius:50%;width:62px;height:62px;color:white;background:#141414dd;font-size:26px}</style><button aria-label="Воспроизвести">▶</button>'});
     if(url.hostname === 'media.test' && file.endsWith('.gif'))return route.fulfill({contentType:'image/gif',body:tinyGif});
     if(url.hostname === 'media.test' && file.startsWith('frames/'))return route.fulfill({path:path.join(root,art)});
@@ -108,7 +108,7 @@ async function capture(page,name,width) {
 test('real episode route uses the shared header and preserves episode, source and keyboard controls', {timeout:100000}, async()=>{
   const browser=await launch();
   try {
-    for(const width of [1920,1440,1024,768,390,320]){
+    for(const width of [1920,1440,1024,980,768,390,320]){
       const page=await fixture(browser,width);
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -122,6 +122,10 @@ test('real episode route uses the shared header and preserves episode, source an
       const masthead=page.locator('.komi-hub-overlay');
       await heading.waitFor();
       await frame.waitFor();
+      await sidebar.locator('.komi-watch-side-heading .komi-episode-follow-control')
+        .getByRole('button',{name:/уведомлен/}).waitFor();
+      assert.equal(await screen.locator('.komi-watch-stage > #komiAnimeComments').count(),1);
+      assert.match(await frame.getAttribute('src'),/^https:\/\/kodikplayer\.com\/player\?episode=2$/);
       assert.equal(new URL(page.url()).hash,'#player');
       assert.equal(await masthead.getByRole('button',{name:'Быстрый поиск',exact:true}).isVisible(),true);
       assert.equal(await screen.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
@@ -131,7 +135,10 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.match(await heading.locator('..').innerText(),/Сезон 1 · Серия 2 из 3/);
       assert.equal(await sidebar.locator('[aria-current="true"] img').getAttribute('src'),episodes[1].preview);
       assert.equal(await sidebar.locator('[data-episode-number="3"] img').count(),0);
-      assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Выбрана/);
+      assert.match(await sidebar.locator('[aria-current="true"]').innerText(),/Сейчас/);
+      const badge=sidebar.locator('[aria-current="true"] .komi-list-label small').first();
+      assert.match(await badge.textContent(),/Сейчас/);
+      assert.equal(await badge.evaluate(el=>getComputedStyle(el).borderRadius),'999px');
       assert.equal(await sidebar.locator('[aria-current="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 250, 250)');
       if(width<768) assert.equal(await masthead.getByRole('navigation',{name:'Основная навигация'}).isVisible(),false);
       if([1440,390,320].includes(width)){
@@ -178,12 +185,50 @@ test('real episode route uses the shared header and preserves episode, source an
         assert.ok(videoBox.x<=width*.04 && sideBox.r>=width*.95,
           'The desktop layout should use the window rather than a centered fixed-width column');
       }
-      else{
-        const [player,voice,next]=await Promise.all([rect(screen.locator('.komi-mobile-watch-player')),rect(screen.locator('.komi-mobile-watch-source')),rect(screen.locator('#komiNextEpisode'))]);
-        assert.ok(videoBox.b<=player.y+1&&player.b<=next.y+1&&voice.b<=next.y+1&&next.b<=sideBox.y+1,JSON.stringify({width,videoBox,player,voice,next,sideBox}));
-        const actions=await rect(screen.locator('.komi-watch-quick-actions'));
-        assert.ok(sideBox.b<=actions.y+1,JSON.stringify({width,sideBox,actions}));
+      const firstRow=screen.getByRole('group',{name:'Плеер, перевод и серии',exact:true});
+      if(width>=980){
+        const label=firstRow.locator('label[for="komiWatchPlayerSelect"]');
+        assert.equal(await label.textContent(),'Плеер');
+        const bounds=await rect(label);
+        const selectorBounds=await rect(firstRow.locator('#komiWatchPlayerSelect'));
+        assert.ok(bounds.w>20 && bounds.r<=selectorBounds.x+1 && bounds.y>=selectorBounds.y && bounds.b<=selectorBounds.b,
+          'the visible provider caption and select share one row');
+        const fits=await firstRow.locator('#komiWatchPlayerSelect').evaluate(select=>{
+          const css=getComputedStyle(select);
+          const ctx=document.createElement('canvas').getContext('2d');
+          ctx.font=[css.fontWeight,css.fontSize,css.fontFamily].join(' ');
+          const space=select.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+          return css.appearance==='none'&&space>=ctx.measureText(select.selectedOptions[0].textContent).width;
+        });
+        assert.ok(fits,'the selected provider name fits in the control');
       }
+      const secondRow=screen.getByRole('group',{name:'Действия просмотра',exact:true});
+      const [provider,voice,tabs,prev,next,cinema,share,more,first,actions]=await Promise.all([
+        rect(firstRow.locator('#komiWatchPlayerSelect')),
+        rect(firstRow.getByLabel('Выбрать перевод для текущей серии')),
+        rect(firstRow.getByRole('group',{name:'Тип перевода'})),
+        rect(firstRow.locator('#komiPrevEpisode')),rect(firstRow.locator('#komiNextEpisode')),
+        rect(secondRow.getByRole('button',{name:'Режим кинотеатра',exact:true})),
+        rect(secondRow.getByRole('button',{name:'Поделиться ссылкой на серию',exact:true})),
+        rect(secondRow.locator('.komi-deck-more > summary')),rect(firstRow),rect(secondRow)
+      ]);
+      assert.ok(videoBox.b<=first.y+1 && first.b<=actions.y+1,JSON.stringify({width,videoBox,first,actions}));
+      assert.ok(provider.r<=tabs.x+1 && tabs.r<=voice.x+1 && voice.r<=prev.x+1 && prev.r<=next.x+1,JSON.stringify({width,provider,tabs,voice,prev,next}));
+      assert.ok([provider,tabs,voice,prev,next].every(box=>Math.abs(box.y-provider.y)<2),JSON.stringify({width,provider,tabs,voice,prev,next}));
+      const [listButton,favoriteButton,togetherButton]=await Promise.all([
+        rect(secondRow.locator('.komi-status-picker > summary')),
+        rect(secondRow.locator('.komi-compact-favorite')),
+        rect(secondRow.getByRole('button',{name:'Смотреть вместе',exact:true}))
+      ]);
+      assert.ok(listButton.r<=favoriteButton.x+1 && favoriteButton.r<=togetherButton.x+1 && togetherButton.r<=cinema.x+1,
+        JSON.stringify({width,listButton,favoriteButton,togetherButton,cinema}));
+      assert.ok(cinema.r<=share.x+1 && share.r<=more.x+1 && more.r<=actions.r+1 && Math.abs(cinema.y-more.y)<2,JSON.stringify({width,cinema,share,more,actions}));
+      assert.equal(await screen.locator('.komi-episodes-toggle').count(),0);
+      await page.waitForFunction(()=>getComputedStyle(document.getElementById('watchModal')).backgroundColor==='rgb(9, 9, 13)',undefined,{timeout:2500});
+      assert.equal(await screen.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
+      if(width<768) assert.ok(actions.b<=sideBox.y+1,JSON.stringify({width,sideBox,actions}));
+      const cardHeight=await sidebar.locator('.komi-episode-list .komi-episode-number').first().evaluate(el=>el.getBoundingClientRect().height);
+      assert.ok(cardHeight>=56 && cardHeight<=63,JSON.stringify({width,cardHeight}));
       if(width===1920 || width===390){
         const extras=screen.locator('.komi-clean-extras');
         await extras.locator('summary').first().click();
@@ -211,7 +256,11 @@ test('real episode route uses the shared header and preserves episode, source an
       await page.keyboard.press('Tab');
       await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if(width===1440){
-        const theater=screen.getByRole('button',{name:'Режим театра'});
+        await page.evaluate(()=>{window.createWatchPartyFromAnime=(...args)=>{window.watchPartyProbe=args;};});
+        await secondRow.getByRole('button',{name:'Смотреть вместе',exact:true}).click();
+        assert.deepEqual((await page.evaluate(()=>window.watchPartyProbe)).slice(0,5),[id,'',false,1,'RUS · Студия']);
+        assert.match(await frame.getAttribute('src'),/episode=2$/);
+        const theater=screen.getByRole('button',{name:'Режим кинотеатра',exact:true});
         await theater.click();
         assert.ok((await rect(sidebar)).y>(await rect(frame)).b);
         await theater.click();
@@ -253,6 +302,12 @@ test('real episode route uses the shared header and preserves episode, source an
         assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).filter),'none');
       }
       if([390,320].includes(width)){
+        const inlineTabs=firstRow.getByRole('group',{name:'Тип перевода'});
+        await inlineTabs.getByRole('button',{name:/^Субтитры · /}).focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await inlineTabs.getByRole('button',{name:/^Субтитры · /}).getAttribute('aria-pressed'),'true');
+        const more=secondRow.locator('.komi-deck-more > summary');
+        await more.click();
         const control=screen.getByRole('button',{name:/^Озвучка:/});
         await control.click();
         const sheet=page.getByRole('dialog',{name:'Озвучка и субтитры'});
@@ -262,7 +317,7 @@ test('real episode route uses the shared header and preserves episode, source an
         assert.equal(await sheet.getByRole('button',{name:/^Субтитры · /}).getAttribute('aria-pressed'),'true');
         await noOverflow(page);
         await page.keyboard.press('Escape');
-        assert.equal(await control.evaluate(el=>el===document.activeElement),true);
+        assert.equal(await more.evaluate(el=>el===document.activeElement),true);
         await page.evaluate(async id=>openWatchModal(id),empty.id);
         assert.equal(await screen.getByText(/Серий для просмотра пока нет|серии.*пока не добавлены/i).isVisible(),true);
         assert.equal(await sidebar.count(),0);

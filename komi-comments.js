@@ -3,8 +3,10 @@
     'use strict';
     const cache = new Map();
     const requestVersions = new Map();
+    const renderedAuthors = new WeakMap();
     const MAX_TEXT = 1000;
     let activeView = null;
+    let profileAuthEpoch = 0;
 
     // Public episode identity is the season and episode number, never a source
     // array index: switching voice-over must keep the same discussion.
@@ -122,6 +124,7 @@
             id: 'legacy-' + index,
             user_id: null,
             author_name: String(entry.username || entry.author || 'Участник Komi'),
+            author_avatar: entry.author_avatar,
             body: String(entry.text || entry.comment || '').slice(0, MAX_TEXT),
             created_at: entry.created_at || null
         })).filter(entry => entry.body.trim());
@@ -194,18 +197,81 @@
         }
         if(row.childNodes.length)card.append(row);
     }
-    function authorAvatar(item,name){
-        const initial=Array.from(name.trim().replace(/^@/,''))[0]?.toLocaleUpperCase('ru-RU')||'К';
-        const stamp=element('span','komi-written-avatar',initial);stamp.setAttribute('aria-hidden','true');
-        // Reuse only a verified public avatar keyed by immutable user identity.
-        // No new query is needed to render the thread or its fallback initials.
-        const raw=item.user_id&&typeof komiReadCachedAvatar==='function'?komiReadCachedAvatar(item.user_id):'';
-        const url=raw&&typeof komiSafeAvatarUrl==='function'?komiSafeAvatarUrl(raw):'';
-        if(url){
-            const img=element('img');img.alt='';img.loading='lazy';img.decoding='async';
-            img.addEventListener('error',()=>img.remove(),{once:true});img.src=url;stamp.append(img);
+    const viewerId = () => (typeof currentUser !== 'undefined' && currentUser?.authUserId) || '';
+    const safeAvatar = raw => raw && typeof komiSafeAvatarUrl === 'function' ? komiSafeAvatarUrl(raw) : '';
+    function avatarVersion(url) {
+        if (!url) return 0;
+        const stamp = new URL(url).searchParams.get('t');
+        return /^\d{13}$/.test(stamp || '') ? Number(stamp) : 0;
+    }
+
+    function paintAuthor(identity, item, profile, viewer) {
+        const author = (profile?.username?.trim() || String(item.author_name || 'Участник Komi')).slice(0, 60);
+        if (identity.label.textContent !== author) {
+            identity.label.textContent = author;
+            identity.label.title = author;
         }
-        return stamp;
+        const initial = Array.from(author.trim().replace(/^@/, ''))[0]?.toLocaleUpperCase('ru-RU') || 'К';
+        if (identity.initial.data !== initial) identity.initial.data = initial;
+        // The sidebar cache belongs to the current account, not a public author directory.
+        const own = viewer && item.user_id === viewer && typeof komiReadCachedAvatar === 'function'
+            ? safeAvatar(komiReadCachedAvatar(viewer)) : '';
+        const canonical = safeAvatar(profile?.avatar_url);
+        const legacy = safeAvatar(item.author_avatar);
+        // The profile form writes the server-confirmed upload to this owner cache.
+        // A fresher version must win over the comment thread's older profile snapshot.
+        const urls = [...new Set(((own && (!canonical || avatarVersion(own) > avatarVersion(canonical)))
+            ? [own, canonical, legacy] : [canonical, legacy, own]).filter(Boolean))];
+        const key = JSON.stringify(urls);
+        if (identity.sources === key) return;
+        identity.sources = key;
+        const { stamp } = identity;
+        stamp.querySelector('img')?.remove();
+        if (!urls.length) return;
+        const img = element('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => {
+            if (img.parentNode !== stamp) return;
+            const next = urls.shift();
+            if (next) img.src = next;
+            else img.remove();
+        });
+        img.src = urls.shift();
+        stamp.append(img);
+    }
+
+    function refreshRenderedAuthors(scope, entry, ownerOnly = '') {
+        const section = currentSection(scope);
+        const rendered = section && renderedAuthors.get(section);
+        const viewer = viewerId();
+        if (!rendered || rendered.entry !== entry || entry?.profileViewer !== viewer) return;
+        for (const { identity, item } of rendered.authors) {
+            if (!ownerOnly || item.user_id === ownerOnly)
+                paintAuthor(identity, item, entry.profiles?.get(item.user_id), viewer);
+        }
+    }
+
+    async function loadVisibleAuthors(viewer, ids) {
+        const profiles = new Map();
+        // The public comments table links to auth.users, not to komi_profiles.
+        // Only signed-in callers may read profile rows; existing RLS filters hidden profiles.
+        if (!viewer || !ids.length) return profiles;
+        try {
+            const query = _supabase.from('komi_profiles')
+                .select('user_id,username,avatar_url').in('user_id', ids);
+            const signal = typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(1800) : null;
+            const response = await (signal && typeof query.abortSignal === 'function' ? query.abortSignal(signal) : query);
+            if (!response.error && viewerId() === viewer) {
+                const wanted = new Set(ids);
+                for (const profile of response.data || []) {
+                    if (wanted.has(profile.user_id)) profiles.set(profile.user_id, profile);
+                }
+            }
+        } catch { /* Profile access must never hide the public comments. */ }
+        return profiles;
     }
     function redraw(scope) {
         const section = currentSection(scope);
@@ -214,6 +280,8 @@
         if (!list) return;
         list.replaceChildren();
         const cacheEntry=cache.get(scope.key);
+        const authors = [];
+        renderedAuthors.set(section, { entry: cacheEntry, authors });
         const records=cacheEntry?.rows||[];
         const activeHighlights=cacheEntry?.highlights||new Map();
         const decorations=cacheEntry?.decorations||new Map();
@@ -223,16 +291,17 @@
             const bActive=activeHighlights.has(Number(b.id)) && Date.parse(activeHighlights.get(Number(b.id)))>Date.now();
             return Number(bActive)-Number(aActive) || Date.parse(b.created_at||0)-Date.parse(a.created_at||0);
         }).concat(scope.episodeNumber === null ? legacyComments(scope.animeId) : []);
-        section.querySelector('.komi-comments-count').textContent =
-            all.length ? String(all.length) + (records.length >= 50 ? '+' : '') : '0';
+        const count = section.querySelector('.komi-comments-count');
+        count.hidden = !all.length;
+        count.textContent = all.length ? String(all.length) + (records.length >= 50 ? '+' : '') : '';
         if (!all.length) {
             if (cacheEntry) list.append(element('p', 'komi-comments-empty', scope.episodeNumber === null
                 ? 'Об аниме пока нет комментариев.'
                 : 'К этой серии пока нет комментариев.'));
-            else section.querySelector('.komi-comments-count').textContent = '…';
             return;
         }
-        const viewerId = (typeof currentUser !== 'undefined' && currentUser?.authUserId) || '';
+        const viewer = viewerId();
+        const profiles = cacheEntry?.profileViewer === viewer ? cacheEntry?.profiles : null;
         for (const item of all) {
             const card = element('article', 'komi-comment komi-written-comment');
             if(Number.isSafeInteger(Number(item.id))&&Number(item.id)>0)card.dataset.komiCommentId=String(Number(item.id));
@@ -246,16 +315,24 @@
                 card.append(element('span','komi-comment-promo-label','Выделено за AniCoin · до '+formatDate(expiry)));
             }
             const head = element('div', 'komi-comment-header komi-written-head');
-            const author = String(item.author_name || 'Участник Komi').slice(0, 60);
-            const name = element('strong', 'komi-comment-name komi-written-name', author);
+            const name = element('strong', 'komi-comment-name komi-written-name');
+            const label = element('span', 'komi-written-author-label');
+            const stamp = element('span', 'komi-written-avatar');
+            const initial = document.createTextNode('');
+            stamp.setAttribute('aria-hidden', 'true');
+            stamp.append(initial);
+            name.append(label);
+            const identity = { label, stamp, initial, sources: '' };
+            authors.push({ identity, item });
+            paintAuthor(identity, item, profiles?.get(item.user_id), viewer);
             if (item.user_id) name.dataset.komiPremiumId = String(item.user_id);
             const nickStyle=cosmetics.find(p=>p.type==='name'&&p.id===authorStyle.name_id);
             if(nickStyle?.cosmeticClass)name.classList.add('komi-store-'+nickStyle.cosmeticClass);
             const date = element('time', 'komi-comment-date komi-written-time', formatDate(item.created_at));
             if (item.created_at) date.dateTime = item.created_at;
-            head.append(authorAvatar(item,author),name);
+            head.append(stamp,name);
             if(date.textContent) head.append(date);
-            if (viewerId && String(item.user_id) === String(viewerId)) {
+            if (viewer && String(item.user_id) === viewer) {
                 const actions=element('div','komi-written-owner-actions');
                 const button = element('button', 'komi-comment-delete', 'Удалить');
                 button.type = 'button';
@@ -273,7 +350,7 @@
             const body = element('p', 'komi-comment-body komi-written-body');
             appendSpoilerAware(body, item.body);
             card.append(head, body);
-            renderAnimatedReactions(card,item,scope,cacheEntry,viewerId);
+            renderAnimatedReactions(card,item,scope,cacheEntry,viewer);
             list.append(card);
         }
     }
@@ -294,8 +371,10 @@
             loadError(scope, section);
             return;
         }
+        const viewer = viewerId();
+        const authEpoch = profileAuthEpoch;
         const existing = cache.get(scope.key);
-        if (!force && existing?.loadedAt && Date.now() - existing.loadedAt < 60000) {
+        if (!force && existing?.profileViewer === viewer && existing.loadedAt && Date.now() - existing.loadedAt < 60000) {
             statusMessage(section, '');
             section?.removeAttribute('aria-busy');
             redraw(scope);
@@ -319,6 +398,8 @@
                 (scope.episodeNumber === null
                     ? row.season == null && row.episode_number == null
                     : Number(row.season) === scope.season && Number(row.episode_number) === scope.episodeNumber));
+            const authorIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
+            const profilesPending = loadVisibleAuthors(viewer, authorIds);
             const highlights = new Map();
             const ids = rows.map(row => Number(row.id)).filter(Number.isSafeInteger);
             if (ids.length) {
@@ -332,7 +413,6 @@
             }
             if (!isLatest()) return;
             const decorations = new Map();
-            const authorIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
             if (authorIds.length) {
                 try {
                     const publicCosmetics = await _supabase.from('komi_premium_cosmetic_equips')
@@ -343,7 +423,6 @@
             }
             if (!isLatest()) return;
             let animatedReactions=null;
-            const viewer=(typeof currentUser!=='undefined'&&currentUser?.authUserId)||'';
             try{if(ids.length&&await window.KomiShopCatalog?.checkAnimatedPricing?.(_supabase)){
                 const [react,equip]=await Promise.all([
                     _supabase.from('komi_comment_animated_reactions').select('comment_id,user_id,effect_id').in('comment_id',ids).limit(1000),
@@ -351,13 +430,23 @@
                 if(!react.error){const counts=new Map(),mine=new Map();for(const r of react.data||[]){const id=Number(r.comment_id);if(!ids.includes(id)||window.KomiShopCatalog.find(r.effect_id)?.type!=='commentfx')continue;if(!counts.has(id))counts.set(id,new Map());const n=counts.get(id);n.set(r.effect_id,(n.get(r.effect_id)||0)+1);if(viewer&&r.user_id===viewer)mine.set(id,r.effect_id);}
                 animatedReactions={viewer,counts,mine,equipped:equip.error?null:equip.data?.commentfx_id};}
             }}catch{/* Optional decoration never blocks discussion. */}
-            if(!isLatest())return;
-            cache.set(scope.key, { rows, highlights, decorations, animatedReactions, loadedAt: Date.now() });
+            if (!isLatest() || viewerId() !== viewer || authEpoch !== profileAuthEpoch) return;
+            const entry = { rows, highlights, decorations, animatedReactions,
+                profiles: existing?.profileViewer === viewer ? existing.profiles : null,
+                profileViewer: viewer, loadedAt: Date.now() };
+            cache.set(scope.key, entry);
             if (currentSection(scope) === section) {
                 statusMessage(section, '');
                 section?.removeAttribute('aria-busy');
                 redraw(scope);
             }
+            // Profile identity is optional. Do not hold the discussion or send
+            // status for it, and do not replace the list (focus, spoilers, reactions).
+            void profilesPending.then(profiles => {
+                if (!isLatest() || viewerId() !== viewer || authEpoch !== profileAuthEpoch || cache.get(scope.key) !== entry) return;
+                entry.profiles = profiles;
+                refreshRenderedAuthors(scope, entry);
+            });
         } catch (error) {
             if (!isLatest()) return;
             console.warn('Komi comments:', error?.message || 'Unavailable');
@@ -465,12 +554,30 @@
     function refreshAuth() {
         const section = activeView?.section;
         if (!section?.isConnected) return;
-        const canWrite = Boolean(currentUser?.authUserId);
+        const viewer = viewerId();
+        const changed = activeView.viewer !== undefined && activeView.viewer !== viewer;
+        activeView.viewer = viewer;
+        const canWrite = Boolean(viewer);
         const form = section.querySelector('.komi-comments-form');
         form.hidden = !canWrite;
         form.inert = !canWrite;
         section.querySelector('.komi-comments-thread-note').hidden = !canWrite;
         section.querySelector('.komi-comments-login').hidden = canWrite;
+        if (changed) {
+            // Drop the previous session's RLS data, even for inactive threads.
+            profileAuthEpoch++;
+            for (const entry of cache.values()) {
+                entry.profiles = null;
+                entry.profileViewer = null;
+            }
+            if (activeView.scope) {
+                redraw(activeView.scope);
+                void refreshScope(activeView.scope, true);
+            }
+        } else if (viewer && activeView.scope) {
+            // The profile-save render may leave the open watch discussion mounted.
+            refreshRenderedAuthors(activeView.scope, cache.get(activeView.scope.key), viewer);
+        }
     }
 
     function selectThread(view, scope) {
@@ -532,7 +639,16 @@
                 button.type = 'button';
                 button.dataset.commentThread = key;
                 button.setAttribute('aria-pressed', 'false');
-                button.addEventListener('click', () => selectThread(view, selected));
+                button.addEventListener('pointerdown', event => {
+                    // Blurring the composer can move the tabs before pointerup
+                    // if the shorter page clamps the current scroll position.
+                    if (event.isPrimary && event.button === 0 && document.activeElement === input)
+                        event.preventDefault();
+                });
+                button.addEventListener('click', () => {
+                    if (document.activeElement === input) button.focus({preventScroll:true});
+                    selectThread(view, selected);
+                });
                 threads.append(button);
             }
             section.append(threads);
@@ -546,7 +662,7 @@
         const input = element('textarea', 'komi-comments-input');
         input.name = 'body';
         input.maxLength = MAX_TEXT;
-        input.rows = 3;
+        input.rows = 1;
         input.style.resize = 'none';
         input.required = true;
         input.placeholder = 'Поделись впечатлениями… Спойлеры: ||скрытый текст||';
@@ -554,13 +670,8 @@
         input.setAttribute('aria-describedby', 'komiCommentsThreadNote komiCommentsStatus');
         input.addEventListener('input', () => {
             input.removeAttribute('aria-invalid');
-            // Short comments stay compact; long drafts remain readable without
-            // an unbounded textarea expanding the watch page.
-            input.style.height = 'auto';
-            input.style.height = Math.min(180, Math.max(44, input.scrollHeight)) + 'px';
         });
         const actions = element('div', 'komi-comments-actions');
-        const note = element('small', '', 'Имя берётся из твоего профиля Komi.');
         const send = element('button', '', 'Отправить');
         send.type = 'submit';
         const spoiler = element('button', 'btn-secondary', 'Спойлер');
@@ -579,7 +690,7 @@
             input.setSelectionRange(start + 2, end + 2);
             input.dispatchEvent(new Event('input', {bubbles:true}));
         });
-        actions.append(note, spoiler, send);
+        actions.append(spoiler, send);
         form.append(input, actions);
         form.addEventListener('submit', event => void addComment(event, view));
         const login = element('button', 'btn-secondary komi-comments-login', 'Войти, чтобы написать комментарий');
@@ -592,7 +703,8 @@
         status.setAttribute('aria-live', 'polite');
         section.append(status);
         section.append(element('div', 'komi-comments-list'));
-        container.append(section);
+        const stage = container.querySelector('.komi-watch-stage');
+        (stage || container).append(section);
         refreshAuth();
         selectThread(view, scope);
         return section;

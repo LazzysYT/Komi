@@ -113,7 +113,10 @@ assert.equal(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8')).o
 
 assert.match(html,/komi-watch-compact-v6\.css[^"]*" media="print" data-komi-deferred-style="watch"/);
 assert.match(app,/if \(watchStyle\) watchStyle.media='all'/);
-assert.match(compact,/if \(drawer\) actions.append\(drawer\)/);
+assert.match(compact,/if \(drawer && lights\) \{[\s\S]*?komi-episodes-collapsed[\s\S]*?drawer\.click\(\)/,
+  'Cinema must reuse the native episode drawer action instead of replacing sidebar state');
+assert.doesNotMatch(compact,/actions\.append\(drawer\)/,'No second visible theater control');
+assert.match(compact,/drawer\?\.remove\(\)/);
 
 // Real sort implementation, executed against a deterministic 1,000-card fixture.
 const sortStart=app.indexOf('function komiSortCatalogByYear(');

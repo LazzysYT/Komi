@@ -88,7 +88,7 @@ const fixture = `<!doctype html><html lang="ru"><meta charset="utf-8"><body>
     assert.deepEqual(await page.locator('.komi-episode-thumb').evaluateAll(nodes => nodes.slice(0,6).map(n=>n.dataset.previewKind)),
       ['frame','frame','frame','unavailable','unavailable','unavailable']);
     assert.equal(await episodes.nth(0).locator('.komi-episode-thumb-kind').textContent(),'Кадр серии');
-    assert.match(await episodes.nth(0).getAttribute('aria-label'),/Выбрана.*Кадр серии/);
+    assert.match(await episodes.nth(0).getAttribute('aria-label'),/Сейчас.*Кадр серии/);
     assert.equal(await episodes.nth(1).locator('img').getAttribute('src'),'https://image.tmdb.org/t/p/w300/two.jpg');
     assert.equal(await episodes.nth(2).locator('img').getAttribute('src'),'https://image.tmdb.org/t/p/w300/three.jpg');
     assert.equal(await page.evaluate(() => __context.failedPreviews.has('https://images.test/missing-frame.png')),true);

@@ -708,34 +708,43 @@ async function checkNotifications(page) {
    assert.equal(cinema.markerWidth,'3px','Active episode has a thin white marker');
    assert.notEqual(cinema.background,cinema.inactiveBackground,'Active episode has a distinct surface');
    assert.equal(await page.locator('.komi-episode-number.active .komi-cinema-progress').count(),1);
-   await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-episodes-toggle');
+   await page.waitForSelector(width<=767 ? '.komi-mobile-watch-episodes' : '.komi-cinema-lights');
    assert.equal(await page.locator('.komi-cinema-topbar,.komi-watch-rail').count(),0);
    assert.equal(await page.locator('header.komi-hub-overlay #komiSearchTrigger').isVisible(),true);
    assert.equal(await page.locator('header.komi-hub-overlay #notifDropdown').isVisible(),false,'Guest header must not expose private notices');
    assert.equal(await page.locator('.komi-v4-picker').isVisible(),false,
      'Only the compact support strip is visible outside fullscreen');
-   for (const [phone,desk] of [['.komi-mobile-watch-player','#komiWatchPlayerSelect'],['.komi-mobile-watch-source','.komi-filtered-track']]) {
-     assert.equal(await page.locator(width<=767?phone:desk).isVisible(),true, 'Player and voice selection are separate, reachable controls');
+   for (const selector of ['#komiWatchPlayerSelect','.komi-filtered-track']) {
+     assert.equal(await page.locator('.komi-two-row-source').locator(selector).isVisible(),true,
+       'Player and voice selection are separate, reachable inline controls at every width');
    }
+   const more=page.locator('.komi-watch-quick-actions .komi-deck-more > summary');
+   await more.click();
    assert.equal(await page.getByRole('button',{name:'Видео не работает?',exact:true}).isVisible(),true,
-     'Player help must be reachable without opening overflow actions');
+     'Player help remains reachable from the overflow actions');
+   await page.keyboard.press('Escape');
+   assert.equal(await more.evaluate(el=>el===document.activeElement),true);
    assert.equal(await page.locator('.komi-native-hud').count(),1);
    assert.equal(await page.locator('.komi-cinema-bigplay').count(),1);
    assert.equal(await page.locator('#komiWatchPlayerSelect option').count(),2,'Native and iframe options belong to two distinct players');
    assert.equal(await page.locator('#komiWatchSourceSelect option').count(),2,'The common selector shows actual tracks across both players');
    assert.equal(await page.locator('.komi-quality-control select').isDisabled(),true,'A single-file native stream must not promise unavailable quality levels');
-   assert.equal(await page.locator('.komi-episodes-toggle').getAttribute('aria-expanded'),'true');
+   const cinemaMode=page.getByRole('button',{name:'Режим кинотеатра',exact:true});
+   assert.equal(await cinemaMode.getAttribute('aria-pressed'),'false');
+   assert.equal(await page.locator('.komi-episodes-toggle').count(),0);
    await page.screenshot({path:path.join(output,`cinema-room-${width}.png`)});
    if (width <= 767) {
      await page.locator('.komi-mobile-watch-episodes').click();
      await page.locator('#komiMobileSheet.is-open .komi-watch-sidebar').waitFor();
      assert.equal(await page.locator('#komiMobileSheetTitle').textContent(),'Список серий');
    } else {
-     await page.locator('.komi-episodes-toggle').click();
-     assert.equal(await page.locator('.komi-episodes-toggle').getAttribute('aria-expanded'),'false');
+     await cinemaMode.click();
+     assert.equal(await cinemaMode.getAttribute('aria-pressed'),'true');
+     assert.equal(await page.locator('#watchModal').evaluate(el=>el.classList.contains('komi-episodes-collapsed')),true);
      assert.equal(await page.locator('.komi-watch-sidebar').getAttribute('aria-hidden'),null,
-       'Theater mode must keep episodes reachable instead of hiding them from accessibility tools');
-     await page.locator('.komi-episodes-toggle').click();
+       'Cinema mode must keep episodes reachable instead of hiding them from accessibility tools');
+     await cinemaMode.click();
+     assert.equal(await cinemaMode.getAttribute('aria-pressed'),'false');
    }
    const episodeSidebar=page.locator('#watchModal .komi-watch-sidebar');
    const episodeGrid=episodeSidebar.locator('.komi-episode-number-grid');
@@ -811,9 +820,11 @@ async function checkNotifications(page) {
    await provider.getByRole('button',{name:'Видео запущено'}).waitFor();
    assert.equal(await page.locator('#komiPlayerRecovery').isVisible(),false,
      'A healthy external player must not inherit the failed native source recovery state');
+   await page.locator('#watchModal .komi-watch-quick-actions .komi-deck-more > summary').click();
    const playerHelp = page.locator('#watchModal').getByRole('button',{name:'Видео не работает?',exact:true});
    await playerHelp.click();
-   assert.equal(await playerHelp.getAttribute('aria-expanded'),'true');
+   assert.equal(await page.locator('#komiPlayerHelp').getAttribute('aria-expanded'),'true');
+   assert.equal(await page.locator('#komiPlayerRecovery').isVisible(),true);
    const providerLink = page.locator('#komiPlayerRecovery').getByRole('link',{name:'Открыть у провайдера',exact:false});
    assert.equal(await providerLink.count(),0,'Recovery must not link out to the provider site');
    assert.equal(await page.locator('.komi-watch-provider-access a').count(),0,'Ad warning contains no external link');
