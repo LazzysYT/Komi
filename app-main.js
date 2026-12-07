@@ -21,7 +21,9 @@
             window.KomiPremium?.setClient(_supabase);
             window.KomiPremiumMedia?.setClient(_supabase);
         }
-        const komiDeferPremiumEntry = ['/catalog','/shop'].includes(location.pathname) ||
+        const komiDirectHomeEntry = location.pathname==='/' && !location.search &&
+            (!location.hash || location.hash.toLowerCase()==='#home');
+        const komiDeferPremiumEntry = komiDirectHomeEntry || ['/catalog','/shop'].includes(location.pathname) ||
             ['#catalog','#shop'].includes(location.hash.toLowerCase());
         if (!komiDeferPremiumEntry) komiBindPremiumClient();
         window.KomiProfileExtras?.configure({client:_supabase,getViewer:()=>currentUser?.authUserId,onWallet:async(uid)=>{if(currentUser?.authUserId!==uid)return;try{await window.komiShopReloadStore?.();}catch{}}});
@@ -2363,7 +2365,8 @@ async function komiLoadCatalogPages() {
             if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
             if (currentView !== 'shop') window.komiRestoreShopDeferredStyles?.();
             if (currentView !== 'profile' || profileTargetUser || currentUser?.authUserId) komiStartCatalogFromGuestProfile?.();
-            if (!['catalog','shop'].includes(currentView) || currentUser?.authUserId) komiBindPremiumClient();
+            if (currentUser?.authUserId || (!['catalog','shop'].includes(currentView) &&
+                !(currentView==='home' && komiDirectHomeEntry))) komiBindPremiumClient();
             if (currentView !== 'catalog') {
                 komiStartCatalogFromSeed?.();
                 window.komiActivateCatalogExtensions?.();
@@ -5478,6 +5481,7 @@ async function komiLoadCatalogPages() {
                 const audioLanguage = await komiReadSessionAudio(session.user);
                 currentUser = { username, authProvider: session.user.app_metadata?.provider || 'email',
                     authUserId: session.user.id, audioLanguage };
+                komiBindPremiumClient();
                 komiSessionResolved = true;
                 window.komiSignalPlaybackAccountReady?.();
                 komiResumeReadyUid = null;
