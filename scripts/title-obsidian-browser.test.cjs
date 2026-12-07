@@ -11,10 +11,17 @@ window.__titleStatus='Смотрю';
 window.__titleProgress={season:1,episode_index:0,position_seconds:97,duration_seconds:100};
 window.__titleAuth=null;
 window.__titleWrites=[];
+window.__titleComments=[];
 window.supabase={createClient:()=>({
   auth:{onAuthStateChange(cb){window.__titleAuth=cb;cb('INITIAL_SESSION',{user:{id:'fixture-user'}});}},
   from:(table)=>({
-    select(){return this},eq(){return this},maybeSingle(){return Promise.resolve({data:table==='komi_watch_progress'?window.__titleProgress:{status:window.__titleStatus}})},
+    select(){return this},eq(){return this},is(){return this},in(){return this},gt(){return this},order(){return this},limit(){return this},
+    then(resolve,reject){return Promise.resolve({data:table==='komi_comments'?window.__titleComments:[]}).then(resolve,reject);},
+    maybeSingle(){return Promise.resolve({data:table==='komi_watch_progress'?window.__titleProgress:{status:window.__titleStatus}})},
+    insert(value){
+      if(table==='komi_comments')window.__titleComments.push({...value,id:1,author_name:'Участник Komi',created_at:new Date().toISOString()});
+      return Promise.resolve({error:null});
+    },
     upsert(value){
       window.__titleWrites.push(value);
       return {select(){return this},single:async()=>{
@@ -71,18 +78,19 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await toggle.waitFor();
    assert.equal(await toggle.getAttribute('data-komi-status-kind'),'watching');
    assert.match(await toggle.locator('use').getAttribute('href'),/#check$/);
-   assert.match(await page.locator('.komi-title-backdrop img').evaluate(el=>getComputedStyle(el).filter),/grayscale\(1\) blur\(48px\)/);
-   assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.15)']);
+   assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['blur(24px)','0.2']);
+   assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.07)']);
    assert.match(await page.locator('.komi-title-metadata li').first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
-   assert.equal(await page.locator('.komi-title-bento-cell').count(),10);
+   assert.equal(await page.locator('.komi-title-bento-cell').count(),11);
    assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).aspectRatio),'2 / 3');
    await page.locator('#komiSeoPoster').waitFor({state:'visible'});
    await page.locator('#komiTitleWatchAction').getByText('Продолжить с 2 серии').waitFor();
    assert.equal(await page.locator('#komiTitleWatchAction').getAttribute('href'),'/anime/'+id+'#player');
-   assert.equal(await page.locator('.komi-title-bento-cell').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(13, 13, 13)');
+   assert.equal(await page.locator('.komi-title-bento-cell').first().evaluate(el=>getComputedStyle(el).borderBottomColor),'rgba(255, 255, 255, 0.06)');
+   assert.equal(await page.locator('.komi-title-party').getAttribute('href'),'/?watch-party=1&title='+id);
    const current=page.locator('#komiSeoRelations [aria-current=page]');
    await current.waitFor();
-   assert.deepEqual(await current.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color];}),['rgb(250, 250, 250)','rgb(5, 5, 5)']);
+   assert.deepEqual(await current.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color];}),['rgb(17, 17, 22)','rgb(244, 244, 246)']);
    await page.getByRole('link',{name:/Фильм теста/}).waitFor({state:'attached'});
    assert.equal(await page.getByRole('link',{name:/Посторонняя часть/}).count(),0);
    const franchiseMovie=page.getByRole('link',{name:/Фильм теста/});
@@ -119,10 +127,16 @@ test('standalone title keeps original art, neutral franchise and shared list con
    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
    assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   const comments=page.locator('#komiTitleComments');
+   await comments.getByRole('textbox').fill('Комментарий со страницы тайтла');
+   await comments.getByRole('button',{name:'Отправить'}).click();
+   await comments.getByText('Комментарий опубликован.').waitFor();
+   assert.deepEqual(await page.evaluate(()=>window.__titleComments.map(({anime_id,episode_number,body})=>[anime_id,episode_number,body])),
+    [[Number(id),null,'Комментарий со страницы тайтла']]);
    await page.evaluate(()=>window.__titleAuth('SIGNED_OUT',null));
    await page.locator('#komiTitleListLink').waitFor();
    assert.equal(await toggle.isVisible(),false);
-   await page.locator('#komiTitleWatchAction').getByText('Смотреть 1 серию').waitFor();
+   await page.locator('#komiTitleWatchAction').getByText('▷ Смотреть онлайн').waitFor();
    console.log('PASS title art, compact franchise, focus, status change/removal and no overflow at '+width+'px');
    await page.close();
   }

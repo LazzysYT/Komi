@@ -7,6 +7,12 @@
     const MAX_TEXT = 1000;
     let activeView = null;
     let profileAuthEpoch = 0;
+    let standalone = null;
+    const commentClient = () => standalone?.client || (typeof _supabase !== 'undefined' ? _supabase : null);
+    const signIn = () => {
+        if (standalone) location.assign(standalone.loginUrl);
+        else if (typeof openAuthModal === 'function') openAuthModal('login');
+    };
 
     // Public episode identity is the season and episode number, never a source
     // array index: switching voice-over must keep the same discussion.
@@ -157,14 +163,14 @@
         },740));
         return true;
     }
-    function renderAnimatedReactions(card,item,scope,cacheEntry,viewerId){
+    function renderAnimatedReactions(card,item,scope,cacheEntry,reactionViewer){
         const id=Number(item.id),r=cacheEntry?.animatedReactions;
         if(!Number.isSafeInteger(id)||id<=0||!item.user_id||!r)return;
-        const catalog=window.KomiShopCatalog,own=r.viewer===viewerId?r.mine.get(id):null,active=r.viewer===viewerId?r.equipped:null;
+        const catalog=window.KomiShopCatalog,own=r.viewer===reactionViewer?r.mine.get(id):null,active=r.viewer===reactionViewer?r.equipped:null;
         const row=element('div','komi-comment-fx-row');
         row.setAttribute('role','group');row.setAttribute('aria-label','Реакции на комментарий');
         for(const p of (catalog?.items||[]).filter(p=>p.type==='commentfx')){
-            const n=r.counts.get(id)?.get(p.id)||0,selected=own===p.id,canUse=!!viewerId&&(active===p.id||selected);
+            const n=r.counts.get(id)?.get(p.id)||0,selected=own===p.id,canUse=!!reactionViewer&&(active===p.id||selected);
             if(!n&&!canUse)continue;
             const chip=element(canUse?'button':'span','komi-comment-fx-chip komi-comment-v17-chip komi-fx-'+p.cosmeticClass);
             chip.dataset.komiReactionId=p.id;
@@ -174,31 +180,40 @@
             chip.append(glyph,count);
             if(!canUse)chip.setAttribute('role','img');
             if(canUse){chip.type='button';chip.setAttribute('aria-pressed',String(selected));chip.addEventListener('click',async()=>{
-                if(chip.disabled||currentUser?.authUserId!==viewerId)return;
+                if(chip.disabled||viewerId()!==reactionViewer)return;
                 const section=currentSection(scope),focused=document.activeElement===chip;
                 chip.disabled=true;
                 try{
-                    const {data:{user},error:authError}=await _supabase.auth.getUser();
-                    if(authError||user?.id!==viewerId||currentUser?.authUserId!==viewerId)throw Error('Повторно войди в аккаунт.');
-                    const response=selected?await _supabase.from('komi_comment_animated_reactions').delete().eq('comment_id',id).eq('user_id',viewerId):own?await _supabase.from('komi_comment_animated_reactions').update({effect_id:p.id}).eq('comment_id',id).eq('user_id',viewerId):await _supabase.from('komi_comment_animated_reactions').insert({comment_id:id,user_id:viewerId,effect_id:p.id});
+                    const {data:{user},error:authError}=await commentClient().auth.getUser();
+                    if(authError||user?.id!==reactionViewer||viewerId()!==reactionViewer)throw Error('Повторно войди в аккаунт.');
+                    const response=selected?await commentClient().from('komi_comment_animated_reactions').delete().eq('comment_id',id).eq('user_id',reactionViewer):own?await commentClient().from('komi_comment_animated_reactions').update({effect_id:p.id}).eq('comment_id',id).eq('user_id',reactionViewer):await commentClient().from('komi_comment_animated_reactions').insert({comment_id:id,user_id:reactionViewer,effect_id:p.id});
                     if(response.error)throw response.error;
-                    if(currentUser?.authUserId!==viewerId)return;
+                    if(viewerId()!==reactionViewer)return;
                     await refreshScope(scope,true);
-                    if(!section||currentSection(scope)!==section||currentUser?.authUserId!==viewerId)return;
+                    if(!section||currentSection(scope)!==section||viewerId()!==reactionViewer)return;
                     const card=[...section.querySelectorAll('[data-komi-comment-id]')].find(x=>x.dataset.komiCommentId===String(id));
                     const next=[...card?.querySelectorAll('[data-komi-reaction-id]')||[]].find(x=>x.dataset.komiReactionId===p.id);
                     if(!selected&&next?.getAttribute('aria-pressed')==='true')playReaction(next);
                     if(focused&&[document.body,chip].includes(document.activeElement)&&next instanceof HTMLButtonElement)next.focus({preventScroll:true});
                 }catch(error){
-                    if(currentSection(scope)===section&&currentUser?.authUserId===viewerId)statusMessage(section,error?.message||'Реакция недоступна.');
+                    if(currentSection(scope)===section&&viewerId()===reactionViewer)statusMessage(section,error?.message||'Реакция недоступна.');
                 }finally{if(chip.isConnected)chip.disabled=false;}
             });}
             row.append(chip);
         }
         if(row.childNodes.length)card.append(row);
     }
-    const viewerId = () => (typeof currentUser !== 'undefined' && currentUser?.authUserId) || '';
-    const safeAvatar = raw => raw && typeof komiSafeAvatarUrl === 'function' ? komiSafeAvatarUrl(raw) : '';
+    const viewerId = () => standalone ? standalone.getOwner() || '' :
+        (typeof currentUser !== 'undefined' && currentUser?.authUserId) || '';
+    function safeAvatar(raw) {
+        if (typeof raw !== 'string' || raw.length > 2048) return '';
+        // The standalone anime page mounts this module without the SPA scripts.
+        if (typeof komiSafeAvatarUrl === 'function') return komiSafeAvatarUrl(raw);
+        try {
+            const url = new URL(raw);
+            return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+        } catch { return ''; }
+    }
     function avatarVersion(url) {
         if (!url) return 0;
         const stamp = new URL(url).searchParams.get('t');
@@ -256,11 +271,11 @@
             const signal = typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(1800) : null;
             const read = query => signal && typeof query.abortSignal === 'function' ? query.abortSignal(signal) : query;
             const fields = 'user_id,username,avatar_url';
-            let response = await read(_supabase.from('komi_comment_author_profiles')
+            let response = await read(commentClient().from('komi_comment_author_profiles')
                 .select(fields).in('comment_id', commentIds));
             // Keep older deployments working until their schema cache sees the new view.
             if (response.error?.code === 'PGRST205' && viewerId() === viewer) {
-                response = await read(_supabase.from('komi_profiles').select(fields).in('user_id', authorIds));
+                response = await read(commentClient().from('komi_profiles').select(fields).in('user_id', authorIds));
             }
             if (!response.error && viewerId() === viewer) {
                 const wanted = new Set(authorIds);
@@ -365,7 +380,7 @@
 
     async function refreshScope(scope, force) {
         const section = currentSection(scope);
-        if (typeof _supabase === 'undefined' || !_supabase) {
+        if (!commentClient()) {
             loadError(scope, section);
             return;
         }
@@ -384,7 +399,7 @@
         section?.setAttribute('aria-busy', 'true');
         statusMessage(section, 'Загружаем комментарии…');
         try {
-            const { data, error } = await applyScope(_supabase.from('komi_comments')
+            const { data, error } = await applyScope(commentClient().from('komi_comments')
                 .select('id,anime_id,season,episode_number,user_id,author_name,body,created_at'), scope)
                 .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50);
             if (!isLatest()) return;
@@ -402,7 +417,7 @@
             const highlights = new Map();
             if (ids.length) {
                 try {
-                    const promotions = await _supabase.from('komi_comment_highlights')
+                    const promotions = await commentClient().from('komi_comment_highlights')
                         .select('comment_id,expires_at').in('comment_id', ids)
                         .gt('expires_at', new Date().toISOString());
                     if (!promotions.error)
@@ -413,7 +428,7 @@
             const decorations = new Map();
             if (authorIds.length) {
                 try {
-                    const publicCosmetics = await _supabase.from('komi_premium_cosmetic_equips')
+                    const publicCosmetics = await commentClient().from('komi_premium_cosmetic_equips')
                         .select('user_id,plate_id,name_id').in('user_id', authorIds);
                     if (!publicCosmetics.error)
                         for (const cosmetic of publicCosmetics.data || []) decorations.set(String(cosmetic.user_id), cosmetic);
@@ -421,10 +436,10 @@
             }
             if (!isLatest()) return;
             let animatedReactions=null;
-            try{if(ids.length&&await window.KomiShopCatalog?.checkAnimatedPricing?.(_supabase)){
+            try{if(ids.length&&await window.KomiShopCatalog?.checkAnimatedPricing?.(commentClient())){
                 const [react,equip]=await Promise.all([
-                    _supabase.from('komi_comment_animated_reactions').select('comment_id,user_id,effect_id').in('comment_id',ids).limit(1000),
-                    viewer?_supabase.from('komi_premium_cosmetic_equips').select('commentfx_id').eq('user_id',viewer).maybeSingle():Promise.resolve({data:null})]);
+                    commentClient().from('komi_comment_animated_reactions').select('comment_id,user_id,effect_id').in('comment_id',ids).limit(1000),
+                    viewer?commentClient().from('komi_premium_cosmetic_equips').select('commentfx_id').eq('user_id',viewer).maybeSingle():Promise.resolve({data:null})]);
                 if(!react.error){const counts=new Map(),mine=new Map();for(const r of react.data||[]){const id=Number(r.comment_id);if(!ids.includes(id)||window.KomiShopCatalog.find(r.effect_id)?.type!=='commentfx')continue;if(!counts.has(id))counts.set(id,new Map());const n=counts.get(id);n.set(r.effect_id,(n.get(r.effect_id)||0)+1);if(viewer&&r.user_id===viewer)mine.set(id,r.effect_id);}
                 animatedReactions={viewer,counts,mine,equipped:equip.error?null:equip.data?.commentfx_id};}
             }}catch{/* Optional decoration never blocks discussion. */}
@@ -459,15 +474,15 @@
     }
 
     async function buyHighlight(scope,id,button){
-        if(typeof currentUser==='undefined'||!currentUser?.authUserId||!_supabase)return;
+        if(!viewerId()||!commentClient())return;
         if(!window.confirm('Выделить этот комментарий на 24 часа за 12 AniCoin? Появится пометка о платном выделении.'))return;
         button.disabled=true;
         const section=currentSection(scope);
         statusMessage(section,'Подтверждаем выделение на сервере…');
         try{
-            const {data:{user},error:authError}=await _supabase.auth.getUser();
-            if(authError||user?.id!==currentUser.authUserId)throw Error('Повторно войди в аккаунт.');
-            const {error}=await _supabase.rpc('komi_shop_highlight',{p_comment_id:id});
+            const {data:{user},error:authError}=await commentClient().auth.getUser();
+            if(authError||user?.id!==viewerId())throw Error('Повторно войди в аккаунт.');
+            const {error}=await commentClient().rpc('komi_shop_highlight',{p_comment_id:id});
             if(error)throw error;
             await refreshScope(scope,true);
             if(typeof window.komiShopReloadStore==='function')void window.komiShopReloadStore();
@@ -483,8 +498,8 @@
         const scope = view.scope;
         const section = currentSection(scope);
         if (!section || activeView !== view) return;
-        if (typeof currentUser === 'undefined' || !currentUser?.authUserId || typeof _supabase === 'undefined' || !_supabase) {
-            if (typeof openAuthModal === 'function') openAuthModal('login');
+        if (!viewerId() || !commentClient()) {
+            signIn();
             statusMessage(section, 'Для комментариев войди через Google или email.');
             return;
         }
@@ -499,27 +514,27 @@
             return;
         }
         field?.removeAttribute('aria-invalid');
-        const owner = currentUser.authUserId;
+        const owner = viewerId();
         const pendingKey = owner + ':' + scope.key;
         if (view.pending.has(pendingKey)) return;
         view.pending.add(pendingKey);
         button.disabled = true;
         statusMessage(section, 'Отправляем комментарий…');
         try {
-            const { error } = await _supabase.from('komi_comments')
+            const { error } = await commentClient().from('komi_comments')
                 .insert({ anime_id: scope.animeId, season: scope.season, episode_number: scope.episodeNumber,
                     user_id: owner, body: message });
             if (error) throw error;
             invalidateScope(scope);
             if (view.drafts.get(scope.key)?.trim() === message) view.drafts.delete(scope.key);
-            if (currentSection(scope) === section && activeView === view && currentUser?.authUserId === owner) {
+            if (currentSection(scope) === section && activeView === view && viewerId() === owner) {
                 if (field?.value.trim() === message) field.value = '';
                 await refreshScope(scope, true);
-                if (currentSection(scope) === section && activeView === view && currentUser?.authUserId === owner)
+                if (currentSection(scope) === section && activeView === view && viewerId() === owner)
                     statusMessage(section, 'Комментарий опубликован.');
             }
         } catch (error) {
-            if (currentSection(scope) !== section || activeView !== view || currentUser?.authUserId !== owner) return;
+            if (currentSection(scope) !== section || activeView !== view || viewerId() !== owner) return;
             if (error?.code === 'PT429') {
                 statusMessage(section, error.message);
                 return;
@@ -528,17 +543,17 @@
             statusMessage(section, 'Не удалось отправить комментарий. Попробуй снова.');
         } finally {
             view.pending.delete(pendingKey);
-            if (activeView === view) button.disabled = view.pending.has((currentUser?.authUserId || '') + ':' + view.scope.key);
+            if (activeView === view) button.disabled = view.pending.has(viewerId() + ':' + view.scope.key);
         }
     }
 
     async function removeComment(scope, id, button) {
-        if (!currentUser?.authUserId || !_supabase || !Number.isSafeInteger(Number(id))) return;
+        if (!viewerId() || !commentClient() || !Number.isSafeInteger(Number(id))) return;
         button.disabled = true;
         const section = currentSection(scope);
-        const owner = currentUser.authUserId;
+        const owner = viewerId();
         try {
-            const { error } = await applyScope(_supabase.from('komi_comments')
+            const { error } = await applyScope(commentClient().from('komi_comments')
                 .delete().eq('id', Number(id)).eq('user_id', owner), scope);
             if (error) throw error;
             invalidateScope(scope);
@@ -598,14 +613,15 @@
             field.placeholder = episode ? 'Поделись впечатлениями о серии…' : 'Поделись впечатлениями об аниме…';
             field.removeAttribute('aria-invalid');
         }
-        section.querySelector('button[type="submit"]').disabled = view.pending.has((currentUser?.authUserId || '') + ':' + scope.key);
+        section.querySelector('button[type="submit"]').disabled = view.pending.has(viewerId() + ':' + scope.key);
         statusMessage(section, '');
         redraw(scope);
         void refreshScope(scope, false);
     }
 
-    function mount(animeId, episode = {}) {
-        const container = document.getElementById('watchModalContent');
+    function mount(animeId, episode = {}, options = null) {
+        standalone = options;
+        const container = standalone?.container || document.getElementById('watchModalContent');
         const scope = commentScope(animeId, episode);
         if (!container || !scope) return;
         container.querySelector('#komiAnimeComments')?.remove();
@@ -693,7 +709,7 @@
         form.addEventListener('submit', event => void addComment(event, view));
         const login = element('button', 'btn-secondary komi-comments-login', 'Войти, чтобы написать комментарий');
         login.type = 'button';
-        login.addEventListener('click', () => openAuthModal('login'));
+        login.addEventListener('click', signIn);
         section.append(form, login);
         const status = element('p', 'komi-comments-status');
         status.id = 'komiCommentsStatus';

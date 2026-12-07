@@ -1,23 +1,23 @@
 /* Title routes are standalone documents. Keep art colorful, UI neutral. */
-body.komi-journey-detail { background: #050505; color: #fafafa; }
+body.komi-journey-detail { background: #09090d; color: #f4f4f6; }
 body.komi-journey-detail main { grid-template-columns: minmax(180px,300px) minmax(0,1fr); }
-body.komi-journey-detail .komi-title-backdrop img { filter: grayscale(1) blur(48px); opacity: .2; }
+body.komi-journey-detail .komi-title-backdrop img { filter: blur(24px); opacity: .2; }
 body.komi-journey-detail .komi-title-backdrop::after {
-  background: linear-gradient(to top,#050505,transparent 72%),
-    linear-gradient(to right,#050505,transparent 19%,transparent 81%,#050505);
+  background: linear-gradient(to top,#09090d,transparent 82%),
+    linear-gradient(to right,#09090d,transparent 19%,transparent 81%,#09090d);
 }
 body.komi-journey-detail main .komi-journey-detail-art img {
-  border: 1px solid rgb(255 255 255 / .15);
-  box-shadow: 0 20px 46px -18px #000;
+  border: 1px solid rgb(255 255 255 / .07);
+  box-shadow: none;
 }
-body.komi-journey-detail article h1 { color: #fafafa; overflow-wrap: anywhere; }
+body.komi-journey-detail article h1 { color: #f4f4f6; overflow-wrap: anywhere; }
 body.komi-journey-detail .komi-title-metadata li {
   color: rgb(250 250 250 / .60); background: #0d0d0d;
   font: 500 .75rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
   font-variant-numeric: tabular-nums;
 }
 body.komi-journey-detail .actions .action { color: #fafafa; background: #0d0d0d; }
-body.komi-journey-detail .actions .primary { color: #050505; background: #fafafa; }
+body.komi-journey-detail .actions .primary { color: #09090d; background: #f4f4f6; }
 body.komi-journey-detail .komi-title-status {
   isolation: auto; overflow: visible; padding: 0; border: 0; outline: none;
 }
@@ -50,7 +50,7 @@ body.komi-journey-detail .komi-title-status-button:focus-visible {
 body.komi-journey-detail #komiTitleStatusMenu:not([hidden]) {
   position: absolute; inset: calc(100% + 6px) auto auto 0; display: grid; gap: 3px;
   width: min(190px,calc(100vw - 36px)); padding: 6px; border-radius: 10px;
-  background: #0d0d0d; border: 1px solid rgb(255 255 255 / .20);
+  background: #16161d; border: 1px solid rgb(255 255 255 / .12);
   box-shadow: 0 12px 28px #000a;
 }
 body.komi-journey-detail #komiTitleStatusMenu button {
@@ -59,18 +59,18 @@ body.komi-journey-detail #komiTitleStatusMenu button {
 }
 body.komi-journey-detail #komiTitleStatusMenu button[aria-pressed="true"] { color: #050505; background: #fafafa; }
 body.komi-journey-detail #komiTitleStatusMenu button:focus-visible { outline: 2px solid #aaa; outline-offset: -2px; }
-body.komi-journey-detail #komiSeoRelations { background: #0d0d0d; max-width: 100%; }
+body.komi-journey-detail #komiSeoRelations { background: #121218; max-width: 100%; }
 body.komi-journey-detail #komiSeoRelations ul:not([hidden]) { grid-auto-columns: minmax(142px,34%); }
 body.komi-journey-detail #komiSeoRelations a {
-  background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .10); color: #fafafa;
+  background: #111116; border-color: rgb(255 255 255 / .10); color: #f4f4f6;
 }
 body.komi-journey-detail #komiSeoRelations a:is(:hover,:focus-visible) {
   background: #161616; border-color: rgb(255 255 255 / .45);
 }
 body.komi-journey-detail #komiSeoRelations .komi-title-relation-current {
-  background: #fafafa; border-color: #fafafa; color: #050505; box-shadow: none;
+  background: #111116; border-color: rgb(255 255 255 / .18); color: #f4f4f6; box-shadow: none;
 }
-body.komi-journey-detail #komiSeoRelations .komi-title-relation-current small { color: #373737; }
+body.komi-journey-detail #komiSeoRelations .komi-title-relation-current small { color: #a1a1aa; }
 body.komi-journey-detail #komiSeoRelations :is(a,.komi-title-relation-current) > span:last-child { min-width: 0; }
 body.komi-journey-detail #komiSeoRelations :is(a,.komi-title-relation-current) strong {
   font-size: .85rem; overflow-wrap: anywhere;
@@ -82,27 +82,27 @@ body.komi-journey-detail #komiSeoRelations :is(a,.komi-title-relation-current) s
   body.komi-journey-detail .komi-title-status-button { transition: none; transform: none; }
 }
 
-/* Title Bento: preserve legacy metadata and status selectors. */
 body.komi-journey-detail main > article { min-width:0; }
-body.komi-journey-detail .komi-title-backdrop img { opacity:.25; }
-body.komi-journey-detail main .komi-journey-detail-art { min-width:0; align-self:start; }
+body.komi-journey-detail main .komi-title-sidebar { min-width:0; align-self:start; }
+body.komi-journey-detail .komi-title-sidebar .actions { display:grid; gap:8px; margin:12px 0 8px; }
+body.komi-journey-detail .komi-title-sidebar .action { width:100%; justify-content:center; align-items:center; gap:8px; }
+body.komi-journey-detail .komi-title-sidebar .komi-title-party { background:rgb(255 255 255 / .06); border-color:rgb(255 255 255 / .12); }
+body.komi-journey-detail main .komi-journey-detail-art { min-width:0; align-self:start; overflow:hidden; }
 body.komi-journey-detail main #komiSeoPoster {
   display:block; width:100%; height:auto; aspect-ratio:2/3; object-fit:cover;
-  border-radius:16px; background:#0d0d0d;
+  border-radius:12px; background:#111116;
 }
-body.komi-journey-detail .komi-title-original { margin:0 0 12px; color:#aaa; overflow-wrap:anywhere; }
+body.komi-journey-detail .komi-title-original { margin:0 0 12px; color:#71717a; overflow-wrap:anywhere; }
 body.komi-journey-detail .komi-title-bento {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;
   margin:16px 0 24px; min-width:0; font-variant-numeric:tabular-nums;
 }
 body.komi-journey-detail .komi-title-bento-cell {
-  display:grid; align-content:start; gap:4px; min-width:0; min-height:76px; padding:12px;
-  background:#0d0d0d; border:1px solid rgb(255 255 255 / .10); border-radius:12px;
-  overflow-wrap:anywhere;
+  display:grid; grid-template-columns:minmax(6rem,35%) minmax(0,1fr);
+  gap:12px; padding:8px 0; border-bottom:1px solid rgb(255 255 255 / .06); overflow-wrap:anywhere;
 }
-body.komi-journey-detail .komi-title-bento-cell small { color:#aaa; font-size:.75rem; }
-body.komi-journey-detail .komi-title-bento-cell strong { color:#fafafa; font-size:.9rem; line-height:1.4; }
-body.komi-journey-detail .komi-title-bento-cell:nth-child(8) { grid-column:span 2; }
+body.komi-journey-detail .komi-title-bento-cell dt { color:#a1a1aa; font-size:.85rem; }
+body.komi-journey-detail .komi-title-bento-cell dd { margin:0; color:#f4f4f6; font-size:.9rem; }
+body.komi-journey-detail .komi-title-description p { color:#d4d4d8; line-height:1.65; }
 body.komi-journey-detail #komiSeoRelations,
 body.komi-journey-detail .komi-title-description { content-visibility:auto; contain-intrinsic-size:auto 220px; }
 body.komi-journey-detail #komiSeoRelations ul:not([hidden]) {
@@ -111,11 +111,9 @@ body.komi-journey-detail #komiSeoRelations ul:not([hidden]) {
   padding:4px 8px 12px 2px; scrollbar-width:thin;
 }
 body.komi-journey-detail #komiSeoRelations li { min-width:0; scroll-snap-align:start; }
-body.komi-journey-detail #komiSeoRelations .komi-title-relation-current { outline:1px solid #fafafa; outline-offset:1px; }
 body.komi-journey-detail .actions .action { transition:background-color .15s,border-color .15s; }
 @media(max-width:650px) {
- body.komi-journey-detail main .komi-journey-detail-art { width:min(156px,100%); margin-inline:auto; }
- body.komi-journey-detail .komi-title-bento { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ body.komi-journey-detail main .komi-journey-detail-art { width:min(196px,100%); margin-inline:auto; }
  body.komi-journey-detail #komiSeoRelations ul:not([hidden]) { grid-auto-columns:minmax(132px,60%); }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -126,14 +124,8 @@ body.komi-journey-detail .actions .action { transition:background-color .15s,bor
 /* The previous compact mobile title rule hides the art; keep its reserved
    aspect ratio visible on all widths, including 320px. */
 body.komi-journey-detail main .komi-journey-detail-art {
-  display:block; border-radius:16px; aspect-ratio:2/3; background:#0d0d0d;
+  display:block; border-radius:12px; aspect-ratio:2/3; background:#111116;
 }
-body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] {
-  background:linear-gradient(110deg,#0d0d0d 25%,#1b1b1b 45%,#0d0d0d 65%);
-  background-size:240% 100%; animation:komi-title-skeleton 1.8s ease-in-out infinite;
-}
-body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] #komiSeoPoster { background:transparent; }
-@keyframes komi-title-skeleton { from { background-position:100% 0; } to { background-position:0 0; } }
 body.komi-journey-detail #komiSeoRelations .komi-title-relation-art { background:#202020; color:#aaa; }
 body.komi-journey-detail #komiSeoRelations a small { color:#b3b3b3; }
 body.komi-journey-detail #komiSeoRelations ul:not([hidden]) {
@@ -144,13 +136,10 @@ body.komi-journey-detail #komiSeoRelations a,
 body.komi-journey-detail #komiSeoRelations .komi-title-relation-current { min-height:80px; }
 body.komi-journey-detail .komi-title-metadata li { border-color:rgb(255 255 255 / .10); }
 @media(max-width:650px) {
-  body.komi-journey-detail main .komi-journey-detail-art { justify-self:center; width:min(156px,100%); }
+  body.komi-journey-detail main .komi-title-sidebar { width:min(300px,100%); margin-inline:auto; }
   body.komi-journey-detail .actions.komi-journey-title-actions .primary {
     width:100%; min-height:44px; text-align:center; justify-content:center; overflow-wrap:anywhere;
   }
-}
-@media(prefers-reduced-motion:reduce) {
-  body.komi-journey-detail main .komi-journey-detail-art[data-poster-loading] { animation:none; }
 }
 
 /* Keep the relation and year readable without color-coded labels. */
@@ -163,3 +152,15 @@ body.komi-journey-detail #komiSeoRelations .komi-title-relation-meta {
   display:block; margin-top:4px; font-variant-numeric:tabular-nums;
 }
 body.komi-journey-detail #komiTitleWatchAction { min-inline-size:min(100%,220px); min-block-size:52px; justify-content:center; text-align:center; }
+body.komi-journey-detail #komiTitleComments { grid-column:2; min-width:0; }
+body.komi-journey-detail #komiTitleComments .komi-comments-form:not([hidden]) {
+  padding:12px; border:1px solid rgb(255 255 255 / .12); border-radius:12px; background:#121218;
+}
+body.komi-journey-detail #komiTitleComments .komi-comments-form[hidden] { display:none; }
+body.komi-journey-detail #komiTitleComments .komi-comments-form button[type="submit"] {
+  background:#f4f4f6; color:#09090d; border-color:#f4f4f6; box-shadow:none;
+}
+body.komi-journey-detail #komiTitleComments img { width:100%; height:100%; }
+@media(max-width:650px) {
+  body.komi-journey-detail #komiTitleComments { grid-column:1; display:block; }
+}

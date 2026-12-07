@@ -89,7 +89,7 @@ test('public preview explains external playback only when no licensed ad-free so
       if (expected) {
         assert.match(res.body,/Возможна реклама/);
         assert.match(res.body,/позицию просмотра/);
-        assert.match(res.body,/>Смотреть</);
+        assert.match(res.body,/>▷ Смотреть онлайн</);
       }
       assert.doesNotMatch(res.body,/private_test_marker|cdn\.example|<iframe/i);
       assert.match(res.body,/href="\/anime\/52991#player"/);

@@ -173,17 +173,8 @@ dialog.komi-pack-stage .kc-reel-panel { margin: 0; border: 0; width: 100%; box-s
 
 /* Premium comparison and FAQ */
 :is(.komi-premium-comparison,#premium-offer) {
-  position: relative; isolation: isolate; overflow: hidden; border: 1px solid #9147FF63 !important;
-  background: rgb(17 17 24 / .78) !important; backdrop-filter: blur(12px);
-}
-:is(.komi-premium-comparison,#premium-offer)::before {
-  content: ""; position: absolute; z-index: -1; inset: -110%; pointer-events: none;
-  background: conic-gradient(from 90deg,transparent 0 19%,#9147FF 27%,transparent 43% 59%,#FF454F 69%,transparent 84%);
-  animation: komi-collector-orbit 13s linear infinite;
-}
-:is(.komi-premium-comparison,#premium-offer)::after {
-  content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(142deg,rgb(30 21 46 / .98),#111118 55%);
+  border: 1px solid rgb(255 255 255 / .07) !important;
+  background: #111116 !important;
 }
 .komi-premium-matrix { width: 100%; border-collapse: collapse; text-align: start; font-size: clamp(11px,2.9vw,15px); table-layout: fixed; }
 .komi-premium-matrix :is(th,td) {
@@ -191,13 +182,13 @@ dialog.komi-pack-stage .kc-reel-panel { margin: 0; border: 0; width: 100%; box-s
   border-bottom: 1px solid rgb(255 255 255 / .10); text-align: left; overflow-wrap: anywhere;
 }
 .komi-premium-matrix thead th:first-child { width: 37%; }
-.komi-premium-matrix thead th { color: #efdcff; }
-.komi-premium-matrix :is(th,td):last-child { background: rgb(145 71 255 / .12); color: #f2e4ff; }
+.komi-premium-matrix thead th { color: #f4f4f6; }
+.komi-premium-matrix :is(th,td):last-child { background: rgb(255 255 255 / .04); color: #f4f4f6; }
 .komi-premium-faq { margin-top: clamp(18px,3vw,30px); }
 .komi-premium-faq summary { cursor: pointer; min-height: 42px; padding: 8px 10px; font-weight: 650; }
-.komi-premium-faq summary:focus-visible { outline: 2px solid #9147FF; outline-offset: 2px; }
+.komi-premium-faq summary:focus-visible { outline: 2px solid #e4e4e7; outline-offset: 2px; }
 .komi-premium-faq details { border-bottom: 1px solid rgb(255 255 255 / .12); }
-.komi-premium-faq details > div { padding: 0 10px 12px; color: #d6cfe1; }
+.komi-premium-faq details > div { padding: 0 10px 12px; color: #d4d4d8; }
 @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
   .komi-premium-faq details { interpolate-size: allow-keywords; }
   .komi-premium-faq details::details-content {
@@ -212,7 +203,6 @@ dialog.komi-pack-stage .kc-reel-panel { margin: 0; border: 0; width: 100%; box-s
   #profile .profile-insight-track i, #komiFriendsDrawer .komi-drawer-online::after,
   #komiFriendsDrawer :is(.komi-drawer-live-title,.komi-friend-room-live)::after,
   .komi-pack-stage[data-phase="seal"] .kc-foil-object,
-  :is(.komi-premium-comparison,#premium-offer)::before { animation: none; transition: none; }
   .komi-pack-stage .kc-real-pick:is(.is-revealing,.is-dealing) :is(.kc-foil-table,.kc-pick-burst)::after { animation: none; }
   .komi-premium-faq details::details-content { transition: none; }
 }

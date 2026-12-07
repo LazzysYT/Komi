@@ -145,10 +145,7 @@
         '<span class="komi-home-release-copy"><strong>' + escape(entry.anime.title) + '</strong>' +
         '<span class="komi-home-release-episode">' + episode + '</span>' +
         '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
-        '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + escape(entry.anime.title) +
-        '" aria-expanded="false" data-komi-card-actions>' +
-        '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>' +
-        '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div></li>';
+        '<div class="komi-release-actions"><div data-komi-card-panel></div></div></li>';
     }).join('') + '</ul>';
   }
 

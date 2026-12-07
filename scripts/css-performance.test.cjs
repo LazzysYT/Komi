@@ -14,7 +14,7 @@ test('one generated base bundle plus intentional mobile overrides retain exact c
   const expected=['/komi.production.css','/komi-pill-system.css'];
   if (localStyles.some(href=>href.startsWith('/komi-icon-rail.css?'))) expected.push('/komi-icon-rail.css');
   expected.push('/komi-collection.css','/komi-shop-v5.css','/komi-living-profile.css','/komi-shop-v6-goods.css','/komi-shop-profile-editions.css');
-  expected.push('/button-animations.css','/komi-genre-moods.css','/komi-watch-compact-v6.css','/komi-hero-senku.css','/profile-studio.css','/komi-profile-display-v17.css','/komi-comment-design-v17.css','/public-info.css','/komi-guest-audit.css','/komi-party-menu.css','/komi-browse.css','/home-cinema.css','/komi-journey.css','/komi-collect-motion.css','/komi-mobile.css','/friends-obsidian.css','/player-profile-obsidian.css','/party-obsidian.css','/cards-obsidian.css','/komi-bottom-nav.css');
+  expected.push('/button-animations.css','/komi-genre-moods.css','/komi-watch-compact-v6.css','/komi-hero-senku.css','/profile-studio.css','/komi-profile-display-v17.css','/komi-comment-design-v17.css','/public-info.css','/komi-guest-audit.css','/komi-party-menu.css','/komi-browse.css','/home-cinema.css','/komi-journey.css','/komi-collect-motion.css','/komi-mobile.css','/friends-obsidian.css','/player-profile-obsidian.css','/party-obsidian.css','/cards-obsidian.css','/komi-catalog-surfaces.css','/komi-bottom-nav.css');
   assert.deepEqual(localStyles.map(href=>href.split('?')[0]),expected);
   for(const href of localStyles) assert.match(href,/\.css\?v=\d+(?:[a-z]|-[a-z0-9-]+)(?:-[a-z0-9-]+)?$/);
   const all=builder.sources;

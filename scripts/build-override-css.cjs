@@ -9,7 +9,7 @@ const path=require('node:path');
 const sources=Object.freeze([
   'public-info.css','komi-guest-audit.css','komi-party-menu.css','komi-browse.css',
   'home-cinema.css','komi-journey.css','komi-collect-motion.css','komi-mobile.css',
-  'friends-obsidian.css','player-profile-obsidian.css','party-obsidian.css','cards-obsidian.css'
+  'friends-obsidian.css','player-profile-obsidian.css','party-obsidian.css','cards-obsidian.css','komi-catalog-surfaces.css'
 ]);
 // Keep the output at the same URL directory as every source, so relative
 // assets continue to resolve from the root.

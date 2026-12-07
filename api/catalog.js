@@ -62,22 +62,19 @@ function card(row, original, eager, high, interactive) {
   const episodeText = inventory.mainCount || inventory.extraCount ? episodeCardLabel(inventory,type === 'Фильм') :
     announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
   const score = Number(data.shikiRating);
-  const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
+  const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
   const preferred = catalogPosterUrl(original);
   const hasMediumCover = preferred.startsWith(NATIVE_MEDIUM_COVER) && preferred !== original;
   const image = !interactive ? (hasMediumCover ? original : preferred) : high ? leadPoster(preferred) : preferred;
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
-  const metadata = [type, year, episodeText].filter(Boolean).join(' · ');
+  const metadata = [year, type, episodeText].filter(Boolean).join(' • ');
   const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
-  const touchButton = '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + html(name) +
-    '" aria-expanded="false" data-komi-card-actions>' +
-    '<svg class="komi-ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>';
   return '<article class="komi-catalog-card' + (interactive ? ' komi-motion-card' : '') +
-    ' komi-editorial-card" data-komi-anime-id="' + row.shikimori_id + '"' +
+    ' komi-editorial-card komi-poster-card" data-komi-anime-id="' + row.shikimori_id + '"' +
     (interactive && watchReady ? ' data-komi-card-watch="link"' : '') +
-    '><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
+    '><div class="komi-poster-card-body"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
     + '<span class="komi-discovery-poster"><img ' + imageAttribute + '="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')
@@ -85,8 +82,8 @@ function card(row, original, eager, high, interactive) {
     + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
     + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
-    + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ? touchButton +
-      '<div class="komi-catalog-card-actions"><div class="komi-motion-quick-panel" data-komi-card-panel></div></div>' : '') + '</article>';
+    + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ?
+      '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div>' : '') + '</div></article>';
 }
 
 function catalogMarkup(rows, ordered, checkingDub) {

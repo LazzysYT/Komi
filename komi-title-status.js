@@ -22,14 +22,22 @@
     let refreshRevision = 0;
     const signalKey = 'komi_list_changed_v1';
     const watch = document.getElementById('komiTitleWatchAction');
+    const watchLabel = watch?.textContent;
     let entries = [];
     try { entries = JSON.parse(watch?.dataset.resumeEntries || '[]'); } catch {}
+    const comments = document.getElementById('komiTitleComments');
+    if (comments) window.KomiComments?.mount(animeId,{},{
+        client,
+        container:comments,
+        getOwner:()=>owner,
+        loginUrl:'/?login=1&reason=comment'
+    });
     function paintResume(progress) {
         if (!watch || watch.dataset.explicitEpisode === '1') return;
         const target = window.KomiPlayerCore?.resumeTarget(entries, progress);
         if (!target) return;
         const season = entries.some(item=>item.season!==target.season) ? ' · сезон '+target.season : '';
-        watch.textContent = (progress ? 'Продолжить с '+target.number+' серии' : 'Смотреть '+target.number+' серию') + season;
+        watch.textContent = progress ? 'Продолжить с '+target.number+' серии'+season : watchLabel;
         // Preserve the implicit player handoff: the SPA revalidates the latest
         // progress rather than treating this display snapshot as an explicit link.
     }
@@ -116,6 +124,7 @@
         if (owner === ownerId) return;
         const request = ++revision;
         owner = ownerId;
+        window.KomiComments?.refreshAuth();
         savedStatus = '';
         closeMenu();
         feedback.textContent = '';
