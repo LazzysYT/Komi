@@ -70,10 +70,32 @@ function routeOffline(route) {
       const friendsButton = page.getByRole('button', { name: 'Люди и друзья', exact: true });
       await menuTrigger.click();
       await jump.waitFor();
+      const snowToggle = page.getByRole('button', {name:'Снегопад'});
+      const flakes = snow.locator('.komi-winter-flake');
+      if (width === 320) {
+        assert.equal(await snowToggle.count(),0);
+        assert.equal(await flakes.count(),0);
+      } else {
+        assert.equal(await snowToggle.getAttribute('aria-pressed'),'true');
+        assert.equal(await flakes.count(),width<768?6:12);
+        const styles = await flakes.evaluateAll(elements=>elements.map(el=>{
+          const css=getComputedStyle(el);
+          return {color:css.backgroundColor,opacity:Number(css.opacity),size:parseFloat(css.width)};
+        }));
+        assert.ok(styles.every(({color,opacity,size})=>color==='rgb(228, 228, 231)'&&opacity>=.15&&opacity<=.25&&size>0&&size<=2.5));
+        assert.equal(await snow.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+        if (width === 390 || width === 1440) {
+          await snowToggle.click();
+          assert.equal(await snowToggle.getAttribute('aria-pressed'),'false');
+          assert.equal(await flakes.count(),0);
+          assert.equal(await page.evaluate(()=>localStorage.getItem('komi-winter-snow')),'off');
+        }
+      }
       await page.keyboard.press('Escape');
       await friendsButton.click();
       const drawer = page.locator('#komiFriendsDrawer');
       await drawer.getByText('Аккаунтов онлайн: 5').waitFor();
+      assert.equal(await drawer.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
       await drawer.getByRole('button', { name: 'Закрыть' }).click();
       assert.equal(await friendsButton.evaluate(element => document.activeElement === element), true);
       if (width === 1274) {
@@ -94,7 +116,7 @@ function routeOffline(route) {
         const hero = page.locator('.komi-home-hero');
         assert.equal(await hero.locator('.hero-dot').count(), 5);
         assert.equal(await hero.locator('[data-komi-promo],[data-komi-hero-video]').count(),0);
-        assert.equal(await snow.count(),0);
+        assert.equal(await flakes.count(),0);
         await menuTrigger.click();
         await jump.press('Enter');
         await page.waitForURL('**/#winter-picks');
@@ -142,9 +164,8 @@ function routeOffline(route) {
         await page.goto(base, { waitUntil: 'domcontentloaded' });
         await page.locator('html.komi-winter').waitFor({state:'attached'});
       }
-      assert.equal(await snow.count(),0,'No snow is mounted at any viewport size');
-      assert.equal(await page.locator('.komi-winter-toggle').count(),0);
-      console.log(`Winter collection without seasonal overlays verified at ${width}px`);
+      if ([320,390,1440].includes(width)) assert.equal(await flakes.count(),0,'Reduced motion and saved off preference survive reload');
+      console.log(`Winter collection and monochrome snow verified at ${width}px`);
       await page.close();
     }
     const expired = await browser.newPage();
@@ -154,6 +175,8 @@ function routeOffline(route) {
     await expired.waitForSelector('.komi-home-discovery:not([data-komi-boot-preview]) .hero-slide.active', { state: 'attached' });
     assert.equal(await expired.locator('html.komi-winter, #winter-picks, [data-komi-promo="winter-picks"]').count(), 0);
     assert.equal(await expired.getByRole('link', { name: 'Зимняя подборка', exact: true }).count(), 0);
+    assert.equal(await expired.locator('.komi-winter-snow').count(),0);
+    assert.equal(await expired.getByRole('button', {name:'Снегопад'}).count(),0);
     await expired.close();
     console.log('The seasonal shelf expires without adding a promotional slide');
   } finally {

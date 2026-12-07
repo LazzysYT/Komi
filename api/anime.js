@@ -207,15 +207,15 @@ module.exports = async function animePage(req,res) {
     const richTitle = html(share?.title || title+' — KomiAnime');
     const desc = html(metaDescription);
     const page = `<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><link rel="stylesheet" href="/komi-theme.css?v=20261205-obsidian">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09090D"><link rel="stylesheet" href="/komi-theme.css?v=20261205-obsidian">
 <meta name="komi-anime-id" content="${rawId}"><script async src="/anime-watch-bridge.js?v=20261207-watch-entry"></script>
 <title>${richTitle}</title><meta name="description" content="${desc}">
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="/komi-journey.css?v=20261205-chrome">
-<link rel="stylesheet" href="/komi-mobile.css?v=20261205-chrome">
+<link rel="stylesheet" href="/komi-mobile.css?v=20261207-monochrome-layout">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261207-cinema-controls">
-<link rel="stylesheet" href="/komi-bottom-nav.css?v=20261205-profile-finish">
+<link rel="stylesheet" href="/komi-bottom-nav.css?v=20261207-monochrome-layout">
 <link rel="stylesheet" href="/komi-title-obsidian.css?v=20261206-bento-relations">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">

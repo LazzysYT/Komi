@@ -164,7 +164,7 @@ body #shop.komi-shop-v3 :is(a,button,input,select):focus-visible { outline: 2px 
     color: #fafafa !important;
   }
   body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is([aria-current],[aria-pressed="true"]),
-  body > .komi-standalone-header .komi-journey-nav > a[aria-current="page"] { background: #262626 !important; color: #fafafa !important; box-shadow: inset 0 0 0 1px #fff4 !important; }
+  body > .komi-standalone-header .komi-journey-nav > a[aria-current="page"] { background: var(--layout-active) !important; color: var(--layout-ink) !important; box-shadow: inset 2px 0 var(--layout-ink) !important; }
   body #komiMasthead .komi-journey-nav :is([aria-current],[aria-pressed="true"]):focus-visible { outline-color: #fafafa !important; }
   body #komiMasthead .komi-journey-nav > :is(a,button) > svg,
   body .komi-standalone-header .komi-journey-nav > a > svg { width: 20px; height: 20px; flex: 0 0 20px; }

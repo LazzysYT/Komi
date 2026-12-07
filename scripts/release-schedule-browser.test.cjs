@@ -116,6 +116,27 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.equal(await shell.locator('[data-schedule-nearest]').isVisible(), false);
       await page.locator('.komi-journey-brand').click();
       await page.waitForURL(site + '/');
+      const calendar = page.locator('#komiHomeUpcoming');
+      const days = calendar.getByRole('group', {name:'День эфира'});
+      await days.getByRole('button', {name:'Все',exact:true}).waitFor();
+      assert.equal(await days.getByRole('button').count(),8);
+      assert.equal(await days.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
+      const empty = days.getByRole('button',{name:/3 декабря/});
+      const beforeDayChange = requests;
+      await empty.press('Enter');
+      assert.equal(await empty.getAttribute('aria-pressed'),'true');
+      assert.equal(await empty.evaluate(el=>el===document.activeElement),true);
+      assert.equal(await empty.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(34, 34, 43)');
+      const emptyPanel = calendar.locator('.komi-home-calendar-empty');
+      await emptyPanel.getByRole('status').filter({hasText:'Не удалось обновить расписание'}).waitFor();
+      assert.equal(await emptyPanel.evaluate(el=>getComputedStyle(el).borderTopStyle),'dashed');
+      assert.equal(requests,beforeDayChange,'Selecting a weekday uses the loaded dates');
+      await emptyPanel.getByRole('button',{name:'Обновить расписание'}).click();
+      await emptyPanel.getByRole('status').filter({hasText:'На выбранный день пока нет подтверждённых дат'}).waitFor();
+      assert.equal(requests,beforeDayChange+1);
+      assert.equal(await empty.getAttribute('aria-pressed'),'true');
+      await days.getByRole('button',{name:'Все',exact:true}).click();
+      assert.equal(await calendar.locator('.komi-home-release-card').count(),2);
       const fresh = page.locator('.komi-home-updated .komi-home-release-card[data-komi-anime-id="43"] img');
       await page.locator('.komi-home-updated .komi-home-release-card[data-komi-anime-id="43"]').scrollIntoViewIfNeeded();
       await page.waitForFunction(() => {

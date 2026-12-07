@@ -39,7 +39,7 @@
       '<div class="komi-home-heading"><div><h2' + headingId + '>' + escape(title) + '</h2>' +
       (subtitle ? '<p class="komi-home-subtitle">' + escape(subtitle) + '</p>' : '') + '</div>' +
       (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
-        '>Весь каталог</button>' : '') + headingExtra + '</div>' +
+        '>Смотреть все</button>' : '') + headingExtra + '</div>' +
       '<div class="komi-home-rail komi-home-rail-pending"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
       ' aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
   }
@@ -177,14 +177,14 @@
           ' aria-label="' + escape(anime.title) + '">' +
           artworkImage(anime, context, active ? 'eager' : 'lazy', 'komi-hub-hero-art', !active, banner) +
           '<div class="komi-home-hero-content">' +
-          (facts.length ? '<div class="hero-meta">' + facts.join(' / ') + '</div>' : '') +
+          (facts.length ? '<div class="hero-meta">' + facts.map(fact => '<span>' + fact + '</span>').join(' ') + '</div>' : '') +
           '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text"><a href="' + route + '">' + escape(anime.title) + '</a></h2></div>' +
           '<p class="komi-hub-description line-clamp-3"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
-          (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' :
-            '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>') +
+          (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть сейчас</span></a>' : '') +
+          '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
           (playable ? '<button type="button" class="komi-hero-party" aria-label="Смотреть вместе: ' + escape(anime.title) +
-            '" data-komi-onclick="playSound();createWatchPartyFromAnime(\'' + animeId + '\')"><i class="komi-editorial-live" aria-hidden="true"></i><span>Watch Party</span></button>' : '') +
+            '" data-komi-onclick="playSound();createWatchPartyFromAnime(\'' + animeId + '\')">' + homeIcon('tv') + '<span>Party</span></button>' : '') +
           (/^[1-9][0-9]{0,14}$/.test(animeId) ? '<div class="komi-card-quick komi-hero-list" data-komi-quick-id="' + animeId +
             '" data-komi-quick-selected="' + escape(context.statuses?.[animeId] || '') + '">' +
             '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-expanded="false" aria-label="В список: ' + escape(anime.title) + '">' + plus + '</button></div>' : '') +
@@ -315,6 +315,16 @@
   // Once visible, keep public shelves for this visit. The fresh section can
   // fill from the complete catalog if a warm preview had no recent episodes.
   let publicShelf = null, retainedRecent = null;
+  function quickFilters(context, animeList) {
+    const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
+    const categories = (context.quickCollections || []).map(([key, label]) =>
+      '<button type="button" class="komi-home-filter-pill" aria-pressed="' + (key === 'all') + '" ' +
+      collectionAction(key) + '>' + escape(label) + '</button>').join('');
+    return '<section class="komi-home-genres-section komi-feature-section" aria-labelledby="komiHomeFiltersTitle">' +
+      '<div class="komi-home-heading"><h2 id="komiHomeFiltersTitle">Что посмотреть сегодня</h2></div>' +
+      (categories ? '<div class="komi-home-filter-row" role="group" aria-label="Подборки каталога">' + categories + '</div>' : '') +
+      genres + '</section>';
+  }
   function render(context) {
     const source = Array.isArray(context.animeList) ? context.animeList : [];
     const animeList = source.filter(Boolean);
@@ -351,12 +361,18 @@
     const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
     const recentIds = new Set(recent?.markup ? recent.entries.map(entry => entry.id) : []);
     const makePublicShelves = () => {
-      const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
-      const tiles = popularTitles(animeList, Number.isFinite(context.now) ? context.now : Date.now(), recentIds);
-      const markup = shelf('Рекомендуем', 'Новинки и продолжения сезона', tiles, 'all',
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular',
-        'home-recommendations', railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
-        '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
+      const now = Number.isFinite(context.now) ? context.now : Date.now();
+      const year = new Date(now).getFullYear();
+      const tiles = popularTitles(animeList, now, recentIds);
+      const yearTiles = tiles.slice(7).filter(anime =>
+        Number(anime.year || String(anime.airedOn ?? anime.aired_on ?? anime.airDate ?? '').slice(0, 4)) === year);
+      const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
+      const markup = shelf('Новинки и продолжения', '', tiles.filter(anime => !yearTiles.includes(anime)), 'all',
+        renderCard, 'komi-home-popular', 'home-recommendations',
+        railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
+        shelf('Аниме ' + year, '', yearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
+          '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>' +
+          railControls('home-current-year-rail', 'Прокрутка аниме по году'));
       return {markup, ids:tiles.map(id)};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
@@ -366,8 +382,8 @@
     const recentShelf = context.freezePublic ? recent?.markup ||
       (releases?.renderRecent({reserveRecent:true,recentReady:context.scheduleReady===true,recentFailed:context.catalogFailed===true}) || '')
       : recent.markup;
-    const publicShelves = !context.freezePublic ? (cachedPublicHome.recommendations ??= makePublicShelves()).markup :
-      publicShelf?.markup || '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
+    const publicSections = context.freezePublic ? publicShelf : (cachedPublicHome.recommendations ??= makePublicShelves());
+    const publicShelves = publicSections?.markup || '<section class="komi-home-shelf komi-feature-section" aria-busy="true">' +
       '<div class="komi-home-heading"><div><h2>Рекомендуем</h2>' +
       '<p class="komi-home-subtitle" role="status">Загружаем подборки…</p></div>' +
       '<a class="komi-home-all" href="/catalog">Открыть каталог</a></div>' +
@@ -377,6 +393,7 @@
       hero(lineup, context) +
       renderResume({...context, animeList}) +
       '<div id="komiHomePublicParty" class="komi-home-public-party" hidden></div>' +
+      (cachedPublicHome.filters ??= quickFilters(context, animeList)) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, railControls(winterRailId, 'Прокрутка зимней подборки')) : '') +
@@ -475,7 +492,7 @@
     // The app can also update the hero during this render. Capture the public
     // shelf the reader is looking at before either mutation changes its offset.
     return visibleShelfAnchor(current, [...current.children].filter(node =>
-      node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-upcoming, .komi-home-browse-footer')), initialScrollY) ?? null;
+      node.matches('.komi-home-winter, .komi-home-popular, .komi-home-current-year, .komi-home-genres-section, .komi-home-upcoming, .komi-home-browse-footer')), initialScrollY) ?? null;
   }
   function keepViewportOnFreshShelf(current, desired, before) {
     if (before === null) return;
@@ -513,7 +530,7 @@
     for (const node of current.children) {
       // Only these explicitly public sections may survive an auth transition.
       // Everything private, including future sections, is excluded by default.
-      if (ownerChanged && !node.matches('.komi-home-winter, .komi-home-popular, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
+      if (ownerChanged && !node.matches('.komi-home-winter, .komi-home-popular, .komi-home-current-year, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
       const html = sectionMarkup.get(node);
       if (!html) continue;
       if (!available.has(html)) available.set(html,[]);

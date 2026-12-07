@@ -266,7 +266,7 @@ const make=(id,year,score)=>({
       const kinds=['komi-home-hero','komi-home-continue','komi-home-updated','komi-home-winter',
         'komi-home-popular','komi-home-genres-section'];
       return [...home.children].map(node=>kinds.find(kind=>node.classList.contains(kind))).filter(Boolean);
-    }),['komi-home-hero','komi-home-updated','komi-home-winter','komi-home-popular','komi-home-genres-section']);
+    }),['komi-home-hero','komi-home-genres-section','komi-home-updated','komi-home-winter','komi-home-popular']);
     const winterStable=await winter.evaluate(shelf=>({
       same:shelf===window.__originalWinterShelf,top:shelf.getBoundingClientRect().top,overflow:document.documentElement.scrollWidth>innerWidth
     }));
