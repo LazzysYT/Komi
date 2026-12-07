@@ -52,3 +52,60 @@ test('upload returns the versioned storage URL; failed upload never asks for a U
     await assert.rejects(context.uploadAvatarToStorage('fixture', 'owner'), /storage rejected/);
     assert.equal(recorded.length, 3);
 });
+
+test('profile save publishes a versioned avatar to the verified owner cache only after the DB confirms it', async () => {
+    const owner = '69dab3d2-ecc8-4b1e-beeb-73fd4d49341c';
+    const cacheKey = 'komi.sidebar.avatar.v1:' + owner;
+    const previous = 'https://example.test/avatar.jpg?t=1700000012345';
+    const saved = 'https://example.test/' + owner + '/new-upload.jpg?width=320&t=1700000112345';
+    const local = new Map([[cacheKey, previous]]);
+    const writes = [], renderedAvatars = [];
+    let uploadCount = 0, deny = true;
+    const body = new Promise(resolve => resolve({ bytes: 'fixture' }));
+    const avatarCache = source.slice(source.indexOf('        const komiSidebarAvatarCachePrefix ='),
+        source.indexOf('        let userProfiles ='));
+    const update = source.slice(source.indexOf('        async function updateUserProfile('),
+        source.indexOf('        const pendingFolderWrites'));
+    const applySaved = source.slice(source.indexOf('        function applySavedKomiProfile('),
+        source.indexOf('        let komiSessionRetryCount'));
+    const context = vm.createContext({
+        URL, Date: { now: () => 1700000112345 },
+        crypto: { randomUUID: () => 'new-upload' },
+        localStorage: {getItem: k => local.get(k), setItem: (k,v) => local.set(k,v), removeItem: k => local.delete(k)},
+        avatarDraft: {owner, image: body}, profileSavePending: false,
+        currentUser: {authUserId: owner, username: 'author'}, userProfiles: {},
+        document: {getElementById: () => null}, komiStatusFeedback() {}, saveData() {},
+        render() { renderedAvatars.push(local.get(cacheKey)); },
+        _supabase: {
+            storage: {from() {return {
+                async upload() { uploadCount++; return {error: null}; },
+                getPublicUrl(key) {return {data: {publicUrl: 'https://example.test/' + key + '?width=320'}}; }
+            };}},
+            from(table) {
+                assert.equal(table,'komi_profiles');
+                return {update(fields) {
+                    writes.push(fields.avatar_url);
+                    return {eq(key,value) {
+                        assert.equal(key,'user_id');
+                        assert.equal(value,owner);
+                        return {select() {return {async maybeSingle() {
+                            if (deny) return {error: new Error('no write')};
+                            return {data: {...fields, created_at: null}, error:null};
+                        }};}};
+                    }};
+                }};
+            }
+        }
+    });
+    vm.runInContext(avatarCache + upload + update + applySaved, context);
+    await context.updateUserProfile();
+    assert.equal(local.get(cacheKey), previous);
+    assert.deepEqual(renderedAvatars, []);
+    deny = false;
+    await context.updateUserProfile();
+    assert.equal(context.komiReadCachedAvatar(owner), saved);
+    assert.equal(context.userProfiles.author.avatar, saved);
+    assert.deepEqual(renderedAvatars, [saved], 'render sees refreshed cache on the first confirmed save');
+    assert.deepEqual(writes, [saved, saved]);
+    assert.equal(uploadCount, 1, 'retry reuses the validated uploaded asset and timestamp');
+});

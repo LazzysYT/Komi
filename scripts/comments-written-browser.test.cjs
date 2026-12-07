@@ -22,7 +22,9 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   await page.goto(origin+'/anime/5114');
   await page.evaluate(()=>{
    window.currentUser={authUserId:'viewer'};
-   window.komiReadCachedAvatar=uid=>location.origin+'/icon.svg';
+   window.komiReadCachedAvatar=uid=>localStorage.getItem('komi.sidebar.avatar.v1:'+uid)||'';
+   localStorage.setItem('komi.sidebar.avatar.v1:viewer',location.origin+'/icon.svg');
+   window.pauseAuthors=true;
    window.komiSafeAvatarUrl=url=>new URL(url).protocol==='https:'?url:'';
    const catalog=window.KomiShopCatalog;
    window.KomiShopCatalog={...catalog,checkAnimatedPricing:async()=>true};
@@ -30,7 +32,7 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
    const rows=[
     {id:101,anime_id:5114,season:1,episode_number:2,user_id:'viewer',author_name:'Укиё',body:'Мне понравилось, как оставили паузу. ||Только для тех, кто досмотрел|| 0:12',created_at:'2026-11-30T19:20:00Z'},
     {id:102,anime_id:5114,season:1,episode_number:2,user_id:'friend',author_name:'Хина',body:'В оригинале здесь почти нет музыки. <b>Текст, не разметка.</b>',created_at:'2026-11-30T19:13:00Z'},
-    {id:103,anime_id:5114,season:1,episode_number:2,user_id:'another',author_name:'ОченьдлинныйНикБезПробелаДляПроверкиУзкойКолонки',body:'Оставлю на завтра.',created_at:'2026-11-30T19:10:00Z'},
+    {id:103,anime_id:5114,season:1,episode_number:2,user_id:'another',author_name:'Псевдоним',body:'Оставлю на завтра.',created_at:'2026-11-30T19:10:00Z'},
     {id:104,anime_id:5114,season:1,episode_number:2,user_id:'fallback',author_name:'Легаси',author_avatar:location.origin+'/icon.svg?legacy',body:'Старый аватар.',created_at:'2026-11-30T19:08:00Z'},
     {id:105,anime_id:5114,season:1,episode_number:2,user_id:'broken',author_name:'Ник',body:'Фото недоступно.',created_at:'2026-11-30T19:06:00Z'},
     {id:199,anime_id:5114,season:1,episode_number:3,user_id:'friend',author_name:'Другой эпизод',body:'Этого здесь быть не должно.',created_at:'2026-11-30T19:20:00Z'}
@@ -55,6 +57,8 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
         if(window.pauseAuthors)await new Promise(resolve=>{window.finishAuthors=resolve;});
         return {data:[
          {user_id:'viewer',username:'Укиё',avatar_url:location.origin+'/icon.svg?t=1700000012345'},
+         {user_id:'friend',username:'ХинаСОченьДлиннымНикомКоторыйНеДолженДвигатьШапку'},
+         {user_id:'another',username:'ОченьдлинныйНикБезПробелаДляПроверкиУзкойКолонки'},
          {user_id:'fallback',username:'Актуальный ник',avatar_url:location.origin+'/missing.svg'},
          {user_id:'broken',username:'Аватар сломан',avatar_url:location.origin+'/missing.svg'}
         ]};
@@ -83,11 +87,52 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   assert.equal(await written.count(),5);
   const own=written.filter({has:page.getByText('Укиё',{exact:true})});
   const friend=page.locator('[data-komi-comment-id="102"]');
-  assert.equal(await own.locator('.komi-written-avatar img').getAttribute('src'),origin+'/icon.svg?t=1700000012345');
+  await page.waitForFunction(()=>Boolean(window.finishAuthors));
+  assert.equal(await page.locator('#komiAnimeComments').getAttribute('aria-busy'),null);
+  assert.equal(await own.locator('.komi-written-avatar img').getAttribute('src'),origin+'/icon.svg');
+  assert.equal(await friend.locator('.komi-written-author-label').textContent(),'Хина');
   assert.equal(await friend.locator('.komi-written-avatar').textContent(),'Х');
   assert.equal(await friend.locator('.komi-written-avatar img').count(),0);
   await friend.locator('.komi-premium-badge').waitFor();
   assert.equal(await own.locator('.komi-premium-badge').count(),0);
+  const initialSpoiler=own.getByRole('button',{name:'Показать скрытый текст'});
+  await initialSpoiler.press('Enter');
+  await page.evaluate(()=>{
+   window.hydrationBefore={
+    comment:document.querySelector('[data-komi-comment-id="101"]'),
+    badge:document.querySelector('[data-komi-comment-id="102"] .komi-premium-badge'),
+    focus:document.activeElement,
+    scroll:window.scrollY,
+    headers:[...document.querySelectorAll('.komi-written-head')].map(e=>e.offsetHeight)
+   };
+   const finish=window.finishAuthors;
+   window.finishAuthors=null;
+   window.pauseAuthors=false;
+   finish();
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-komi-comment-id="104"] .komi-written-author-label')?.textContent==='Актуальный ник');
+  assert.deepEqual(await page.evaluate(()=>{
+   const before=window.hydrationBefore;
+   return {
+    sameComment:before.comment===document.querySelector('[data-komi-comment-id="101"]'),
+    sameBadge:before.badge===document.querySelector('[data-komi-comment-id="102"] .komi-premium-badge'),
+    sameFocus:before.focus===document.activeElement,
+    sameScroll:before.scroll===window.scrollY,
+    sameHeaders:before.headers.every((h,i)=>h===document.querySelectorAll('.komi-written-head')[i].offsetHeight),
+    stillOpen:before.focus.getAttribute('aria-pressed')==='true'
+   };
+  }),{sameComment:true,sameBadge:true,sameFocus:true,sameScroll:true,sameHeaders:true,stillOpen:true});
+  const cachedServerAvatar=origin+'/icon.svg?t=1700000012345';
+  const savedAvatar=origin+'/icon.svg?width=320&t=1700000112345';
+  assert.equal(await own.locator('.komi-written-avatar img').getAttribute('src'),cachedServerAvatar);
+  await page.evaluate(url=>{
+   // Same verified owner's cache key written by the profile-save path.
+   localStorage.setItem('komi.sidebar.avatar.v1:viewer',url);
+   window.KomiComments.refreshAuth();
+  },savedAvatar);
+  assert.equal(await own.locator('.komi-written-avatar img').getAttribute('src'),savedAvatar);
+  assert.equal(await page.evaluate(()=>window.authorReads.length),1,'save repaint does not refetch RLS rows');
+  await own.getByRole('button',{name:'Скрыть спойлер'}).press('Enter');
   const legacy=written.filter({has:page.getByText('Актуальный ник',{exact:true})});
   await legacy.scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>document.querySelector('[data-komi-comment-id="104"] img')?.getAttribute('src')?.endsWith('icon.svg?legacy'));
@@ -152,7 +197,7 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   assert.deepEqual(errors,[]);
 
   // A late RLS-scoped lookup must not leak current-profile data after sign-out.
-  await page.evaluate(()=>{window.pauseAuthors=true;void window.KomiComments.refresh(5114,true);});
+  await page.evaluate(()=>{window.finishAuthors=null;window.pauseAuthors=true;void window.KomiComments.refresh(5114,true);});
   await page.waitForFunction(()=>Boolean(window.finishAuthors));
   const previousReads=await page.evaluate(()=>window.authorReads.length);
   await page.evaluate(()=>{window.currentUser=null;window.KomiComments.refreshAuth();window.finishAuthors();});

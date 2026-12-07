@@ -216,3 +216,14 @@ button.komi-comment-v17-chip:disabled{opacity:.65;cursor:wait}
 #watchModal #watchModalContent #komiAnimeComments.komi-comments .komi-comment.komi-written-comment .komi-written-head::after {
  content:none!important;
 }
+
+/* Late public-profile hydration cannot grow the header row or displace its controls. */
+#watchModal #komiAnimeComments .komi-written-name:has(.komi-written-author-label) {
+ display:flex;align-items:baseline;min-width:0;flex:1 1 clamp(6rem,18vw,9rem);white-space:nowrap;
+}
+#watchModal #komiAnimeComments .komi-written-author-label {
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#watchModal #komiAnimeComments .komi-written-name:has(.komi-written-author-label) > .komi-premium-badge {
+ flex:none;
+}
