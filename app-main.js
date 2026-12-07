@@ -368,7 +368,6 @@ let komiStartCatalogFromGuestProfile = null;
 let komiStartCatalogFromHomeFeed = null;
 let komiHomeFeed = null;
 let komiHomeFeedMode = false;
-const komiHomeFeedEnabled = document.querySelector('meta[name="komi-bounded-home-feed"]')?.content === '1';
 async function loadKomiHomeFeed(signal) {
     const response = await fetch('/api/home-feed?year='+new Date().getFullYear(),{signal,credentials:'same-origin'});
     if (!response.ok) throw new Error('Home feed unavailable');
@@ -7746,7 +7745,7 @@ async function komiLoadCatalogPages() {
                 resolve(loadDataFromCloud());
             };
             const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
-            if (komiHomeFeedEnabled && currentView==='home' && location.pathname==='/' && !location.search && !canonicalWatchEntry &&
+            if (document.querySelector('meta[name="komi-bounded-home-feed"]')?.content === '1' && currentView==='home' && location.pathname==='/' && !location.search && !canonicalWatchEntry &&
                 !currentUser && !Object.keys(komiGuestProgress || {}).length) {
                 // Public-home shelf rows are not a complete search index.
                 // Catalog, title search, roulette and sign-in still use the full catalogue.

@@ -34,8 +34,18 @@ test('real feed migration respects RLS and follows releases without refresh or c
  ),'synced',1,0,i<>10470 from generate_series(1,10491) i;`);
  await db.exec(sql);
  await db.exec('analyze public.anime_catalog; set role anon;');
+ const beforeFix=(await db.query('select * from public.komi_public_home_feed_v1(extract(year from now())::int)')).rows;
+ await db.exec('reset role;');
+ await db.exec(fs.readFileSync(require.resolve('../supabase/migrations/20261207182500_komi_home_feed_single_projection.sql'),'utf8'));
+ await db.exec('set role anon;');
  const query='select * from public.komi_public_home_feed_v1(extract(year from now())::int)';
  const feed=(await db.query(query)).rows;
+ const selection=rows=>rows.map(({shikimori_id,shelf,data})=>[shikimori_id,shelf,data.id,data.episodeCount,
+   Number(data.shikiRating),data.lastEpisodeNumber,data.lastEpisodeSeason,Date.parse(data.nextEpisodeAt||'')||null]);
+ assert.deepEqual(selection(feed),selection(beforeFix));
+ const privileges=(await db.query(`select p.prosecdef,has_function_privilege('anon',p.oid,'EXECUTE') as anon_ok
+   from pg_proc p where p.oid='public.komi_public_home_feed_v1(integer)'::regprocedure`)).rows[0];
+ assert.deepEqual(privileges,{prosecdef:false,anon_ok:true});
  assert.equal(feed.filter(r=>r.shelf==='ranked').length,20);
  assert.ok(feed.filter(r=>r.shelf==='ranked').every(r=>r.shikimori_id>=10468));
  assert.equal(feed.filter(r=>r.shelf==='recent').length,8);
