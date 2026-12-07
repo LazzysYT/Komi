@@ -100,8 +100,10 @@ function catalogMarkup(rows, ordered, checkingDub) {
     if (high) issuedHigh = true;
     return card(row, original, eager, high, ordered);
   });
-  const toolbar = '<section id="catalog" class="komi-hub-catalog-toolbar komi-catalog-v5 komi-catalog-v6" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
-    + '<div class="komi-catalog-head-row komi-journey-catalog-title"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
+  // Use the same toolbar layout as the hydrated controls; the old v5
+  // variants add padding and switch the toolbar to flex at tablet widths.
+  const toolbar = '<section id="catalog" class="komi-hub-catalog-toolbar komi-catalog-v6" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
+    + '<div class="komi-journey-catalog-title"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div>'
     + '<p class="komi-a11y-text">Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>'
     + '<div class="komi-catalog-search komi-catalog-boot-controls" aria-hidden="true"></div>'
     + '<div class="komi-catalog-boot-trigger komi-catalog-boot-controls" aria-hidden="true"></div>'
@@ -134,7 +136,7 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     '<script defer src="$1"></script>');
   if (page.includes(' data-komi-first-paint>')) {
     page = page.replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css(\?[^"]+)" data-komi-first-paint>/,
-      '<link rel="stylesheet" id="komiCatalogFirstPaintStyle" href="/komi.catalog-first-paint.css$1&amp;layout=20261207">');
+      '<link rel="stylesheet" id="komiCatalogFirstPaintStyle" href="/komi.catalog-first-paint.css$1&amp;layout=20261207-toolbar">');
     page = page.replace(/<link rel="stylesheet" href="\/(?!komi\.(?:production|catalog-first-paint)\.css)[\w.-]+\.css(?:\?[^"]+)?">/g,
       link => link.replace(' href=', ' data-komi-catalog-href=').replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
     page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" data-komi-deferred-style="base">)/,

@@ -62,8 +62,27 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
       };
       await page.route('https://**/*',serveImage);
       await page.route('**/api/poster?*',serveImage);
-      await page.goto('http://127.0.0.1:'+server.address().port+'/catalog');
-      assert.equal(await page.locator('[data-komi-ordered-catalog] > article').count(),24);
+      // Freeze app-main (not the styles) to measure the real server-rendered
+      // geometry before the route can replace its own filter placeholders.
+      let releaseApp;
+      const appPending = new Promise(resolve => { releaseApp = resolve; });
+      await page.route('**/app-main.js?*', async route => { await appPending; await route.continue(); });
+      let initialGridTop;
+      try {
+        await page.goto('http://127.0.0.1:'+server.address().port+'/catalog', {waitUntil:'commit'});
+        await page.waitForFunction(() => {
+          if (!document.querySelector('[data-komi-ordered-catalog] > article')) return false;
+          const styles = [...document.querySelectorAll('link[rel="stylesheet"][href]')]
+            .filter(link => link.media !== 'print' && new URL(link.href).origin === location.origin);
+          return styles.length > 0 && styles.every(link => link.sheet);
+        });
+        assert.equal(await page.locator('[data-komi-ordered-catalog] > article').count(),24);
+        initialGridTop = await page.locator('[data-komi-ordered-catalog]').evaluate(grid =>
+          grid.getBoundingClientRect().top + window.scrollY);
+      } finally {
+        releaseApp();
+      }
+      await page.waitForLoadState('load');
       const first = page.locator('.komi-catalog-card').first().locator('img');
       assert.equal(await first.getAttribute('fetchpriority'),'high');
       assert.equal(await first.getAttribute('loading'),'eager');
@@ -95,6 +114,14 @@ const keyFromPoster = url => new URL(url).searchParams.get('url')?.match(/\/anim
         };
       },{mode,rows});
       assert.deepEqual(await normalize('partial',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:null,focus:false});
+      const hydratedGridTop = await page.locator('#komiCatalogGrid').evaluate(grid =>
+        grid.getBoundingClientRect().top + window.scrollY);
+      const built = await page.locator('#komiCatalogFirstPaintStyle').count();
+      // Source-only desktop styles use a slightly different title baseline.
+      const toolbarTolerance = width <= 768 || built ? 1 : 6;
+      assert.ok(Math.abs(hydratedGridTop - initialGridTop) <= toolbarTolerance,
+        width+'px: the SSR toolbar should reserve the same height as the live controls ('+
+        initialGridTop+'px → '+hydratedGridTop+'px)');
       await page.locator('#komiCatalogGrid > article a').first().focus();
       assert.deepEqual(await normalize('cached',oldRows),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:'Смотреть: Доступный тайтл 0',focus:true});
       assert.deepEqual(await normalize('final',[...oldRows,...orderedRows.slice().reverse()]),{first:'5001',originalGrid:true,originalImage:true,loaded:true,watch:'Смотреть: Доступный тайтл 0',focus:true});
