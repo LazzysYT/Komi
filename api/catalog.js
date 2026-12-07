@@ -15,9 +15,9 @@ const LEGACY_CARD_LIMIT = 48;
 const NATIVE_MEDIUM_COVER = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
 let template;
 
-function eagerPoster(source) {
-  // Reuse the page connection for the first visible row. Deferred cards
-  // continue to use their existing direct or resize-CDN URLs.
+function leadPoster(source) {
+  // Reuse the page connection and shared poster cache for the one priority
+  // thumbnail. The rest keep their existing direct or resize-CDN URLs.
   return source.startsWith(NATIVE_MEDIUM_COVER) ? posterApiUrl(source) : source;
 }
 
@@ -65,7 +65,7 @@ function card(row, original, eager, high, interactive) {
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
   const preferred = catalogPosterUrl(original);
   const hasMediumCover = preferred.startsWith(NATIVE_MEDIUM_COVER) && preferred !== original;
-  const image = !interactive ? (hasMediumCover ? original : preferred) : eager ? eagerPoster(preferred) : preferred;
+  const image = !interactive ? (hasMediumCover ? original : preferred) : high ? leadPoster(preferred) : preferred;
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
@@ -126,7 +126,7 @@ function catalogMarkup(rows, ordered, checkingDub) {
     + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p>' + fallbackGrid + '</noscript>';
 }
 
-function render(rows, indexable, ordered, checkingDub = false, preloads = []) {
+function render(rows, indexable, ordered, checkingDub = false, lead = '') {
   let page = metadata(shell(), indexable);
   // The catalog already contains its public first screen. Let it paint while
   // the shared home/shop bootstrap and interactive application are loading.
@@ -144,9 +144,8 @@ function render(rows, indexable, ordered, checkingDub = false, preloads = []) {
     page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
       '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
   }
-  if (preloads.length) page = page.replace('<head>', '<head>' + preloads.map((source,index) =>
-    '<link rel="preload" as="image" href="' + html(source) + '"' + (index === 0 ? ' fetchpriority="high"' : '') +
-    ' referrerpolicy="no-referrer">').join(''));
+  if (lead) page = page.replace('<head>', '<head><link rel="preload" as="image" href="' +
+    html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
@@ -202,13 +201,11 @@ module.exports = async function catalogPage(req, res) {
     }
     if (!ordered) rows = await firstPage(false);
     if (!rows.length) throw new Error('Catalog returned no public entries');
-    const visibleCovers = ordered ? rows.slice(0,EAGER_POSTER_WINDOW)
-      .map(row=>safeImage(row.data.poster || row.data.banner)).filter(isExternalPoster)
-      .map(source=>eagerPoster(catalogPosterUrl(source))) : [];
-    const preloads = [...new Set(visibleCovers.filter((source,index)=>index===0 || source.startsWith('/api/poster?')))];
-    if (preloads.length) res.setHeader('Link',preloads.map((source,index)=>
-      '<'+source+'>; rel=preload; as=image'+(index===0?'; fetchpriority=high':'')).join(', '));
-    const page = render(rows, indexable, ordered, false, preloads);
+    const firstCover = ordered && rows.slice(0,EAGER_POSTER_WINDOW)
+      .map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
+    const lead = firstCover ? leadPoster(catalogPosterUrl(firstCover)) : '';
+    if (lead) res.setHeader('Link','<'+lead+'>; rel=preload; as=image; fetchpriority=high');
+    const page = render(rows, indexable, ordered, false, lead);
     return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
   } catch (error) {
     console.error('SEO catalog:', error.message);

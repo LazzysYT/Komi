@@ -114,22 +114,18 @@ test('placeholders and invalid covers do not consume priority or promote lower c
   }
 });
 
-test('the eager AniList covers use the shared poster cache and deferred covers load directly', async () => {
+test('the eager AniList cover uses the shared poster cache for the smaller rendition and keeps the original', async () => {
   const cover = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx42-cover.jpg';
-  await withRows([42,43,44].map(id=>posterRow(id,cover.replace('bx42','bx'+id))), async () => {
+  await withRows([posterRow(42,cover)], async () => {
     const res = response();
     await handler({method:'GET',url:'/catalog',query:{}},res);
     const posters = catalogPosters(res.body);
-    assertLoading(posters,[0,1],[0]);
+    assertLoading(posters,[0],[0]);
     const resized = cover.replace('/large/','/medium/');
     const cached = '/api/poster?src=' + encodeURIComponent(resized);
     assert.ok(posters[0].includes('src="'+cached+'"'));
-    assert.ok(posters[1].includes('src="'+cached.replace('bx42','bx43')+'"'));
-    assert.ok(posters[2].includes('data-komi-poster-src="'+resized.replace('bx42','bx44')+'"'));
     assert.ok(posters[0].includes('data-poster-direct="'+cover+'"'));
     assert.ok(res.headers.link.includes(cached));
-    assert.ok(res.headers.link.includes(cached.replace('bx42','bx43')));
-    assert.equal((res.headers.link.match(/fetchpriority=high/g)||[]).length,1);
   });
 });
 
