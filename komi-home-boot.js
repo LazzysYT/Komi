@@ -108,6 +108,16 @@
   const fontsForRoute = () => { if (!isHomeEntry()) activateFonts(); };
   window.addEventListener('popstate',fontsForRoute);
   window.addEventListener('hashchange',fontsForRoute);
+  let coldShopEntry = location.pathname === '/shop' || location.hash.toLowerCase() === '#shop';
+  if (coldShopEntry) {
+    window.komiRestoreShopDeferredStyles = () => {
+      coldShopEntry = false;
+      for (const link of document.querySelectorAll('link[data-komi-deferred-style="watch"],link[data-komi-deferred-style="profile"]')) {
+        if (link.sheet) link.media = 'all';
+      }
+      delete window.komiRestoreShopDeferredStyles;
+    };
+  }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
     if (event.target?.id === 'komi-font-css') {
@@ -116,8 +126,10 @@
       return;
     }
     if (event.target?.matches?.('link[data-komi-deferred-style]')) {
+      const owner = event.target.dataset?.komiDeferredStyle;
+      if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
       event.target.media = 'all';
-      if (event.target.dataset?.komiDeferredStyle === 'base') {
+      if (owner === 'base') {
         // Full stylesheet includes the same rules in their original order.
         // Once ready, discard the temporary first-paint stylesheet.
         document.querySelector('link[data-komi-first-paint]')?.remove();

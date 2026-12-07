@@ -70,6 +70,13 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),retry.click()]);
    assert.equal(page.url(),entry);
    await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   const profileStyle=page.locator('link[data-komi-deferred-style="profile"]');
+   const watchStyle=page.locator('link[data-komi-deferred-style="watch"]');
+   assert.equal(await profileStyle.getAttribute('media'),'print');
+   assert.equal(await watchStyle.getAttribute('media'),'print');
+   await page.evaluate(()=>navigate('profile'));
+   await page.waitForFunction(()=>document.querySelector('link[data-komi-deferred-style="profile"]').media==='all');
+   assert.equal(await watchStyle.getAttribute('media'),'all');
    await page.close();
   }
  }finally{

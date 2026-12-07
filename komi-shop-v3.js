@@ -798,9 +798,15 @@ function render(container,ctx){
  root.KomiCollection?.bindCardTilt?.(container);
  if(section){
   mount(section,ctx);
-  const previewRegion=section.querySelector?.('.sv7-fitting-scroll');
-  if(previewRegion)previewRegion.scrollTop=previewScroll;
-  railSelectors.forEach((selector,index)=>{const rail=section.querySelector?.(selector);if(rail)rail.scrollLeft=railPositions[index];});
+  if(previewScroll){
+   const previewRegion=section.querySelector?.('.sv7-fitting-scroll');
+   if(previewRegion)previewRegion.scrollTop=previewScroll;
+  }
+  railSelectors.forEach((selector,index)=>{
+   if(!railPositions[index])return;
+   const rail=section.querySelector?.(selector);
+   if(rail)rail.scrollLeft=railPositions[index];
+  });
  }
  // Session/catalogue hydration can repaint after an input or clear handler has
  // already restored focus. Preserve only the current owner's active search.

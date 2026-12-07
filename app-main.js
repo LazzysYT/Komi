@@ -2138,6 +2138,7 @@ async function komiLoadCatalogPages() {
 
         function render() {
             if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
+            if (currentView !== 'shop') window.komiRestoreShopDeferredStyles?.();
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(
