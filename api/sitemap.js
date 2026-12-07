@@ -7,21 +7,24 @@ module.exports = async function sitemap(req,res) {
     return send(res,405,'text/plain; charset=utf-8','Method Not Allowed');
   }
   try {
-    // Static pages have no invented current-date lastmod. Catalog record dates
-    // below come from the stored update timestamp, not from sitemap requests.
+    // The worker's updated_at tracks writes, not significant changes to
+    // the public page. Omit lastmod rather than telling crawlers it all changed.
     const entries=PUBLIC_PAGES.map(path=>'<url><loc>'+CANONICAL+path+'</loc></url>');
     const limit=1000;
-    for(let offset=0;offset<50000;offset+=limit) {
+    let cursor=0;
+    while(entries.length<50000) {
+      // Page by indexed ID: inserts and deletions before this cursor cannot
+      // cause us to skip or repeat unrelated titles as offset pagination can.
       const batch=await read('komi_catalog_cards',{
-        select:'shikimori_id,updated_at',order:'shikimori_id.asc',limit,offset
+        select:'shikimori_id',order:'shikimori_id.asc',
+        shikimori_id:'gt.'+cursor,limit:Math.min(limit,50000-entries.length)
       });
       for(const row of batch) {
-        if(!Number.isSafeInteger(Number(row.shikimori_id))) continue;
         const id=String(row.shikimori_id);
-        if(!/^[1-9][0-9]*$/.test(id)) continue;
-        const last=String(row.updated_at||'').slice(0,10);
-        entries.push('<url><loc>'+CANONICAL+'/anime/'+id+'</loc>'
-          +(/^\d{4}-\d{2}-\d{2}$/.test(last)?'<lastmod>'+last+'</lastmod>':'')+'</url>');
+        if(!/^[1-9][0-9]{0,11}$/.test(id) || Number(id)<=cursor)
+          throw new Error('Unexpected sitemap cursor');
+        cursor=Number(id);
+        entries.push('<url><loc>'+CANONICAL+'/anime/'+id+'</loc></url>');
       }
       if(batch.length<limit) break;
     }
@@ -31,6 +34,7 @@ module.exports = async function sitemap(req,res) {
     return send(res,200,'application/xml; charset=utf-8',req.method==='HEAD'?'':xml);
   } catch(e) {
     console.error('SEO sitemap:',e.message);
-    return send(res,503,'text/plain; charset=utf-8','Sitemap temporarily unavailable');
+    res.setHeader('Retry-After', '120');
+    return send(res,503,'text/plain; charset=utf-8',req.method==='HEAD'?'':'Sitemap temporarily unavailable');
   }
 };
