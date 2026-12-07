@@ -108,7 +108,7 @@ async function capture(page,name,width) {
 test('real episode route uses the shared header and preserves episode, source and keyboard controls', {timeout:100000}, async()=>{
   const browser=await launch();
   try {
-    for(const width of [1920,1440,1024,768,390,320]){
+    for(const width of [1920,1440,1024,980,768,390,320]){
       const page=await fixture(browser,width);
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -186,13 +186,21 @@ test('real episode route uses the shared header and preserves episode, source an
           'The desktop layout should use the window rather than a centered fixed-width column');
       }
       const firstRow=screen.getByRole('group',{name:'Плеер, перевод и серии',exact:true});
-      if(width>=1440){
+      if(width>=980){
         const label=firstRow.locator('label[for="komiWatchPlayerSelect"]');
         assert.equal(await label.textContent(),'Плеер');
         const bounds=await rect(label);
         const selectorBounds=await rect(firstRow.locator('#komiWatchPlayerSelect'));
         assert.ok(bounds.w>20 && bounds.r<=selectorBounds.x+1 && bounds.y>=selectorBounds.y && bounds.b<=selectorBounds.b,
           'the visible provider caption and select share one row');
+        const fits=await firstRow.locator('#komiWatchPlayerSelect').evaluate(select=>{
+          const css=getComputedStyle(select);
+          const ctx=document.createElement('canvas').getContext('2d');
+          ctx.font=[css.fontWeight,css.fontSize,css.fontFamily].join(' ');
+          const space=select.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+          return css.appearance==='none'&&space>=ctx.measureText(select.selectedOptions[0].textContent).width;
+        });
+        assert.ok(fits,'the selected provider name fits in the control');
       }
       const secondRow=screen.getByRole('group',{name:'Действия просмотра',exact:true});
       const [provider,voice,tabs,prev,next,cinema,share,more,first,actions]=await Promise.all([
