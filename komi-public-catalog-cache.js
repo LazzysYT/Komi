@@ -181,5 +181,80 @@
       });
     } catch { return false; }
   }
-  root.KomiPublicCatalogCache={read,write,project};
-})(window);
+  // IDB cloning and validation belong off the UI thread, including the
+  // legacy one-record cache. The worker uses this exact projection and DB
+  // format. Only the existing public card payload ever enters this worker.
+  if (!root.document && typeof root.importScripts === 'function') {
+    root.importScripts('/player-core.js?v=20261206-title-resume');
+    let incoming = [];
+    root.onmessage = async ({data}) => {
+      if (data.kind === 'read') {
+        const rows = await read();
+        if (rows) for (let i=0;i<rows.length;i+=CHUNK_SIZE)
+          root.postMessage({kind:'data',rows:rows.slice(i,i+CHUNK_SIZE)});
+        root.postMessage({kind:'done',result:rows?.length || 0});
+      } else if (data.kind === 'append') {
+        if (!Array.isArray(data.rows) || !data.rows.length || data.rows.length>CHUNK_SIZE ||
+            incoming.length+data.rows.length>MAX_RECORDS) {
+          root.postMessage({kind:'done',result:false});
+          return;
+        }
+        incoming.push(...data.rows);
+        root.postMessage({kind:'next'});
+      } else if (data.kind === 'write') {
+        const cards=incoming;
+        incoming=[];
+        root.postMessage({kind:'done',result:await write(cards)});
+      }
+    };
+    return;
+  }
+  const workerUrl = root.document?.currentScript?.src;
+  function background(kind,cards) {
+    if (!workerUrl || typeof root.Worker !== 'function' || !root.indexedDB) return null;
+    return new Promise((resolve,reject)=>{
+      const worker = new root.Worker(workerUrl);
+      const received=[];
+      let offset=0,done=false;
+      const deadline=root.setTimeout(()=>finish(()=>
+        resolve(kind==='read'?null:false)),12000);
+      const finish = result => {
+        if(done)return;
+        done=true;
+        root.clearTimeout(deadline);
+        worker.terminate();
+        result();
+      };
+      const error = event => {
+        event?.preventDefault?.();
+        finish(()=>reject(new Error('Public catalog cache worker unavailable')));
+      };
+      const next = () => {
+        if(offset>=cards.length) worker.postMessage({kind:'write'});
+        else {
+          worker.postMessage({kind:'append',rows:cards.slice(offset,offset+CHUNK_SIZE)});
+          offset+=CHUNK_SIZE;
+        }
+      };
+      worker.onerror=worker.onmessageerror=error;
+      worker.onmessage=({data})=>{
+        try {
+          if (kind==='read' && data.kind==='data') received.push(...data.rows);
+          else if (kind==='write' && data.kind==='next') next();
+          else if (data.kind==='done') finish(()=>resolve(kind==='read'
+            ? data.result>=48 && data.result===received.length ? received : null
+            : data.result===true));
+        } catch { error(); }
+      };
+      try { if(kind==='read') worker.postMessage({kind:'read'}); else next(); }
+      catch { error(); }
+    });
+  }
+  root.KomiPublicCatalogCache={
+    read:()=>background('read')?.catch(read) ?? read(),
+    write:cards=>Array.isArray(cards) && cards.length>=48 && cards.length<=MAX_RECORDS
+      ? background('write',cards)?.catch(()=>write(cards)) ?? write(cards)
+      : Promise.resolve(false),
+    project
+  };
+})(typeof window==='undefined'?globalThis:window);
