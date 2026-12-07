@@ -2476,7 +2476,10 @@ async function komiLoadCatalogPages() {
                 const activeControlId = activeControl?.id;
                 const activeCategory = activeControl?.dataset.komiCategory;
                 const activeGenre = activeControl?.dataset.komiChipGenre;
-                const chipsScroll = container.querySelector('.komi-catalog-quick-chips')?.scrollLeft || 0;
+                const previousChips = container.querySelector('.komi-catalog-quick-chips');
+                // The empty SSR rail cannot have been scrolled. Avoid flushing
+                // layout just to read zero while its real controls are built.
+                const chipsScroll = previousChips?.hasChildNodes() ? previousChips.scrollLeft : 0;
                 const searchPreviouslyFocused = document.activeElement?.id === 'komiCatalogSearchInput';
                 const previousSearchCaret = searchPreviouslyFocused
                     ? document.activeElement.selectionStart : null;
@@ -2603,7 +2606,7 @@ async function komiLoadCatalogPages() {
                 komiWarmNextCatalogPosters(document.getElementById('komiCatalogMore'),filtered);
                 // Keep controls and the scrollable shortcut row stable through rerenders.
                 const chips = container.querySelector('.komi-catalog-quick-chips');
-                if (chips) chips.scrollLeft = chipsScroll;
+                if (chips && chipsScroll) chips.scrollLeft = chipsScroll;
                 const nextGrid = container.querySelector('#komiCatalogGrid');
                 if (nextGrid) nextGrid.dataset.komiFilterKey = filterKey;
                 if (transition) window.KomiCatalogMotion.play(container, nextGrid, transition);
@@ -5352,6 +5355,12 @@ async function komiLoadCatalogPages() {
                 const { data: { session }, error } = await _supabase.auth.getSession();
                 if (error) throw error;
                 if (!session?.user) {
+                    // Resolving guest → guest changes the account chrome only.
+                    // Replacing an already interactive catalog would rebuild the
+                    // filters and lose their DOM state for no content change.
+                    const unchangedGuestCatalog = !currentUser && currentView === 'catalog' &&
+                        !document.body.classList.contains('komi-authenticated') &&
+                        document.querySelector('#mainContainer #catalog #komiCatalogSearchInput');
                     komiSessionResolved = true;
                     window.komiSignalPlaybackAccountReady?.();
                     if (currentUser?.authUserId) {
@@ -5365,7 +5374,8 @@ async function komiLoadCatalogPages() {
                     // Drop the previously authenticated target before painting the own-profile route.
                     if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).has('profile'))
                         profileTargetUser = null;
-                    render();
+                    if (unchangedGuestCatalog) renderHeaderUser();
+                    else render();
                     window.resumeKomiPartyInvite?.(false);
                     return;
                 }

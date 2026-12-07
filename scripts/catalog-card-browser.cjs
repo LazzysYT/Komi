@@ -22,7 +22,7 @@ const sdk=`
   window.catalogTables=[];
   const rows=${JSON.stringify(rows)};
   window.supabase={createClient(){return {
-    auth:{getSession:async()=>({data:{session:null}}),
+    auth:{getSession:()=>window.catalogGuestReady || Promise.resolve({data:{session:null}}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
     async rpc(name){return name==='komi_verified_xp' ? {data:{xp:0,level:1}} : {data:null};},
     from(table){
@@ -318,6 +318,40 @@ const style=node=>{
    await page.close();
    console.log('PASS SSR, guest isolation, filter URLs, status sync, Ctrl+K and overflow at '+width+'px');
   }
+  const guest=await browser.newPage({viewport:{width:390,height:850},hasTouch:true,isMobile:true});
+  await guest.addInitScript(()=>{
+    window.catalogGuestReady=new Promise(resolve=>{
+      window.resolveCatalogGuest=()=>resolve({data:{session:null}});
+    });
+  });
+  await guest.route('https://**/*',r=>r.request().url().includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@')
+    ? r.fulfill({contentType:'application/javascript',body:sdk}) : r.abort());
+  await guest.goto(base+'/catalog',{waitUntil:'load'});
+  await guest.evaluate(()=>{
+    window.catalogBeforeAuth={
+      toolbar:document.getElementById('catalog'),
+      search:document.getElementById('komiCatalogSearchInput'),
+      grid:document.getElementById('komiCatalogGrid')
+    };
+    if(!window.catalogBeforeAuth.search || komiSessionResolved) throw new Error('Guest catalog not interactive before auth resolves');
+    window.resolveCatalogGuest();
+  });
+  await guest.waitForFunction(()=>komiSessionResolved);
+  assert.equal(await guest.evaluate(()=>{
+    const {toolbar,search,grid}=window.catalogBeforeAuth;
+    return toolbar===document.getElementById('catalog') &&
+      search===document.getElementById('komiCatalogSearchInput') &&
+      grid===document.getElementById('komiCatalogGrid');
+  }),true,'Initial guest auth should not replace unchanged catalog controls or cards');
+  assert.equal(await guest.evaluate(()=>{
+    currentUser={authUserId:'catalog-fixture',username:'catalog-fixture'};
+    render();
+    return Boolean(document.getElementById('komiHideWatched'));
+  }),true,'Signed-in catalog controls still render');
+  await guest.evaluate(()=>queueKomiSessionRestore());
+  assert.equal(await guest.locator('#komiHideWatched').count(),0,'Actual sign-out still clears private catalog controls');
+  await guest.close();
+  console.log('PASS guest auth keeps the catalog DOM stable; a real sign-out rerenders account controls');
   const routePage=await browser.newPage({viewport:{width:1440,height:900}});
   await routePage.route('https://**/*',r=>r.request().url().includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@')
     ? r.fulfill({contentType:'application/javascript',body:sdk}) : r.abort());
