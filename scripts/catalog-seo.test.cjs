@@ -214,7 +214,7 @@ test('deployment makes only the populated catalog indexable and packages its sou
   }
 });
 
-test('sitemap exposes public entry points and preserves stored modification dates', async () => {
+test('sitemap exposes public entry points without treating routine writes as content updates', async () => {
   await withRows([{shikimori_id: 42, updated_at: '2026-11-20T08:00:00Z'}], async () => {
     const res = response();
     await require('../api/sitemap')({method: 'GET'}, res);
@@ -222,7 +222,8 @@ test('sitemap exposes public entry points and preserves stored modification date
     for (const route of ['/', '/catalog', '/about', '/contacts']) {
       assert.equal(res.body.split('<loc>https://komianime.online' + route + '</loc>').length - 1, 1);
     }
-    assert.match(res.body, /<loc>https:\/\/komianime.online\/anime\/42<\/loc><lastmod>2026-11-20<\/lastmod>/);
+    assert.match(res.body, /<loc>https:\/\/komianime.online\/anime\/42<\/loc>/);
+    assert.doesNotMatch(res.body, /<lastmod>/);
   });
 });
 
