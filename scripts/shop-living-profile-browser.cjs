@@ -33,7 +33,7 @@ const setup=()=>{ window.currentView='shop';window.KomiPremium={idForUsername:()
    });
    await page.goto(origin+pathname);
    await page.evaluate(setup);
-   const shop=page.locator('#shop');assert.equal(await shop.locator('.sv3-item').count(),24);
+   const shop=page.locator('#shop');assert.equal(await shop.locator('.sv3-item').count(),width<=767?12:24);
    for(const [i,id] of cart.entries()){
      const card=shop.locator('[data-item-id="'+id+'"]');
      assert.equal(await card.locator('.sv3-unit-price strong').textContent(),['30','25','25','40'][i]);

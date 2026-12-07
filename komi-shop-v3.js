@@ -2,7 +2,11 @@
 (function(root){
 'use strict';
 const PAGE_SIZE=24;
-const state={owner:null,view:'catalog',category:'all',rarity:'',sort:'default',query:'',affordableOnly:false,hideOwned:false,limit:PAGE_SIZE,trial:Object.create(null),sheetOpen:false,filtersOpen:false,earnOpen:false,comparison:'trial',previewMode:'profile',reactionPreview:null,busy:false,status:'',routeRead:false,routeSignature:''};
+// Six 2-column rows are already well beyond the first mobile viewport.
+// Shared page URLs keep their existing 24-item increments.
+const INITIAL_LIMIT=root.matchMedia?.('(max-width: 767px)')?.matches?12:PAGE_SIZE;
+const loadMoreStep=limit=>limit<PAGE_SIZE?PAGE_SIZE-limit:PAGE_SIZE;
+const state={owner:null,view:'catalog',category:'all',rarity:'',sort:'default',query:'',affordableOnly:false,hideOwned:false,limit:INITIAL_LIMIT,trial:Object.create(null),sheetOpen:false,filtersOpen:false,earnOpen:false,comparison:'trial',previewMode:'profile',reactionPreview:null,busy:false,status:'',routeRead:false,routeSignature:''};
 let latestCtx=null,pendingConfirmation=null,resetPreviewScroll=false,lastTrySelector=null,activePromo=null,dismissedOperation='';
 const pendingPromos=new Map();
 const catalog=()=>root.KomiShopCatalog?.items||[];
@@ -63,10 +67,10 @@ function route(read=false,replace=false){
    state.sort=sorts.some(x=>x[0]===q.get('shop_sort'))?q.get('shop_sort'):'default';
    state.query=(q.get('shop_q')||'').slice(0,100);
    state.affordableOnly=q.get('shop_available')==='1';state.hideOwned=q.get('shop_hide_owned')==='1';
-   state.limit=Math.min(240,Math.max(1,Number(q.get('shop_page'))||1))*PAGE_SIZE;
+   state.limit=q.has('shop_page')?Math.min(240,Math.max(1,Number(q.get('shop_page'))||1))*PAGE_SIZE:INITIAL_LIMIT;
    return;
   }
-  const values={shop_owned:state.view==='owned'?'1':'',shop_category:state.category==='all'?'':state.category,shop_rarity:state.rarity,shop_sort:state.sort==='default'?'':state.sort,shop_q:state.query,shop_collection:season,shop_available:state.affordableOnly?'1':'',shop_hide_owned:state.hideOwned?'1':'',shop_page:state.limit>PAGE_SIZE?String(Math.ceil(state.limit/PAGE_SIZE)):''};
+  const values={shop_owned:state.view==='owned'?'1':'',shop_category:state.category==='all'?'':state.category,shop_rarity:state.rarity,shop_sort:state.sort==='default'?'':state.sort,shop_q:state.query,shop_collection:season,shop_available:state.affordableOnly?'1':'',shop_hide_owned:state.hideOwned?'1':'',shop_page:state.limit>INITIAL_LIMIT?String(Math.ceil(state.limit/PAGE_SIZE)):''};
   for(const [key,value] of Object.entries(values)){if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);}
   if(url.href!==root.location.href){
    const method=!replace&&typeof root.history.pushState==='function'?'pushState':'replaceState';
@@ -87,7 +91,7 @@ function browseFilters(fastCategories){
   state.hideOwned&&state.view==='catalog'&&'Скрыть купленные'
  ].filter(Boolean);
 }
-function resetFilters(){season='';state.category='all';state.rarity='';state.sort='default';state.query='';state.affordableOnly=false;state.hideOwned=false;state.limit=PAGE_SIZE;}
+function resetFilters(){season='';state.category='all';state.rarity='';state.sort='default';state.query='';state.affordableOnly=false;state.hideOwned=false;state.limit=INITIAL_LIMIT;}
 function currentItems(ctx){
  const owned=new Set(ctx.store?.owned||[]),query=normalized(state.query.trim());
  let items=catalog().filter(p=>(state.category==='all'||p.type===state.category)&&
@@ -454,7 +458,7 @@ function layout(ctx){
 
  const gallery=setGallery(ctx,avatar,name);
  const showWaveNav=forSale().some(p=>p.shopWave);
- const showGallery=state.view==='catalog'&&state.category==='title'&&!state.rarity&&!state.query&&!state.affordableOnly&&!state.hideOwned&&state.sort==='default'&&state.limit===PAGE_SIZE;
+ const showGallery=state.view==='catalog'&&state.category==='title'&&!state.rarity&&!state.query&&!state.affordableOnly&&!state.hideOwned&&state.sort==='default'&&state.limit===INITIAL_LIMIT;
  const sheetSummary=reaction?(items.length?items.length+' выбрано · '+fmt(total)+' AC + реакции':'Реакции · отдельно'):frameDesign&&items.length===0?'Своя рамка':items.length+' выбрано · '+fmt(total)+' AC';
  return '<section id="shop" class="anicoin-shop komi-shop-v3 komi-shop-v4 komi-shop-v5 komi-shop-studio komi-sv16" data-fitting-active="'+String(hasContent)+'" aria-labelledby="anicoin-title">'+
  '<header class="sv3-topbar"><div class="sv3-heading">'+icon('layers',25)+'<h1 id="anicoin-title">Витрина</h1></div>'+
@@ -481,7 +485,7 @@ function layout(ctx){
  (filters.length?'<ul class="sv7-active-filters" aria-label="Выбранные фильтры">'+filters.map(label=>'<li>'+esc(label)+'</li>').join('')+'</ul>':'')+
  '<div class="komi-coin-grid sv3-product-grid">'+(visible.length?visible.map(p=>card(p,ctx,avatar,name)).join(''):'<div class="sv3-no-results"><h3>'+esc(empty)+'</h3>'+
  (loadingOwned?'':needsLogin?'<button type="button" data-v7-login>Войти</button>':state.view==='owned'&&!ownedCount?'<button type="button" data-v7-browse>Открыть каталог</button>':'<p>Измени запрос или сбрось фильтры.</p>')+'</div>')+'</div>'+
- (products.length>visible.length?'<div class="sv7-load-more"><button type="button" data-v7-more>Показать ещё '+Math.min(PAGE_SIZE,products.length-visible.length)+'</button><span>Показано '+visible.length+' из '+products.length+'</span></div>':'')+'</div>'+
+ (products.length>visible.length?'<div class="sv7-load-more"><button type="button" data-v7-more>Показать ещё '+Math.min(loadMoreStep(state.limit),products.length-visible.length)+'</button><span>Показано '+visible.length+' из '+products.length+'</span></div>':'')+'</div>'+
  '<aside class="sv3-fitting'+(hasContent?' has-content':'')+(state.sheetOpen&&hasContent?' is-open':'')+'" aria-label="Примерочная"><button type="button" class="sv3-sheet-toggle" aria-controls="sv7FittingBody" aria-expanded="'+String(state.sheetOpen&&hasContent)+'" data-v3-sheet><span>'+icon('palette',20)+' Примерочная <small>'+esc(sheetSummary)+'</small></span><span class="sv3-sheet-chevron">'+icon('chevron',18)+'</span></button>'+
  (!hasContent?'<div class="sv7-fitting-empty"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2>'+icon('palette',20)+'</div><p>Нажми «Примерить» на карточке, чтобы увидеть оформление на своём профиле.</p></div>':'')+
  '<div class="sv3-fitting-body" id="sv7FittingBody"><div class="sv7-fitting-header"><div class="sv3-fitting-head"><h2 tabindex="-1">Примерочная</h2><div class="sv14-fit-actions"><button type="button" class="sv3-reset sv14-close" data-sv14-close aria-label="Свернуть примерочную">×</button><button type="button" class="sv3-reset" data-v3-reset aria-label="Сбросить примерку"'+(!items.length&&!frameDesign&&!reaction||state.busy||ctx.busy?' disabled':'')+'>'+icon('reset',16)+'</button></div></div>'+
@@ -614,7 +618,7 @@ function refresh(selector){
  if(typeof renderAniCoinShop==='function'&&typeof currentView!=='undefined'&&currentView==='shop')renderAniCoinShop(document.getElementById('mainContainer'));
  if(selector)focusCurrent(selector);
 }
-function filterChanged(selector,replaceRoute=false){state.limit=PAGE_SIZE;route(false,replaceRoute);refresh(selector);}
+function filterChanged(selector,replaceRoute=false){state.limit=INITIAL_LIMIT;route(false,replaceRoute);refresh(selector);}
 function tryItem(id,trigger){
  if(state.busy||latestCtx?.busy)return;
  const p=find(id);if(!p||(!onSale(p)&&!latestCtx?.store?.owned?.includes(id)))return;
@@ -720,7 +724,7 @@ function mount(section,ctx){
   if(t.hasAttribute('data-v3-reset')){state.trial=Object.create(null);frameDesign=null;state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.status='';resetPreviewScroll=true;refresh(lastTrySelector||(narrow()?'[data-v7-search]':'.sv3-fitting-head h2'));return;}
   if(t.hasAttribute('data-v3-reset-filters')||t.hasAttribute('data-v7-browse')){if(t.hasAttribute('data-v7-browse'))state.view='catalog';resetFilters();route();refresh('[data-v7-search]');return;}
   if(t.hasAttribute('data-v7-clear-search')){state.query='';filterChanged('[data-v7-search]');return;}
-  if(t.hasAttribute('data-v7-more')){const nextId=currentItems(ctx)[state.limit]?.id;state.limit+=PAGE_SIZE;route();refresh(nextId?'[data-v3-try="'+nextId+'"]':'[data-v7-more]');return;}
+  if(t.hasAttribute('data-v7-more')){const nextId=currentItems(ctx)[state.limit]?.id;state.limit+=loadMoreStep(state.limit);route();refresh(nextId?'[data-v3-try="'+nextId+'"]':'[data-v7-more]');return;}
   if(t.hasAttribute('data-v3-sheet')||t.hasAttribute('data-sv14-close')){state.sheetOpen=t.hasAttribute('data-v3-sheet')&&!state.sheetOpen;refresh(!state.sheetOpen&&lastTrySelector?lastTrySelector:'[data-v3-sheet]');return;}
   if(t.hasAttribute('data-v7-login')){if(typeof openAuthModal==='function')openAuthModal('login');return;}
   if(t.hasAttribute('data-v3-promo')){openPromo(ctx.owner||'',section.parentElement);return;}
