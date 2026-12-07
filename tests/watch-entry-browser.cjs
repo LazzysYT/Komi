@@ -49,23 +49,27 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
    episodes:[1,2].map(number=>({number,season:1,sources:{Direct:'https://media.komi.test/test.mp4'}}))
   };
   const previousFetch = global.fetch;
-  let rendered;
+  const pages={};
   try {
    global.fetch = async () => ({ok:true,json:async()=>[{shikimori_id:61469,updated_at:'2026-12-07T00:00:00Z',data:title}]});
-   await require('../api/anime')({method:'GET',query:{id:'61469',episode:'2',autoplay:'1'}},{
-    setHeader(){},end(html){rendered=html;}
-   });
+   for(const autoplay of ['1','0']) {
+    await require('../api/anime')({method:'GET',query:{id:'61469',season:'1',episode:'2',autoplay}},{
+     setHeader(){},end(html){pages[autoplay]=html;}
+    });
+   }
   } finally {global.fetch=previousFetch;}
-  assert.match(rendered,/<meta name="komi-watch-entry-id" content="61469">/);
-  assert.doesNotMatch(rendered,/<script[^>]+src="\.\//);
+  assert.match(pages['1'],/<meta name="komi-watch-entry-id" content="61469">/);
+  assert.doesNotMatch(pages['1'],/<script[^>]+src="\.\//);
+  assert.doesNotMatch(pages['0'],/komi-watch-entry-id/);
   const documents=[];
   let releaseApp;
   const appGate=new Promise(resolve=>{releaseApp=resolve;});
   await inline.route('**/*',async route=>{
    const u=new URL(route.request().url());
-   if(route.request().resourceType()==='document')documents.push(u.pathname);
+   if(route.request().isNavigationRequest() && route.request().frame()===inline.mainFrame()) documents.push(u.pathname+u.search);
    if(u.origin!=='https://komi.test'||u.pathname.startsWith('/api/'))return route.abort();
-   if(u.pathname==='/anime/61469')return route.fulfill({contentType:'text/html',body:rendered});
+   if(u.pathname==='/anime/61469')return route.fulfill({contentType:'text/html',body:pages[u.searchParams.get('autoplay')==='1'?'1':'0']});
+   if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:actual});
    if(u.pathname==='/app-main.js')await appGate;
    const local=path.join(__dirname,'..',u.pathname);
    return fs.existsSync(local)&&fs.statSync(local).isFile()?route.fulfill({path:local}):route.abort();
@@ -83,11 +87,26 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   }
   assert.equal(await inline.locator('#watchModal .komi-player-heading h1').textContent(),title.title);
   assert.equal(await inline.locator('#watchModal .komi-player-heading h1').getAttribute('data-watch-entry-test'),'same-heading');
-  await inline.waitForFunction(()=>location.hash==='#player'&&!location.search.includes('autoplay'));
-  assert.deepEqual(documents,['/anime/61469']);
+  const episodeLabel=inline.locator('#watchModal.active .komi-player-heading p').first();
+  assert.match(await episodeLabel.textContent(),/Сезон 1 · Серия 2 из 2/);
+  assert.equal(new URL(inline.url()).searchParams.get('autoplay'),'1','Initial player startup retains the direct-entry route');
+  assert.deepEqual(documents,['/anime/61469?episode=2&autoplay=1']);
   assert.equal(await inline.locator('#komiWatchEntryData').count(),0);
   assert.equal(await inline.locator('#komiWatchEntry').isHidden(),true);
+
+  await inline.locator('#komiPrevEpisode').click();
+  await inline.waitForURL(url=>url.searchParams.get('episode')==='1' && url.hash==='#player');
+  assert.match(await episodeLabel.textContent(),/Сезон 1 · Серия 1 из 2/);
+  const playerUrl=new URL(inline.url());
+  assert.equal(playerUrl.searchParams.get('autoplay'),'1','Episode switch keeps the direct-entry route reloadable');
+  assert.equal(documents.length,1,'Episode switch does not replace the document');
+  await inline.reload({waitUntil:'domcontentloaded'});
+  await episodeLabel.waitFor({timeout:7000});
+  assert.match(await episodeLabel.textContent(),/Сезон 1 · Серия 1 из 2/);
+  assert.equal(inline.url(),playerUrl.href);
+  assert.deepEqual(documents,['/anime/61469?episode=2&autoplay=1',playerUrl.pathname+playerUrl.search]);
+  assert.equal(await inline.locator('#komiWatchEntry').isHidden(),true);
   await inline.close();
-  console.log('PASS direct watch navigation mounts the seeded public title without a second document request');
+  console.log('PASS direct watch entry switches episodes and reloads the selected episode in one document request');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -325,6 +325,8 @@ function komiMaybeOpenSeoAnime() {
         if (season) query.set('season',String(season));
         query.set('episode',String(episode));
     }
+    // The URL must continue to request the seeded player on reload, not the SEO page.
+    if (directId) query.set('autoplay','1');
     history.replaceState(null, '', '/anime/' + requested + (query.size ? '?' + query.toString() : '') + '#player');
     if (episode) void openWatchModal(requested, season, 0, null, episode);
     else void (async () => {
@@ -6678,6 +6680,7 @@ async function komiLoadCatalogPages() {
                 : 'Серия ' + displayNumber + ' из ' + episodePresentation.mainCount;
             if (/^\/anime\/[1-9][0-9]{0,11}$/.test(location.pathname) && location.hash === '#player') {
                 const query = new URLSearchParams({season:String(activeSeason),episode:String(displayNumber)});
+                if (new URLSearchParams(location.search).get('autoplay') === '1') query.set('autoplay','1');
                 history.replaceState(null,'','/anime/' + anime.id + '?' + query.toString() + '#player');
                 window.KomiPageMeta?.syncWatch({
                     id:anime.id, title:anime.title, description:cleanAnimeDescriptionText(anime.desc),
