@@ -39,7 +39,8 @@ function buildHomeShell() {
       .replace('data-profile-guest-login>', 'data-profile-guest-login disabled>');
     const guestMarker = /(<!-- komi-profile-first-paint -->)[\s\S]*?(<!-- \/komi-profile-first-paint -->)/;
     if (!guestMarker.test(next)) throw new Error('Profile first-paint section marker missing');
-    next = next.replace(guestMarker, (_match,start,end)=>start+'\n            '+guest+'\n            '+end);
+    const newline = html.includes('\r\n') ? '\r\n' : '\n';
+    next = next.replace(guestMarker, (_match,start,end)=>start+newline+'            '+guest+newline+'            '+end);
   }
   if (process.argv.includes('--check')) {
     if (next !== html) throw new Error('First-paint markup is stale: run node scripts/build-home-shell.cjs');
