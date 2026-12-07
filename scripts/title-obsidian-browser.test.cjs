@@ -78,7 +78,7 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await toggle.waitFor();
    assert.equal(await toggle.getAttribute('data-komi-status-kind'),'watching');
    assert.match(await toggle.locator('use').getAttribute('href'),/#check$/);
-   assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['blur(24px)','0.2']);
+   assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['grayscale(1) blur(24px)','0.2']);
    assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.07)']);
    assert.match(await page.locator('.komi-title-metadata li').first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
    assert.equal(await page.locator('.komi-title-bento-cell').count(),11);
