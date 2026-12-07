@@ -97,8 +97,8 @@
   function selectUpcoming(animeList, options = {}) {
     return upcomingEntries(animeList, options).slice(0, boundedLimit(options));
   }
-  function image(anime, context, directLoad = false) {
-    const compact = typeof context.posterSource === 'function' ? context.posterSource(anime) : null;
+  function image(anime, context, directLoad = false, nativePoster = false) {
+    const compact = typeof context.posterSource === 'function' ? context.posterSource(anime, nativePoster) : null;
     const candidate = compact?.preferred || (typeof context.artwork === 'function'
       ? context.artwork({poster:anime.poster || anime.banner, banner:''}) : anime.poster || anime.banner);
     let source = '/anime-artwork.svg';
@@ -141,7 +141,7 @@
       return '<li class="komi-editorial-card komi-motion-card komi-episode-status-card" data-komi-anime-id="' + entry.id + '">' +
         '<a class="komi-home-release-card" href="' + escape(entry.href) + '" data-komi-anime-id="' + entry.id + '"' +
         ' data-komi-release-art="' + escape(entry.still) + '">' +
-        '<span class="komi-home-release-cover">' + image(entry.anime, context) + '</span>' +
+        '<span class="komi-home-release-cover">' + image(entry.anime, context, false, true) + '</span>' +
         '<span class="komi-home-release-copy"><strong>' + escape(entry.anime.title) + '</strong>' +
         '<span class="komi-home-release-episode">' + episode + '</span>' +
         '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
@@ -222,17 +222,22 @@
       rail + '</section>';
   }
   function renderUpcoming(context = {}) {
-    const today = context.selectedDay || localDayKey(new Date(currentTime(context)));
-    const entries = upcomingEntries(context.animeList, context)
-      .filter(entry=>localDayKey(new Date(entry.date)) === today)
-      .slice(0, boundedLimit(context));
-    // The storefront only advertises confirmed dates for its selected day. Empty, pending and failed
-    // first loads leave no calendar widget; the existing loader can insert it
-    // later when its schedule has a matching catalogue entry.
+    const now = currentTime(context);
+    const week = scheduleDays(now).map(localDayKey);
+    const upcoming = upcomingEntries(context.animeList, {...context, now});
+    const dayOf = entry => localDayKey(new Date(entry.date));
+    const firstInWeek = upcoming.find(entry => week.includes(dayOf(entry)));
+    const day = context.selectedDay || (firstInWeek ? dayOf(firstInWeek) : '');
+    if (!day) return '';
+    const entries = upcoming.filter(entry => dayOf(entry) === day).slice(0, boundedLimit(context));
+    // Do not create a placeholder when the week has no confirmed airings.
     if (!entries.length) return '';
+    const nextLabel = !context.selectedDay && day !== week[0]
+      ? 'Ближайшие эфиры: ' + new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'}).format(new Date(entries[0].date)) + '. '
+      : '';
     return '<section id="komiHomeUpcoming" class="komi-home-shelf komi-feature-section komi-home-upcoming" aria-labelledby="komiHomeUpcomingTitle">' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeUpcomingTitle">Календарь серий</h2>' +
-      '<p class="komi-home-subtitle">По расписанию. Озвучка может появиться позже. Время местное.</p></div>' +
+      '<p class="komi-home-subtitle">' + escape(nextLabel) + 'По расписанию. Озвучка может появиться позже. Время местное.</p></div>' +
       '<button type="button" class="komi-home-all" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
       (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + '>Обновить</button></div>' +
       cards(entries, context, true) +
@@ -302,7 +307,7 @@
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const zoneLabel = shell.querySelector('[data-schedule-time-zone]');
       if (timeZone && zoneLabel) zoneLabel.textContent = ' (' + timeZone + ')';
-      state = {days, refresh, selected:'', week:'', status:shell.querySelector('[data-schedule-status]'),
+      state = {days, refresh, selected:null, week:'', status:shell.querySelector('[data-schedule-status]'),
         airings:shell.querySelector('[data-schedule-airings]'), recent:shell.querySelector('[data-schedule-recent]'),
         nearest:shell.querySelector('[data-schedule-nearest]')};
       days.addEventListener('click', event => {
@@ -324,7 +329,7 @@
     const context = state.context;
     const dates = scheduleDays(currentTime(context));
     const keys = dates.map(localDayKey);
-    if (state.selected && !keys.includes(state.selected)) state.selected = '';
+    if (state.selected && !keys.includes(state.selected)) state.selected = null;
     if (state.week !== keys[0]) {
       state.week = keys[0];
       const label = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
@@ -339,6 +344,9 @@
     const upcoming = upcomingEntries(context.animeList, context);
     const dayOf = entry => localDayKey(new Date(entry.date));
     const availableDays = new Set(upcoming.map(dayOf));
+    if (!busy && state.selected === null) {
+      state.selected = keys.find(key => availableDays.has(key)) ?? null;
+    }
     if (!busy && state.selected && !availableDays.has(state.selected)) {
       const selectedIndex = keys.indexOf(state.selected);
       const closest = keys.map((key, index) => ({key, index}))
@@ -351,8 +359,8 @@
       }
     }
     for (const button of state.days.querySelectorAll('button'))
-      button.setAttribute('aria-pressed', String(button.dataset.day === state.selected));
-    const airings = upcoming.filter(entry => {
+      button.setAttribute('aria-pressed', String(button.dataset.day === (busy ? state.selected : state.selected ?? '')));
+    const airings = busy && state.selected === null ? [] : upcoming.filter(entry => {
       const key = dayOf(entry);
       return state.selected ? key === state.selected : keys.includes(key);
     });

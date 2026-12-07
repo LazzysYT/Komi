@@ -348,13 +348,20 @@ test('schedule refresh inserts, updates and removes only its shelf while preserv
   assert.equal(releases.updateUpcoming(null,context),null);
 });
 
-test('the home calendar hides an empty selected day even when later dates exist',()=>{
- const animeList=[card({nextEpisodeAt:later(24),nextEpisodeNumber:9})];
- const day = new Date(now+24*3600000);
- const key=[day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');
- assert.equal(releases.renderUpcoming({now,animeList}), '');
- assert.match(releases.renderUpcoming({now,animeList,selectedDay:key}),/Календарь серий/);
- assert.equal(releases.selectUpcoming(animeList,{now}).length,1,'Dedicated calendar keeps future dates');
+test('an empty home day advances to the first confirmed day this week',()=>{
+ const tomorrow = card({title:'Завтрашний эфир',nextEpisodeAt:later(24),nextEpisodeNumber:9});
+ const laterAiring = card({id:'43',title:'Послезавтра',nextEpisodeAt:later(48)});
+ const animeList=[laterAiring,tomorrow];
+ const today = new Date(now);
+ const key=[today.getFullYear(),today.getMonth()+1,today.getDate()].join('-');
+ const upcoming = releases.renderUpcoming({now,animeList});
+ assert.match(upcoming,/Ближайшие эфиры:.*Завтрашний эфир/);
+ assert.doesNotMatch(upcoming,/Послезавтра/);
+ assert.equal(releases.renderUpcoming({now,animeList,selectedDay:key}), '');
+ assert.equal(releases.renderUpcoming({now,animeList:[card({nextEpisodeAt:later(24*7)})]}), '');
+ const todayHtml = releases.renderUpcoming({now,animeList:[card({id:'44',title:'В эфире сегодня',nextEpisodeAt:later(0.5)}), ...animeList]});
+ assert.match(todayHtml,/В эфире сегодня/);
+ assert.doesNotMatch(todayHtml,/Ближайшие эфиры:|Завтрашний эфир/);
 });
 
 test('fresh episode actions use the title ID without nesting controls in the episode link', () => {
