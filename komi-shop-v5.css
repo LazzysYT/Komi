@@ -846,4 +846,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
   #shop.komi-shop-studio .sv3-unit-price strong {font-size:clamp(13px,4vw,15px)}
 }
 
-#shop.komi-shop-studio .sv3-item:nth-child(n+9) .sv3-item-scene {content-visibility:auto}
+#shop.komi-shop-studio .sv3-item:nth-child(n+9) {
+  content-visibility:auto;
+  contain-intrinsic-block-size:auto calc(var(--shop-scene-height) + 134px);
+}

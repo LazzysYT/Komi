@@ -431,12 +431,17 @@ function layout(ctx){
  const loadingOwned=state.view==='owned'&&!!owner&&!store;
  const empty=needsLogin?(state.view==='owned'?'Войди, чтобы увидеть свои предметы.':'Войди, чтобы подобрать товары по балансу.'):loadingOwned?(ctx.failedFor?'Не удалось загрузить твои предметы.':'Загружаем твои предметы…'):state.view==='owned'&&!ownedCount?'Здесь появятся твои покупки.':'Ничего не найдено';
  const countable=(state.view==='owned'?catalog().filter(p=>store?.owned?.includes(p.id)):forSale()).filter(p=>!season||p.collection===season);
- const counts=Object.fromEntries(categories.map(([id])=>[id,countable.filter(p=>id==='all'||p.type===id).length]));
- const rarityCounts=Object.fromEntries(Object.keys(rarityLabels).map(id=>[id,countable.filter(p=>
-  (p.rarity||'common')===id&&(state.category==='all'||p.type===state.category)).length]));
- const options=availableCategories(ctx).map(([id,label])=>'<option value="'+id+'"'+(state.category===id?' selected':'')+'>'+esc(label)+' · '+counts[id]+'</option>').join('');
- const reaction=find(state.reactionPreview);
+ const counts=Object.fromEntries(categories.map(([id])=>[id,0]));
+ const rarityCounts=Object.fromEntries(Object.keys(rarityLabels).map(id=>[id,0]));
+ for(const product of countable){
+  if(Object.hasOwn(counts,product.type))counts[product.type]++;
+  const rarity=product.rarity||'common';
+  if((state.category==='all'||product.type===state.category)&&Object.hasOwn(rarityCounts,rarity))rarityCounts[rarity]++;
+ }
+ counts.all=countable.length;
  const allowedCategories=availableCategories(ctx);
+ const options=allowedCategories.map(([id,label])=>'<option value="'+id+'"'+(state.category===id?' selected':'')+'>'+esc(label)+' · '+counts[id]+'</option>').join('');
+ const reaction=find(state.reactionPreview);
  const fastCategories=Object.entries(fastCategoryLabels).filter(([id])=>allowedCategories.some(([key])=>key===id));
  const filters=browseFilters(fastCategories);
  const canReset=!!(filters.length||state.query||state.rarity||state.affordableOnly||state.category!=='all');
