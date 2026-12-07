@@ -145,18 +145,44 @@ test('six-digit AniCoin balance fits the mobile shop masthead without covering t
  }finally{await browser.close();}
 });
 
-test('direct shop keeps the first-paint shell until dedicated CSS loads, and offers retry on CSS failure',{skip:!chromium,timeout:25000},async()=>{
+test('shop keeps the shell while CSS is pending and never paints an unstyled product grid',{skip:!chromium,timeout:35000},async()=>{
  const origin='https://shop-style-entry.test';
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
-  for(const fail of [false,true]){
+  // Test the ordinary styled transition, the network-order race and CSS failure separately.
+  for(const mode of ['css-first','held','failed']){
    const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
-   const gate=promise(),requested=promise();
+   const cssGate=promise(),cssRequested=promise(),appGate=promise();
    try{
     await page.addInitScript(()=>{
      window.shopLayoutShifts=[];
+     let firstProductFrame=false;
+     const productGrid='#shop.komi-shop-studio:not(.komi-static-shop) .sv3-product-grid';
+     const liveLayout='.sv3-layout,.sv3-product-grid,.sv3-item';
+     new MutationObserver(()=>{
+      const grid=document.querySelector(productGrid);
+      if(firstProductFrame||!grid?.querySelector('.sv3-item'))return;
+      firstProductFrame=true;
+      const style=document.querySelector('link[data-komi-deferred-style="shop"]');
+      const parent=grid.closest('.sv3-layout');
+      window.shopFirstProductFrame={
+       cssReady:!!style?.sheet&&style.media==='all',
+       display:getComputedStyle(grid).display,
+       columns:getComputedStyle(grid).gridTemplateColumns,
+       marketWidth:parent.getBoundingClientRect().width,
+       gridWidth:grid.getBoundingClientRect().width,
+      };
+     }).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
      new PerformanceObserver(list=>{
-      for(const entry of list.getEntries())if(!entry.hadRecentInput)window.shopLayoutShifts.push(entry.value);
+      for(const entry of list.getEntries()){
+       if(entry.hadRecentInput)continue;
+       const sources=entry.sources.map(({node,previousRect,currentRect})=>{
+        const el=node?.nodeType===1?node:node?.parentElement;
+        return {label:el?.id||String(el?.className||el?.nodeName||'(detached)'),
+         liveGrid:!!el?.closest(liveLayout),before:previousRect.toJSON(),after:currentRect.toJSON()};
+       });
+       window.shopLayoutShifts.push({time:entry.startTime,value:entry.value,sources});
+      }
      }).observe({type:'layout-shift',buffered:true});
     });
     await page.route('**/*',async route=>{
@@ -164,33 +190,59 @@ test('direct shop keeps the first-paint shell until dedicated CSS loads, and off
      if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
      const rel=url.pathname==='/shop'?'index.html':url.pathname.slice(1);
      if(rel==='komi-shop-v5.css'){
-      requested.resolve();await gate.wait;
-      if(fail)return route.abort();
+      cssRequested.resolve();
+      if(mode!=='css-first')await cssGate.wait;
+      if(mode==='failed')return route.abort();
      }
+     if(rel==='app-main.js'&&mode==='css-first')await appGate.wait;
      const file=path.resolve(root,rel);
      if(!file.startsWith(root+path.sep))return route.abort();
-     try{return await route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]});}
-     catch{return route.fulfill({status:404});}
+     try{
+      let body=await fs.readFile(file);
+      if(mode==='css-first'&&rel==='index.html'){
+       // Model an already available stylesheet: block the first composited
+       // frame rather than accidentally testing another cold CSS transition.
+       // Source selectors, script ordering and the real hydration stay intact.
+       body=body.toString().replace(/<link[^>]+data-komi-deferred-style="(?:base|shop)"[^>]*>/g,
+        tag=>tag.replace('media="print"','media="all"'));
+      }
+      return await route.fulfill({body,contentType:types[path.extname(file)]});
+     }catch{return route.fulfill({status:404});}
     });
     await page.goto(origin+'/shop',{waitUntil:'commit'});
-    await requested.wait;
-    await page.waitForFunction(()=>document.readyState!=='loading'&&!!window.KomiShopV3);
+    await cssRequested.wait;
     const shell=page.locator('#shop.komi-static-shop');
+    if(mode==='css-first'){
+     await page.waitForFunction(()=>!!document.querySelector('link[data-komi-deferred-style="shop"]')?.sheet);
+    }else{
+     await page.waitForFunction(()=>document.readyState!=='loading'&&!!window.KomiShopV3);
+    }
     await shell.getByRole('heading',{name:'Витрина'}).waitFor();
+    assert.equal(await page.evaluate(()=>window.shopFirstProductFrame),undefined);
     assert.equal(await page.locator('#shop:not(.komi-static-shop) .sv3-item').count(),0);
-    gate.resolve();
-    if(fail){
+    cssGate.resolve();appGate.resolve();
+    if(mode==='failed'){
      await shell.getByRole('alert').getByText('Не удалось загрузить товары.').waitFor();
      await shell.getByRole('button',{name:'Повторить'}).waitFor();
+     assert.equal(await page.evaluate(()=>window.shopFirstProductFrame),undefined);
      assert.equal(await page.locator('#shop:not(.komi-static-shop) .sv3-item').count(),0);
-    }else{
-     await page.locator('#shop:not(.komi-static-shop) .sv3-item').first().waitFor();
-     assert.equal(await page.locator('link[data-komi-deferred-style="shop"]').getAttribute('media'),'all');
-     // Allow the observer to deliver the hydration frame, not just its DOM.
-     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-     assert.ok(await page.evaluate(()=>shopLayoutShifts.reduce((sum,value)=>sum+value,0))<.03);
+     continue;
     }
-   }finally{gate.resolve();await page.close();}
+    await page.locator('#shop:not(.komi-static-shop) .sv3-item').first().waitFor();
+    // Allow the observer to deliver the hydration frame, not just its DOM.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const {frame,shifts}=await page.evaluate(()=>({frame:shopFirstProductFrame,shifts:shopLayoutShifts}));
+    assert.equal(frame.cssReady,true,JSON.stringify(frame));
+    assert.equal(frame.display,'grid',JSON.stringify(frame));
+    assert.match(frame.columns,/^[\d.]+px [\d.]+px$/,JSON.stringify(frame));
+    assert.ok(Math.abs(frame.marketWidth-frame.gridWidth)<=1,JSON.stringify(frame));
+    const cls=shifts.reduce((sum,{value,sources})=>{
+     // With an artificial CSS hold, the static shell can get styled before
+     // being replaced. Its title/reservations are not the live grid race.
+     return sum+(mode==='css-first'||sources.some(source=>source.liveGrid)?value:0);
+    },0);
+    assert.ok(cls<.03,JSON.stringify({mode,cls,shifts}));
+   }finally{cssGate.resolve();appGate.resolve();await page.close();}
   }
  }finally{await browser.close();}
 });
