@@ -137,6 +137,7 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
   try{
     for(const width of [320,375,414]){
       const page=await setup(browser,width,{weak:width===320,reduce:width===414});
+      await page.addInitScript(()=>localStorage.setItem('komi-winter-snow','off'));
       await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.KomiMobileMotion&&typeof startHeroAutoSlide==='function');
       await page.evaluate(registry=>{
@@ -307,7 +308,7 @@ test('mobile dock is fully hidden while body-level quick search is open and rest
           const css=getComputedStyle(el);
           return [css.visibility,css.opacity,css.pointerEvents];
         }),['hidden','0','none']);
-        assert.match(await panel.evaluate(el=>getComputedStyle(el,'::backdrop').backgroundColor),/^rgba\(5, 5, 5, 0.9\)$/);
+        assert.equal(await panel.evaluate(el=>getComputedStyle(el,'::backdrop').backgroundColor),'rgba(9, 9, 13, 0.76)');
         assert.equal(await panel.locator('#searchInput').evaluate(el=>document.activeElement===el),true);
       };
       await dock.waitFor();

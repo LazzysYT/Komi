@@ -215,51 +215,62 @@
       '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
-      '<div class="komi-home-heading"><h2 id="komiHomeRecentTitle">Новые серии</h2>' +
-      '<div class="komi-home-release-actions"><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated" aria-label="Все свежие серии">Все серии</a>' +
+      '<div class="komi-home-heading"><h2 id="komiHomeRecentTitle">Свежие серии</h2>' +
+      '<div class="komi-home-release-actions"><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated">Все обновления</a>' +
       '<a class="komi-home-all" href="/schedule" aria-label="Календарь серий">Календарь</a></div>' +
       (entries.length && context.railControls ? context.railControls('home-recent-rail', 'Прокрутка свежих серий') : '') + '</div>' +
       rail + '</section>';
   }
   function renderUpcoming(context = {}) {
-    const today = context.selectedDay || localDayKey(new Date(currentTime(context)));
+    const dates = scheduleDays(currentTime(context));
+    const days = dates.map(localDayKey);
+    const selected = days.includes(context.selectedDay) ? context.selectedDay : '';
+    const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
+    const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+    const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
+      dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
+        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '">' +
+        escape(weekday.format(date)) + '</button>').join('');
     const entries = upcomingEntries(context.animeList, context)
-      .filter(entry=>localDayKey(new Date(entry.date)) === today)
+      .filter(entry => {
+        const day = localDayKey(new Date(entry.date));
+        return selected ? day === selected : days.includes(day);
+      })
       .slice(0, boundedLimit(context));
-    // The storefront only advertises confirmed dates for its selected day. Empty, pending and failed
-    // first loads leave no calendar widget; the existing loader can insert it
-    // later when its schedule has a matching catalogue entry.
-    if (!entries.length) return '';
-    return '<section id="komiHomeUpcoming" class="komi-home-shelf komi-feature-section komi-home-upcoming" aria-labelledby="komiHomeUpcomingTitle">' +
+    const refresh = '<button type="button" class="komi-home-all komi-home-schedule-refresh" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
+      (context.scheduleLoading ? ' disabled aria-busy="true"' : '') +
+      '><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/navigation-icons.svg#refresh-cw"/></svg>Обновить расписание</button>';
+    const status = context.scheduleLoading ? 'Загружаем расписание…' : context.scheduleError ?
+      'Не удалось обновить расписание. Попробуйте ещё раз.' :
+      selected ? 'На выбранный день пока нет подтверждённых дат.' : 'На ближайшую неделю пока нет подтверждённых дат.';
+    const content = entries.length ? cards(entries, context, true) :
+      '<div class="komi-home-calendar-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>' +
+      '<p role="status">' + status + '</p>' + refresh + '</div>';
+    return '<section id="komiHomeUpcoming" class="komi-home-shelf komi-feature-section komi-home-upcoming" aria-labelledby="komiHomeUpcomingTitle" data-selected-day="' + selected + '">' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeUpcomingTitle">Календарь серий</h2>' +
       '<p class="komi-home-subtitle">По расписанию. Озвучка может появиться позже. Время местное.</p></div>' +
-      '<button type="button" class="komi-home-all" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
-      (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + '>Обновить</button></div>' +
-      cards(entries, context, true) +
-      (context.scheduleError ? '<p class="komi-home-subtitle" role="status">Не удалось обновить расписание. Показаны последние подтверждённые даты. Попробуйте ещё раз.</p>' : '') +
+      (entries.length ? refresh : '') + '</div>' +
+      '<div class="komi-home-calendar-days" role="group" aria-label="День эфира">' + buttons + '</div>' +
+      content +
+      (entries.length && context.scheduleError ? '<p class="komi-home-subtitle" role="status">Не удалось обновить расписание. Показаны последние подтверждённые даты. Попробуйте ещё раз.</p>' : '') +
       '</section>';
   }
-  // Refresh only this shelf, preserving the hero and the rest of the storefront.
-  // The section can be absent initially or disappear as its dates expire.
+  // Update only the calendar and restore focus to the day or refresh control.
   function updateUpcoming(container, context = {}) {
     if (!container) return null;
     const document = container.ownerDocument;
     const previous = container.querySelector('#komiHomeUpcoming');
     const footer = container.querySelector('.komi-home-browse-footer');
-    const restoreFocus = !!previous?.contains(document.activeElement);
-    const markup = renderUpcoming(context);
-    let next = null;
-    if (markup) {
-      const template = document.createElement('template');
-      template.innerHTML = markup;
-      next = template.content.firstElementChild;
-      if (previous) previous.replaceWith(next);
-      else container.insertBefore(next, footer || null);
-    } else previous?.remove();
-    if (restoreFocus) {
-      const target = next?.querySelector('.komi-home-all') || footer?.querySelector('.komi-home-catalog-link');
-      target?.focus({preventScroll:true});
-    }
+    const focused = previous?.contains(document.activeElement) ? document.activeElement : null;
+    const dayFocused = focused?.hasAttribute('data-home-schedule-day');
+    const template = document.createElement('template');
+    template.innerHTML = renderUpcoming({...context, selectedDay:context.selectedDay ?? previous?.dataset.selectedDay});
+    const next = template.content.firstElementChild;
+    if (previous) previous.replaceWith(next);
+    else container.insertBefore(next, footer || null);
+    if (focused) (next.querySelector(dayFocused
+      ? '.komi-home-calendar-days [aria-pressed="true"]' : '.komi-home-schedule-refresh') ||
+      next.querySelector('.komi-home-schedule-refresh'))?.focus({preventScroll:true});
     return next;
   }
 

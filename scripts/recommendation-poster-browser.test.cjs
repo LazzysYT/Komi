@@ -40,8 +40,9 @@ for (const width of [390, 1440]) {
           .map(src => '<script defer src="' + src + '"></script>').join('');
       const requests = [];
       const hanging = [];
+      // Keep this fixture on one shelf so scrolling tests the recommendation rail's lazy gate.
       const animeList = Array.from({ length: width < 768 ? 7 : 12 }, (_, i) => ({
-        id: String(90001 + i), title: 'Тайтл ' + i, year: 2026, shikiRating: 9.9 - i / 10,
+        id: String(90001 + i), title: 'Тайтл ' + i, year: 2025, shikiRating: 9.9 - i / 10,
         poster: actualPoster(90001 + i), episodeCount: 0, type: 'tv'
       }));
       await page.route('**/*', async route => {

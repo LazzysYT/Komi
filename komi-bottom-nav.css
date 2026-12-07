@@ -24,25 +24,26 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
     margin: 0;
     padding: 2px max(4px,env(safe-area-inset-right,0px))
       calc(3px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));
-    background: rgb(5 5 5 / .90);
-    -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-    border-top: 1px solid rgb(255 255 255 / .10);
+    background: var(--layout-chrome);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--layout-line);
   }
   body :is(#komiMasthead,.komi-standalone-header) > .komi-bottom-nav > :is(a,button) {
     display: flex; position: relative; flex-direction: column;
     justify-content: center; align-items: center; gap: 4px;
     min-width: 0; min-height: 44px; padding: 3px 0 0;
-    color: #bcbcbc !important; background: transparent !important;
+    color: var(--layout-nav-ink) !important; background: transparent !important;
     border: 0; border-radius: 6px; text-decoration: none; white-space: nowrap;
     font: 650 clamp(9px,2.45vw,11px)/1.15 system-ui,sans-serif;
   }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav svg { width: 20px; height: 20px; flex: 0 0 20px; }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav > :is([aria-current],[aria-pressed="true"]) {
-    color: #fafafa !important;
+    color: var(--layout-ink) !important;
+    background: var(--layout-active) !important;
   }
   .komi-bottom-nav > :is([aria-current],[aria-pressed="true"])::before {
     content: ""; position: absolute; inset: 0 50% auto auto; transform: translateX(50%);
-    width: 24px; height: 2px; border-radius: 2px; background: #fafafa;
+    width: 24px; height: 2px; border-radius: 2px; background: var(--layout-ink);
   }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav > :focus-visible {
     outline: 2px solid #fafafa !important; outline-offset: -2px;

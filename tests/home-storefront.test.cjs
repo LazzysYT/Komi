@@ -16,17 +16,22 @@ function fixture(){
   poster:'https://example.org/'+i+'.jpg',desc:i?'': 'Аниме',shikiRating:8.6-i/10,episodeCount:12,syncStatus:'synced',genres:['Экшен'],episodes:[]}));
  const context={animeList,catalogRevision:1,currentUser:null,resumeReady:true,progress:{},
   renderCard:scope.renderCard,year:scope.komiAnimeYear,type:scope.komiCatalogType,artwork:a=>a.banner||a.poster,
-  describe:value=>value||'',genres:()=>scope.KomiGenreMoods.render({animeList,navigation:true}),schedule:new Map(),now:Date.now()};
+  describe:value=>value||'',genres:()=>scope.KomiGenreMoods.pills(),quickCollections:[['all','Все аниме'],['short','На один вечер']],
+  schedule:new Map(),now:Date.parse('2026-12-07T12:00:00Z')};
  return {scope,context,animeList,render:()=>scope.KomiHomeDiscovery.render(context)};
 }
-test('guest home contains one discovery sequence and no catalog grid, filters, account prompts or leaderboard',()=>{
+test('guest home presents quick filters, distinct shelves and a calendar without a full catalogue grid',()=>{
  const f=fixture(),html=f.render();
- const order=['komi-home-hero','komi-home-popular','komi-home-genres-section','komi-home-browse-footer'];
+ const order=['komi-home-hero','komi-home-genres-section','komi-home-popular','komi-home-current-year','komi-home-upcoming','komi-home-browse-footer'];
  const offsets=order.map(value=>html.indexOf(value));
  assert.ok(offsets.every((value,index)=>value>=0 && (!index || value>offsets[index-1])));
- assert.doesNotMatch(html,/komi-home-upcoming|komi-home-continue|komi-hub-resume|komi-resume-loading|komiLeaderboard|komi-hub-catalog-preview|class="anime-grid"|Все фильтры|Войдите/);
- assert.match(html,/<h2 id="home-recommendations-title">Рекомендуем<\/h2>/);
- assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей|На один вечер/);
+ assert.doesNotMatch(html,/komi-home-continue|komi-hub-resume|komi-resume-loading|komiLeaderboard|komi-hub-catalog-preview|class="anime-grid"|Все фильтры|Войдите/);
+ assert.match(html,/<h2 id="home-recommendations-title">Новинки и продолжения<\/h2>/);
+ assert.match(html,/<h2 id="home-current-year-title">Аниме 2026<\/h2>/);
+ assert.match(html,/class="komi-home-filter-pill" aria-pressed="true"[^>]*>Все аниме/);
+ assert.match(html,/class="komi-home-filter-pill" aria-pressed="false"[^>]*>На один вечер/);
+ assert.match(html,/komi-home-calendar-empty/);
+ assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей/);
 });
 test('winter keeps its collection and controls without an extra editorial card',()=>{
  const f=fixture();
@@ -171,9 +176,11 @@ test('anime hero slides offer watching and details and only active artwork has p
  assert.equal(animeSlides.length,5);
  for(const article of animeSlides) {
   const row=article.match(/<div class="hero-buttons">[\s\S]*?<\/div>/)?.[0]||'';
-  assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,3);
+  assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,4);
   assert.match(row,/class="komi-hero-party"/);
   assert.match(row,/\/anime\/[1-9]\d*#player/);
+  assert.match(row,/>Смотреть сейчас<\/span>/);
+  assert.match(row,/class="komi-hub-info" href="\/anime\/[1-9]\d*"/);
   assert.match(article,/<h2 class="komi-hub-title-text"><a href="\/anime\/[1-9]\d*">/);
  }
  assert.equal((hero.match(/fetchpriority="high"/g)||[]).length,1);
@@ -183,7 +190,7 @@ test('an announcement with no confirmed playback opens the title details',()=>{
  const f=fixture();
  Object.assign(f.animeList[0],{syncStatus:'unmatched',status:'announced'});
  const lead=f.render().match(/<article\b[^>]*data-komi-anime-id="1"[\s\S]*?<\/article>/)?.[0];
- assert.match(lead,/8\.60 \/ 2026 \/ Анонс/);
+ assert.match(lead,/<span>★ 8\.60<\/span> <span>2026<\/span> <span>Анонс<\/span>/);
  assert.match(lead,/<a class="komi-hub-info" href="\/anime\/1"><span>Подробнее<\/span>/);
  assert.doesNotMatch(lead,/#player|Смотреть/);
 });
@@ -207,7 +214,7 @@ test('five real slides retain native title routes and defer unselected artwork',
 });
 test('home genre native links carry the filter and use no expanded catalogue controls',()=>{
  const f=fixture(),html=f.context.genres();
- assert.match(html,/<a href="\/catalog\?genre=%D0%AD%D0%BA%D1%88%D0%B5%D0%BD"/);
+ assert.match(html,/<a class="komi-home-filter-pill" href="\/catalog\?genre=%D0%AD%D0%BA%D1%88%D0%B5%D0%BD"/);
  assert.doesNotMatch(html,/<details|<select|Сортировка|Все фильтры/);
 });
 test('genre navigation resets stale pagination and old category without dropping the selected genre',()=>{
@@ -270,10 +277,12 @@ test('cold home reserves the releases rail without provisional cards; warm shelv
 });
 
 
-test('home genre thumbnails use a bounded editorial seed, not a full catalogue scan',()=>{
- const homeGenres=app.slice(app.indexOf('genres:() => window.KomiGenreMoods.render('),app.indexOf('schedule:komiExternalCalendar,'));
- assert.match(homeGenres,/animeList:Array\.isArray\(window\.KomiHomeSeed\) \? window\.KomiHomeSeed/);
- assert.doesNotMatch(homeGenres,/komiHomeCatalogReady\s*\?\s*animeList/);
+test('home genre pills use native filtered links without requesting thumbnail artwork',()=>{
+ const {scope}=fixture();
+ const html=scope.KomiGenreMoods.pills();
+ assert.match(app,/genres:\(\) => window\.KomiGenreMoods\.pills\(\)/);
+ assert.match(html,/class="komi-home-filter-pill" href="\/catalog\?genre=[^"]+" data-komi-mood-genre="Экшен"/);
+ assert.doesNotMatch(html,/<img\b|data-komi-lazy-src/);
 });
 
 

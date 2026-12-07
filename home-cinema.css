@@ -14,8 +14,13 @@ body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-st
 
 body.komi-media-hub #mainContainer .komi-home-storefront {
   --home-gap: clamp(27px, 3.25vw, 48px);
+  --home-mono-bg: #09090d;
+  --home-mono-panel: #121218;
+  --home-mono-ink: #f4f4f6;
+  --home-mono-muted: #9ca3af;
   gap: var(--home-gap);
 }
+.komi-home-storefront .komi-home-hero { --komi-bg: var(--home-mono-bg); }
 
 body.komi-media-hub #mainContainer .komi-home-storefront > :is(.komi-home-shelf, .komi-home-genres-section, .komi-home-browse-footer) {
   width: 100%;
@@ -156,6 +161,7 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-heading {
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-heading h2, .komi-moods-heading h2) {
   font: 750 clamp(23px, 2.35vw, 34px)/1.14 Manrope, Inter, sans-serif;
   letter-spacing: -.035em;
+  color: var(--home-mono-ink);
 }
 
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-all {
@@ -166,19 +172,111 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-all {
   padding: 6px 0;
   border: 0;
   background: transparent;
-  color: var(--komi-muted);
+  color: var(--home-mono-muted);
   font-size: 13px;
 }
 
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-all:hover {
   background: transparent;
-  color: var(--komi-ink);
+  color: var(--home-mono-ink);
   text-decoration: underline;
   text-underline-offset: .25em;
 }
 
-body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-actions, .komi-home-popular .komi-home-all) {
+body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-actions, .komi-home-popular .komi-home-all, .komi-home-current-year .komi-home-all, .komi-home-upcoming .komi-home-heading .komi-home-all) {
   margin-inline-start: auto;
+}
+
+.komi-home-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.komi-home-filter-row + .komi-home-filter-row { margin-top: 8px; }
+body.komi-media-hub #mainContainer .komi-home-filter-row .komi-home-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 13px;
+  border: 1px solid rgb(255 255 255 / .06);
+  border-radius: 999px;
+  background: var(--home-mono-panel);
+  color: var(--home-mono-muted);
+  text-decoration: none;
+  font: 550 13px/1.2 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+body.komi-media-hub #mainContainer .komi-home-filter-row .komi-home-filter-pill:hover { color: var(--home-mono-ink); }
+body.komi-media-hub #mainContainer .komi-home-filter-row .komi-home-filter-pill[aria-pressed="true"] {
+  background: var(--home-mono-ink);
+  color: var(--home-mono-bg);
+  font-weight: 500;
+}
+
+.komi-home-calendar-days {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(8,minmax(0,1fr));
+  width: min(100%, 28rem);
+  gap: 3px;
+  padding: 4px;
+  margin: 0 0 12px;
+  border: 1px solid rgb(255 255 255 / .06);
+  border-radius: 12px;
+  background: #111116;
+}
+.komi-home-calendar-days button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--home-mono-muted);
+  font: 650 13px/1 Inter, system-ui, sans-serif;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.komi-home-calendar-days button:hover { color: var(--home-mono-ink); }
+.komi-home-calendar-days button[aria-pressed="true"] { background: #22222b; color: var(--home-mono-ink); }
+
+.komi-home-calendar-empty {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px dashed rgb(255 255 255 / .08);
+  border-radius: 14px;
+  background: #111116;
+  color: var(--home-mono-muted);
+}
+.komi-home-calendar-empty p { margin: 0; line-height: 1.45; }
+:is(.komi-home-calendar-empty,.komi-home-schedule-refresh) > svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-schedule-refresh {
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 999px;
+  background: rgb(255 255 255 / .06);
+  color: var(--home-mono-ink);
+}
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-schedule-refresh:not(:disabled):hover {
+  background: rgb(255 255 255 / .12);
+}
+.komi-home-schedule-refresh:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 520px) {
+  .komi-home-calendar-empty { grid-template-columns: auto minmax(0,1fr); }
+  .komi-home-calendar-empty .komi-home-schedule-refresh { grid-column: 2; justify-self: start; }
 }
 
 .komi-home-storefront .komi-home-rail-controls {

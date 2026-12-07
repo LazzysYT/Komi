@@ -2419,14 +2419,9 @@ async function komiLoadCatalogPages() {
                         type:komiCatalogType, artwork:animeArtwork,
                         posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
                         describe:cleanAnimeDescriptionText,
-                        genres:() => window.KomiGenreMoods.render({
-                            // Fixed genre artwork is editorial. Do not search
-                            // the full live catalogue for a thumbnail on cold load.
-                            animeList:Array.isArray(window.KomiHomeSeed) ? window.KomiHomeSeed :
-                                (komiHomePreviewCatalog || []).slice(0,150),
-                            availableGenres:availableGenresList, artwork:animeArtwork,
-                            deferImages:true, navigation:true
-                        }),
+                        genres:() => window.KomiGenreMoods.pills(),
+                        quickCollections:Object.entries(komiCollections),
+                        selectedDay:container.querySelector('#komiHomeUpcoming')?.dataset.selectedDay,
                         schedule:komiExternalCalendar,
                         scheduleLoading:komiCalendarLoading,
                         scheduleError:komiCalendarError
@@ -6416,6 +6411,23 @@ async function komiLoadCatalogPages() {
             });
         }
 
+        function renderKomiHomeSchedule(selectedDay) {
+            const storefront = document.querySelector('.komi-home-storefront');
+            if (!storefront || !window.KomiHomeReleases) return;
+            window.KomiHomeReleases.updateUpcoming(storefront, {
+                animeList, artwork:animeArtwork, schedule:komiExternalCalendar,
+                posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
+                scheduleLoading:komiCalendarLoading, scheduleError:komiCalendarError, selectedDay
+            });
+            window.KomiHomeDiscovery?.observeViewport(storefront);
+        }
+
+        document.addEventListener('click', event => {
+            const day = event.target.closest?.('#komiHomeUpcoming button[data-home-schedule-day]');
+            if (currentView === 'home' && day?.getAttribute('aria-pressed') === 'false')
+                renderKomiHomeSchedule(day.dataset.homeScheduleDay);
+        });
+
         // Fetch public broadcast dates directly as a fallback for delayed GitHub Actions.
         // No secrets or private user information are sent to AniList.
         async function loadKomiEpisodeSchedule(force = false) {
@@ -6471,17 +6483,7 @@ async function komiLoadCatalogPages() {
             } finally {
                 komiCalendarLoading = false;
                 if (currentView === 'schedule') renderKomiScheduleView();
-                if (currentView === 'home') {
-                    const storefront = document.querySelector('.komi-home-storefront');
-                    if (storefront && window.KomiHomeReleases) {
-                        window.KomiHomeReleases.updateUpcoming(storefront, {
-                            animeList, artwork:animeArtwork, schedule:komiExternalCalendar,
-                            posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
-                            scheduleLoading:komiCalendarLoading, scheduleError:komiCalendarError
-                        });
-                        window.KomiHomeDiscovery?.observeViewport(storefront);
-                    }
-                }
+                if (currentView === 'home') renderKomiHomeSchedule();
             }
         }
 

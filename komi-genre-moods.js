@@ -213,5 +213,11 @@
       '</div>';
   }
 
-  root.KomiGenreMoods = Object.freeze({render, toolbar, matches, canonicalName});
+  function pills() {
+    return '<div class="komi-home-filter-row" role="group" aria-label="Жанры">' +
+      MOODS.map(([name]) => '<a class="komi-home-filter-pill" href="/catalog?genre=' + encodeURIComponent(name) +
+        '" data-komi-mood-genre="' + escape(name) + '">' + escape(name) + '</a>').join('') + '</div>';
+  }
+
+  root.KomiGenreMoods = Object.freeze({render, pills, toolbar, matches, canonicalName});
 })(window);

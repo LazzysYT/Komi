@@ -103,7 +103,7 @@ function fixture(initialIndex = 0, cachedPreview = false) {
     komiSessionResolved:true, komiGuestProgress:{},
     komiCatalogRevision:1, komiEpisodeProgress:{}, userAnimeStatuses:{},
     komiExternalCalendar:new Map(), komiCalendarLoading:false, komiCalendarError:'',
-    availableGenresList:[], KomiGenreMoods:{render:() => ''},
+    availableGenresList:[], KomiGenreMoods:{pills:() => ''}, komiCollections:{all:'Все аниме'},
     komiResumeReadyUid:null, komiResumePreview:[], komiLastHomeMarkup:'',
     komiStartupHomeCommitted:false, komiHomeHeroMayPaint:() => true,
     startHeroAutoSlide:() => timerStarts++,

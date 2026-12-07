@@ -25,10 +25,42 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    const controls=nav.locator(':scope > :is(a,button)');
    assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label'))),
     width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party','Магазин']);
+   assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
+   assert.deepEqual(await p.locator('#komiMasthead').evaluate(el=>{
+    const css=getComputedStyle(el,'::before');return [css.backgroundColor,css.borderBottomColor,css.backdropFilter];
+   }),['rgba(11, 11, 16, 0.9)','rgba(255, 255, 255, 0.07)','blur(12px)']);
+   const menuTrigger=p.getByRole('button',{name:'Открыть навигацию'});
+   const menu=p.getByRole('dialog',{name:'Навигация'});
+   await menuTrigger.click();
+   await menu.waitFor();
+   assert.deepEqual(await menu.locator('nav > :is(a,button)').allTextContents(),
+    ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin','Коллекции и паки','Komi Premium']);
+   assert.equal((await menu.boundingBox()).x,0);
+   assert.equal(await menu.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(11, 11, 16, 0.9)');
+   assert.deepEqual(await menu.getByRole('link',{name:'Главная'}).evaluate(el=>{
+    const css=getComputedStyle(el);return [css.backgroundColor,css.color,css.boxShadow];
+   }),['rgb(24, 24, 32)','rgb(244, 244, 246)','rgb(244, 244, 246) 2px 0px 0px 0px inset']);
+   await p.keyboard.press('Escape');
+   await menu.waitFor({state:'hidden'});
+   assert.equal(await menuTrigger.evaluate(el=>document.activeElement===el),true);
+   await menuTrigger.click();
+   await p.mouse.click(width-4,40);
+   await menu.waitFor({state:'hidden'});
+
+   const search=p.getByRole('dialog',{name:'Быстрый поиск'});
+   for(const key of ['Control+k','Meta+k']){
+    await p.keyboard.press(key);
+    await search.waitFor();
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'searchInput');
+    assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
+    await p.keyboard.press('Escape');
+    await search.waitFor({state:'hidden'});
+   }
+   if(width>=768) assert.equal(await p.locator('#komiSearchTrigger kbd').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(30, 30, 38)');
    if(width<768){
     const home=nav.getByRole('link',{name:'Главная'});
     assert.deepEqual(await home.evaluate(el=>[getComputedStyle(el,'::before').height,
-      getComputedStyle(el.querySelector('svg')).color]),['2px','rgb(250, 250, 250)']);
+      getComputedStyle(el.querySelector('svg')).color]),['2px','rgb(244, 244, 246)']);
     assert.ok((await nav.boundingBox()).y>800);
     await nav.getByRole('button',{name:'Профиль',exact:true}).tap();
     await p.locator('#authModal.active').waitFor();
@@ -37,6 +69,11 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     await p.locator('#komiJourneyAccount').tap();
     const account=p.locator('#komiQuickAccess[open]');
     assert.equal(await account.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible(),true);
+    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
+    await account.locator('#komiSoundToggle').click();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'off');
+    await account.locator('#komiSoundToggle').click();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'on');
     await p.keyboard.press('Escape');
     await account.waitFor({state:'hidden'});
    }
@@ -48,7 +85,9 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     ++komiCatalogRevision;
     currentUser={username:'nav-fixture',authUserId:'nav-fixture'};
    });
-   await nav.getByRole('link',{name:'Каталог',exact:true}).click();
+   await menuTrigger.click();
+   await menu.getByRole('link',{name:'Каталог',exact:true}).click();
+   await menu.waitFor({state:'hidden'});
    assert.equal(await nav.getByRole('link',{name:'Каталог',exact:true}).getAttribute('aria-current'),'page');
    await p.evaluate(async()=>{
     komiSessionResolved=true;
@@ -61,6 +100,9 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    const walletRect=await wallet.boundingBox();
    assert.ok(walletRect.x>=0&&walletRect.x+walletRect.width<=width);
    assert.equal(await wallet.locator('#komiHeaderAniCoinValue').textContent(),new Intl.NumberFormat('ru-RU').format(10355));
+   assert.deepEqual(await wallet.evaluate(el=>{
+    const css=getComputedStyle(el);return [css.backgroundColor,css.borderTopColor,css.color];
+   }),['rgba(255, 255, 255, 0.06)','rgba(255, 255, 255, 0.12)','rgb(228, 228, 231)']);
    if(width<768){
     const pagination=p.locator('#komiCatalogMore button').first();
     await pagination.waitFor();

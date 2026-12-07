@@ -65,7 +65,7 @@ test('home title and episode cards do not underline their names, retaining click
         assert.equal(await card.evaluate(node => node.matches(':focus-visible') &&
           getComputedStyle(node).outlineStyle !== 'none'), true);
       }
-      const all = page.getByRole('link', { name: 'Все свежие серии' });
+      const all = page.getByRole('link', { name: 'Все обновления' });
       await all.hover();
       assert.equal(await all.evaluate(decoration), 'underline');
       await title.press('Enter');

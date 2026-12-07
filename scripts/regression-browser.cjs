@@ -346,7 +346,7 @@ async function checkNotifications(page) {
      komiShowAdvancedFilters=false;
      render();
    });
-   const homeMoods=page.locator('.komi-home-storefront .komi-home-genres-section .komi-mood-card');
+   const homeMoods=page.locator('.komi-home-storefront .komi-home-genres-section a.komi-home-filter-pill');
    assert.equal(await homeMoods.count(),8,'Home must render all eight mood links');
    assert.equal(await homeMoods.evaluateAll(nodes=>nodes.every(node=>node.tagName==='A')),true,
      'Genre navigation must use keyboard-accessible native links');

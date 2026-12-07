@@ -28,7 +28,7 @@ test('home puts owner-scoped progress before new episodes and preserves guest re
   currentUser:{authUserId:'owner-1',username:'alice'},resumeReady:true,
   progress:{alice_103:{season:1,index:0,time:94,duration:1440,updated:123},bob_101:{season:1,index:1,time:104,duration:1440,updated:321}}
  }));
- ordered(markup,['komi-home-hero','Продолжить просмотр','komi-home-updated','id="winter-picks"','komi-home-popular','komi-home-genres-section']);
+ ordered(markup,['komi-home-hero','Продолжить просмотр','komi-home-genres-section','komi-home-updated','id="winter-picks"','komi-home-popular']);
  assert.match(markup,/resumeKomiAnime\('103'\).*Продолжить с 1:34/);
  assert.doesNotMatch(markup,/resumeKomiAnime\('101'\)/);
  const releaseMarkup=markup.slice(markup.indexOf('komi-home-updated'),markup.indexOf('id="winter-picks"'));
@@ -51,7 +51,7 @@ test('partial preview makes no fresh-release claim and an empty saved preview ca
  assert.doesNotMatch(warm,/komi-home-release-card/);
  assert.match(warm,/komi-home-popular/);
  const full=discovery.render(input([fresh,privateTitle],{freezePublic:true,publicReady:true,catalogRevision:1}));
- ordered(full,['komi-home-hero','komi-home-updated','komi-home-popular','komi-home-genres-section']);
+ ordered(full,['komi-home-hero','komi-home-genres-section','komi-home-updated','komi-home-popular']);
  assert.doesNotMatch(full,/id="winter-picks"/);
  assert.match(full,/Свежий тайтл/);
  assert.doesNotMatch(full,/data-komi-fresh-placeholder/);
