@@ -766,7 +766,15 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
   body.komi-media-hub #komiFriendsDrawer.open { z-index: 1093 !important; }
 }
 @media (max-width: 768px) {
-  #catalog[data-komi-ssr-catalog] .komi-catalog-quick-chips { min-height: 44px; }
+  body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer #catalog.komi-catalog-v6) > #mainContainer {
+    gap: 8px !important;
+    padding-inline: 10px !important;
+  }
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-card-grid {
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,128px),1fr)) !important;
+    gap: 16px 12px !important;
+  }
+  #catalog[data-komi-ssr-catalog] .komi-catalog-quick-chips { min-height: 50px; }
   #catalog[data-komi-ssr-catalog] .komi-catalog-boot-trigger {
     display: block;
     grid-column: 2;
@@ -777,12 +785,12 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
     background: #0d0d0d;
   }
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-catalog-search {
-    grid-column: 1;
-    min-height: 46px !important;
+    grid-area: 2 / 1;
+    min-height: 50px !important;
   }
-  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-mobile-filter-trigger {
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > :is(.komi-mobile-filter-trigger,.komi-catalog-boot-trigger) {
     display: flex !important;
-    grid-column: 2;
+    grid-area: 2 / 2;
     min-height: 46px;
     white-space: nowrap;
   }

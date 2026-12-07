@@ -4637,12 +4637,14 @@ async function komiLoadCatalogPages() {
         function komiRefreshOpenTitleSearch() {
             const dropdown = document.getElementById('searchDropdown');
             const input = document.getElementById('searchInput');
-            if (!dropdown?.classList.contains('active') || window.KomiHybridSearch?.isUsers(input?.value.trim())) return;
+            const query = input?.value.trim();
+            if (!dropdown?.classList.contains('active') || window.KomiHybridSearch?.isUsers(query)) return;
             const focused = document.activeElement;
             const resultId = dropdown.contains(focused) && focused?.dataset.komiSearchAnimeId;
             const viewAll = dropdown.contains(focused) && focused?.classList.contains('komi-search-view-all');
             const scrollTop = dropdown.scrollTop;
-            showSearchDropdown();
+            if (query) handleInstantSearch(query,true);
+            else showSearchDropdown();
             if (!resultId && !viewAll) return;
             const next = resultId ? [...dropdown.querySelectorAll('[data-komi-search-anime-id]')]
                 .find(result => result.dataset.komiSearchAnimeId === resultId) : dropdown.querySelector('.komi-search-view-all');
@@ -4653,7 +4655,7 @@ async function komiLoadCatalogPages() {
             } else input?.focus({preventScroll:true});
         }
 
-        function handleInstantSearch(q) {
+        function handleInstantSearch(q, preservePartialResults = false) {
             const dd = document.getElementById('searchDropdown');
             if (!dd) return;
             const input = String(q || '');
@@ -4676,6 +4678,10 @@ async function komiLoadCatalogPages() {
                 .sort((a,b)=>b[1]-a[1]||(Number(b[0].shikiRating)||0)-(Number(a[0].shikiRating)||0));
             const matches = ranked.map(([anime])=>anime);
             const results = matches.slice(0,24);
+            // A low-ID batch can briefly replace the ranked first screen while
+            // the full index is loading. Keep the visible suggestions usable.
+            if (preservePartialResults && !results.length && !komiCatalogSearchReady && !catalogInitialLoadFailed &&
+                dd.querySelector('[data-komi-search-anime-id]')) return;
             const progress = komiCatalogSearchProgress();
             const elements=results.map(a=>komiSearchSuggestion(a));
             if (ranked[0]?.[1]>=40 && ranked[0][1]<50) {
