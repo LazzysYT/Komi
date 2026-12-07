@@ -18,15 +18,15 @@
   }
   if (hasSDK()) return;
 
-  // Home is a browse-first surface: defer third-party auto-ad setup until
-  // a visitor actually engages with the page. Other entry routes retain the
-  // ordinary after-paint startup. No audit/browser-specific behavior.
-  function isHomeEntry() {
+  // Give the home artwork and initial player controls time to render before
+  // the third-party auto-ad setup. Start it after the visitor engages.
+  const directWatch = Boolean(document.querySelector?.('meta[name="komi-watch-entry-id"]'));
+  function waitForEngagement() {
     const loc=root.location;
-    return !!loc && /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
-      (!loc.hash || loc.hash==='#home') && !/(?:^|[?&])anime=/.test(loc.search||'');
+    return !!loc && (directWatch || /^\/(?:index\.html)?$/.test(loc.pathname||'') &&
+      (!loc.hash || loc.hash==='#home') && !/(?:^|[?&])anime=/.test(loc.search||''));
   }
-  let engaged = !isHomeEntry();
+  let engaged = !waitForEngagement();
   const engagementEvents=['pointerdown','keydown','scroll','popstate','hashchange'];
   function removeEngagementListeners() {
     for(const name of engagementEvents)root.removeEventListener(name,onEngagement,true);
@@ -35,7 +35,7 @@
     if(engaged)return;
     if(event?.type==='scroll' && Math.abs(root.scrollY||0)<120)return;
     if(event?.type==='keydown' && ['Shift','Control','Alt','Meta','Escape'].includes(event.key))return;
-    if((event?.type==='popstate'||event?.type==='hashchange')&&isHomeEntry())return;
+    if((event?.type==='popstate'||event?.type==='hashchange')&&waitForEngagement())return;
     engaged=true;
     removeEngagementListeners();
     preparePaint();

@@ -10,24 +10,24 @@ const end=app.indexOf('// Let the public catalog load first',start);
 assert.ok(start>=0&&end>start);
 const source=app.slice(start,end)+'\ninitialCatalogPromise;';
 
-function fixture({route='home',ready=false,withImage=false,directTitle=false,seededWatch=false}={}) {
+function fixture({route='home',ready=false,withImage=false,directTitle=false,seededWatch=false,targetedWatch=false}={}) {
   let release, calls=0, next=0;
   const events=new EventTarget(), timers=new Map();
   const image=withImage?Object.assign(new EventTarget(),{complete:ready}):null;
   const promise=new Promise(resolve=>{release=resolve;});
   const context={
     window:Object.assign(events,{KomiHeroDaily:{firstImage:{ready,promise}}}),
-    document:{querySelector:selector=>selector.includes('komi-watch-entry-id')?(seededWatch?{content:'52991'}:null):image},currentView:route,
+    document:{querySelector:selector=>selector.includes('komi-watch-entry-id')?(seededWatch||targetedWatch?{content:'52991'}:null):image},currentView:route,
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
-    komiSeoTitleLookup:directTitle?promise:null,
-    komiWatchEntrySeeded:seededWatch,
+    komiSeoTitleLookup:directTitle||targetedWatch?promise:null,
+    animeList:seededWatch?[{id:'52991',komiDetailsLoaded:true}]:[],
     location:{search:directTitle?'?anime=52991':''},URLSearchParams,
     loadDataFromCloud(){calls++;return Promise.resolve();},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},
     clearTimeout(id){timers.delete(id);}
   };
   const completed=vm.runInNewContext(source,context);
-  return {events,timers,release,completed,calls:()=>calls};
+  return {events,timers,release,completed,animeList:context.animeList,calls:()=>calls};
 }
 
 test('a daily image not yet mounted keeps background catalog requests behind its decode',async()=>{
@@ -91,4 +91,17 @@ test('a seeded player waits for viewer input instead of loading the full catalog
   x.events.dispatchEvent(new Event('keydown'));
   await x.completed;
   assert.equal(x.calls(),1);
+});
+
+test('large titles use the targeted result and fall back to the full catalogue on failure',async()=>{
+  const success=fixture({targetedWatch:true});
+  success.animeList.push({id:'52991',komiDetailsLoaded:true});
+  success.release();
+  await Promise.resolve();
+  assert.equal(success.timers.size,0);
+  assert.equal(success.calls(),0);
+  const failed=fixture({targetedWatch:true});
+  failed.release();
+  await failed.completed;
+  assert.equal(failed.calls(),1);
 });
