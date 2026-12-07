@@ -1,0 +1,63 @@
+name: Isolated real Supabase profile E2E
+on:
+  push:
+    branches: [qa/local-profile-only-auth-20261207]
+permissions:
+  contents: read
+jobs:
+  profile-only-real-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Never run on hosted app/staging/production, and use no repository secrets.
+    if: github.ref == 'refs/heads/qa/local-profile-only-auth-20261207' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned test tools and build the candidate
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright@1.58.2 @supabase/supabase-js@2.119.0 supabase@2.39.2
+          npx playwright install chromium
+          npm run build
+      - name: Start a fresh local Supabase and apply owner policies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cli="$GITHUB_WORKSPACE/node_modules/.bin/supabase"
+          qa="$(mktemp -d)"
+          echo "KOMI_QA_DIR=$qa" >> "$GITHUB_ENV"
+          cd "$qa"
+          "$cli" init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261105_komi_secure_foundation.sql" supabase/migrations/20261105000000_foundation.sql
+          cp "$GITHUB_WORKSPACE/scripts/qa-profile-only-fixture.sql" supabase/migrations/20261105000001_fixture.sql
+          cp "$GITHUB_WORKSPACE/supabase/migrations/202611090005_catalog_cards.sql" supabase/migrations/20261105000002_cards.sql
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261201131607_komi_catalog_watchable_first_screen.sql" supabase/migrations/20261105000003_first_screen.sql
+          "$cli" start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta >"$qa/start.log" 2>&1 || { tail -n 60 "$qa/start.log"; exit 1; }
+          "$cli" status -o json > "$qa/local-status.json"
+          node - "$qa/local-status.json" <<'NODE'
+          const assert = require('node:assert/strict'), fs = require('node:fs');
+          const s = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(s.API_URL, 'http://127.0.0.1:54321', 'Nonlocal Supabase is forbidden');
+          for (const [key, field] of [['KOMI_QA_API','API_URL'],['KOMI_QA_ANON','ANON_KEY'],['KOMI_QA_ADMIN','SERVICE_ROLE_KEY']]) {
+            const value = s[field];
+            assert.ok(typeof value === 'string' && value && !/[\r\n]/.test(value), 'Missing or invalid local ' + field);
+            if (field !== 'API_URL') console.log('::add-mask::' + value);
+            fs.appendFileSync(process.env.GITHUB_ENV, key + '=' + value + '\n');
+          }
+          NODE
+      - name: Test real password auth, owner status mutation and RLS on mobile and desktop
+        run: node scripts/qa-profile-only-real-auth.cjs
+      - name: Stop disposable local services
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${KOMI_QA_DIR:-}" && -x "$GITHUB_WORKSPACE/node_modules/.bin/supabase" ]]; then
+            cd "$KOMI_QA_DIR"
+            "$GITHUB_WORKSPACE/node_modules/.bin/supabase" stop --no-backup
+          fi

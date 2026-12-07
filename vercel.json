@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "qa/local-profile-only-auth-20261207": false
+    }
+  },
   "headers": [
     {
       "source": "/assets/hero/daily/:image([0-9]+-[A-Za-z0-9_-]+\\.webp)",
