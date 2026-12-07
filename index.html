@@ -88,6 +88,7 @@
     <style id="komi-watch-entry-visibility">
     #komiWatchEntry{display:none}
     html.komi-watch-entry body> :not(#komiWatchEntry):not(script):not(style){visibility:hidden!important}
+    html.komi-watch-entry body:has(> #komiWatchEntry[data-komi-watch-preview])> :not(#komiWatchEntry):not(script):not(style){display:none!important}
     html.komi-watch-entry #komiWatchEntry{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:#09090b;color:#f5f5f5;font:600 16px/1.5 system-ui,sans-serif;text-align:center}
     html.komi-watch-entry #komiWatchEntry p{margin:0;max-width:32ch}
     html.komi-watch-entry #komiWatchEntry a{color:#c9c9ce;font-size:14px;padding:8px 12px;border:1px solid #323237;border-radius:9px;text-decoration:none}
@@ -514,7 +515,7 @@
     <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
     <script defer src="./home-hover-preview.js?v=20261206-home-hover"></script>
-    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-interactions-watch-targeted-lookup-reload-profile-porcelain-wallet-ready-collection-porcelain"></script>
+    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-interactions-watch-targeted-lookup-reload-shell-profile-porcelain-wallet-ready-collection-porcelain"></script>
     <script defer src="./catalog-quick-actions.js?v=20261205-cinema-unified"></script>
     <script defer src="./hero-hd-art.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
@@ -526,7 +527,7 @@
     <script defer src="./komi-watch-stats.js?v=20261128-watch-time"></script>
     <script defer src="./player-runtime.js?v=20261203-viewing-path"></script>
     <script defer src="./player-ux.js?v=20261205-cinema-party"></script>
-    <script defer src="./cinema-layout-v3.js?v=20261205-cinema-party"></script>
+    <script defer src="./cinema-layout-v3.js?v=20261207-cinema-entry-layout"></script>
     <script defer src="./cinema-hud-v4.js?v=20261201-viewer-fixes"></script>
     <script defer src="./cinema-clean-v5.js"></script>
     <script defer src="./cinema-watch-monochrome.js?v=20261205-cinema-unified"></script>

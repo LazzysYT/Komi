@@ -44,9 +44,21 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
 
   const inline = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   inline.on('pageerror',error=>console.log('Direct watch page error:',error.message));
+  await inline.addInitScript(()=>{
+   const focus=HTMLElement.prototype.focus;
+   HTMLElement.prototype.focus=function(...args){
+    if(this.matches('#watchModal .komi-player-heading h1')) {
+     window.watchSourceBeforeFocus=document.querySelector('#watchModal .player-wrapper :is(iframe,video)')?.getAttribute('src');
+    }
+    return focus.apply(this,args);
+   };
+  });
   const title = {
    title:'Прямая ссылка — тест',year:2025,poster:'/anime-artwork.svg',
-   episodes:[1,2].map(number=>({number,season:1,sources:{Direct:'https://media.komi.test/test.mp4'}}))
+   episodes:[
+    {number:1,season:1,sources:{Direct:'https://media.komi.test/test.mp4'}},
+    {number:2,season:1,sources:{External:'https://media.komi.test/episode/2'}}
+   ]
   };
   const previousFetch = global.fetch;
   const pages={};
@@ -67,6 +79,7 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   await inline.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(route.request().isNavigationRequest() && route.request().frame()===inline.mainFrame()) documents.push(u.pathname+u.search);
+   if(u.hostname==='media.komi.test'&&u.pathname==='/episode/2')return route.fulfill({contentType:'text/html',body:'<p>External fixture</p>'});
    if(u.origin!=='https://komi.test'||u.pathname.startsWith('/api/'))return route.abort();
    if(u.pathname==='/anime/61469')return route.fulfill({contentType:'text/html',body:pages[u.searchParams.get('autoplay')==='1'?'1':'0']});
    if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:actual});
@@ -79,6 +92,8 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   try {
    await earlyHeading.waitFor({state:'visible',timeout:5000});
    assert.equal(await earlyHeading.textContent(),title.title);
+   assert.equal(await inline.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).display),'none',
+     'Do not lay out the shared homepage chrome under a direct-player first paint');
    await earlyHeading.evaluate(node=>{node.dataset.watchEntryTest='same-heading';});
   } finally {releaseApp();}
   try { await inline.locator('#watchModal.active .komi-player-heading h1').waitFor({timeout:7000}); } catch (error) {
@@ -93,6 +108,11 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   assert.deepEqual(documents,['/anime/61469?episode=2&autoplay=1']);
   assert.equal(await inline.locator('#komiWatchEntryData').count(),0);
   assert.equal(await inline.locator('#komiWatchEntry').isHidden(),true);
+  await inline.waitForFunction(()=>document.activeElement?.matches('#watchModal .komi-player-heading h1'));
+  assert.equal(await inline.evaluate(()=>window.watchSourceBeforeFocus),'https://media.komi.test/episode/2',
+    'The external player is mounted before deferred cold-entry focus');
+  assert.equal(await inline.locator('#mainContainer').locator('.komi-static-catalog,.komi-home-discovery').count(),0,
+    'Player startup never renders a catalogue skeleton or home behind playback');
 
   await inline.locator('#komiPrevEpisode').click();
   await inline.waitForURL(url=>url.searchParams.get('episode')==='1' && url.hash==='#player');
@@ -103,9 +123,17 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   await inline.reload({waitUntil:'domcontentloaded'});
   await episodeLabel.waitFor({timeout:7000});
   assert.match(await episodeLabel.textContent(),/Сезон 1 · Серия 1 из 2/);
+  await inline.waitForFunction(()=>document.activeElement?.matches('#watchModal .komi-player-heading h1'));
+  assert.equal(await inline.evaluate(()=>window.watchSourceBeforeFocus),'https://media.komi.test/test.mp4',
+    'Native playback attaches before deferred cold-entry focus');
   assert.equal(inline.url(),playerUrl.href);
   assert.deepEqual(documents,['/anime/61469?episode=2&autoplay=1',playerUrl.pathname+playerUrl.search]);
   assert.equal(await inline.locator('#komiWatchEntry').isHidden(),true);
+  await inline.evaluate(()=>closeWatchModal());
+  assert.equal(new URL(inline.url()).pathname,'/');
+  assert.equal(await inline.locator('#watchModal').isHidden(),true);
+  assert.notEqual(await inline.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).display),'none',
+    'Closing the player restores the usual app layout');
   await inline.close();
   console.log('PASS direct watch entry switches episodes and reloads the selected episode in one document request');
  }finally{await browser.close();}

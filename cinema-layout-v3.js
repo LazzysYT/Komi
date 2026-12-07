@@ -316,7 +316,9 @@
     hydrateEpisodeFrames(context);
     context.viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === (list ? 'list' : 'grid'))));
     const activeEpisode = context.grid.querySelector('[aria-current="true"]');
-    if (activeEpisode && !context.sidebar.inert) {
+    // The first episode starts at the top of a newly rendered list. Do not
+    // force layout when there is no selected row below it to scroll to.
+    if (activeEpisode && context.index > 0 && !context.sidebar.inert) {
       const offset = activeEpisode.getBoundingClientRect().bottom - context.grid.getBoundingClientRect().bottom;
       if (offset > 0) context.grid.scrollTop += offset;
     }

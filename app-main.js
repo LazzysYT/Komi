@@ -2160,6 +2160,12 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            if (currentView === 'home') {
+                const watchEntryId = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+                // The direct player has its own surface and metadata. Do not lay
+                // out a hidden homepage/skeleton on startup or session restore.
+                if (watchEntryId && location.pathname === '/anime/' + watchEntryId) return;
+            }
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
             const homeAwaitingFreshShelf = home && !home.querySelector(
@@ -6396,6 +6402,12 @@ async function komiLoadCatalogPages() {
             // explicit iframe voice choice. This does not persist automatic fallbacks.
             const continuingWatch = String(window.komiActiveAnimeId) === String(id) &&
                 document.getElementById('watchModal')?.classList.contains('active');
+            const directColdEntry = !continuingWatch &&
+                document.documentElement?.classList.contains('komi-watch-entry') &&
+                document.querySelector('meta[name="komi-watch-entry-id"]')?.content === String(anime.id);
+            // Read this before building the player. Scrolling to the same
+            // position after mounting would force layout of the entire surface.
+            const resetEntryScroll = !directColdEntry || window.scrollY > 0;
             const audioLanguage = KomiPlayerCore.playbackAudioLanguage(currentUser?.audioLanguage);
             const accountId = currentUser?.authUserId;
             const titleVoice = accountId
@@ -6436,7 +6448,7 @@ async function komiLoadCatalogPages() {
                 const skip = document.querySelector('.komi-skip-link');
                 if (skip) skip.href = '#watchModal';
                 document.documentElement?.classList.remove('komi-watch-entry');
-                if (opening) window.scrollTo?.({top:0,behavior:'instant'});
+                if (opening && resetEntryScroll) window.scrollTo?.({top:0,behavior:'instant'});
             };
             if (!anime.komiDetailsLoaded || anime.komiDetailsLoadedAt !== anime.komiCardUpdatedAt) {
                 const modal = document.getElementById('watchModal');
@@ -7026,9 +7038,18 @@ async function komiLoadCatalogPages() {
             window.KomiMobileSheets?.ensureWatchDock?.();
             const watchEntryFocus = returnWatchFocus || (!continuingWatch ? '.komi-player-heading h1' : '');
             if (watchEntryFocus && document.activeElement === document.body) {
-                const control = document.querySelector('#watchModalContent ' + watchEntryFocus);
-                if (control?.getClientRects().length && !control.disabled && !control.closest('[hidden]'))
-                    control.focus({preventScroll:true});
+                const focusWatchEntry = () => {
+                    if (requestToken !== komiDetailOpenToken || document.activeElement !== document.body) return;
+                    const control = document.querySelector('#watchModalContent ' + watchEntryFocus);
+                    if (control?.getClientRects().length && !control.disabled && !control.closest('[hidden]'))
+                        control.focus({preventScroll:true});
+                };
+                // The player and source start immediately. Wait for one normal
+                // layout before inspecting focusability on a cold direct entry;
+                // episode changes still restore the previous control immediately.
+                if (directColdEntry && typeof window.requestAnimationFrame === 'function')
+                    window.requestAnimationFrame(() => window.requestAnimationFrame(focusWatchEntry));
+                else focusWatchEntry();
             }
             void komiMountFollowButton(anime);
         }
