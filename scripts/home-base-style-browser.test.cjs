@@ -19,7 +19,10 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
         if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
         return route.fulfill({path:file});
       });
+      let collectionLoads=0;
+      page.on('request',request=>{if(new URL(request.url()).pathname==='/komi-collection.js')collectionLoads++;});
       await page.goto(origin,{waitUntil:'load'});
+      assert.equal(collectionLoads,0,'homepage should not load the collection renderer');
       const state=()=>page.evaluate(()=>{
         const base=document.querySelector('link[data-komi-deferred-style="base"]');
         return {media:base?.media,loaded:Boolean(base?.sheet),first:Boolean(document.querySelector('[data-komi-first-paint]'))};
@@ -40,6 +43,10 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
       assert.equal(await state().then(x=>x.media),'all');
       await page.goto(origin+'/catalog',{waitUntil:'load'});
       assert.equal(await state().then(x=>x.media),'all');
+      await page.locator('#komiLayoutMenu').click();
+      await page.locator('#komiLayoutNavigation').getByRole('link',{name:'Коллекции и паки',exact:true}).click();
+      await page.locator('#mainContainer .kc-page').waitFor();
+      assert.equal(collectionLoads,1,'the collection renderer loads once when opened');
       await page.close();
     }
   }finally{await browser.close();}

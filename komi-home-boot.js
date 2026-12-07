@@ -146,7 +146,7 @@
   const routeModuleTags = () => [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
   // Unlike the catalog's deferred boot, the watch cover starts before
   // the parser reaches the placeholders at the end of the document.
-  if (canonicalWatch || routeModuleTags().length) {
+  {
     const pendingModules = new Map();
     const waitingViews = new Set();
     window.komiWaitForCatalogModules = (view, ready) => {

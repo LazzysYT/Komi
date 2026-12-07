@@ -204,13 +204,21 @@
       } else if (data.kind === 'write') {
         const cards=incoming;
         incoming=[];
+        if (data.snapshot) {
+          let items;
+          try {
+            if (!root.KomiHomeSnapshot) root.importScripts('/komi-home-snapshot.js?v=20261207-sample-worker');
+            items=root.KomiHomeSnapshot.sample(cards,root.KomiPlayerCore.titleReleaseYear,root.KomiPlayerCore.titleTypeLabel);
+          } catch {}
+          root.postMessage({kind:'snapshot',items});
+        }
         root.postMessage({kind:'done',result:await write(cards)});
       }
     };
     return;
   }
   const workerUrl = root.document?.currentScript?.src;
-  function background(kind,cards) {
+  function background(kind,cards,onSnapshot) {
     if (!workerUrl || typeof root.Worker !== 'function' || !root.indexedDB) return null;
     return new Promise((resolve,reject)=>{
       const worker = new root.Worker(workerUrl);
@@ -230,7 +238,7 @@
         finish(()=>reject(new Error('Public catalog cache worker unavailable')));
       };
       const next = () => {
-        if(offset>=cards.length) worker.postMessage({kind:'write'});
+        if(offset>=cards.length) worker.postMessage({kind:'write',snapshot:Boolean(onSnapshot)});
         else {
           worker.postMessage({kind:'append',rows:cards.slice(offset,offset+CHUNK_SIZE)});
           offset+=CHUNK_SIZE;
@@ -241,6 +249,7 @@
         try {
           if (kind==='read' && data.kind==='data') received.push(...data.rows);
           else if (kind==='write' && data.kind==='next') next();
+          else if (kind==='write' && data.kind==='snapshot') onSnapshot?.(data.items);
           else if (data.kind==='done') finish(()=>resolve(kind==='read'
             ? data.result>=48 && data.result===received.length ? received : null
             : data.result===true));
@@ -252,9 +261,14 @@
   }
   root.KomiPublicCatalogCache={
     read:()=>background('read')?.catch(read) ?? read(),
-    write:cards=>Array.isArray(cards) && cards.length>=48 && cards.length<=MAX_RECORDS
-      ? background('write',cards)?.catch(()=>write(cards)) ?? write(cards)
-      : Promise.resolve(false),
+    write:(cards,onSnapshot)=>{
+      if (!Array.isArray(cards) || cards.length<48 || cards.length>MAX_RECORDS) return Promise.resolve(false);
+      const fallback=()=>{
+        onSnapshot?.();
+        return write(cards);
+      };
+      return background('write',cards,onSnapshot)?.catch(fallback) ?? fallback();
+    },
     project
   };
 })(typeof window==='undefined'?globalThis:window);

@@ -540,15 +540,22 @@ async function komiLoadCatalogPages() {
         komiHomePreviewCatalog = null;
         // First render must not wait for selection, serialization or storage.
         const cacheRevision = komiCatalogRevision;
-        const writeSnapshot = () => {
+        // Both the complete cache and the small storefront sample use the
+        // same public records. Rank the sample in the cache worker as well.
+        const saveSnapshot = items => {
             if (cacheRevision !== komiCatalogRevision) return;
-            window.KomiHomeSnapshot?.write(catalog, komiAnimeYear, komiCatalogType);
+            if (Array.isArray(items)) window.KomiHomeSnapshot?.persist(items);
+            else {
+                const fallback = () => {
+                    if (cacheRevision === komiCatalogRevision)
+                        window.KomiHomeSnapshot?.write(catalog, komiAnimeYear, komiCatalogType);
+                };
+                if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fallback,{timeout:8000});
+                else setTimeout(fallback,1500);
+            }
         };
-        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(writeSnapshot,{timeout:8000});
-        else setTimeout(writeSnapshot,1500);
-        // Persist only public, view-projected fields. Account data is never cached.
-        // Start cache projection after yielding the visible final render.
-        void komiCatalogYield().then(() => window.KomiPublicCatalogCache?.write(catalog)).catch(()=>{});
+        void komiCatalogYield().then(() => window.KomiPublicCatalogCache?.write
+            ? window.KomiPublicCatalogCache.write(catalog,saveSnapshot) : saveSnapshot()).catch(()=>{});
         komiStoreReadyResume();
         console.log(`Komi Anime Hub: загружено ${animeList.length} аниме из anime_catalog`);
     } catch (err) {
@@ -5405,6 +5412,10 @@ async function komiLoadCatalogPages() {
                     const unchangedGuestCatalog = !currentUser && currentView === 'catalog' &&
                         !document.body.classList.contains('komi-authenticated') &&
                         document.querySelector('#mainContainer #catalog #komiCatalogSearchInput');
+                    // The mounted guest storefront only needs a new content render
+                    // if session resolution reveals saved guest watch history.
+                    const unchangedGuestHome = !currentUser && currentView === 'home' &&
+                        komiStartupHomeCommitted && !Object.keys(komiGuestProgress || {}).length;
                     komiSessionResolved = true;
                     window.komiSignalPlaybackAccountReady?.();
                     if (currentUser?.authUserId) {
@@ -5418,7 +5429,7 @@ async function komiLoadCatalogPages() {
                     // Drop the previously authenticated target before painting the own-profile route.
                     if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).has('profile'))
                         profileTargetUser = null;
-                    if (signedOutShop || unchangedGuestCatalog) renderHeaderUser();
+                    if (signedOutShop || unchangedGuestCatalog || unchangedGuestHome) renderHeaderUser();
                     else render();
                     window.resumeKomiPartyInvite?.(false);
                     return;

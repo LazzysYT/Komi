@@ -12,10 +12,10 @@ test('catalog snapshot uses a same-origin worker, accepts legacy data and recove
     if(url.pathname==='/'){
       res.setHeader('content-type','text/html');
       res.setHeader('content-security-policy',"default-src 'self'; script-src 'self'; worker-src 'self'");
-      return res.end('<!doctype html><script defer src="/player-core.js"></script><script defer src="/komi-public-catalog-cache.js?v=worker-test"></script>');
+      return res.end('<!doctype html><script defer src="/player-core.js"></script><script defer src="/komi-home-snapshot.js"></script><script defer src="/komi-public-catalog-cache.js?v=worker-test"></script>');
     }
     const name=url.pathname.slice(1);
-    if(!['komi-public-catalog-cache.js','player-core.js'].includes(name) ||
+    if(!['komi-public-catalog-cache.js','player-core.js','komi-home-snapshot.js'].includes(name) ||
        (!serveWorker && req.headers['sec-fetch-dest']==='worker')){
       res.statusCode=404; return res.end();
     }
@@ -45,11 +45,13 @@ test('catalog snapshot uses a same-origin worker, accepts legacy data and recove
       db.close();
       const cache=window.KomiPublicCatalogCache;
       const legacy=await cache.read();
-      const written=await cache.write(rows);
+      let sampleMatches=false;
+      const same=JSON.stringify(window.KomiHomeSnapshot.sample(rows,KomiPlayerCore.titleReleaseYear,KomiPlayerCore.titleTypeLabel));
+      const written=await cache.write(rows,items=>{sampleMatches=JSON.stringify(items)===same;});
       const clean=await cache.read();
-      return {legacy:legacy.length,written,count:clean.length,last:clean.at(-1).title,privateField:clean[0].episodes.length};
+      return {legacy:legacy.length,written,count:clean.length,last:clean.at(-1).title,privateField:clean[0].episodes.length,sampleMatches};
     });
-    assert.deepEqual(result,{legacy:48,written:true,count:10491,last:'Title 10491',privateField:0});
+    assert.deepEqual(result,{legacy:48,written:true,count:10491,last:'Title 10491',privateField:0,sampleMatches:true});
     assert.equal(workers.length,3);
     assert.ok(workers.every(url=>url.endsWith('/komi-public-catalog-cache.js?v=worker-test')));
     serveWorker=false;

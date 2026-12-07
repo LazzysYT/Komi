@@ -46,7 +46,10 @@ function rewriteStartup(html){
     const {start,end}=targets[i];
     built=built.slice(0,start)+(i===0?entryTag:'')+built.slice(end);
   }
-  return built;
+  // The collections renderer is used on request. Direct and SPA entry
+  // both share the same route loader as the watch/catalog entry points.
+  return built.replace(/<script defer src="\.\/(komi-collection)(\.js[^"\s]*)"><\/script>/,
+    '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
 }
 
 function prepareStartup(root){

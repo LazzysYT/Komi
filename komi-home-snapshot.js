@@ -118,17 +118,19 @@
       return items.length >= 5 ? items : null;
     } catch { return null; }
   }
-  function write(catalog, yearFn, typeFn) {
-    if (!Array.isArray(catalog) || catalog.length < 48) return;
+  function persist(items) {
+    if (!Array.isArray(items) || items.length < 5 || items.length > MAX_ITEMS) return;
     try {
-      const items = sample(catalog, yearFn, typeFn);
-      if (items.length < 5) return;
       root.localStorage?.setItem(KEY, JSON.stringify({version:2,savedAt:Date.now(),items}));
     } catch {
       // Quota/private browsing must never interrupt the live catalog.
     }
   }
-  const api = {read, write, sample, featured, KEY};
+  function write(catalog, yearFn, typeFn) {
+    if (!Array.isArray(catalog) || catalog.length < 48) return;
+    try { persist(sample(catalog,yearFn,typeFn)); } catch {}
+  }
+  const api = {read, write, sample, featured, persist, KEY};
   root.KomiHomeSnapshot = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);
