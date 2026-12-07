@@ -80,6 +80,9 @@ test('schedule opens directly, filters by local day and retains known dates afte
       const shell = page.locator('.komi-schedule');
       const airings = shell.locator('[data-schedule-airings]');
       await airings.getByRole('link', {name:/Вечерний эфир/}).waitFor({timeout:10000});
+      assert.equal(await shell.getByRole('button', {name:/1 декабря/}).getAttribute('aria-pressed'), 'true');
+      assert.equal(await airings.getByRole('link').count(), 1);
+      await shell.getByRole('button', {name:'Все дни'}).click();
       assert.equal(await airings.getByRole('link').count(), 2);
       assert.match(await airings.getByRole('link', {name:/После полуночи/}).innerText(), /00:30/);
       const secondPoster = airings.getByRole('link',{name:/После полуночи/}).locator('img');
@@ -125,6 +128,14 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.equal(await fresh.getAttribute('data-komi-lazy-src'),null);
       await page.goBack();
       await shell.getByRole('heading', {name:'Календарь серий'}).waitFor();
+      // At 23:00 Kyiv the earlier airing has passed; tomorrow is now the first nonempty day.
+      await page.clock.setFixedTime(new Date('2026-12-01T21:00:00Z'));
+      requests = 0;
+      await page.reload({waitUntil:'domcontentloaded'});
+      await airings.getByRole('link', {name:/После полуночи/}).waitFor({timeout:10000});
+      assert.equal(await shell.getByRole('button', {name:/1 декабря/}).getAttribute('aria-pressed'), 'false');
+      assert.equal(await shell.getByRole('button', {name:/2 декабря/}).getAttribute('aria-pressed'), 'true');
+      assert.equal(await airings.getByRole('link').count(), 1);
       await page.close();
     }
   } finally { await browser.close(); }

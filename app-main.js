@@ -2410,7 +2410,7 @@ async function komiLoadCatalogPages() {
                         resumePreview:komiResumePreview,
                         currentSlideIndex, renderCard, year:komiAnimeYear, playable:komiCatalogPlayable,
                         type:komiCatalogType, artwork:animeArtwork,
-                        posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
+                        posterSource:(anime, native) => komiCardPosterSource(anime.poster || anime.banner, native),
                         describe:cleanAnimeDescriptionText,
                         genres:() => window.KomiGenreMoods.render({
                             // Fixed genre artwork is editorial. Do not search
@@ -4106,11 +4106,11 @@ async function komiLoadCatalogPages() {
         }
         // Shikimori's legacy REST image API exposes original and preview sizes.
         // Prefer the smaller size in cards without rewriting saved anime metadata.
-        function komiCardPosterSource(raw, catalog = false) {
+        function komiCardPosterSource(raw, preferNative = false) {
             const original = komiSafeUrl(raw) || '/anime-artwork.svg';
             const usePreview = /^https:\/\/shikimori\.(?:one|io)\/system\/animes\/original\/[0-9]+\.jpg(?:\?[0-9]+)?$/i.test(original);
             const preferred = usePreview ? original.replace('/system/animes/original/', '/system/animes/preview/') : original;
-            const format = catalog && typeof komiCatalogPosterUrl === 'function' ? komiCatalogPosterUrl :
+            const format = preferNative && typeof komiCatalogPosterUrl === 'function' ? komiCatalogPosterUrl :
                 typeof komiCachedPosterUrl === 'function' ? komiCachedPosterUrl : null;
             const proxied = format ? format(preferred) : preferred;
             return {preferred:proxied, original:usePreview ? original : '', direct:proxied !== preferred ? preferred : ''};
@@ -4149,7 +4149,7 @@ async function komiLoadCatalogPages() {
         function renderKomiCatalogCard(anime) {
             return renderCard(anime, {variant:'catalog'});
         }
-        function renderCard(anime, {variant='catalog', deferArtwork=true, profileStatus=null} = {}) {
+        function renderCard(anime, {variant='catalog', deferArtwork=true, profileStatus=null, nativePoster=false} = {}) {
             const id=String(anime.id);
             if (!/^[1-9][0-9]{0,14}$/.test(id)) return '';
             const year=komiAnimeYear(anime);
@@ -4159,7 +4159,7 @@ async function komiLoadCatalogPages() {
             const name=escapeFriendHtml(anime.title||anime.originalTitle||'Без названия');
             const inCatalog=variant==='catalog';
             const watchRelated=variant==='watch-related';
-            const source=komiCardPosterSource(anime.poster || anime.banner,inCatalog);
+            const source=komiCardPosterSource(anime.poster || anime.banner,inCatalog || nativePoster);
             const counts=KomiPlayerCore.episodeInventory(anime,id);
             const episodeText=counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                 KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';

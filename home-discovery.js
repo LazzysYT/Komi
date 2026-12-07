@@ -354,7 +354,7 @@
       const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
       const tiles = popularTitles(animeList, Number.isFinite(context.now) ? context.now : Date.now(), recentIds);
       const markup = shelf('Рекомендуем', 'Новинки и продолжения сезона', tiles, 'all',
-        anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-popular',
+        anime => context.renderCard(anime, {variant:'discovery', nativePoster:true}), 'komi-home-popular',
         'home-recommendations', railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
         '<div class="komi-home-genres-section komi-feature-section">' + genres + '</div>';
       return {markup, ids:tiles.map(id)};
@@ -613,6 +613,12 @@
           node.src=source;
           root.komiActivateVisiblePoster(node);
         } else if (root.komiActivateVisiblePoster && node.hasAttribute('data-komi-release-poster')) {
+          if (node.closest('#home-recent-rail')) {
+            // These covers have reached the shelf observer. Start the visible
+            // cover normally, rather than leaving it behind the hidden images.
+            node.loading='eager';
+            node.fetchPriority='auto';
+          }
           node.src=source;
           root.komiActivateVisiblePoster(node);
         } else {node.loading='eager';node.src=source;}

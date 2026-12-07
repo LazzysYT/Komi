@@ -152,6 +152,7 @@
   const catalogPosterStates = new WeakMap();
   const catalogPosterHedgeMs = 1500;
   const catalogPosterDeadlineMs = 8500;
+  const freshPosterPrimaryGraceMs = 6000;
   const winterPosterQuietMs = 4800;
   // Under contention, let a stalled origin keep its slot briefly, not
   // until every cover sharing the same deadline has already fallen back.
@@ -288,9 +289,25 @@
     let winterStarted = quietMs ? root.performance.now() : 0;
     const stagger = quietMs ? (winterPosterSequence++ % 3)*110 : 0;
     let winterHedgeAt = winterStarted+winterPosterHedgeMs+stagger;
+    function settleDeadline() {
+      finish(primaryReady() ? img : null);
+    }
     function armDeadline() {
       clearTimeout(deadline);
-      deadline = setTimeout(() => finish(primaryReady() ? img : null), catalogPosterDeadlineMs);
+      deadline = setTimeout(() => {
+        if (initialFailed || primaryReady() || !img.isConnected || root.document.visibilityState === 'hidden' ||
+            !/^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/cover\//.test(preferred)) return settleDeadline();
+        const recent = img.closest('#home-recent-rail');
+        if (!recent) return settleDeadline();
+        const image = img.getBoundingClientRect(), rail = recent.getBoundingClientRect();
+        const viewport = root.document.documentElement;
+        const visible = Math.min(image.right, rail.right, viewport.clientWidth) > Math.max(image.left, rail.left, 0) &&
+          Math.min(image.bottom, rail.bottom, viewport.clientHeight) > Math.max(image.top, rail.top, 0);
+        // Leave an already in-flight direct request alive slightly longer
+        // only if its new-episode card is now actually on screen.
+        if (visible) deadline = setTimeout(settleDeadline, freshPosterPrimaryGraceMs);
+        else settleDeadline();
+      }, catalogPosterDeadlineMs);
     }
     function armQuietTimer() {
       clearTimeout(quietTimer);
