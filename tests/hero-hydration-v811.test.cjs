@@ -98,7 +98,7 @@ function fixture(initialIndex = 0, cachedPreview = false) {
   const scope = {
     container, document:{createElement:() => ({content:new Node('#fragment'),
       set innerHTML(markup) {this.content = parse(markup);}})},
-    currentUser:null, currentSlideIndex:initialIndex, komiHomeCatalogReady:false,
+    currentUser:null, currentSlideIndex:initialIndex, komiHomeCatalogReady:false,komiHomeFeed:null,
     komiHomeHasSavedPreview:cachedPreview, catalogInitialLoadFailed:false,
     komiSessionResolved:true, komiGuestProgress:{},
     komiCatalogRevision:1, komiEpisodeProgress:{}, userAnimeStatuses:{},
