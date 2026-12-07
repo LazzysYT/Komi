@@ -264,21 +264,6 @@
     const extrasSummary = content.querySelector('.komi-clean-extras > summary');
     if (extrasSummary) extrasSummary.textContent = 'Подробнее об аниме';
 
-    // The follow control is mounted asynchronously by app-main.js; moving the
-    // existing button preserves its Supabase subscriptions and click handler.
-    function attachBell() {
-      if (!sideHead?.isConnected) return;
-      const host = content.querySelector('.komi-episode-follow-control');
-      if (!host) return;
-      if (host.parentElement !== sideHead) sideHead.append(host);
-      host.removeAttribute('style');
-      host.querySelector('button')?.setAttribute('aria-label', host.querySelector('button')?.textContent || 'Уведомления о новых сериях');
-    }
-    attachBell();
-    const bellObserver = new MutationObserver(attachBell);
-    bellObserver.observe(content, {childList:true,subtree:true,characterData:true});
-    context.abort?.signal.addEventListener('abort', () => bellObserver.disconnect(), {once:true});
-
     const closeMenus = event => {
       for (const details of content.querySelectorAll('.komi-deck-more[open], .komi-status-picker[open]')) {
         if (event.type === 'keydown' || !details.contains(event.target)) details.open = false;
@@ -295,19 +280,6 @@
     if (context) refineWatch(context, settings);
     return context;
   };
-
-  if (root.KomiComments && typeof root.KomiComments.mount === 'function') {
-    const previousCommentsMount = root.KomiComments.mount;
-    root.KomiComments.mount = function mountInlineComments(animeId, episodeContext) {
-      const result = previousCommentsMount(animeId, episodeContext);
-      const content = document.getElementById('watchModalContent');
-      const stage = content?.querySelector('.komi-watch-stage');
-      const section = content?.querySelector('#komiAnimeComments');
-      if (!stage || !section) return result;
-      stage.append(section);
-      return result;
-    };
-  }
 
   // A detail action opens the existing anime details accordion; the card itself
   // still opens the episode normally, including on touch screens.

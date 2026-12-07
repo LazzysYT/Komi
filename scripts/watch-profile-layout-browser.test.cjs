@@ -122,6 +122,9 @@ test('real episode route uses the shared header and preserves episode, source an
       const masthead=page.locator('.komi-hub-overlay');
       await heading.waitFor();
       await frame.waitFor();
+      await sidebar.locator('.komi-watch-side-heading .komi-episode-follow-control')
+        .getByRole('button',{name:/уведомлен/}).waitFor();
+      assert.equal(await screen.locator('.komi-watch-stage > #komiAnimeComments').count(),1);
       assert.match(await frame.getAttribute('src'),/^https:\/\/kodikplayer\.com\/player\?episode=2$/);
       assert.equal(new URL(page.url()).hash,'#player');
       assert.equal(await masthead.getByRole('button',{name:'Быстрый поиск',exact:true}).isVisible(),true);

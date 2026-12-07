@@ -7399,13 +7399,18 @@ async function komiLoadCatalogPages() {
             if (!content || !Number.isSafeInteger(animeId) || animeId <= 0) return;
             const host = document.createElement('div');
             host.className = 'komi-episode-follow-control';
-            host.style.cssText = 'padding:8px 0;display:flex;gap:8px;align-items:center';
             const button = document.createElement('button');
             button.type = 'button'; button.className = 'btn-secondary';
             host.append(button);
-            const heading = content.querySelector('h2,h3');
-            if (heading) heading.insertAdjacentElement('afterend',host);
-            else content.prepend(host);
+            const sidebarHeading = content.querySelector('.komi-watch-stage .komi-watch-sidebar .komi-watch-side-heading');
+            if (sidebarHeading) sidebarHeading.append(host);
+            else {
+                host.style.cssText = 'padding:8px 0;display:flex;gap:8px;align-items:center';
+                const heading = content.querySelector('h2,h3');
+                if (heading) heading.insertAdjacentElement('afterend',host);
+                else content.prepend(host);
+            }
+            // The button's text is also its accessible name, including loading and error states.
             const owner = currentUser?.authUserId;
             if (!owner || !_supabase) {
                 button.textContent = '🔔 Войти для уведомлений о сериях';

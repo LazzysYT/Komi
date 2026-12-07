@@ -703,7 +703,8 @@
         status.setAttribute('aria-live', 'polite');
         section.append(status);
         section.append(element('div', 'komi-comments-list'));
-        container.append(section);
+        const stage = container.querySelector('.komi-watch-stage');
+        (stage || container).append(section);
         refreshAuth();
         selectThread(view, scope);
         return section;
