@@ -44,6 +44,7 @@ const sdk=`
 `;
 const server=createServer(async (req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/legacy-cache-fixture')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><title>Cache fixture</title>');
   if(url.pathname==='/catalog') {
     req.query=Object.fromEntries(url.searchParams);
     return catalog(req,res);
@@ -103,7 +104,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     const expected=await domIds(page);
     assert.deepEqual(expected.slice(0,3),['4749','4750','4751']);
     const first=page.locator('#komiCatalogGrid article').first();
-    assert.match(await first.locator('small').textContent(),/^Сериал · 2027\b/);
+    assert.equal(await first.locator('small').textContent(),'2027 • Сериал • Анонс');
     assert.equal(await first.locator('img').getAttribute('fetchpriority'),'high');
     await page.waitForFunction(async()=>Boolean((await KomiPublicCatalogCache.read())?.length));
 
@@ -159,30 +160,26 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     }
     assert.equal(await page.evaluate(()=>komiCatalogDubsLive),false,'Warm catalog is already visible with live data delayed');
     assert.deepEqual(await domIds(page),expected,'The public cache retains default ranking');
-    assert.match(await first.locator('small').textContent(),/^Сериал · 2027\b/);
+    assert.equal(await first.locator('small').textContent(),'2027 • Сериал • Анонс');
     await page.evaluate(()=>window.releaseCatalog());
     await waitForComplete(page);
     assert.deepEqual(await domIds(page),expected,'Live hydration from identical rows must not swap the visible list');
 
-    // The last completed loader queues its write after idle. Complete both
-    // FIFO idle work and the existing write before simulating an old record.
-    await page.evaluate(async()=>{
-      await new Promise(r=>requestIdleCallback(r,{timeout:2500}));
-      await KomiPublicCatalogCache.write(animeList);
-    });
-    // The old cache used the same store but lost numeric years. Invalidating
-    // its record must lead to the skeleton, never a stale rating-only grid.
-    await page.evaluate(()=>new Promise((resolve,reject)=>{
+    // Wait for the real cached scan. Write an independent old payload rather
+    // than treating the current chunked record as an old single-record cache.
+    assert.equal(await page.evaluate(()=>KomiPublicCatalogCache.write(animeList)),true);
+    await page.goto(base+"/legacy-cache-fixture",{waitUntil:"domcontentloaded"});
+    const legacy=rows.map(row=>({id:String(row.shikimori_id),title:row.data.title}));
+    await page.evaluate(items=>new Promise((resolve,reject)=>{
       const open=indexedDB.open('komi-public-catalog-v1',1);
-      open.onerror=reject;
+      open.onerror=()=>reject(open.error);
       open.onsuccess=()=>{
         const db=open.result,tx=db.transaction('catalog','readwrite'),store=tx.objectStore('catalog');
-        const read=store.get('latest');
-        read.onsuccess=()=>store.put({...read.result,version:2,items:read.result.items.map(a=>({...a,year:undefined}))},'latest');
+        store.put({version:2,savedAt:Date.now(),items},'latest');
         tx.oncomplete=()=>{db.close();resolve();};
-        tx.onerror=reject;
+        tx.onabort=tx.onerror=()=>{db.close();reject(tx.error);};
       };
-    }));
+    }),legacy);
     await page.goto(base+'/catalog?year=2027&q='+encodeURIComponent('Премьера теста'),{waitUntil:'domcontentloaded'});
     await waitForPartial(page);
     assert.equal(await page.locator('.komi-catalog-card').count(),0);
@@ -193,7 +190,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     assert.deepEqual(await domIds(page),['4749']);
     assert.equal(new URL(page.url()).searchParams.get('year'),'2027');
     assert.deepEqual(errors,[]);
-    console.log('PASS '+width+'px: no partial flash, real v3 warm snapshot agrees with live, v2 discarded, URL filters retained');
+    console.log('PASS '+width+'px: no partial flash, real warm snapshot agrees with live, v2 discarded, URL filters retained');
     await page.close();
   }
  }finally{

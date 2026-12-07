@@ -791,6 +791,8 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > .komi-catalog-search {
     grid-area: 2 / 1;
     min-height: 50px !important;
+    /* Reserve room for the search text after the clear control appears. */
+    padding-inline: 7px;
   }
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 > :is(.komi-mobile-filter-trigger,.komi-catalog-boot-trigger) {
     display: flex !important;

@@ -318,7 +318,11 @@ body.komi-media-hub:has(.komi-journey-library,.kc-page,#shop,.komi-premium-page)
 .komi-library-progress button:disabled { opacity: .38; cursor: default; }
 
 /* Lobby, collectible surfaces and checkout. */
-body.komi-media-hub #watchPartyModal:not(.komi-party-room-active) #watchPartyModalContent { background: var(--komi-mono-raised) !important; }
+/* The shared glass layer leaves player dialogs transparent. Keep the
+   lobby's own neutral backing in that layer without affecting active rooms. */
+@layer komi-glass {
+  body.komi-media-hub #watchPartyModal:not(.komi-party-room-active) #watchPartyModalContent { background: var(--komi-mono-raised) !important; }
+}
 #watchPartyModal #watchPartyModalContent :is(.komi-party-lobby-card,.komi-party-lobby-head) {
   background: var(--komi-mono-control) !important;
   border-color: var(--komi-mono-edge) !important;

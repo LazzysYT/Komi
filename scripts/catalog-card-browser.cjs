@@ -159,7 +159,9 @@ const style=node=>{
    await page.keyboard.press('Escape');
    assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
    if (!touch) {
-     await first.locator('a.komi-discovery-card').hover();
+     // The photo's edge is outside the centered play/detail controls even
+     // when keyboard focus has already revealed the overlay.
+     await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
      await watch.waitFor();
      if (await watch.getAttribute('href')) assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
      else {
@@ -254,7 +256,7 @@ const style=node=>{
      await search.fill(query);
      const result=dialog.locator('[data-komi-search-anime-id="4001"]');
      await result.waitFor();
-     assert.match(await result.innerText(),/Фильм · 2026/);
+     assert.equal(await result.locator('.komi-search-card-meta').textContent(),'2026 · Фильм');
      assert.equal(await result.locator('.komi-search-item-status').textContent(),'В планах');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }

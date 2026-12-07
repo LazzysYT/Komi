@@ -21,7 +21,18 @@
     const offset = dayNumber(now) - Math.floor(Date.UTC(2026,10,25)/86400000);
     return order[((offset % order.length) + order.length) % order.length];
   }
-  const first = lead(); // Fixed for the lifetime of the page, including refreshes of its data.
+  const buildLeadWindow = null; // The production builder may fill the next few exact Kyiv day boundaries.
+  const bootTime = Date.now();
+  function startupLead() {
+    if (buildLeadWindow?.stop > bootTime) {
+      for (let i = buildLeadWindow.changes.length - 1; i >= 0; i--) {
+        const [start,id] = buildLeadWindow.changes[i];
+        if (start <= bootTime) return id;
+      }
+    }
+    return lead(bootTime);
+  }
+  const first = startupLead(); // Fixed for the lifetime of this page.
   function artwork(id) {
     const key = stills[id];
     return Object.prototype.hasOwnProperty.call(stills,id) ? '/assets/hero/daily/' + id + '-' + key + '.webp' : '';
@@ -146,7 +157,7 @@
   const routeModuleTags = () => [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
   // Unlike the catalog's deferred boot, the watch cover starts before
   // the parser reaches the placeholders at the end of the document.
-  if (canonicalWatch || routeModuleTags().length) {
+  {
     const pendingModules = new Map();
     const waitingViews = new Set();
     window.komiWaitForCatalogModules = (view, ready) => {
@@ -198,6 +209,37 @@
     // These deferred scripts run after the blocking catalog stylesheet.
     if (!document.getElementById('komiCatalogFirstPaintStyle')?.sheet) loadCatalogStyles();
   }
+  // The generated first-paint sheet already covers the public storefront.
+  // Preload the full bundle in its original slot, but don't apply and recalculate
+  // the entire page twice before the visitor opens an interactive surface.
+  let holdHomeBase = isHomeEntry() && !new URLSearchParams(location.search).has('watch-party') &&
+    !new URLSearchParams(location.search).has('panel');
+  // These sheets style profile/shop surfaces, not the storefront. Keep
+  // their bytes warm but out of the first cascade until the same intent that
+  // releases the full base sheet. Motion and visible home/watch CSS stay live.
+  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display'];
+  const homeBaseEvents = ['pointerdown', 'keydown', 'click', 'popstate', 'hashchange'];
+  function applyBaseStyle(link) {
+    link.media = 'all';
+    if (link.sheet) document.querySelector('link[data-komi-first-paint]')?.remove();
+  }
+  function activateHomeBase() {
+    if (!holdHomeBase) return;
+    holdHomeBase = false;
+    for (const event of homeBaseEvents) window.removeEventListener(event, activateHomeBase, true);
+    delete window.komiActivateHomeBaseStyles;
+    const link = document.querySelector('link[data-komi-deferred-style="base"]');
+    if (link && !link.dataset.komiCatalogHref) applyBaseStyle(link);
+    for (const group of homeDeferredGroups) {
+      const sheet = document.querySelector('link[data-komi-deferred-style="' + group + '"]');
+      if (sheet?.sheet && !sheet.dataset.komiCatalogHref && !sheet.dataset.komiRouteStyleHref)
+        sheet.media = 'all';
+    }
+  }
+  if (holdHomeBase) {
+    window.komiActivateHomeBaseStyles = activateHomeBase;
+    for (const event of homeBaseEvents) window.addEventListener(event, activateHomeBase, {capture:true, passive:true});
+  }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
     if (event.target?.id === 'komi-font-css') {
@@ -209,12 +251,9 @@
       if (event.target.dataset.komiCatalogHref) return;
       const owner = event.target.dataset?.komiDeferredStyle;
       if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
-      event.target.media = 'all';
       if (owner === 'base') {
-        // Full stylesheet includes the same rules in their original order.
-        // Once ready, discard the temporary first-paint stylesheet.
-        document.querySelector('link[data-komi-first-paint]')?.remove();
-      }
+        if (!holdHomeBase) applyBaseStyle(event.target);
+      } else if (!holdHomeBase || !homeDeferredGroups.includes(owner)) event.target.media = 'all';
     }
   }, true);
   // Shop-only rules stay nonblocking on the homepage; retain their original

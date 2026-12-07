@@ -258,7 +258,8 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
     await hostPage.waitForFunction(() => {
       const button=document.querySelector('#partyCreateForm button[type="submit"]');
       const form=document.getElementById('partyCreateForm');
-      if(!button || !form || button.disabled) return false;
+      const container=document.getElementById('watchPartyModalContent');
+      if(!button || !form || !container || button.disabled) return false;
       const resolve=(node,token)=>{
         const probe=document.createElement('span');
         probe.style.color=getComputedStyle(node).getPropertyValue(token).trim();
@@ -268,10 +269,11 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
       };
       const buttonStyle=getComputedStyle(button);
       const formStyle=getComputedStyle(form);
-      return buttonStyle.backgroundColor===resolve(button,'--komi-accent')
-        && buttonStyle.color===resolve(button,'--komi-accent-ink')
-        && formStyle.backgroundColor===resolve(form,'--komi-card');
-    }, { timeout: 3000 });
+      return buttonStyle.backgroundColor===resolve(button,'--komi-mono-text')
+        && buttonStyle.color===resolve(button,'--komi-mono-bg')
+        && formStyle.backgroundColor===resolve(form,'--komi-mono-control')
+        && getComputedStyle(container).backgroundColor===resolve(container,'--komi-mono-raised');
+    }, undefined, { timeout: 3000 });
     const paint=await createButton.evaluate(button=>{
       const read=(node,field)=>field.startsWith("--")?getComputedStyle(node).getPropertyValue(field):getComputedStyle(node)[field];
       const container=document.getElementById('watchPartyModalContent');
@@ -279,9 +281,10 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
       const list=document.querySelector('.komi-party-lobby-grid > section');
       return { action:read(button,'backgroundColor'), ink:read(button,'color'),
         surface:read(container,'backgroundColor'), card:read(form,'backgroundColor'),
-        expectedAction:read(button,'--komi-accent').trim(),
-        expectedInk:read(button,'--komi-accent-ink').trim(),
-        expectedCard:read(form,'--komi-card').trim(),
+        expectedAction:read(button,'--komi-mono-text').trim(),
+        expectedInk:read(button,'--komi-mono-bg').trim(),
+        expectedCard:read(form,'--komi-mono-control').trim(),
+        expectedSurface:read(container,'--komi-mono-raised').trim(),
         aligned:Math.abs(form.getBoundingClientRect().top-list.getBoundingClientRect().top)<1,
         wide:window.innerWidth>600 };
     });
@@ -290,8 +293,14 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
       document.body.append(probe);
       try {return colors.map(color=>{probe.style.color=color;return getComputedStyle(probe).color;});}
       finally {probe.remove();}
-    },[paint.expectedAction,paint.expectedInk,paint.expectedCard]);
-    assert.deepEqual([paint.action,paint.ink,paint.card],expected);
+    },[paint.expectedAction,paint.expectedInk,paint.expectedCard,paint.expectedSurface]);
+    assert.deepEqual([paint.action,paint.ink,paint.card,paint.surface],expected);
+    const palette = [paint.action,paint.ink,paint.card,paint.surface].map(value=>
+      value.match(/^rgb\((\d+), (\d+), (\d+)\)$/)?.slice(1).map(Number));
+    assert.ok(palette.every(rgb=>rgb && Math.max(...rgb)-Math.min(...rgb)<=12), 'Lobby and CTA stay monochrome');
+    const luminance = rgb=>rgb.map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+      .reduce((sum,n,index)=>sum+n*[.2126,.7152,.0722][index],0);
+    assert.ok((luminance(palette[0])+.05)/(luminance(palette[1])+.05)>=4.5, 'CTA keeps accessible text contrast');
     if(paint.wide) assert.ok(paint.aligned,'The two lobby panels start in the same row');
   }
   assert.ok(await hostPage.getByText('Как работает синхронизация',{exact:true}).isVisible());

@@ -1,0 +1,58 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),origin='https://home-css.test';
+const built=fs.existsSync(path.join(root,'komi.first-paint.css'));
+test('home avoids a second base CSS cascade until an interaction or SPA navigation',{skip:!built,timeout:45000},async()=>{
+  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+  try{
+    for(const width of [390,1440]){
+      const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+      page.setDefaultTimeout(7000);
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url());
+        if(url.origin!==origin)return route.abort();
+        if(url.pathname.startsWith('/api/'))return route.fulfill({json:[]});
+        const file=path.resolve(root,['/','/catalog'].includes(url.pathname)?'index.html':url.pathname.slice(1));
+        if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
+        return route.fulfill({path:file});
+      });
+      let collectionLoads=0;
+      page.on('request',request=>{if(new URL(request.url()).pathname==='/komi-collection.js')collectionLoads++;});
+      await page.goto(origin,{waitUntil:'load'});
+      assert.equal(collectionLoads,0,'homepage should not load the collection renderer');
+      const state=()=>page.evaluate(()=>{
+        const base=document.querySelector('link[data-komi-deferred-style="base"]');
+        return {media:base?.media,loaded:Boolean(base?.sheet),first:Boolean(document.querySelector('[data-komi-first-paint]'))};
+      });
+      assert.deepEqual(await state(),{media:'print',loaded:true,first:true});
+      const styles=()=>page.evaluate(()=>Object.fromEntries(
+        ['shop','cosmetics','editions','profile','display','motion','watch'].map(key=>
+          [key,document.querySelector('link[data-komi-deferred-style="'+key+'"]')?.media])));
+      assert.deepEqual(await styles(),{shop:'print',cosmetics:'print',editions:'print',profile:'print',display:'print',motion:'all',watch:'all'});
+      const home=page.locator('.komi-home-hero');
+      await home.waitFor();
+      const box=await home.boundingBox();
+      assert.ok(box.width>320 && box.height>230);
+      const button=page.getByRole('button',{name:'Открыть навигацию'});
+      await button.click();
+      await page.locator('#komiLayoutNavigation[open]').waitFor();
+      assert.deepEqual(await state(),{media:'all',loaded:true,first:false});
+      assert.deepEqual(await styles(),{shop:'all',cosmetics:'all',editions:'all',profile:'all',display:'all',motion:'all',watch:'all'});
+      const after=await home.boundingBox();
+      assert.equal(box.width,after.width);
+      await page.locator('#komiLayoutNavigation').getByRole('link',{name:'Каталог',exact:true}).click();
+      await page.waitForURL(origin+'/catalog');
+      assert.equal(await state().then(x=>x.media),'all');
+      await page.goto(origin+'/catalog',{waitUntil:'load'});
+      assert.equal(await state().then(x=>x.media),'all');
+      await page.locator('#komiLayoutMenu').click();
+      await page.locator('#komiLayoutNavigation').getByRole('link',{name:'Коллекции и паки',exact:true}).click();
+      await page.locator('#mainContainer .kc-page').waitFor();
+      assert.equal(collectionLoads,1,'the collection renderer loads once when opened');
+      await page.close();
+    }
+  }finally{await browser.close();}
+});

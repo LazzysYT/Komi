@@ -218,7 +218,7 @@ module.exports = async function animePage(req,res) {
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261207-monochrome-layout">
 <link rel="stylesheet" href="/komi-title-obsidian.css?v=20261207-monochrome-title-backdrop">
 <link rel="stylesheet" href="/komi-comments.css?v=20261207-monochrome-title">
-<link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261207-monochrome-saved-play">
+<link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261207-monochrome-saved-play-lobby">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">

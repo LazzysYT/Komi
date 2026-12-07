@@ -51,6 +51,8 @@ function isFeatureRule(rule){
   if(!rule.selectors.length||keepsHiddenState(rule))return false;
   return rule.selectors.every(selector=>{
     const s=selector.trim();
+    // Home 'Свежие серии' cards share the episode status marker.
+    if (/\.komi-episode-status-card\b/.test(s)) return false;
     // Every comma-list branch must have a positive feature owner. Reject
     // sibling combinators, escaped tokens, root-only and uncertain selectors.
     return !/[+~\\]/.test(s)&&!featureRoot.test(s)&&
@@ -100,7 +102,7 @@ function buildFirstPaint(root){
   if(!match)throw Error('Expected source stylesheet link missing');
   if(first.length>=full.length||first.length<50000)throw Error('Unexpected first-paint CSS size');
   const href=match[0].match(/href="([^"]+)"/)[1];
-  const firstHref=href.replace('/komi.production.css','/komi.first-paint.css');
+  const firstHref=href.replace('/komi.production.css','/komi.first-paint.css')+'&amp;critical=20261207-home-base';
   const blockingStyles=[...original.matchAll(/<link rel="stylesheet" href="\/([\w.-]+\.css)(?:\?[^"]+)?">/g)];
   const catalog=makeCatalogCritical(blockingStyles.map(([,file])=>
     file==='komi.production.css' ? full : fs.readFileSync(path.join(root,file),'utf8')).join('\n'),postcss);

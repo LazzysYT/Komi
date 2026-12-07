@@ -302,6 +302,9 @@
   "buildCommand": "npx --yes --package=esbuild@0.25.12 --package=postcss@8.5.6 -- node scripts/minify-static.cjs",
   "outputDirectory": ".",
   "functions": {
+    "api/home-feed.js": {
+      "regions": ["fra1"]
+    },
     "api/anime.js": {
       "includeFiles": "index.html"
     },

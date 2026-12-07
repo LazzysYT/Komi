@@ -10,6 +10,9 @@ on:
       - 'scripts/build-first-paint.cjs'
       - 'scripts/build-startup.cjs'
       - 'scripts/lighthouse-static-server.py'
+      - 'scripts/lighthouse-home-feed.cjs'
+      - 'api/home-feed.js'
+      - 'api/_seo.js'
       - 'vercel.json'
       - '.github/workflows/komi-v8-lighthouse.yml'
   workflow_dispatch:
@@ -38,13 +41,18 @@ jobs:
       - name: Install pinned repository build dependencies
         run: npm install --ignore-scripts --include=dev --no-package-lock
       - name: Minify candidate as in Vercel build
+        env:
+          KOMI_HOME_FEED_ENABLED: '1'
         run: npm run build
       - name: Compare production and local candidate
         env:
           DEVICE: ${{ matrix.device }}
+          KOMI_HOME_FEED_ENABLED: '1'
         run: |
           set -euo pipefail
           export CHROME_PATH="$(command -v google-chrome)"
+          export KOMI_LH_FEED_PATH="$RUNNER_TEMP/komi-lighthouse-home-feed.json"
+          node scripts/lighthouse-home-feed.cjs "$KOMI_LH_FEED_PATH"
           python3 scripts/lighthouse-static-server.py > /tmp/komi-lighthouse-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -57,7 +65,7 @@ jobs:
           "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" http://127.0.0.1:8765/ "${args[@]}" --save-assets --output-path=./lighthouse-results/candidate.json
           node <<'NODE'
           const fs=require('node:fs');
-          const out=['## Lighthouse '+process.env.DEVICE,'','Local candidate uses minification and gzip like typical production delivery; hosting latency and headers differ. Scores are not directly comparable with prior uncompressed local runs.','', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |','| --- | ---: | ---: | ---: | ---: |'];
+          const out=['## Lighthouse '+process.env.DEVICE,'','Local candidate tests the release configuration using minification, gzip and one live public feed response fetched before Lighthouse. This isolates browser performance; Vercel latency and headers require a separate protected-preview audit.','', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |','| --- | ---: | ---: | ---: | ---: |'];
           let candidateScore;
           for(const name of ['production','candidate']){
             const r=JSON.parse(fs.readFileSync('lighthouse-results/'+name+'.json','utf8'));
@@ -66,6 +74,10 @@ jobs:
             const a=r.audits;
             out.push('| '+name+' | '+score+' | '+Math.round(a['largest-contentful-paint'].numericValue)+' | '+Math.round(a['total-blocking-time'].numericValue)+' | '+a['cumulative-layout-shift'].numericValue.toFixed(3)+' |');
             if(name==='candidate') {
+              const requests=a['network-requests']?.details?.items||[];
+              const feed=requests.filter(item=>item.url?.startsWith('http://127.0.0.1:8765/api/home-feed?'));
+              if(feed.length!==1 || feed[0].statusCode!==200 || requests.some(item=>item.url?.includes('/rest/v1/komi_catalog_cards?')))
+                throw Error('Expected one bounded feed response and no full catalog requests on initial home');
               candidateScore=score;
               console.log('Largest potential savings (ms):', Object.values(a).filter(x=>Number.isFinite(x.details?.overallSavingsMs)&&x.details.overallSavingsMs>0).sort((x,y)=>y.details.overallSavingsMs-x.details.overallSavingsMs).slice(0,8).map(x=>({id:x.id,ms:Math.round(x.details.overallSavingsMs)})));
               console.log('Largest network resources:', (a['network-requests']?.details?.items||[]).filter(x=>Number.isFinite(x.transferSize)).sort((x,y)=>y.transferSize-x.transferSize).slice(0,8).map(x=>({url:String(x.url).split('?')[0],bytes:x.transferSize})));

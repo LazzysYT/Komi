@@ -56,6 +56,7 @@ function testEmpty(failed, complete, pending) {
   const ctx = vm.createContext({
     document:{getElementById:k=>map[k]},
     animeList:[], komiRandomPlayableAnime:()=>[], komiRouletteRun:0,
+    komiHomeFeedMode:false, komiCatalogSearchReady:complete, komiStartCatalogFromHomeFeed:null,
     catalogInitialLoadComplete:complete, catalogInitialLoadFailed:failed,
     komiCatalogLoadPending:pending, loadDataFromCloud:()=>{calls++;},
     setTimeout:()=>{throw Error('Empty roulette must not schedule auto-close');}
