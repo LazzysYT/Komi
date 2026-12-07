@@ -50,7 +50,7 @@ test('catalog response contains crawlable links and its own metadata before Java
     assert.match(main, /class="komi-catalog-card-grid"/);
     assert.match(main, /class="komi-discovery-poster"/);
     assert.match(main, /class="komi-discovery-rating"/);
-    assert.match(main, /<small>2023 · 28 сер\.<\/small>/);
+    assert.match(main, /<small>Сериал · 2023 · 28 сер\.<\/small>/);
     assert.match(main, /data-komi-card-panel><\/div>/);
     assert.doesNotMatch(main, /anime-poster-box|komi-card-hover-ui|Постер недоступен|data-komi-quick-status|komi-catalog-watch/);
     assert.match(main, /Провожающая в последний путь Фрирен/);
@@ -112,6 +112,21 @@ test('placeholders and invalid covers do not consume priority or promote lower c
       assert.match(posters[0], /src="\/anime-artwork\.svg"/);
     });
   }
+});
+
+test('the eager AniList cover uses the shared poster cache for the smaller rendition and keeps the original', async () => {
+  const cover = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx42-cover.jpg';
+  await withRows([posterRow(42,cover)], async () => {
+    const res = response();
+    await handler({method:'GET',url:'/catalog',query:{}},res);
+    const posters = catalogPosters(res.body);
+    assertLoading(posters,[0],[0]);
+    const resized = cover.replace('/large/','/medium/');
+    const cached = '/api/poster?src=' + encodeURIComponent(resized);
+    assert.ok(posters[0].includes('src="'+cached+'"'));
+    assert.ok(posters[0].includes('data-poster-direct="'+cover+'"'));
+    assert.ok(res.headers.link.includes(cached));
+  });
 });
 
 test('people and search crawlers receive the same catalog document', async () => {

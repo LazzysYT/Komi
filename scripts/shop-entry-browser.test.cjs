@@ -31,11 +31,13 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
   for(const [width,height] of [[390,844],[1280,800]]){
    const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
    let mode='deferred';
+   let effectsRequests=0;
    const gate=promise(),started=promise();
    await page.clock.install();
    await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(url.origin!==origin||route.request().method()!=='GET')return route.abort();
+    if(url.pathname==='/komi-profile-extras.js')effectsRequests++;
     if(url.pathname==='/anicoin.js'&&mode==='deferred'){started.resolve();await gate.wait;}
     if(url.pathname==='/komi-shop-catalog.js'&&mode==='fail')return route.abort();
     return route.continue();
@@ -43,7 +45,11 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    await page.goto(entry,{waitUntil:'commit'});
    await started.wait;
    const staticShop=page.locator('#shop.komi-static-shop');
-   await staticShop.getByRole('heading',{name:'Витрина',exact:true}).waitFor({state:'visible'});
+   const firstTitle=staticShop.getByRole('heading',{name:'Витрина',exact:true});
+   await firstTitle.waitFor({state:'visible'});
+   await firstTitle.evaluate(el=>{window.shopFirstHeading=el;});
+   await staticShop.getByText('Предпросмотр оформления. Покупки и подарки здесь отключены.').waitFor();
+   const initialMainBounds=await page.locator('#mainContainer').boundingBox();
    assert.equal(await staticShop.locator('.komi-shop-entry-card:visible').count(),6);
    assert.equal(await page.locator(':is('+homeSkeleton+'):visible').count(),0);
    assert.deepEqual(await page.locator('#mainContainer > :not(.komi-static-shop):visible').evaluateAll(nodes=>nodes.map(node=>({tag:node.tagName,id:node.id,className:node.className,style:getComputedStyle(node).display}))),[]);
@@ -56,7 +62,13 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    gate.resolve();
    const ready=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   if(width===390){
+    const mountedMainBounds=await page.locator('#mainContainer').boundingBox();
+    assert.ok(Math.abs(initialMainBounds.x-mountedMainBounds.x)<=1);
+    assert.ok(Math.abs(initialMainBounds.width-mountedMainBounds.width)<=1);
+   }
    assert.equal(await ready.locator('.sv3-item').count(),1);
+   assert.equal(await ready.getByRole('heading',{name:'Витрина',exact:true}).evaluate(el=>el===window.shopFirstHeading),true);
    mode='fail';
    await page.reload({waitUntil:'domcontentloaded'});
    await staticShop.getByText('Не удалось загрузить товары.').waitFor({state:'visible'});
@@ -66,6 +78,19 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),retry.click()]);
    assert.equal(page.url(),entry);
    await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
+   assert.equal(effectsRequests,0);
+   await ready.locator('.kpe-shop-loader > summary').press('Enter');
+   const effects=ready.locator('.kpe-shop:not(.kpe-shop-loader)[open]');
+   await effects.waitFor();
+   assert.equal(effectsRequests,1);
+   assert.equal(await effects.locator('summary').evaluate(el=>el===document.activeElement),true);
+   const profileStyle=page.locator('link[data-komi-deferred-style="profile"]');
+   const watchStyle=page.locator('link[data-komi-deferred-style="watch"]');
+   assert.equal(await profileStyle.getAttribute('media'),'print');
+   assert.equal(await watchStyle.getAttribute('media'),'print');
+   await page.evaluate(()=>navigate('profile'));
+   await page.waitForFunction(()=>document.querySelector('link[data-komi-deferred-style="profile"]').media==='all');
+   assert.equal(await watchStyle.getAttribute('media'),'all');
    await page.close();
   }
  }finally{

@@ -427,7 +427,7 @@ async function checkNotifications(page) {
      if (await moreFilters.getAttribute('aria-expanded')==='false') await moreFilters.click();
      await page.locator('#komiCatalogCategory').selectOption(value);
    };
-   if(width<=767){
+   if(width<=768){
      assert.equal(await page.locator('#catalog .komi-catalog-basic').isVisible(),false);
      assert.equal(await page.locator('#catalog .komi-catalog-quick-chips').isVisible(),true);
      const search=await catalogSearch.locator('..').boundingBox();
@@ -445,7 +445,7 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('year'),'2026','Clearing text must preserve the year filter');
 
-   if(width<=767)await mobileFilters({'Сортировка':'rating'});
+   if(width<=768)await mobileFilters({'Сортировка':'rating'});
    else{
      const sort=page.locator('#komiCatalogSort');
      await sort.focus();
@@ -459,23 +459,23 @@ async function checkNotifications(page) {
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.equal(new URL(page.url()).searchParams.get('sort'),'rating');
 
-   if(width<=767)await mobileFilters({'Доступность':'movies'});
+   if(width<=768)await mobileFilters({'Доступность':'movies'});
    else await desktopCategory('movies');
    await page.waitForFunction(()=>currentView==='catalog' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),0,
      'Catalog category must combine with the chosen year rather than discard it');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-empty').isVisible(),true);
-   if(width<=767)await mobileFilters({'Год':'Все'});
+   if(width<=768)await mobileFilters({'Год':'Все'});
    else await page.locator('#komiCatalogYear').selectOption('Все');
    await page.waitForFunction(()=>catalogFilterYear==='Все' && catalogCategory==='movies');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.match(await page.locator('#komiCatalogGrid .komi-catalog-card').textContent(),/Фильм 2025/);
 
-   if(width <= 767) {
+   if(width <= 768) {
      await page.locator('.komi-mobile-filter-trigger').click();
      await page.locator('#komiMobileSheet .komi-mobile-sheet-panel').waitFor({state:'visible'});
      const filters=page.getByRole('dialog',{name:'Фильтры каталога'});
-     const names=['Жанр','Год','Тип','Сортировка','Доступность','Язык озвучки'];
+     const names=['Жанр','Год','Тип','Сортировка','Доступность','Язык озвучки','Статус выхода','Возрастной рейтинг'];
      assert.equal(await filters.getByRole('combobox').count(),names.length);
      for(const name of names) assert.equal(await filters.getByRole('combobox',{name,exact:true}).count(),1,
        'Phone sheet exposes '+name);
@@ -492,11 +492,11 @@ async function checkNotifications(page) {
      animeList.push({id:'103',title:'Анонс 2099',year:'2099',type:'Фильм',episodeCount:0,syncStatus:'no_match',genres:['Драма'],poster:''});
      ++komiCatalogRevision;render();
    });
-   if(width<=767)await mobileFilters({'Доступность':'announced'});
+   if(width<=768)await mobileFilters({'Доступность':'announced'});
    else await page.locator('#catalog [data-komi-category="announced"]').click();
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1);
    assert.match(await page.locator('#komiCatalogGrid').textContent(),/Анонс 2099/);
-   if(width<=767)await mobileFilters({'Доступность':'watchable'});
+   if(width<=768)await mobileFilters({'Доступность':'watchable'});
    else await desktopCategory('watchable');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),2);
    assert.doesNotMatch(await page.locator('#komiCatalogGrid').textContent(),/Анонс 2099/);

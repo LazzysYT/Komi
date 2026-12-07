@@ -33,6 +33,14 @@
     const size = [768,1280].includes(Number(width)) ? Number(width) : 360;
     return 'https://wsrv.nl/?url=' + encodeURIComponent(checked) + '&w=' + size + '&output=webp';
   }
+  function catalogPosterUrl(raw) {
+    const checked = validatePosterSource(raw);
+    const anilist = /^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/cover\/(?:large|medium)\//;
+    if (!anilist.test(checked)) return cachedPosterUrl(raw);
+    // New-style AniList covers use the same file name at both sizes. Keep
+    // the original as the image fallback for unavailable medium variants.
+    return checked.replace(/\/large\/(bx\d+-[A-Za-z0-9_-]+\.(?:jpe?g|png|webp|avif))$/i,'/medium/$1');
+  }
   // Social preview crawlers need a stable first-party URL. Keep that
   // low-volume server-side path separate from browser image traffic.
   function posterApiUrl(raw) {
@@ -51,7 +59,7 @@
   // Source selection and retries stay with each image's existing loader.
   function PosterImage(img) {
     const src = img.getAttribute('src');
-    const deferred = img.hasAttribute('data-komi-lazy-src');
+    const deferred = img.hasAttribute('data-komi-lazy-src') || (!src && !!img.dataset.komiPosterSrc);
     if (!src && !deferred) img.src = catalogPosterPlaceholder;
     img.dataset.komiPosterState = (!src && !deferred) || (src === catalogPosterPlaceholder && !deferred) ? 'fallback' :
       !deferred && img.complete && img.naturalWidth > 0 ? 'ready' : 'loading';
@@ -236,7 +244,7 @@
   }
   function reuseWarmedPoster(img) {
     const id=img.closest('[data-komi-anime-id]')?.dataset.komiAnimeId;
-    const key=posterWarmKey(id,img.getAttribute('src'));
+    const key=posterWarmKey(id,catalogPosterSource(img));
     const item=warmPosters.get(key);
     if (!item) return img;
     warmPosters.delete(key);
@@ -250,7 +258,7 @@
   }
 
   function catalogPosterSource(img) {
-    return catalogPosterStates.get(img)?.preferred || img.getAttribute('src');
+    return catalogPosterStates.get(img)?.preferred || img.dataset.komiPosterSrc || img.getAttribute('src');
   }
 
   // A visible poster keeps the shared resized cache as its first chance.
@@ -258,7 +266,8 @@
   // or our metered /api/poster proxy. Keep a good CDN response in contention.
   function activateCatalogPoster(img, {quietMs = 0} = {}) {
     if (!img.isConnected || catalogPosterStates.has(img)) return;
-    const preferred = img.getAttribute('src') || catalogPosterPlaceholder;
+    const preferred = catalogPosterSource(img) || catalogPosterPlaceholder;
+    if (!img.hasAttribute('src')) img.src = preferred;
     const state = {preferred};
     catalogPosterStates.set(img, state);
     // The previous placeholder may still have a decoded width just after src changes.
@@ -480,6 +489,18 @@
     }
   }
 
+  function sameCatalogPosterSource(current, incoming) {
+    const before = catalogPosterSource(current);
+    const after = catalogPosterSource(incoming);
+    if (before === after) return true;
+    // The server preloads the lead AniList thumbnail through the first-party
+    // cache. Hydration uses the same rendition directly: reuse the existing
+    // image rather than fetching it again or discarding decoded artwork.
+    return typeof after === 'string' &&
+      after.startsWith('https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/') &&
+      validatePosterSource(after) === after && before === posterApiUrl(after);
+  }
+
   function retainCatalogPosters(oldGrid, newGrid) {
     if (!oldGrid || !newGrid) return;
     const selector = ':scope > [data-komi-anime-id]';
@@ -488,7 +509,7 @@
     for (const card of newGrid.querySelectorAll(selector)) {
       const current = previous.get(card.dataset.komiAnimeId);
       const incoming = card.querySelector('.komi-discovery-poster img');
-      if (!current || !incoming || catalogPosterSource(current) !== catalogPosterSource(incoming) ||
+      if (!current || !incoming || !sameCatalogPosterSource(current, incoming) ||
           current.dataset.posterDirect !== incoming.dataset.posterDirect ||
           current.dataset.posterOriginal !== incoming.dataset.posterOriginal) continue;
       // Preserve loaded/in-flight artwork but hydrate the current semantics.
@@ -504,10 +525,45 @@
     }
   }
 
-  const api = { validatePosterSource, cachedPosterUrl, posterApiUrl };
+  function hydrateOrderedCatalog(oldGrid,newGrid) {
+    if (!newGrid) return false;
+    const oldCards=[...oldGrid.children];
+    const newCards=[...newGrid.children];
+    if (!oldCards.length || newCards.length<oldCards.length) return false;
+    const sameCard = (card,index) => {
+      const next=newCards[index];
+      const img=card.querySelector('.komi-discovery-poster img');
+      const newImg=next.querySelector('.komi-discovery-poster img');
+      return card.dataset.komiAnimeId===next.dataset.komiAnimeId && img && newImg &&
+        sameCatalogPosterSource(img, newImg) &&
+        img.dataset.posterDirect===newImg.dataset.posterDirect &&
+        img.dataset.posterOriginal===newImg.dataset.posterOriginal;
+    };
+    if (!oldCards.every(sameCard)) return false;
+    for (const [index,card] of oldCards.entries()) {
+      const next=newCards[index];
+      const watch=next.dataset.komiCardWatch;
+      if (watch) card.dataset.komiCardWatch=watch;
+      else delete card.dataset.komiCardWatch;
+      for (const selector of ['.komi-discovery-copy','.komi-discovery-rating']) {
+        const before=card.querySelector(selector),after=next.querySelector(selector);
+        if (before && !after) before.remove();
+        else if (before && after && !before.isEqualNode(after)) before.replaceWith(after);
+        else if (!before && after) card.querySelector('.komi-discovery-poster').append(after);
+      }
+    }
+    oldGrid.id=newGrid.id;
+    oldGrid.removeAttribute('data-komi-ordered-catalog');
+    oldGrid.removeAttribute('aria-busy');
+    oldGrid.append(...newCards.slice(oldCards.length));
+    return true;
+  }
+
+  const api = { validatePosterSource, cachedPosterUrl, catalogPosterUrl, posterApiUrl };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) {
     root.komiCachedPosterUrl = cachedPosterUrl;
+    root.komiCatalogPosterUrl = catalogPosterUrl;
     root.komiValidatePosterSource = validatePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
     root.komiActivateVisiblePoster = activateCatalogPoster;
@@ -521,6 +577,7 @@
     };
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
+    root.komiHydrateOrderedCatalog = hydrateOrderedCatalog;
     // This deferred local helper runs before the third-party auth SDK. SSR
     // posters can recover even when that SDK delays application startup.
     if (root.document) {

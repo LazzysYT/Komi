@@ -38,6 +38,7 @@
     }
     function sync(){
         document.documentElement.dataset.komiShopRoute=isShop()?'true':'false';
+        document.documentElement.dataset.komiShopPreview=String(Boolean(location.hostname && location.hostname!=='komianime.online'));
         syncAnchor();
         clearTimeout(timer);
         if(!deferredDone&&isShop())timer=setTimeout(()=>{
@@ -47,6 +48,19 @@
     }
     root.KomiShopEntry={render};
     sync();
+    if(isShop()) {
+        const applyEntryLayout=()=>{
+            const shell=container()?.querySelector(':scope > #shop.komi-static-shop');
+            if(!shell)return false;
+            shell.classList.add('anicoin-shop','komi-shop-v4','komi-sv16');
+            return true;
+        };
+        if(!applyEntryLayout()) {
+            const entryObserver=new MutationObserver(()=>{if(applyEntryLayout())entryObserver.disconnect();});
+            entryObserver.observe(document.documentElement,{childList:true,subtree:true});
+            document.addEventListener('DOMContentLoaded',()=>entryObserver.disconnect(),{once:true});
+        }
+    }
     // The app also switches routes with pushState, which does not emit hashchange.
     new MutationObserver(syncAnchor).observe(document.documentElement,{attributes:true,attributeFilter:['data-komi-shop-route']});
     root.addEventListener('hashchange',sync);

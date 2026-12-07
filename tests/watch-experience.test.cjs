@@ -67,7 +67,7 @@ function watchFixture(episodes, options = {}) {
     animeList: [{ id: 5114, title: 'Стальной алхимик', poster: 'https://image.test/poster.jpg', genres: [],
       komiDetailsLoaded: true, komiDetailsLoadedAt: 'ready', komiCardUpdatedAt: 'ready', episodes },
       ...(options.moreAnime || [])],
-    siteStats: { views: 0 }, saveData() {}, komiDetailOpenToken: 0, komiWatchSourceIntent: null, komiUnverifiedSourceConsent: null,
+    siteStats: { views: 0 }, saveData() {}, komiBindPremiumClient() {}, komiDetailOpenToken: 0, komiWatchSourceIntent: null, komiUnverifiedSourceConsent: null,
     komiActiveWatchTitle: null, komiDirectWatchTitle: null, komiSavedCardsOwner: null, komiSavedAnimeCards: new Map(),
     KomiPlayerCore: core,
     komiAdFreeOnly: (_id, _season, _index, approved) => options.strict ?? approved,

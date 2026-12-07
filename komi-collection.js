@@ -973,22 +973,41 @@ function bindCardTilt(container){
  obsidianBound=true;
  container=document;
  const selector=':is(.kc-page .kc-card.kc-owned,.kcs-tile,#shop.komi-shop-v3 .sv3-item).kc-obsidian-card';
- const motion=root.matchMedia?.('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
- let active=null, frame=0, ratio=null, rect=null;
+ const mouseMotion=root.matchMedia?.('(any-hover: hover) and (any-pointer: fine)');
+ const motion=root.matchMedia?.('(prefers-reduced-motion: no-preference)');
+ let active=null, frame=0, ratio=null, rect=null, drag=null, preventTap=null;
  const stop=()=>{
   if(frame)root.cancelAnimationFrame(frame);
   frame=0;ratio=null;rect=null;
   if(!active)return;
-  active.classList.remove('kc-tilt-active');
+  active.classList.remove('kc-tilt-active','kc-touch-tilt');
   for(const prop of ['--kc-tilt-x','--kc-tilt-y','--kc-glare-x','--kc-glare-y'])active.style.removeProperty(prop);
   active=null;
  };
  const eligible=target=>target.closest?.(selector+':not(.kc-flipped)');
- container.addEventListener('pointermove',event=>{
-  if(event.pointerType!=='mouse'||!motion?.matches||root.KomiMobileMotion?.limited()){stop();return;}
+ container.addEventListener('pointerdown',event=>{
+  preventTap=null;
+  if(event.pointerType!=='touch'||!event.isPrimary||!motion?.matches||root.KomiMobileMotion?.limited())return;
   const tile=eligible(event.target);
+  if(!tile || (tile.matches('.sv3-item')&&!event.target.closest('.sv3-item-scene')))return;
+  drag={tile,id:event.pointerId,x:event.clientX,y:event.clientY};
+ },{passive:true});
+ container.addEventListener('pointermove',event=>{
+  if(!motion?.matches||root.KomiMobileMotion?.limited()){stop();return;}
+  const touch=event.pointerType==='touch';
+  let tile;
+  if(touch){
+   if(drag?.id!==event.pointerId)return;
+   const x=Math.abs(event.clientX-drag.x),y=Math.abs(event.clientY-drag.y);
+   if(preventTap!==drag.tile && (x<10||x<=y))return;
+   tile=drag.tile;
+   preventTap=tile;
+  }else if(event.pointerType==='mouse'&&mouseMotion?.matches)tile=eligible(event.target);
   if(!tile||!container.contains(tile)){stop();return;}
-  if(tile!==active){stop();active=tile;rect=tile.getBoundingClientRect();tile.classList.add('kc-tilt-active');}
+  if(tile!==active){
+   stop();active=tile;rect=tile.getBoundingClientRect();tile.classList.add('kc-tilt-active');
+   tile.classList.toggle('kc-touch-tilt',touch);
+  }
   if(rect.width<1||rect.height<1)return;
   const clamp=value=>Math.min(1,Math.max(0,value));
   ratio=[clamp((event.clientX-rect.left)/rect.width),clamp((event.clientY-rect.top)/rect.height)];
@@ -1004,13 +1023,25 @@ function bindCardTilt(container){
   if(active?.contains(event.target)&&(!event.relatedTarget?.nodeType||!active.contains(event.relatedTarget)))stop();
  },{passive:true});
  container.addEventListener('pointerleave',stop,{passive:true});
- container.addEventListener('pointercancel',stop,{passive:true});
- container.addEventListener('click',()=>{if(active?.classList.contains('kc-flipped'))stop();});
+ const endDrag=event=>{
+  if(drag?.id!==event.pointerId)return;
+  drag=null;stop();
+ };
+ container.addEventListener('pointerup',endDrag,{passive:true});
+ container.addEventListener('pointercancel',endDrag,{passive:true});
+ container.addEventListener('click',event=>{
+  if(event.detail && preventTap?.contains(event.target)){
+   event.preventDefault();event.stopPropagation();
+  }
+  preventTap=null;
+  if(active?.classList.contains('kc-flipped'))stop();
+ },true);
  // A resize or scroll invalidates the cached untransformed card rect.
  root.addEventListener('resize',stop,{passive:true});
  root.addEventListener('blur',stop);
  container.addEventListener('scroll',stop,{capture:true,passive:true});
  motion?.addEventListener?.('change',stop);
+ mouseMotion?.addEventListener?.('change',stop);
  root.addEventListener('komi:motion-preference',stop);
 }
 function bindInspectorTilt(stage,reset){

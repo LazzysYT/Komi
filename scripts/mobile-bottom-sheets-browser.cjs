@@ -70,6 +70,7 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
           content.querySelector('#komiWatchSourceSelect').addEventListener('change',()=>window.__sheetChanges++);
         });
         await page.evaluate(()=>window.KomiMobileSheets.openSource(document.getElementById('fakeEpisodeTrigger')));
+        assert.equal(await page.locator('#komiMobileSheet').getAttribute('data-komi-sheet'),null);
         await page.getByRole('button',{name:/^Субтитры/}).click();
         assert.equal(await page.locator('.komi-mobile-sheet-option').allTextContents().then(items=>items.join(',')),'UA SUB');
         await page.locator('#komiMobileSheet').getByRole('button',{name:/^Озвучка/}).click();
