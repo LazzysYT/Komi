@@ -72,6 +72,16 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   } finally {global.fetch=previousFetch;}
   assert.match(pages['1'],/<meta name="komi-watch-entry-id" content="61469">/);
   assert.doesNotMatch(pages['1'],/<script[^>]+src="\.\//);
+  const preconnects = (pages['1'].match(/<link rel="preconnect" href="[^"]+"[^>]*>/g) || [])
+   .map(link=>link.match(/href="([^"]+)"/)[1]);
+  assert.deepEqual(preconnects,[
+   'https://s4.anilist.co','https://cdn.jsdelivr.net','https://xebglnnpoutmdcgukbxf.supabase.co'
+  ],'Do not open speculative font and poster-proxy connections on the direct player route');
+  assert.match(pages['1'],/<link id="komi-font-css" [^>]*href="https:\/\/fonts\.googleapis\.com/);
+  assert.doesNotMatch(pages['1'],/komi\.first-paint\.css/,'Do not load the overlapping homepage stylesheet');
+  const bases = pages['1'].match(/<link rel="stylesheet" href="\/komi\.production\.css[^>]*>/g) || [];
+  assert.equal(bases.length,1,'Player receives the application base stylesheet once');
+  assert.doesNotMatch(bases[0],/media="print"/,'Full base must be active before the initial player mounts');
   assert.doesNotMatch(pages['0'],/komi-watch-entry-id/);
   const documents=[];
   let releaseApp;

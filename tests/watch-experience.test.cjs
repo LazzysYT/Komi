@@ -77,9 +77,9 @@ function watchFixture(episodes, options = {}) {
     komiAniVibeEpisodeSource: async () => options.partnerUrl || '',
     getKomiProgress: () => options.progress || null,
     saveKomiEpisode: (...args) => saved.push(args),
-    escapeFriendHtml: escape, cleanAnimeDescription: () => '', animeArtwork: item => item.poster,
+    escapeFriendHtml: escape, cleanAnimeDescriptionText: () => '', cleanAnimeDescription: () => '', animeArtwork: item => item.poster,
     animeDetailsMarkup: () => '', renderAnimeExtras() {},
-    location: { origin: 'https://komianime.online', pathname: '/anime/5114', hash: '#player' },
+    location: { search: '', origin: 'https://komianime.online', pathname: '/anime/5114', hash: '#player' },
     history: { replaceState: (_state, _title, url) => { context.lastUrl = url; } },
     currentUser: null, _supabase: null, userWatchHistory: {}, userFavorites: {}, userAnimeStatuses: {}, userCustomFolders: {},
     bindKomiPlayer: (...args) => bindings.push(args),
@@ -88,7 +88,7 @@ function watchFixture(episodes, options = {}) {
     KomiMobileSheets: { ensureWatchDock() {} },
     komiMountFollowButton: async () => {},
     changePlayerSource() {}, playSound() {}, createWatchPartyFromAnime() {}, komiFindEpisode() {},
-    currentView:'home', render() {}, saveProgress() {}, disposeKomiMedia() {}
+    komiBindPremiumClient() {}, currentView:'home', render() {}, saveProgress() {}, disposeKomiMedia() {}
   });
   context.window = context;
   vm.runInContext(read('player-source-preferences.js'), context);

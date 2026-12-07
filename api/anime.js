@@ -30,8 +30,19 @@ function needsExternalPlayerNotice(episodes, animeId) {
   return external;
 }
 let watchShell;
+function readWatchShell() {
+  return fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8')
+    // The watch screen needs the full base styles, unlike the home shell.
+    // Preserve the cascade, but do not download and parse the overlapping home subset.
+    .replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css[^"]*" data-komi-first-paint>\s*/g, '')
+    .replace(/(<link rel="stylesheet" href="\/komi\.production\.css[^"]*") media="print" data-komi-deferred-style="base">\s*<noscript>\s*\1>\s*<\/noscript>/g, '$1>')
+    // Warm only critical origins. The home poster proxy is not a prerequisite;
+    // the fonts still load normally, swap in, and use their original fallback.
+    .replace(/<link rel="preconnect" href="https:\/\/(?:wsrv\.nl|fonts\.googleapis\.com|fonts\.gstatic\.com)"[^>]*>\s*/g, '')
+    .replace(/(<script\b[^>]*\bsrc=")\.\//g, '$1/');
+}
 function watchEntry(row, title, description, animeUrl) {
-  watchShell ||= fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  watchShell ||= readWatchShell();
   const id = String(row.shikimori_id);
   const entry = JSON.stringify({id,data:row.data,updatedAt:row.updated_at ?? null}).replace(/</g,'\\u003c');
   const seed = Buffer.byteLength(entry) <= 160000
@@ -41,7 +52,6 @@ function watchEntry(row, title, description, animeUrl) {
   const noScript = '<noscript><h1>'+html(title)+'</h1><p>Для просмотра нужен JavaScript.</p><a href="/anime/'+id+'">К аниме</a></noscript>';
   return watchShell
     .replace('<div id="komiWatchEntry">', () => cover)
-    .replace(/(<script\b[^>]*\bsrc=")\.\//g, '$1/')
     .replace(/(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i,(_match,open,close)=>open+noScript+close)
     .replace('<head>', '<head><meta name="komi-watch-entry-id" content="'+id+'">')
     .replace(/<title>[\s\S]*?<\/title>/i, () => '<title>'+html(title)+' — KomiAnime</title>')
@@ -72,7 +82,7 @@ module.exports = async function animePage(req,res) {
       return notFound(req,res);
     }
     const data = row.data;
-    const title = plainText(data.title || data.originalTitle || 'Без названия').slice(0,180);
+    const title = (plainText(data.title) || plainText(data.originalTitle) || 'Без названия').slice(0,180);
     const description = plainText(data.desc || data.description || '').replace(/ +(?=[,;:.!?])/gu,'')
       || ('Информация, постер и серии аниме «'+title+'» в каталоге KomiAnime.');
     const metaEnd = descriptionBoundary(description, 154);
@@ -92,7 +102,7 @@ module.exports = async function animePage(req,res) {
     }
     const format = player.titleTypeLabel(data);
     const movie = format === 'Фильм';
-    const year = /^[0-9]{4}$/.test(String(data.year||'')) ? String(data.year) : '';
+    const year = player.titleReleaseYear(data);
     const rating = Number(data.shikiRating ?? data.rating);
     const genres = Array.isArray(data.genres) ? data.genres.slice(0,12).map(plainText).filter(Boolean) : [];
     const inventory = player.episodeInventory(Array.isArray(data.episodes)
@@ -156,12 +166,33 @@ module.exports = async function animePage(req,res) {
     const share = exactEpisode ? watchMetadata({id:rawId,title,description:metaDescription,poster:coverUrl,
       season:exactEpisode.season,episode:exactEpisode.number}) : null;
     const schema = {
-      '@context':'https://schema.org','@type':type,name:title,url:animeUrl,
-      image:coverUrl,description:metaDescription
+      '@type':type, '@id':animeUrl+'#title', name:title, url:animeUrl,
+      image:coverUrl, description:metaDescription
     };
-    if (year) schema.datePublished=year;
-    if(genres.length) schema.genre=genres;
-    const jsonLd = JSON.stringify(schema).replace(/</g,'\\u003c');
+    if (original && original.toLowerCase() !== title.toLowerCase()) schema.alternateName=original;
+    if (year) schema.datePublished=String(year);
+    if (genres.length) schema.genre=genres;
+    const pathItems = [
+      {name:'Главная', path:'/'}, {name:'Каталог аниме', path:'/catalog'}, {name:title, path:animePath}
+    ];
+    const breadcrumbs = {
+      '@type':'BreadcrumbList', '@id':animeUrl+'#breadcrumbs',
+      itemListElement:pathItems.map(({name,path},index)=>({
+        '@type':'ListItem', position:index+1, name, item:CANONICAL+path
+      }))
+    };
+    const jsonLd = JSON.stringify({
+      '@context':'https://schema.org', '@graph':[
+        {
+          '@type':'WebPage', '@id':animeUrl+'#webpage', url:animeUrl, name:title,
+          inLanguage:'ru', mainEntity:{'@id':schema['@id']}, breadcrumb:{'@id':breadcrumbs['@id']},
+          isPartOf:{'@type':'WebSite','@id':CANONICAL+'/#website',name:'KomiAnime',url:CANONICAL+'/'}
+        }, schema, breadcrumbs
+      ]
+    }).replace(/</g,'\\u003c');
+    const breadcrumbLinks = pathItems.map(({name,path},index)=>
+      index===pathItems.length-1 ? '<span aria-current="page">'+html(name)+'</span>' :
+      '<a href="'+path+'">'+html(name)+'</a>').join('<span aria-hidden="true"> / </span>');
     const richTitle = html(share?.title || title+' — KomiAnime');
     const desc = html(metaDescription);
     const page = `<!doctype html>
@@ -197,7 +228,7 @@ module.exports = async function animePage(req,res) {
 <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
 <script type="application/ld+json">${jsonLd}</script>
 <style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:var(--komi-bg);color:var(--komi-ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid var(--komi-divider)}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:var(--komi-card);border:1px solid var(--komi-divider)}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:var(--komi-muted)}small{color:var(--komi-muted)}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid var(--komi-line);border-radius:12px;text-decoration:none;font-weight:700;background:var(--komi-card)}.primary{background:var(--komi-accent);color:var(--komi-accent-ink)}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
-<style>.watch-source-note{display:grid;gap:2px;margin:0 0 16px;padding:12px 15px;border:1px solid var(--komi-divider);border-radius:12px;background:var(--komi-card);color:var(--komi-muted);font-size:14px;line-height:1.45}.watch-source-note strong{color:var(--komi-ink);font-size:15px}.action:focus-visible,summary:focus-visible{outline:2px solid var(--komi-accent);outline-offset:4px}article summary{width:fit-content;padding:10px 0;font-weight:700;cursor:pointer}.page-footer{display:flex;flex-wrap:wrap;gap:18px;max-width:1080px;margin:0 auto 24px;padding:16px 24px;border-top:1px solid var(--komi-divider);color:var(--komi-muted)}</style>
+<style>.watch-source-note{display:grid;gap:2px;margin:0 0 16px;padding:12px 15px;border:1px solid var(--komi-divider);border-radius:12px;background:var(--komi-card);color:var(--komi-muted);font-size:14px;line-height:1.45}.watch-source-note strong{color:var(--komi-ink);font-size:15px}.action:focus-visible,summary:focus-visible{outline:2px solid var(--komi-accent);outline-offset:4px}article summary{width:fit-content;padding:10px 0;font-weight:700;cursor:pointer}.title-breadcrumbs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;font-size:14px}.page-footer{display:flex;flex-wrap:wrap;gap:18px;max-width:1080px;margin:0 auto 24px;padding:16px 24px;border-top:1px solid var(--komi-divider);color:var(--komi-muted)}</style>
 </head><body class="komi-journey-detail" data-komi-standalone-nav><header class="komi-hub-overlay komi-standalone-header" aria-label="KomiAnime"><a href="/" class="komi-journey-brand" data-komi-route="home" aria-label="KomiAnime — на главную"><img src="/komi-obsidian-mark.svg" width="34" height="34" alt=""><span>KOMI</span></a><nav class="komi-journey-nav" aria-label="Основная навигация"><a href="/" aria-label="Главная"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#house"/></svg><span>Главная</span></a><a href="/catalog" aria-label="Каталог"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#library-big"/></svg><span>Каталог</span></a><a href="/#mine" aria-label="Мои списки"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bookmark"/></svg><span>Мои списки</span></a><a href="/?watch-party=1" aria-label="Watch Party"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></a><a href="/shop" aria-label="Магазин"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shopping-bag"/></svg><span>Магазин</span></a></nav><div class="komi-top-account"><a class="komi-top-control" href="/?panel=search" aria-label="Быстрый поиск" title="Быстрый поиск"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#search"/></svg></a><a class="komi-top-control" href="/?panel=friends" aria-label="Люди и друзья" title="Люди и друзья"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#users"/></svg></a><a class="komi-top-control" href="/?panel=notifications" aria-label="Уведомления" title="Уведомления"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bell"/></svg></a><details class="komi-standalone-account"><summary aria-label="Аккаунт"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg></summary><div class="komi-standalone-panel"><a href="/profile"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg>Профиль</a><a href="/collection"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#layers"/></svg>Коллекции и паки</a><a href="/premium.html"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#crown"/></svg>Komi Premium</a><a href="/partners"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#handshake"/></svg>Партнёры</a><a href="/?panel=random"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#shuffle"/></svg>Случайное аниме</a><a href="/?panel=settings"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#settings"/></svg>Настройки</a><a href="/schedule"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>Календарь серий</a></div></details></div><nav class="komi-bottom-nav" aria-label="Основная навигация"><a href="/" aria-label="Главная"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#house"/></svg><span>Главная</span></a>
 <a href="/catalog" aria-current="location" aria-label="Каталог"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#library-big"/></svg><span>Каталог</span></a>
 <a href="/?watch-party=1" aria-label="Watch Party"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></a>
@@ -233,7 +264,7 @@ ${previewEnd < description.length ? '<details><summary>Полное описан
 ${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpisodes">Доступные серии</h2><div class="actions">'+playableLinks+'</div>'+
   (playable.length>24 ? '<a href="'+watchUrl+'">Все серии</a>' : '')+'</section>' : ''}
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
-</article></main><footer class="page-footer" aria-label="О KomiAnime"><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
+</article></main><footer class="page-footer" aria-label="О KomiAnime"><nav class="title-breadcrumbs" aria-label="Путь к странице">${breadcrumbLinks}</nav><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
     return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
   } catch(e) {
     console.error('SEO anime page:',e.message);
