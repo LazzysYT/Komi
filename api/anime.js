@@ -1,4 +1,6 @@
 'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
 const {CANONICAL,html,safeImage,plainText,read,send} = require('./_seo');
 const {posterApiUrl} = require('../poster-cache-client');
 const player = require('../player-core');
@@ -26,6 +28,23 @@ function needsExternalPlayerNotice(episodes, animeId) {
     }
   }
   return external;
+}
+let watchShell;
+function watchEntry(row, title, description, animeUrl) {
+  watchShell ||= fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+  const id = String(row.shikimori_id);
+  const entry = JSON.stringify({id,data:row.data,updatedAt:row.updated_at ?? null}).replace(/</g,'\\u003c');
+  const seed = Buffer.byteLength(entry) <= 160000
+    ? '<script type="application/json" id="komiWatchEntryData">'+entry+'</script>' : '';
+  const noScript = '<noscript><h1>'+html(title)+'</h1><p>Для просмотра нужен JavaScript.</p><a href="/anime/'+id+'">К аниме</a></noscript>';
+  return watchShell
+    .replace(/(<script\b[^>]*\bsrc=")\.\//g, '$1/')
+    .replace(/(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i,(_match,open,close)=>open+noScript+close)
+    .replace('<head>', '<head><meta name="komi-watch-entry-id" content="'+id+'">')
+    .replace(/<title>[\s\S]*?<\/title>/i, () => '<title>'+html(title)+' — KomiAnime</title>')
+    .replace(/<meta\s+name="description"[^>]*>/i, () => '<meta name="description" content="'+html(description)+'">')
+    .replace(/<link\s+rel="canonical"[^>]*>/i, () => '<link rel="canonical" href="'+html(animeUrl)+'">')
+    .replace('</head>', () => '<meta name="robots" content="noindex,follow">'+seed+'</head>');
 }
 function notFound(req,res) {
   res.setHeader('X-Robots-Tag','noindex, follow');
@@ -64,6 +83,10 @@ module.exports = async function animePage(req,res) {
     const animePath = '/anime/' + rawId;
     const animeUrl = CANONICAL + animePath;
     const watchUrl = animePath + '#player';
+    if (req.query?.autoplay === '1') {
+      res.setHeader('X-Robots-Tag','noindex, follow');
+      return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':watchEntry({...row,shikimori_id:rawId},title,metaDescription,animeUrl));
+    }
     const format = player.titleTypeLabel(data);
     const movie = format === 'Фильм';
     const year = /^[0-9]{4}$/.test(String(data.year||'')) ? String(data.year) : '';
@@ -140,7 +163,7 @@ module.exports = async function animePage(req,res) {
     const desc = html(metaDescription);
     const page = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><link rel="stylesheet" href="/komi-theme.css?v=20261205-obsidian">
-<meta name="komi-anime-id" content="${rawId}"><script async src="/anime-watch-bridge.js?v=20261207-watch-handoff"></script>
+<meta name="komi-anime-id" content="${rawId}"><script async src="/anime-watch-bridge.js?v=20261207-watch-entry"></script>
 <title>${richTitle}</title><meta name="description" content="${desc}">
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">

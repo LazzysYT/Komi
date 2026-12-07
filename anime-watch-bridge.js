@@ -29,6 +29,16 @@
     mounted = true;
     if (typeof mountKomiSeoRelations === 'function')
       mountKomiSeoRelations(Number(id), document.getElementById('komiSeoRelations'));
+    document.addEventListener?.('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const link = event.target.closest?.('a.action[href$="#player"]');
+      if (!link || link.target && link.target !== '_self') return;
+      const destination = new URL(link.href,location.origin);
+      if (destination.origin !== location.origin || destination.pathname !== '/anime/' + id) return;
+      event.preventDefault();
+      destination.searchParams.set('autoplay','1');
+      location.assign(destination.href);
+    });
 
     const poster = document.getElementById('komiSeoPoster');
     if (poster) {

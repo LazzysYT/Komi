@@ -19,7 +19,8 @@ function simulateBridge(hash = '', search = '', posterBroken = false, readyState
   };
   const backdrop = {src:image.src,getAttribute(){return this.src;}};
   const location = {
-    hash, search,
+    hash, search, origin:'https://example.org',
+    assign(url) { redirects.push(url); },
     replace(url) { redirects.push(url); }
   };
   const document = {
@@ -35,7 +36,7 @@ function simulateBridge(hash = '', search = '', posterBroken = false, readyState
     }
   };
   const ctx = {
-    URLSearchParams, location, document, window:{
+    URL, URLSearchParams, location, document, window:{
       location, addEventListener(name,fn){events.set(name,fn)}
     },
     sessionStorage:{
@@ -71,6 +72,15 @@ test('clicking watch on an existing detail page via #player triggers handoff', (
   run.events.get('hashchange')();
   assert.deepEqual(run.redirects, ['/?anime=52991']);
   assert.equal(run.storage.size, 0);
+});
+
+test('the ordinary episode click opens the watch entry with the selected season and episode', () => {
+  const run = simulateBridge();
+  let prevented = false;
+  const link = {href:'https://example.org/anime/52991?season=2&episode=3#player'};
+  run.events.get('click')({button:0,target:{closest:()=>link},preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  assert.deepEqual(run.redirects,['https://example.org/anime/52991?season=2&episode=3&autoplay=1#player']);
 });
 
 test('broken SEO poster uses local SVG; no external executable error handler', () => {

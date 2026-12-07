@@ -256,6 +256,7 @@ const komiSeoFirstPaintMarkup = /^\/(?:index\.html)?$/.test(location.pathname)
 let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
 let komiSeoTitleLookup = null;
+let komiDirectWatchTitle = null;
 let komiWatchEntryReady = document.readyState === 'complete';
 if (!komiWatchEntryReady) document.addEventListener('DOMContentLoaded', () => {
     komiWatchEntryReady = true;
@@ -269,19 +270,39 @@ function komiMaybeOpenSeoAnime() {
     // Support existing shared /?anime= links while normalizing to a single permalink.
     const params = new URLSearchParams(location.search);
     const legacyId = params.get('anime');
+    const watchEntryId = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+    const directId = location.pathname === '/anime/' + watchEntryId && params.get('autoplay') === '1' ? watchEntryId : null;
     const season = komiPositiveRouteNumber(params.get('season'));
     const episode = komiPositiveRouteNumber(params.get('episode'));
     let pendingId = '';
     try { pendingId = sessionStorage.getItem('komi_watch_deeplink_v1') || ''; } catch {}
-    const requested = legacyId || pendingId;
+    const requested = directId || legacyId || pendingId;
     if (!requested || !/^[1-9][0-9]{0,11}$/.test(requested)) return;
+    if (directId && !animeList.some(anime => String(anime.id) === directId)) {
+        const seed = document.getElementById('komiWatchEntryData');
+        if (seed) {
+            try {
+                const entry = JSON.parse(seed.textContent);
+                if (entry.id === directId && entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)) {
+                    const episodes = Array.isArray(entry.data.episodes) ? entry.data.episodes : [];
+                    komiDirectWatchTitle = {...entry.data,id:directId,shikimoriId:Number(directId),episodes,episodeCount:episodes.length,
+                        komiCardUpdatedAt:entry.updatedAt,komiDetailsLoadedAt:entry.updatedAt,komiDetailsLoaded:true};
+                    animeList.push(komiDirectWatchTitle);
+                }
+            } catch { /* The ordinary title lookup also handles a missing seed. */ }
+            seed.remove();
+        }
+    }
     if (!animeList.some(anime => String(anime.id) === requested)) {
         // A direct link must not wait for pagination through the whole catalogue.
         if (_supabase && komiSeoLookupId !== requested) {
             komiSeoLookupId = requested;
             const candidate = {id:requested,shikimoriId:Number(requested),komiCardUpdatedAt:null};
             komiSeoTitleLookup = ensureKomiAnimeDetails(candidate).then(() => {
-                if (komiSeoDeepLinkOpened || new URLSearchParams(location.search).get('anime') !== requested) return;
+                const stillRequested = directId ? location.pathname==='/anime/'+directId &&
+                    new URLSearchParams(location.search).get('autoplay')==='1' :
+                    new URLSearchParams(location.search).get('anime') === requested;
+                if (komiSeoDeepLinkOpened || !stillRequested) return;
                 const existing = animeList.find(anime => String(anime.id) === requested);
                 if (!existing) animeList.push(candidate);
                 komiMaybeOpenSeoAnime();
@@ -5833,6 +5854,7 @@ async function komiLoadCatalogPages() {
             const owner = currentUser?.authUserId;
             // Profile lists can show titled cards before their catalog page arrives.
             // The early card cache is usable only for its verified account.
+            if (komiDirectWatchTitle?.id === id) return komiDirectWatchTitle;
             return animeList.find(anime => String(anime.id) === id) ||
                 (owner && komiSavedCardsOwner === owner ? komiSavedAnimeCards.get(id) : null);
         }
@@ -6366,6 +6388,7 @@ async function komiLoadCatalogPages() {
                 komiFindWatchTitle(id);
             if (!anime) return;
             komiActiveWatchTitle = anime;
+            if (komiDirectWatchTitle === anime) komiDirectWatchTitle = null;
             // Carry the visible source across episode/season navigation. A remembered
             // preference alone ranks below direct streams, so it cannot preserve an
             // explicit iframe voice choice. This does not persist automatic fallbacks.
@@ -7256,7 +7279,8 @@ async function komiLoadCatalogPages() {
 
         // Return visits paint the last complete PUBLIC home selection immediately.
         // Never read user progress/avatars from this cache; Supabase auth restores those.
-        if (currentView === 'home' && !new URLSearchParams(location.search).has('anime')) {
+        if (currentView === 'home' && !new URLSearchParams(location.search).has('anime') &&
+            !document.querySelector('meta[name="komi-watch-entry-id"]')?.content) {
             const cached = window.KomiHomeSnapshot?.read();
             komiHomeHasSavedPreview = Array.isArray(cached) && cached.length >= 5;
             const preview = komiHomeHasSavedPreview ? cached : window.KomiHomeSeed;
@@ -7286,9 +7310,10 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
-            if (komiSeoTitleLookup && new URLSearchParams(location.search).has('anime')) {
+            const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+            if (canonicalWatchEntry || komiSeoTitleLookup && new URLSearchParams(location.search).has('anime')) {
                 for(const event of events) window.addEventListener(event,start,{capture:true,once:true,passive:true});
-                void komiSeoTitleLookup.then(start,start);
+                if (komiSeoTitleLookup) void komiSeoTitleLookup.then(start,start);
                 timer=setTimeout(start,4000);
                 return;
             }

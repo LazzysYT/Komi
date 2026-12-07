@@ -159,8 +159,11 @@
   window.addEventListener('popstate',ensureShopStyle);
   window.addEventListener('hashchange',ensureShopStyle);
   document.addEventListener('DOMContentLoaded',()=>{ensureShopStyle();styleObserver.disconnect();},{once:true});
-  const incomingAnime = new URLSearchParams(location.search).get('anime');
-  if (/^\/(?:index\.html)?$/.test(location.pathname) && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
+  const canonicalWatch = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+  const incomingAnime = canonicalWatch || new URLSearchParams(location.search).get('anime');
+  const isWatchHandoff = canonicalWatch ? location.pathname === '/anime/' + canonicalWatch :
+    /^\/(?:index\.html)?$/.test(location.pathname);
+  if (isWatchHandoff && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
     const html = document.documentElement;
     html.classList.add('komi-watch-entry');
     // If scripts or the title lookup fail, offer a real exit instead of exposing a flash of home.
