@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
-const {cachedPosterUrl} = require('../poster-cache-client');
+const {catalogPosterUrl, posterApiUrl} = require('../poster-cache-client');
 const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
@@ -12,7 +12,14 @@ const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фил
 const URL = CANONICAL + '/catalog';
 const EAGER_POSTER_WINDOW = 2;
 const LEGACY_CARD_LIMIT = 48;
+const NATIVE_MEDIUM_COVER = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
 let template;
+
+function leadPoster(source) {
+  // Reuse the page connection and shared poster cache for the one priority
+  // thumbnail. The rest keep their existing direct or resize-CDN URLs.
+  return source.startsWith(NATIVE_MEDIUM_COVER) ? posterApiUrl(source) : source;
+}
 
 function shell() {
   // Included explicitly in vercel.json. Read after the build has produced its
@@ -52,12 +59,17 @@ function card(row, original, eager, high, interactive) {
   const year = titleReleaseYear(data);
   const type = titleTypeLabel(data);
   const inventory = episodeInventory(data,row.shikimori_id);
-  const episodeText = episodeCardLabel(inventory,type === 'Фильм') ||
-    (!inventory.mainCount && !inventory.extraCount && announcedRelease(data,year) ? 'Анонс' : '');
+  const episodeText = inventory.mainCount || inventory.extraCount ? episodeCardLabel(inventory,type === 'Фильм') :
+    announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(2) : '';
-  const image = cachedPosterUrl(original);
-  const metadata = [year, episodeText || type].filter(Boolean).join(' · ');
+  const preferred = catalogPosterUrl(original);
+  const hasMediumCover = preferred.startsWith(NATIVE_MEDIUM_COVER) && preferred !== original;
+  const image = !interactive ? (hasMediumCover ? original : preferred) : high ? leadPoster(preferred) : preferred;
+  const deferred = interactive && !eager && isExternalPoster(image);
+  const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
+  const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
+  const metadata = [type, year, episodeText].filter(Boolean).join(' · ');
   const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
   const touchButton = '<button type="button" class="komi-card-touch-actions" aria-label="Действия: ' + html(name) +
     '" aria-expanded="false" data-komi-card-actions>' +
@@ -66,10 +78,11 @@ function card(row, original, eager, high, interactive) {
     ' komi-editorial-card" data-komi-anime-id="' + row.shikimori_id + '"' +
     (interactive && watchReady ? ' data-komi-card-watch="link"' : '') +
     '><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
-    + '<span class="komi-discovery-poster"><img src="' + html(image) + '"'
+    + '<span class="komi-discovery-poster"><img ' + imageAttribute + '="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')
-    + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster>'
+    + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
+    + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
     + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
     + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ? touchButton +
@@ -87,28 +100,59 @@ function catalogMarkup(rows, ordered, checkingDub) {
     if (high) issuedHigh = true;
     return card(row, original, eager, high, ordered);
   });
-  const toolbar = '<section class="komi-hub-catalog-toolbar komi-catalog-v5" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
-    + '<div class="komi-catalog-head-row"><div class="komi-catalog-heading"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div></div>'
-    + '<p>Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>';
+  // Use the same toolbar layout as the hydrated controls; the old v5
+  // variants add padding and switch the toolbar to flex at tablet widths.
+  const toolbar = '<section id="catalog" class="komi-hub-catalog-toolbar komi-catalog-v6" data-komi-ssr-catalog aria-labelledby="komiCatalogSeoTitle">'
+    + '<div class="komi-journey-catalog-title"><h1 id="komiCatalogSeoTitle">Каталог аниме</h1></div>'
+    + '<p class="komi-a11y-text">Аниме-сериалы, фильмы, OVA и ONA в KomiAnime. Откройте карточку, чтобы узнать о тайтле и доступных сериях.</p>'
+    + '<div class="komi-catalog-search komi-catalog-boot-controls" aria-hidden="true"></div>'
+    + '<div class="komi-catalog-boot-trigger komi-catalog-boot-controls" aria-hidden="true"></div>'
+    + '<div class="komi-catalog-quick-chips komi-catalog-boot-controls" aria-hidden="true"></div>'
+    + '<div class="komi-catalog-basic komi-catalog-boot-controls" aria-hidden="true">'
+    + '<div class="form-group"></div>'.repeat(8) + '</div>';
+  const status = '<div class="komi-catalog-status komi-catalog-boot-controls"><span class="komi-catalog-count" id="komiCatalogBootStatus" role="status">'
+    + (checkingDub ? 'Проверяем озвучку…' : 'Загружаем каталог…') + '</span></div>';
   const fallbackGrid = '<div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '')
     + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
-  if (ordered) return toolbar + '</section>' + fallbackGrid;
+  if (ordered) {
+    const seed = JSON.stringify(rows).replace(/</g,'\\u003c');
+    return toolbar + '</section>' + status + fallbackGrid +
+      '<script type="application/json" id="komiCatalogBootRecords">'+seed+'</script>';
+  }
   // Low-ID rows are crawlable/no-JS links, not the JS catalog's sorted results.
   // Native noscript avoids loading the wrong posters before the app can run.
   const skeleton = '<div id="komiCatalogBootGrid" class="komi-catalog-card-grid" aria-busy="true" aria-label="Загрузка каталога">'
     + '<div class="komi-catalog-skeleton-card" aria-hidden="true"></div>'.repeat(8) + '</div>';
-  if (checkingDub) return toolbar + '<p role="status">Проверяем озвучку…</p><noscript><p>Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript></section>' + skeleton;
-  return toolbar + '<p id="komiCatalogBootStatus" role="status">Загружаем каталог…</p></section>' + skeleton
+  if (checkingDub) return toolbar + '<noscript><p>Проверяем озвучку… Для фильтра озвучки нужен JavaScript. <a href="/catalog">Открыть каталог без фильтра</a>.</p></noscript></section>' + status + skeleton;
+  return toolbar + '</section>' + status + skeleton
     + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p>' + fallbackGrid + '</noscript>';
 }
 
-function render(rows, indexable, ordered, checkingDub = false) {
+function render(rows, indexable, ordered, checkingDub = false, lead = '') {
   let page = metadata(shell(), indexable);
+  // The catalog already contains its public first screen. Let it paint while
+  // the shared home/shop bootstrap and interactive application are loading.
+  page = page.replace(/<script src="(\/(?:komi-home-entry|komi-home-boot|premium-entry|shop-first-paint)\.js[^"]*)"\s*><\/script>/g,
+    '<script defer src="$1"></script>');
+  if (page.includes(' data-komi-first-paint>')) {
+    page = page.replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css(\?[^"]+)" data-komi-first-paint>/,
+      '<link rel="stylesheet" id="komiCatalogFirstPaintStyle" href="/komi.catalog-first-paint.css$1&amp;layout=20261207-toolbar">');
+    page = page.replace(/<link rel="stylesheet" href="\/(?!komi\.(?:production|catalog-first-paint)\.css)[\w.-]+\.css(?:\?[^"]+)?">/g,
+      link => link.replace(' href=', ' data-komi-catalog-href=').replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
+    page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" data-komi-deferred-style="base">)/,
+      '$1 data-komi-catalog-href=$2');
+    page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile|living|cosmetics|editions|display|comment-design)")>)/g,
+      '$1 data-komi-route-style-href=$2');
+    page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
+      '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
+  }
+  if (lead) page = page.replace('<head>', '<head><link rel="preload" as="image" href="' +
+    html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);
-  if (!ordered) page = page.replace('</head>',
-    '<noscript><style>#komiCatalogBootGrid,#komiCatalogBootStatus{display:none!important}</style></noscript>\n</head>');
+  page = page.replace('</head>',
+    '<noscript><style>#komiCatalogBootGrid,.komi-catalog-boot-controls,img[data-komi-scriptless-cover]{display:none!important}</style></noscript>\n</head>');
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
     '@id': URL + '#webpage', url: URL, name: TITLE, description: DESCRIPTION, inLanguage: 'ru',
@@ -159,7 +203,11 @@ module.exports = async function catalogPage(req, res) {
     }
     if (!ordered) rows = await firstPage(false);
     if (!rows.length) throw new Error('Catalog returned no public entries');
-    const page = render(rows, indexable, ordered);
+    const firstCover = ordered && rows.slice(0,EAGER_POSTER_WINDOW)
+      .map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
+    const lead = firstCover ? leadPoster(catalogPosterUrl(firstCover)) : '';
+    if (lead) res.setHeader('Link','<'+lead+'>; rel=preload; as=image; fetchpriority=high');
+    const page = render(rows, indexable, ordered, false, lead);
     return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
   } catch (error) {
     console.error('SEO catalog:', error.message);

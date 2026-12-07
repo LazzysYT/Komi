@@ -44,6 +44,7 @@ test('desktop preview is delayed; Escape and leaving dismiss it, and the existin
     const browser = await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
     try {
       const page = await fixture(browser, {viewport:{width: 1200, height: 700}});
+      await page.evaluate(()=>{ window.currentUser={authUserId:'preview-fixture',username:'preview-fixture'}; });
       const link = page.locator('.komi-discovery-card');
       const tooltip = page.getByRole('tooltip');
       assert.equal(await page.locator('link[href*=home-hover-preview]').count(), 0);

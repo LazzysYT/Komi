@@ -116,6 +116,75 @@
   const fontsForRoute = () => { if (!isHomeEntry()) activateFonts(); };
   window.addEventListener('popstate',fontsForRoute);
   window.addEventListener('hashchange',fontsForRoute);
+  const catalogStyles = [...(document.querySelectorAll?.('link[data-komi-catalog-href]') || [])];
+  const routeStyles = [...(document.querySelectorAll?.('link[data-komi-route-style-href]') || [])];
+  if (routeStyles.length) {
+    window.komiActivateRouteStyles = view => {
+      const group = view === 'watch' ? ['watch','comment-design','display'] :
+        view === 'shop' ? ['shop','living','cosmetics','editions','display','comment-design'] :
+        view === 'profile' ? ['profile','living','cosmetics','editions','display','comment-design','collection'] :
+        view === 'collection' ? ['collection'] : [];
+      for (const link of routeStyles) {
+        const owner = link.dataset.komiDeferredStyle || 'collection';
+        if (!link.dataset.komiRouteStyleHref || !group.includes(owner)) continue;
+        link.href = link.dataset.komiRouteStyleHref;
+        delete link.dataset.komiRouteStyleHref;
+      }
+    };
+  }
+  const moduleTags = [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
+  if (moduleTags.length) {
+    const pendingModules = new Map();
+    const waitingViews = new Set();
+    window.komiWaitForCatalogModules = (view, ready) => {
+      if (!['shop','collection','profile'].includes(view)) return false;
+      const required = moduleTags.filter(tag => tag.isConnected &&
+        (view === 'shop' || tag.dataset.komiCatalogModule === 'komi-collection'));
+      if (!required.length) return false;
+      if (waitingViews.has(view)) return true;
+      waitingViews.add(view);
+      const loads = required.map(tag => {
+        if (!pendingModules.has(tag)) pendingModules.set(tag,new Promise(resolve => {
+          const script = document.createElement('script');
+          const done = () => { tag.remove(); pendingModules.delete(tag); resolve(); };
+          script.addEventListener('load',done,{once:true});
+          script.addEventListener('error',done,{once:true});
+          script.src = tag.dataset.src;
+          tag.after(script);
+        }));
+        return pendingModules.get(tag);
+      });
+      void Promise.all(loads).then(() => { waitingViews.delete(view); ready(); });
+      return true;
+    };
+  }
+  if (catalogStyles.length) {
+    const inputEvents = ['pointerdown','keydown','popstate','hashchange'];
+    let released = false;
+    const loadCatalogStyles = () => {
+      if (released) return;
+      released = true;
+      delete window.komiActivateCatalogExtensions;
+      for (const event of inputEvents) window.removeEventListener(event,loadCatalogStyles,true);
+      // Keep one complete cascade in force. Applying the base bundle before
+      // its catalog overrides briefly changes the grid from two columns to three.
+      const loads = catalogStyles.map(link => new Promise(resolve => {
+        link.addEventListener('load',resolve,{once:true});
+        link.addEventListener('error',resolve,{once:true});
+        link.href = link.dataset.komiCatalogHref;
+      }));
+      void Promise.all(loads).then(() => {
+        for (const link of catalogStyles) {
+          delete link.dataset.komiCatalogHref;
+          link.media = 'all';
+        }
+      });
+    };
+    window.komiActivateCatalogExtensions = loadCatalogStyles;
+    for (const event of inputEvents) window.addEventListener(event,loadCatalogStyles,{capture:true,once:true});
+    // These deferred scripts run after the blocking catalog stylesheet.
+    if (!document.getElementById('komiCatalogFirstPaintStyle')?.sheet) loadCatalogStyles();
+  }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
     if (event.target?.id === 'komi-font-css') {
@@ -124,6 +193,7 @@
       return;
     }
     if (event.target?.matches?.('link[data-komi-deferred-style]')) {
+      if (event.target.dataset.komiCatalogHref) return;
       event.target.media = 'all';
       if (event.target.dataset?.komiDeferredStyle === 'base') {
         // Full stylesheet includes the same rules in their original order.
@@ -137,7 +207,7 @@
   const ensureShopStyle=()=>{
     if (/^\/(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.pathname) || /^#(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.hash.toLowerCase())) {
       const base=document.querySelector('link[data-komi-deferred-style="base"]');
-      if (base) base.media='all';
+      if (base && !base.dataset.komiCatalogHref) base.media='all';
     }
     if (location.pathname==='/shop'||location.hash.toLowerCase()==='#shop') {
       const link=document.querySelector('link[data-komi-deferred-style="shop"]');
@@ -166,7 +236,15 @@
   styleObserver.observe(document.head,{childList:true});
   window.addEventListener('popstate',ensureShopStyle);
   window.addEventListener('hashchange',ensureShopStyle);
-  document.addEventListener('DOMContentLoaded',()=>{ensureShopStyle();styleObserver.disconnect();},{once:true});
+  document.addEventListener('DOMContentLoaded',()=>{
+    ensureShopStyle();
+    // A direct catalog response defers the bootstrap itself. Its noncritical
+    // CSS may have finished before the capture listener could be installed.
+    for (const link of document.querySelectorAll?.('link[data-komi-deferred-style="catalog"]') || []) {
+      if (link.sheet && !link.dataset.komiCatalogHref) link.media = 'all';
+    }
+    styleObserver.disconnect();
+  },{once:true});
   const incomingAnime = new URLSearchParams(location.search).get('anime');
   if (/^\/(?:index\.html)?$/.test(location.pathname) && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
     const html = document.documentElement;

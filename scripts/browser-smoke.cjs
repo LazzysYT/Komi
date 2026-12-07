@@ -38,7 +38,7 @@ function measureCatalogLayout() {
   const sheet=rect('#komiCatalogMobileFilters');
   const basic=rect('#catalog .komi-catalog-basic');
   const card=rect('#komiCatalogGrid .komi-catalog-card');
-  const desktop=innerWidth>=768;
+  const desktop=innerWidth>768;
   const mastheadFixed=getComputedStyle(document.querySelector('#komiMasthead')).position==='fixed';
   const headingFits=mastheadFixed && heading.top>=header.bottom-2 && heading.bottom<=search.top+2;
   const controlsFit=desktop
