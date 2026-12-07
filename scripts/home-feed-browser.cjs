@@ -38,6 +38,7 @@ test('endpoint uses bounded anonymous input, rejects oversized or incomplete dat
   assert.equal(url.pathname,'/rest/v1/rpc/komi_public_home_feed_v1');
   assert.equal(url.searchParams.get('p_year'),String(thisYear));
   assert.deepEqual(Object.keys(request.headers).sort(),['Accept','apikey']);
+  assert.match(request.headers.apikey,/^(?:sb_publishable_|eyJ)/);
   return controlledFetch();
  }});
  assert.equal(good.statusCode,200);
