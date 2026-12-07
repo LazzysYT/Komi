@@ -62,6 +62,7 @@ function measureCatalogLayout() {
       // Loading text is not evidence that the catalogue loaded successfully.
       await page.waitForFunction(() => typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete, null, {timeout:45000});
       await page.waitForSelector('.komi-home-discovery .komi-home-genres-section a.komi-home-filter-pill', {timeout:45000});
+      await page.locator('.komi-home-discovery .komi-home-popular').waitFor({state:'attached',timeout:45000});
       const state = await page.evaluate(() => ({
         title: document.title,
         description: document.querySelector('meta[name="description"]')?.content || '',
