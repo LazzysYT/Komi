@@ -5099,6 +5099,8 @@ async function komiLoadCatalogPages() {
                 const { data: { session }, error } = await _supabase.auth.getSession();
                 if (error) throw error;
                 if (!session?.user) {
+                    const signedOutShop = !currentUser && currentView === 'shop' &&
+                        Boolean(document.querySelector('#shop.komi-shop-v3:not(.komi-static-shop)'));
                     komiSessionResolved = true;
                     window.komiSignalPlaybackAccountReady?.();
                     if (currentUser?.authUserId) {
@@ -5112,7 +5114,8 @@ async function komiLoadCatalogPages() {
                     // Drop the previously authenticated target before painting the own-profile route.
                     if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).has('profile'))
                         profileTargetUser = null;
-                    render();
+                    if (signedOutShop) renderHeaderUser();
+                    else render();
                     window.resumeKomiPartyInvite?.(false);
                     return;
                 }

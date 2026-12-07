@@ -43,7 +43,10 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    await page.goto(entry,{waitUntil:'commit'});
    await started.wait;
    const staticShop=page.locator('#shop.komi-static-shop');
-   await staticShop.getByRole('heading',{name:'Витрина',exact:true}).waitFor({state:'visible'});
+   const firstTitle=staticShop.getByRole('heading',{name:'Витрина',exact:true});
+   await firstTitle.waitFor({state:'visible'});
+   await firstTitle.evaluate(el=>{window.shopFirstHeading=el;});
+   await staticShop.getByText('Предпросмотр оформления. Покупки и подарки здесь отключены.').waitFor();
    assert.equal(await staticShop.locator('.komi-shop-entry-card:visible').count(),6);
    assert.equal(await page.locator(':is('+homeSkeleton+'):visible').count(),0);
    assert.deepEqual(await page.locator('#mainContainer > :not(.komi-static-shop):visible').evaluateAll(nodes=>nodes.map(node=>({tag:node.tagName,id:node.id,className:node.className,style:getComputedStyle(node).display}))),[]);
@@ -57,6 +60,7 @@ test('direct shop first paint, timeout and a real retry work without auth or a f
    const ready=page.locator('#shop.komi-shop-studio:not(.komi-static-shop)');
    await ready.locator('[data-item-id="title_moon_ronin"]').first().waitFor({state:'visible'});
    assert.equal(await ready.locator('.sv3-item').count(),1);
+   assert.equal(await ready.getByRole('heading',{name:'Витрина',exact:true}).evaluate(el=>el===window.shopFirstHeading),true);
    mode='fail';
    await page.reload({waitUntil:'domcontentloaded'});
    await staticShop.getByText('Не удалось загрузить товары.').waitFor({state:'visible'});

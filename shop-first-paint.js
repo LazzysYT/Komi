@@ -38,6 +38,7 @@
     }
     function sync(){
         document.documentElement.dataset.komiShopRoute=isShop()?'true':'false';
+        document.documentElement.dataset.komiShopPreview=String(Boolean(location.hostname && location.hostname!=='komianime.online'));
         syncAnchor();
         clearTimeout(timer);
         if(!deferredDone&&isShop())timer=setTimeout(()=>{

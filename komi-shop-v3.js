@@ -749,6 +749,31 @@ function mount(section,ctx){
   if(state.sheetOpen&&narrow()){state.sheetOpen=false;refresh(lastTrySelector||'[data-v3-sheet]');}
  });
 }
+function hydrateShopEntry(container, markup) {
+ const entry=container.querySelector(':scope > #shop.komi-static-shop');
+ if(!entry)return null;
+ const next=document.createElement('template');
+ next.innerHTML=markup;
+ const shop=next.content.firstElementChild;
+ const header=entry.querySelector('.sv3-topbar'),newHeader=shop.querySelector('.sv3-topbar');
+ const heading=header?.querySelector('h1'),newHeading=newHeader?.querySelector('h1');
+ if(!heading||!newHeading)return null;
+ heading.id=newHeading.id;
+ if(heading.textContent!==newHeading.textContent)heading.textContent=newHeading.textContent;
+ const icon=newHeading.previousElementSibling;
+ if(icon)heading.before(icon);
+ for(const child of [...header.children])if(!child.contains(heading))child.remove();
+ header.append(...[...newHeader.children].slice(1));
+ const notice=entry.querySelector('[data-shop-first-paint-notice]');
+ const nextNotice=shop.querySelector(':scope > .sv3-price-notice');
+ const keepNotice=notice && nextNotice && notice.textContent===nextNotice.textContent;
+ for(const child of [...entry.children])if(child!==header && !(keepNotice&&child===notice))child.remove();
+ if(keepNotice)nextNotice.remove();
+ entry.append(...[...shop.children].slice(1));
+ for(const node of [...container.children])if(node!==entry)node.remove();
+ for(const attr of shop.attributes)entry.setAttribute(attr.name,attr.value);
+ return entry;
+}
 function render(container,ctx){
  if(!container)return;latestCtx=ctx;
  // Read native disclosures before replacing the storefront, even before their toggle event.
@@ -766,7 +791,9 @@ function render(container,ctx){
  if(state.owner!==owner){dismissPromo(activePromo,false);if(pendingConfirmation&&pendingConfirmation.owner!==owner)pendingConfirmation.cancel();state.owner=owner;dismissedOperation='';state.comparison='trial';lastTrySelector=null;state.trial=Object.create(null);frameDesign=null;savedLook='';lookDraft='';appearanceMessage='';state.reactionPreview=null;state.previewMode='profile';state.sheetOpen=false;state.earnOpen=false;state.busy=false;state.status='';resetPreviewScroll=true;}
  const previewScroll=resetPreviewScroll?0:container.querySelector?.('.sv7-fitting-scroll')?.scrollTop||0;
  resetPreviewScroll=false;
- container.innerHTML=layout(ctx);const section=container.querySelector('#shop.komi-shop-v3');
+ const markup=layout(ctx);
+ let section=hydrateShopEntry(container,markup);
+ if(!section){container.innerHTML=markup;section=container.querySelector('#shop.komi-shop-v3');}
  root.KomiCollectMotion?.paintBalance(section?.querySelector('[data-shop-wallet]'),ctx.store?.balance??ctx.wallet?.balance,ctx.owner,'shop');
  root.KomiCollection?.bindCardTilt?.(container);
  if(section){
