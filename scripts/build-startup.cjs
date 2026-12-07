@@ -4,6 +4,7 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const ENTRY_FILE='komi-home-entry.js';
 const STARTUP_FILES=Object.freeze(['komi-home-boot.js','premium-entry.js','shop-first-paint.js']);
 
@@ -52,12 +53,41 @@ function rewriteStartup(html){
     '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
 }
 
+function warmDailyHero(source,now=Date.now()){
+  const marker='const buildLeadWindow = null;';
+  if(!source.includes(marker)) return source;
+  // Ask the same Kyiv-time implementation used in the browser. Bound the
+  // cache to one week so older deploys fall back to the browser time zone.
+  const m={exports:{}};
+  new vm.Script(source,{filename:STARTUP_FILES[0]}).runInNewContext({module:m});
+  const lead=m.exports.lead;
+  const hour=3600000,start=Math.floor(now/hour)*hour-hour,stop=start+8*24*hour;
+  let last=lead(start);
+  const changes=[[start,last]];
+  for(let at=start+hour;at<=stop;at+=hour){
+    const id=lead(at);
+    if(id===last)continue;
+    // Keep any offset change exact without hard-coding a time zone offset.
+    let low=at-hour,high=at;
+    while(high-low>1){
+      const mid=Math.floor((low+high)/2);
+      if(lead(mid)===last)low=mid;
+      else high=mid;
+    }
+    changes.push([high,id]);last=id;
+  }
+  return source.replace(marker,'const buildLeadWindow = '+JSON.stringify({stop,changes})+';');
+}
+
 function prepareStartup(root){
   const html=rewriteStartup(fs.readFileSync(path.join(root,'index.html'),'utf8'));
   // A line break ends a trailing line comment; a semicolon separates adjacent
   // IIFEs even if a future helper omits its optional final semicolon.
-  const source=STARTUP_FILES.map(name=>fs.readFileSync(path.join(root,name),'utf8')).join('\n;\n')+'\n';
+  const source=STARTUP_FILES.map((name,index)=>{
+    const input=fs.readFileSync(path.join(root,name),'utf8');
+    return index===0?warmDailyHero(input):input;
+  }).join('\n;\n')+'\n';
   return {name:ENTRY_FILE,source,html};
 }
 
-module.exports={ENTRY_FILE,STARTUP_FILES,rewriteStartup,prepareStartup};
+module.exports={ENTRY_FILE,STARTUP_FILES,rewriteStartup,prepareStartup,warmDailyHero};

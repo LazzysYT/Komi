@@ -28,6 +28,10 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
         return {media:base?.media,loaded:Boolean(base?.sheet),first:Boolean(document.querySelector('[data-komi-first-paint]'))};
       });
       assert.deepEqual(await state(),{media:'print',loaded:true,first:true});
+      const styles=()=>page.evaluate(()=>Object.fromEntries(
+        ['shop','cosmetics','editions','profile','display','motion','watch'].map(key=>
+          [key,document.querySelector('link[data-komi-deferred-style="'+key+'"]')?.media])));
+      assert.deepEqual(await styles(),{shop:'print',cosmetics:'print',editions:'print',profile:'print',display:'print',motion:'all',watch:'all'});
       const home=page.locator('.komi-home-hero');
       await home.waitFor();
       const box=await home.boundingBox();
@@ -36,6 +40,7 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
       await button.click();
       await page.locator('#komiLayoutNavigation[open]').waitFor();
       assert.deepEqual(await state(),{media:'all',loaded:true,first:false});
+      assert.deepEqual(await styles(),{shop:'all',cosmetics:'all',editions:'all',profile:'all',display:'all',motion:'all',watch:'all'});
       const after=await home.boundingBox();
       assert.equal(box.width,after.width);
       await page.locator('#komiLayoutNavigation').getByRole('link',{name:'Каталог',exact:true}).click();

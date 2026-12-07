@@ -21,7 +21,18 @@
     const offset = dayNumber(now) - Math.floor(Date.UTC(2026,10,25)/86400000);
     return order[((offset % order.length) + order.length) % order.length];
   }
-  const first = lead(); // Fixed for the lifetime of the page, including refreshes of its data.
+  const buildLeadWindow = null; // The production builder may fill the next few exact Kyiv day boundaries.
+  const bootTime = Date.now();
+  function startupLead() {
+    if (buildLeadWindow?.stop > bootTime) {
+      for (let i = buildLeadWindow.changes.length - 1; i >= 0; i--) {
+        const [start,id] = buildLeadWindow.changes[i];
+        if (start <= bootTime) return id;
+      }
+    }
+    return lead(bootTime);
+  }
+  const first = startupLead(); // Fixed for the lifetime of this page.
   function artwork(id) {
     const key = stills[id];
     return Object.prototype.hasOwnProperty.call(stills,id) ? '/assets/hero/daily/' + id + '-' + key + '.webp' : '';
@@ -203,6 +214,10 @@
   // the entire page twice before the visitor opens an interactive surface.
   let holdHomeBase = isHomeEntry() && !new URLSearchParams(location.search).has('watch-party') &&
     !new URLSearchParams(location.search).has('panel');
+  // These sheets style profile/shop surfaces, not the storefront. Keep
+  // their bytes warm but out of the first cascade until the same intent that
+  // releases the full base sheet. Motion and visible home/watch CSS stay live.
+  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display'];
   const homeBaseEvents = ['pointerdown', 'keydown', 'click', 'popstate', 'hashchange'];
   function applyBaseStyle(link) {
     link.media = 'all';
@@ -215,6 +230,11 @@
     delete window.komiActivateHomeBaseStyles;
     const link = document.querySelector('link[data-komi-deferred-style="base"]');
     if (link && !link.dataset.komiCatalogHref) applyBaseStyle(link);
+    for (const group of homeDeferredGroups) {
+      const sheet = document.querySelector('link[data-komi-deferred-style="' + group + '"]');
+      if (sheet?.sheet && !sheet.dataset.komiCatalogHref && !sheet.dataset.komiRouteStyleHref)
+        sheet.media = 'all';
+    }
   }
   if (holdHomeBase) {
     window.komiActivateHomeBaseStyles = activateHomeBase;
@@ -233,7 +253,7 @@
       if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
       if (owner === 'base') {
         if (!holdHomeBase) applyBaseStyle(event.target);
-      } else event.target.media = 'all';
+      } else if (!holdHomeBase || !homeDeferredGroups.includes(owner)) event.target.media = 'all';
     }
   }, true);
   // Shop-only rules stay nonblocking on the homepage; retain their original
