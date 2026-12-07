@@ -53,10 +53,14 @@
     root.addEventListener('hashchange',sync);
     root.addEventListener('popstate',sync);
     document.addEventListener('DOMContentLoaded',()=>{
-        deferredDone=true;
         clearTimeout(timer);
-        const main=container();
-        if(isShop()&&!rendered(main))render(main);
+        // The static header is already visible. Mount the storefront in a
+        // separate task from the rest of the app's DOMContentLoaded handlers.
+        setTimeout(()=>{
+            deferredDone=true;
+            const main=container();
+            if(isShop()&&!rendered(main))render(main);
+        },0);
     },{once:true});
     document.addEventListener('click',event=>{
         if(isShop()&&event.target.closest?.('.komi-static-shop [data-komi-shop-retry]'))location.reload();
