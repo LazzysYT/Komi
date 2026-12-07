@@ -14,8 +14,14 @@
             }
         } catch(e) {}
 
-        window.KomiPremium?.setClient(_supabase);
-        window.KomiPremiumMedia?.setClient(_supabase);
+        let komiPremiumClientBound = false;
+        function komiBindPremiumClient() {
+            if (komiPremiumClientBound) return;
+            komiPremiumClientBound = true;
+            window.KomiPremium?.setClient(_supabase);
+            window.KomiPremiumMedia?.setClient(_supabase);
+        }
+        if (location.pathname !== '/catalog' && location.hash.toLowerCase() !== '#catalog') komiBindPremiumClient();
         window.KomiProfileExtras?.configure({client:_supabase,getViewer:()=>currentUser?.authUserId,onWallet:async(uid)=>{if(currentUser?.authUserId!==uid)return;try{await window.komiShopReloadStore?.();}catch{}}});
         const availableGenresList = ['Экшен', 'Романтика', 'Фэнтези', 'Киберпанк', 'Комедия', 'Приключения', 'Драма', 'Мистика', 'Меха', 'Спорт', 'Детектив', 'Повседневность', 'Исекай', 'Ужасы', 'Психологическое'];
         let audioCtx = null; // Create only after a user gesture; audio support is optional.
@@ -598,6 +604,7 @@ async function komiLoadCatalogPages() {
         function openFriendsDrawer() {
             const drawer = document.getElementById('komiFriendsDrawer');
             if (!drawer) return;
+            komiBindPremiumClient();
             if (!drawer.classList.contains('open')) komiFriendsDrawerOpener = document.activeElement;
             drawer.removeAttribute('inert');
             drawer.removeAttribute('aria-hidden');
@@ -2280,6 +2287,7 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            if (currentView !== 'catalog' || currentUser?.authUserId) komiBindPremiumClient();
             if (currentView !== 'catalog') {
                 komiStartCatalogFromSeed?.();
                 window.komiActivateCatalogExtensions?.();
@@ -4538,6 +4546,7 @@ async function komiLoadCatalogPages() {
             if (!dd) return;
             const query = document.getElementById('searchInput')?.value.trim() || '';
             if (window.KomiHybridSearch?.isUsers(query)) {
+                komiBindPremiumClient();
                 window.KomiHybridSearch.showUsers({
                     dropdown:dd, query, client:_supabase, user:currentUser,
                     onProfile:openProfile
@@ -4667,6 +4676,7 @@ async function komiLoadCatalogPages() {
             if (!dd) return;
             const input = String(q || '');
             if (window.KomiHybridSearch?.isUsers(input)) {
+                komiBindPremiumClient();
                 window.KomiHybridSearch.showUsers({
                     dropdown:dd, query:input, client:_supabase, user:currentUser,
                     onProfile:openProfile
@@ -6575,6 +6585,7 @@ async function komiLoadCatalogPages() {
         }
 
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
+            komiBindPremiumClient();
             window.komiActivateCatalogExtensions?.();
             window.komiActivateRouteStyles?.('watch');
             // Cold episode links can arrive before the signed-in account is restored.

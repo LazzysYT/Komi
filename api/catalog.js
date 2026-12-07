@@ -144,7 +144,7 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
       '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
   }
-  if (lead) page = page.replace('</title>', '</title><link rel="preload" as="image" href="' +
+  if (lead) page = page.replace('<head>', '<head><link rel="preload" as="image" href="' +
     html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');

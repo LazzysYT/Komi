@@ -104,11 +104,14 @@ function buildFirstPaint(root){
   const blockingStyles=[...original.matchAll(/<link rel="stylesheet" href="\/([\w.-]+\.css)(?:\?[^"]+)?">/g)];
   const catalog=makeCatalogCritical(blockingStyles.map(([,file])=>
     file==='komi.production.css' ? full : fs.readFileSync(path.join(root,file),'utf8')).join('\n'),postcss);
-  fs.writeFileSync(path.join(root,'komi.catalog-first-paint.css'),catalog);
+  const {code:compactCatalog}=require('esbuild').transformSync(catalog,{
+    loader:'css',minifyWhitespace:true,target:'esnext',charset:'utf8',legalComments:'inline'
+  });
+  fs.writeFileSync(path.join(root,'komi.catalog-first-paint.css'),compactCatalog);
   const tag='<link rel="stylesheet" href="'+firstHref+'" data-komi-first-paint>\n    '+match[0].replace('>',' media="print" data-komi-deferred-style="base">')+'\n    <noscript><link rel="stylesheet" href="'+href+'"></noscript>';
   fs.writeFileSync(path.join(root,'komi.first-paint.css'),first);
   fs.writeFileSync(path.join(root,'index.html'),original.replace(match[0],tag));
   console.log('First-paint stylesheet: '+Buffer.byteLength(first)+' / '+Buffer.byteLength(full)+' bytes; original full cascade retained');
-  console.log('Catalog first-paint stylesheet: '+Buffer.byteLength(catalog)+' bytes');
+  console.log('Catalog first-paint stylesheet: '+Buffer.byteLength(compactCatalog)+' bytes');
 }
 module.exports={makeCritical,makeCatalogCritical,buildFirstPaint,isFeatureRule};

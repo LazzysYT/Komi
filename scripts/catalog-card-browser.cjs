@@ -137,7 +137,7 @@ const style=node=>{
    await page.locator('#authModal.active .komi-auth-close').click();
    assert.equal(await page.locator('#komiHideWatched').count(),0);
    assert.deepEqual(await page.evaluate(()=>window.catalogTables.filter(name=>
-     /^(komi_anime_lists|komi_watch_progress|komi_favorites|komi_list_folders|komi_profiles)$/.test(name))),[]);
+     /^(?:komi_anime_lists|komi_watch_progress|komi_favorites|komi_list_folders|komi_profiles|komi_premium_.+)$/.test(name))),[]);
    await page.evaluate(()=>{
      currentUser={authUserId:'catalog-fixture',username:'catalog-fixture'};
      userAnimeStatuses[currentUser.username]={};
