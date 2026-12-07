@@ -80,3 +80,17 @@ body #komiFriendsDrawer .komi-friend-room-join:focus-visible {
   body #komiFriendsDrawer .komi-friend-room-live::after { animation: none !important; }
   body #komiFriendsDrawer .komi-drawer-live .komi-friend-room-join { transition: none !important; }
 }
+
+
+body.komi-media-hub #notifDropdown:not([hidden]) {
+  box-sizing:border-box;
+  max-inline-size:calc(100vw - 24px);
+  background:#0d0d0d!important;
+  color:#fafafa;
+  border:1px solid rgb(255 255 255 / .10)!important;
+}
+body.komi-media-hub #notifDropdown :is(.notif-header,.notif-list) {min-width:0;overflow-wrap:anywhere}
+body.komi-media-hub #notifDropdown :is(button,a):focus-visible {outline:2px solid #fafafa;outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {
+  body.komi-media-hub :is(#notifDropdown,#komiFriendsDrawer) {transition:none!important}
+}

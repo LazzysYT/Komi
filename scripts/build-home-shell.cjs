@@ -30,9 +30,20 @@ function buildHomeShell() {
   const file = path.join(root,'index.html'), html = fs.readFileSync(file,'utf8');
   const marker = /(<template class="komi-boot-real-hero">)[\s\S]*?(<\/template>)/;
   if (!marker.test(html)) throw new Error('Dormant hero template marker missing');
-  const next = html.replace(marker, (_match,start,end)=>start+hero+end);
+  let next = html.replace(marker, (_match,start,end)=>start+hero+end);
+  if (html.includes('<!-- komi-profile-first-paint -->')) {
+    scope.document = {addEventListener() {}};
+    vm.runInContext(fs.readFileSync(path.join(root,'profile-premium.js'),'utf8'),scope,{filename:'profile-premium.js'});
+    const guest = scope.KomiProfileUI.guest()
+      .replace('id="profile"', 'id="komiProfileFirstPaint"')
+      .replace('data-profile-guest-login>', 'data-profile-guest-login disabled>');
+    const guestMarker = /(<!-- komi-profile-first-paint -->)[\s\S]*?(<!-- \/komi-profile-first-paint -->)/;
+    if (!guestMarker.test(next)) throw new Error('Profile first-paint section marker missing');
+    const newline = html.includes('\r\n') ? '\r\n' : '\n';
+    next = next.replace(guestMarker, (_match,start,end)=>start+newline+'            '+guest+newline+'            '+end);
+  }
   if (process.argv.includes('--check')) {
-    if (next !== html) throw new Error('First-paint hero is stale: run node scripts/build-home-shell.cjs');
+    if (next !== html) throw new Error('First-paint markup is stale: run node scripts/build-home-shell.cjs');
   } else fs.writeFileSync(file,next);
   console.log('PASS dormant hero template matches public storefront renderer');
 }
