@@ -10,7 +10,7 @@ const end=app.indexOf('// Let the public catalog load first',start);
 assert.ok(start>=0&&end>start);
 const source=app.slice(start,end)+'\ninitialCatalogPromise;';
 
-function fixture({route='home',ready=false,withImage=false}={}) {
+function fixture({route='home',ready=false,withImage=false,seeded=false}={}) {
   let release, calls=0, next=0;
   const events=new EventTarget(), timers=new Map();
   const image=withImage?Object.assign(new EventTarget(),{complete:ready}):null;
@@ -19,6 +19,8 @@ function fixture({route='home',ready=false,withImage=false}={}) {
     window:Object.assign(events,{KomiHeroDaily:{firstImage:{ready,promise}}}),
     document:{querySelector:()=>image},currentView:route,
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
+    komiCatalogFirstCards:seeded?[{id:'61316'}]:null,
+    komiCatalogIsDefaultBrowse:()=>true,komiStartCatalogFromSeed:null,
     location:{search:''},URLSearchParams,
     loadDataFromCloud(){calls++;return Promise.resolve();},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},
@@ -63,6 +65,16 @@ test('catalog routes and decoded previews load catalog data immediately',async()
     assert.equal(x.calls(),1);
     assert.equal(x.timers.size,0);
   }
+});
+
+test('the ordered catalog stays ready to browse and loads the full index on first input',async()=>{
+  const x=fixture({route:'catalog',seeded:true});
+  assert.equal(x.calls(),0);
+  assert.equal(x.timers.size,0);
+  x.events.dispatchEvent(new Event('scroll'));
+  await x.completed;
+  x.events.dispatchEvent(new Event('keydown'));
+  assert.equal(x.calls(),1);
 });
 
 test('a failed first frame releases background work instead of leaving an endless wait',async()=>{

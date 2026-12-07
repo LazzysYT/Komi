@@ -105,7 +105,11 @@ function catalogMarkup(rows, ordered, checkingDub) {
     + (checkingDub ? 'Проверяем озвучку…' : 'Загружаем каталог…') + '</span></div>';
   const fallbackGrid = '<div class="komi-catalog-card-grid"' + (ordered ? ' data-komi-ordered-catalog' : '')
     + ' aria-label="Аниме в каталоге">' + cards.join('') + '</div>';
-  if (ordered) return toolbar + '</section>' + status + fallbackGrid;
+  if (ordered) {
+    const seed = JSON.stringify(rows).replace(/</g,'\\u003c');
+    return toolbar + '</section>' + status + fallbackGrid +
+      '<script type="application/json" id="komiCatalogBootRecords">'+seed+'</script>';
+  }
   // Low-ID rows are crawlable/no-JS links, not the JS catalog's sorted results.
   // Native noscript avoids loading the wrong posters before the app can run.
   const skeleton = '<div id="komiCatalogBootGrid" class="komi-catalog-card-grid" aria-busy="true" aria-label="Загрузка каталога">'

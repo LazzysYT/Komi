@@ -332,27 +332,33 @@ function komiCatalogYield() {
     if (typeof window.scheduler?.yield === 'function') return window.scheduler.yield();
     return new Promise(resolve => setTimeout(resolve, 0));
 }
+function komiNormalizeCatalogCard(row) {
+    const anime = row?.data;
+    if (!anime || typeof anime !== 'object' || Array.isArray(anime)) return null;
+    return {
+        ...anime,
+        id: String(row.shikimori_id),
+        shikimoriId: Number(row.shikimori_id),
+        title: anime.title || anime.originalTitle || 'Без названия',
+        poster: anime.poster || '',
+        shikiRating: anime.shikiRating || 0,
+        genres: Array.isArray(anime.genres) ? anime.genres : [],
+        episodeCount: Math.max(0, Number(anime.episodeCount) || 0),
+        komiCardUpdatedAt: row.updated_at,
+        episodes: []
+    };
+}
 async function komiNormalizeCatalogRows(rows, catalog) {
     let batch = 0;
     for (const row of rows) {
         if (++batch % 96 === 0) await komiCatalogYield();
-        const anime = row.data;
-        if (!anime || typeof anime !== 'object') continue;
-        catalog.push({
-            ...anime,
-            id: String(row.shikimori_id),
-            shikimoriId: Number(row.shikimori_id),
-            title: anime.title || anime.originalTitle || 'Без названия',
-            poster: anime.poster || '',
-            shikiRating: anime.shikiRating || 0,
-            genres: Array.isArray(anime.genres) ? anime.genres : [],
-            episodeCount: Math.max(0, Number(anime.episodeCount) || 0),
-            komiCardUpdatedAt: row.updated_at,
-            episodes: []
-        });
+        const card = komiNormalizeCatalogCard(row);
+        if (card) catalog.push(card);
     }
 }
 let komiCatalogFirstCards = null;
+let komiStartCatalogFromSeed = null;
+let komiCatalogMorePending = false;
 let komiCatalogFirstRequest = false;
 async function komiLoadCatalogFirstScreen() {
     if (!_supabase || komiHomeCatalogReady || komiCatalogFirstRequest || komiCatalogFirstCards) return;
@@ -1793,7 +1799,7 @@ async function komiLoadCatalogPages() {
         function komiCatalogCountText(count) {
             if(catalogInitialLoadFailed)return 'Каталог загружен не полностью';
             if(!komiHomeCatalogReady) return komiCatalogFirstCards && komiCatalogIsDefaultBrowse()
-                ? 'Первая страница · загружаем каталог…' : 'Загружаем каталог…';
+                ? 'Первая страница · ' + komiCatalogFirstCards.length : 'Загружаем каталог…';
             if(catalogDubLanguage&&!komiCatalogDubCoverage().ready)return 'Проверяем озвучку…';
             if(catalogDubLanguage&&!(komiCatalogDubCoverage().available&komiDubMasks[catalogDubLanguage]))return 'Озвучка пока не подтверждена';
             return 'Найдено: '+count.toLocaleString('ru-RU');
@@ -1801,7 +1807,10 @@ async function komiLoadCatalogPages() {
         function komiCatalogSkeletonCards() {
             return '<div class="komi-catalog-skeleton-card" aria-hidden="true"></div>'.repeat(8);
         }
-        function komiCatalogGridIsPending() { return !komiHomeCatalogReady && !catalogInitialLoadFailed; }
+        function komiCatalogGridIsPending() {
+            return !komiHomeCatalogReady && !catalogInitialLoadFailed &&
+                !(komiCatalogFirstCards && komiCatalogIsDefaultBrowse());
+        }
         function komiPrioritizeCatalogLead(grid) {
             const lead=grid?.querySelector('.komi-catalog-card .komi-discovery-poster img');
             // Select the mounted/reused image, not a soon-to-be-discarded
@@ -1882,6 +1891,15 @@ async function komiLoadCatalogPages() {
                 catalogVisibleCount = Math.max(komiCatalogPageSize(), Math.min(window.matchMedia?.('(max-width: 767px)').matches ? 240 : 2400, Math.ceil(saved.visibleCount / komiCatalogPageSize()) * komiCatalogPageSize()));
         }
         function showMoreCatalog() {
+            if (!komiHomeCatalogReady) {
+                if (komiCatalogMorePending) return;
+                komiCatalogMorePending = true;
+                void loadDataFromCloud().then(() => {
+                    komiCatalogMorePending = false;
+                    if (currentView === 'catalog' && komiHomeCatalogReady && !catalogInitialLoadFailed) showMoreCatalog();
+                });
+                return;
+            }
             const previouslyRendered = catalogVisibleCount;
             catalogVisibleCount += komiCatalogPageSize();
             // Append only newly revealed cards; retaining existing poster DOM avoids
@@ -2262,6 +2280,7 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            if (currentView !== 'catalog') komiStartCatalogFromSeed?.();
             window.komiActivateRouteStyles?.(currentView);
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
@@ -2405,6 +2424,7 @@ async function komiLoadCatalogPages() {
                 const defaultBrowse = komiCatalogIsDefaultBrowse();
                 const orderedSeed = container.querySelector('[data-komi-ordered-catalog]');
                 const hasFirstPage = defaultBrowse && (komiCatalogFirstCards || orderedSeed);
+                const seedMore = Boolean(hasFirstPage && !komiHomeCatalogReady && !catalogInitialLoadFailed);
                 if (!catalogInitialLoadComplete && !hasFirstPage) {
                     // Keep usable server-rendered links until the same public
                     // catalog has loaded. Filtered routes need their own state.
@@ -2467,7 +2487,7 @@ async function komiLoadCatalogPages() {
                           <button type="button" id="komiCatalogClearSearch" class="komi-catalog-search-clear" aria-label="Очистить поиск" ${catalogSearchQuery?'':'hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
                         </div>
                         <div class="komi-a11y-text" id="komiCatalogSearchStatus" role="status">${catalogSearchQuery ? komiCatalogSearchProgress() : ''}</div>
-                        <button type="button" id="komiCatalogMobileFilters" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" ${catalogReady?'':'disabled'}>Фильтры <span class="komi-catalog-filter-count">${filterCount}</span></button>
+                        <button type="button" id="komiCatalogMobileFilters" class="komi-mobile-filter-trigger" aria-haspopup="dialog" aria-controls="komiMobileSheet" ${catalogReady||hasFirstPage?'':'disabled'}>Фильтры <span class="komi-catalog-filter-count">${filterCount}</span></button>
                         <div class="komi-journey-active-filters" ${filterCount ? '' : 'hidden'}>
                           ${activeFilters.map(([key,label]) => '<button type="button" data-komi-clear-filter="'+key+'"'+(key==='genre'?' data-komi-click="remove-genre"':'')+' aria-label="Снять фильтр: '+escapeFriendHtml(label)+'">'+escapeFriendHtml(label)+' <span aria-hidden="true">×</span></button>').join('')}
                           <button type="button" id="komiCatalogResetFilters" class="komi-catalog-clear" data-komi-onclick="komiResetCatalogFilters()">Сбросить все</button>
@@ -2520,8 +2540,8 @@ async function komiLoadCatalogPages() {
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid"${komiCatalogGridIsPending()?' aria-busy="true"':''}>
                       ${keepOrderedSeed ? '' : filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}
                     </div>
-                    <div id="komiCatalogMore" style="display:${!keepOrderedSeed && catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
-                      ${filtered.length > catalogVisibleCount ? `<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · ${Math.min(catalogVisibleCount, filtered.length)} из ${filtered.length}</button>` : ''}
+                    <div id="komiCatalogMore" style="display:${seedMore || !keepOrderedSeed && catalogReady && filtered.length > catalogVisibleCount ? 'flex' : 'none'};justify-content:center;margin:24px 0;">
+                      ${seedMore ? '<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё</button>' : filtered.length > catalogVisibleCount ? `<button class="btn-glow" data-komi-onclick="showMoreCatalog()">Показать ещё · ${Math.min(catalogVisibleCount, filtered.length)} из ${filtered.length}</button>` : ''}
                     </div>
                 `;
                 if (keepOrderedSeed) {
@@ -7447,6 +7467,14 @@ async function komiLoadCatalogPages() {
                 komiStartupHomeCommitted = !window.KomiHeroDaily;
             }
         }
+        const catalogBootRecords = document.getElementById('komiCatalogBootRecords');
+        if (catalogBootRecords && currentView === 'catalog' && komiCatalogIsDefaultBrowse()) {
+            try {
+                const rows = JSON.parse(catalogBootRecords.textContent);
+                const first = rows.slice(0,KomiPlayerCore.catalogFirstScreen.limit).map(komiNormalizeCatalogCard).filter(Boolean);
+                if (first.length) animeList = komiCatalogFirstCards = first;
+            } catch { /* The ordinary catalog scan can recover an unavailable seed. */ }
+        }
         komiMaybeOpenSeoAnime();
         render();
         // Public preview is interactive immediately; give the visible hero a
@@ -7466,6 +7494,18 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
+            if (currentView === 'catalog' && komiCatalogFirstCards && komiCatalogIsDefaultBrowse()) {
+                const resume = () => {
+                    komiStartCatalogFromSeed = null;
+                    for (const event of events) window.removeEventListener(event,resume,true);
+                    window.removeEventListener('scroll',resume,true);
+                    start();
+                };
+                komiStartCatalogFromSeed = resume;
+                for (const event of events) window.addEventListener(event,resume,{capture:true,once:true,passive:true});
+                window.addEventListener('scroll',resume,{capture:true,once:true,passive:true});
+                return;
+            }
             if(currentView!=='home'||!komiHomePreviewCatalog||
                 new URLSearchParams(location.search).has('anime')||new URLSearchParams(location.search).has('party')||komiRouteView()!=='home') {
                 start();return;
