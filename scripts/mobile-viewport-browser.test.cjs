@@ -173,7 +173,18 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await swipe(page,'y',-102);
       assert.equal(await active(),selected,'vertical movement scrolls the page');
       assert.ok(await page.evaluate(()=>scrollY>20));
-      await page.evaluate(()=>scrollTo(0,0));
+      // Chrome consumes the first touch after a fling to stop momentum. Wait
+      // for that scroll to finish before testing the next, independent tap.
+      await page.waitForFunction(()=>{
+        const now=performance.now();
+        if(window.lastKomiSwipeY!==scrollY){
+          window.lastKomiSwipeY=scrollY;
+          window.lastKomiSwipeFrame=now;
+        }
+        return now-window.lastKomiSwipeFrame>=150;
+      });
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      await page.waitForFunction(()=>scrollY===0);
       await viewportFits(page,'home '+width);
       if(process.env.KOMI_MOBILE_TRACE&&width!==414)await sampleFrames(page,width);
 
