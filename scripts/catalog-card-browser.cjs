@@ -100,6 +100,7 @@ const style=node=>{
    await page.route('https://**/*',r=>r.request().url().includes('cdn.jsdelivr.net/npm/@supabase/supabase-js@')
      ? r.fulfill({contentType:'application/javascript',body:sdk}) : r.abort());
    await page.goto(base+'/catalog',{waitUntil:'load'});
+   await page.locator('#komiCatalogSearchInput').focus();
    await page.waitForFunction(()=>komiCatalogDubsLive && !!document.querySelector('#komiCatalogGrid > article'));
    await page.evaluate(()=>{
      openWatchModal=id=>{window.__watchedCard=id;};

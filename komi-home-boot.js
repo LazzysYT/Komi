@@ -125,17 +125,13 @@
     };
   }
   if (catalogStyles.length) {
-    const lead = document.querySelector('#mainContainer [data-komi-ordered-catalog] img[fetchpriority="high"]');
-    const inputEvents = ['pointerdown','keydown','focusin','popstate'];
-    let deadline;
+    const inputEvents = ['pointerdown','keydown','popstate','hashchange'];
     let released = false;
     const loadCatalogStyles = () => {
       if (released) return;
       released = true;
-      clearTimeout(deadline);
+      delete window.komiActivateCatalogExtensions;
       for (const event of inputEvents) window.removeEventListener(event,loadCatalogStyles,true);
-      lead?.removeEventListener('load',afterPaint);
-      lead?.removeEventListener('error',loadCatalogStyles);
       // Keep one complete cascade in force. Applying the base bundle before
       // its catalog overrides briefly changes the grid from two columns to three.
       const loads = catalogStyles.map(link => new Promise(resolve => {
@@ -150,14 +146,10 @@
         }
       });
     };
-    const afterPaint = () => window.requestAnimationFrame(() => window.requestAnimationFrame(loadCatalogStyles));
+    window.komiActivateCatalogExtensions = loadCatalogStyles;
     for (const event of inputEvents) window.addEventListener(event,loadCatalogStyles,{capture:true,once:true});
-    if (!lead || lead.complete) afterPaint();
-    else {
-      lead.addEventListener('load',afterPaint,{once:true});
-      lead.addEventListener('error',loadCatalogStyles,{once:true});
-    }
-    deadline = setTimeout(loadCatalogStyles,1000);
+    // These deferred scripts run after the blocking catalog stylesheet.
+    if (!document.getElementById('komiCatalogFirstPaintStyle')?.sheet) loadCatalogStyles();
   }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {

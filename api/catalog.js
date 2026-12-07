@@ -127,7 +127,7 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     '<script defer src="$1"></script>');
   if (page.includes(' data-komi-first-paint>')) {
     page = page.replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css(\?[^"]+)" data-komi-first-paint>/,
-      '<link rel="stylesheet" href="/komi.catalog-first-paint.css$1">');
+      '<link rel="stylesheet" id="komiCatalogFirstPaintStyle" href="/komi.catalog-first-paint.css$1">');
     page = page.replace(/<link rel="stylesheet" href="\/(?!komi\.(?:production|catalog-first-paint)\.css)[\w.-]+\.css(?:\?[^"]+)?">/g,
       link => link.replace(' href=', ' data-komi-catalog-href=').replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
     page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" data-komi-deferred-style="base">)/,

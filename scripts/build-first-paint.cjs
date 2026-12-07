@@ -65,7 +65,7 @@ function makeCritical(css,postcss){
 }
 // Catalog SSR has no mounted hero, player, shop or profile. Preserve the
 // masthead, toolbar, cards and bottom navigation until the full styles load.
-const catalogSelector = /(?:#(?:komi(?:Masthead|JourneyAccount|SearchTrigger|QuickAccess|Catalog[\w-]+)|catalog)\b|\.(?:komi-(?:catalog[\w-]*|discovery[\w-]*|card[\w-]*|editorial-card|motion-card|filter-pill|bottom-nav|hub-overlay|hub-brand|hub-tools|hub-catalog-toolbar|hub-main|icon-rail|side-nav|top-[\w-]+|header-[\w-]+|skip-link|a11y-text|journey-(?:catalog[\w-]*|nav|brand|random|active-filters)|public-footer[\w-]*)|app-layout|section-title)\b)/;
+const catalogSelector = /(?:#(?:komi(?:Masthead|JourneyAccount|SearchTrigger|SearchPanel|MobileSheet|QuickAccess|Catalog[\w-]+)|searchInput|searchDropdown|catalog)\b|\.(?:komi-(?:catalog[\w-]*|search[\w-]*|discovery[\w-]*|card[\w-]*|editorial-card|motion-card|filter-pill|bottom-nav|hub-overlay|hub-brand|hub-tools|hub-catalog-toolbar|hub-main|icon-rail|side-nav|top-[\w-]+|header-[\w-]+|skip-link|a11y-text|journey-(?:catalog[\w-]*|nav|brand|random|active-filters)|public-footer[\w-]*)|search-(?:container|bar|dropdown[\w-]*)|app-layout|section-title)\b)/;
 const documentSelector = /^(?::root|\*|html|body|body\.komi-media-hub|(?:body(?:\.komi-media-hub)?\s+)?#(?:mainContainer|mainAppLayoutContainer)|a|img|button|input|select|\[hidden\])(?:\s*::?(?:before|after))?$/;
 function makeCatalogCritical(css,postcss) {
   const root=postcss.parse(css);

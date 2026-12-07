@@ -2280,7 +2280,10 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
-            if (currentView !== 'catalog') komiStartCatalogFromSeed?.();
+            if (currentView !== 'catalog') {
+                komiStartCatalogFromSeed?.();
+                window.komiActivateCatalogExtensions?.();
+            }
             window.komiActivateRouteStyles?.(currentView);
             const container = document.getElementById('mainContainer');
             const home = currentView === 'home' && container?.querySelector(':scope > .komi-home-discovery');
@@ -6568,6 +6571,7 @@ async function komiLoadCatalogPages() {
         }
 
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
+            window.komiActivateCatalogExtensions?.();
             window.komiActivateRouteStyles?.('watch');
             // Cold episode links can arrive before the signed-in account is restored.
             const accountReady = window.komiWaitForPlaybackAccount?.();
