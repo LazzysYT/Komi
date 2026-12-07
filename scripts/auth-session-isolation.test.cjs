@@ -27,6 +27,7 @@ function fixture({previous={authUserId:'uid-a',username:'google_user_a'},
   },
   googleProfileName:()=>next.username,
   komiReadSessionAudio: async user=>user.user_metadata.preferred_audio_language,
+  komiBindPremiumClient:()=>calls.push(["bind-premium"]),
   userAnimeStatuses:{google_user_a:{'11':'Просмотрено'}},
   userFavorites:{google_user_a:{'11':'Любимые'}},
   userCustomFolders:{google_user_a:{'Сохранённое':['11']}},
@@ -82,6 +83,7 @@ test('switching verified UUID clears earlier private folders, statuses, favorite
  assert.equal(x.ctx.protectedFriendSent.owner,null);
  assert.equal(x.ctx.protectedFriendRequests.length,0);
  assert.equal(x.ctx.komiAdminVerified,false);
+ assert.ok(x.calls.some(([name])=>name==="bind-premium"));
 });
 test('restoring a new account replaces the prior audio preference', async()=>{
  const x=fixture({previous:{authUserId:'uid-a',username:'google_user_a',audioLanguage:'RUS'},

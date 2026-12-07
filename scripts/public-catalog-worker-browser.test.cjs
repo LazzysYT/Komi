@@ -12,10 +12,10 @@ test('catalog snapshot uses a same-origin worker, accepts legacy data and recove
     if(url.pathname==='/'){
       res.setHeader('content-type','text/html');
       res.setHeader('content-security-policy',"default-src 'self'; script-src 'self'; worker-src 'self'");
-      return res.end('<!doctype html><script defer src="/player-core.js"></script><script defer src="/komi-home-snapshot.js"></script><script defer src="/komi-public-catalog-cache.js?v=worker-test"></script>');
+      return res.end('<!doctype html><script defer src="/player-core.js"></script><script defer src="/home-release-shelves.js"></script><script defer src="/home-discovery.js"></script><script defer src="/komi-home-snapshot.js"></script><script defer src="/komi-public-catalog-cache.js?v=worker-test"></script>');
     }
     const name=url.pathname.slice(1);
-    if(!['komi-public-catalog-cache.js','player-core.js','komi-home-snapshot.js'].includes(name) ||
+    if(!['komi-public-catalog-cache.js','player-core.js','komi-home-snapshot.js','home-release-shelves.js','home-discovery.js'].includes(name) ||
        (!serveWorker && req.headers['sec-fetch-dest']==='worker')){
       res.statusCode=404; return res.end();
     }
@@ -30,7 +30,7 @@ test('catalog snapshot uses a same-origin worker, accepts legacy data and recove
     page.on('worker',worker=>workers.push(worker.url()));
     await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
     const result=await page.evaluate(async()=>{
-      const rows=Array.from({length:10491},(_,i)=>({id:String(i+1),title:'Title '+(i+1),year:2026,episodes:[{secret:'private'}]}));
+      const rows=Array.from({length:10491},(_,i)=>({id:String(i+1),title:'Title '+(i+1),year:new Date().getFullYear(),aired_on:i%5===0?new Date().getFullYear()+'-12-01':null,shikiRating:8+(i%10)/10,episodes:[{secret:'private'}]}));
       const db=await new Promise((resolve,reject)=>{
         const req=indexedDB.open('komi-public-catalog-v1',1);
         req.onupgradeneeded=()=>req.result.createObjectStore('catalog');

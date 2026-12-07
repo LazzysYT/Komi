@@ -21,7 +21,9 @@
             window.KomiPremium?.setClient(_supabase);
             window.KomiPremiumMedia?.setClient(_supabase);
         }
-        const komiDeferPremiumEntry = ['/catalog','/shop'].includes(location.pathname) ||
+        const komiDirectHomeEntry = location.pathname==='/' && !location.search &&
+            (!location.hash || location.hash.toLowerCase()==='#home');
+        const komiDeferPremiumEntry = komiDirectHomeEntry || ['/catalog','/shop'].includes(location.pathname) ||
             ['#catalog','#shop'].includes(location.hash.toLowerCase());
         if (!komiDeferPremiumEntry) komiBindPremiumClient();
         window.KomiProfileExtras?.configure({client:_supabase,getViewer:()=>currentUser?.authUserId,onWallet:async(uid)=>{if(currentUser?.authUserId!==uid)return;try{await window.komiShopReloadStore?.();}catch{}}});
@@ -363,6 +365,25 @@ function komiMaybeOpenSeoAnime() {
 let komiCatalogLoadPending = null;
 let komiStartCatalogAfterShop = null;
 let komiStartCatalogFromGuestProfile = null;
+let komiStartCatalogFromHomeFeed = null;
+let komiHomeFeed = null;
+let komiHomeFeedMode = false;
+const komiHomeFeedEnabled = document.querySelector('meta[name="komi-bounded-home-feed"]')?.content === '1';
+async function loadKomiHomeFeed(signal) {
+    const response = await fetch('/api/home-feed?year='+new Date().getFullYear(),{signal,credentials:'same-origin'});
+    if (!response.ok) throw new Error('Home feed unavailable');
+    const data = await response.json();
+    if (data?.version!==1 || !Number.isFinite(data.issuedAt) ||
+        !Array.isArray(data.rows) || data.rows.length<5 || data.rows.length>158 ||
+        !Array.isArray(data.railIds) || !data.railIds.length || data.railIds.length>28 ||
+        !Array.isArray(data.calendarIds) || data.calendarIds.length>125) throw new Error('Invalid home feed');
+    const rows=data.rows.map(a=>window.KomiHomeSnapshot?.safeCard(a)).filter(Boolean);
+    const ids=new Set(rows.map(a=>a.id));
+    if (ids.size!==data.rows.length || [...data.railIds,...data.calendarIds].some(id=>!ids.has(id)))
+        throw new Error('Incomplete home feed');
+    const days=new Set(data.calendarIds);
+    return {rows,calendar:rows.filter(a=>days.has(a.id))};
+}
 function loadDataFromCloud() {
     if (komiCatalogLoadPending) return komiCatalogLoadPending;
     const retrying = catalogInitialLoadFailed && !komiCatalogSearchReady;
@@ -2341,10 +2362,12 @@ async function komiLoadCatalogPages() {
                 // out a hidden homepage/skeleton on startup or session restore.
                 if (watchEntryId && location.pathname === '/anime/' + watchEntryId) return;
             }
+            if (currentView !== 'home' || currentUser?.authUserId) komiStartCatalogFromHomeFeed?.();
             if (currentView !== 'shop' || currentUser?.authUserId) komiStartCatalogAfterShop?.();
             if (currentView !== 'shop') window.komiRestoreShopDeferredStyles?.();
             if (currentView !== 'profile' || profileTargetUser || currentUser?.authUserId) komiStartCatalogFromGuestProfile?.();
-            if (!['catalog','shop'].includes(currentView) || currentUser?.authUserId) komiBindPremiumClient();
+            if (currentUser?.authUserId || (!['catalog','shop'].includes(currentView) &&
+                !(currentView==='home' && komiDirectHomeEntry))) komiBindPremiumClient();
             if (currentView !== 'catalog') {
                 komiStartCatalogFromSeed?.();
                 window.komiActivateCatalogExtensions?.();
@@ -2419,7 +2442,9 @@ async function komiLoadCatalogPages() {
                         catalogRevision: komiCatalogRevision,
                         freezePublic:true,
                         publicReady:komiHomeHasSavedPreview || komiHomeCatalogReady || catalogInitialLoadFailed,
-                        scheduleReady:komiHomeCatalogReady,
+                        recentReady:komiHomeCatalogReady || Boolean(komiHomeFeed),
+                        scheduleReady:komiHomeCatalogReady || Boolean(komiHomeFeed),
+                        scheduleAnimeList:!komiHomeCatalogReady ? komiHomeFeed?.calendar : null,
                         catalogFailed:catalogInitialLoadFailed,
                         currentUser, progress:komiEpisodeProgress,
                         guestProgress:komiSessionResolved || !_supabase ? komiGuestProgress : null,
@@ -4293,8 +4318,10 @@ async function komiLoadCatalogPages() {
         }
 
         function randomAnimeWithAnimation() {
+            const feedWaiting = komiHomeFeedMode && !komiCatalogSearchReady;
+            komiStartCatalogFromHomeFeed?.();
             const mood = document.getElementById('komiRouletteMood')?.value || 'all';
-            const allPlayable = komiRandomPlayableAnime(animeList);
+            const allPlayable = feedWaiting ? [] : komiRandomPlayableAnime(animeList);
             const genres = {fantasy:['фэнтези','fantasy'],comedy:['комедия','comedy'],romance:['романтика','romance'],action:['экшен','боевик','action']};
             const items = allPlayable.filter(item => {
                 if (mood === 'all') return true;
@@ -4311,14 +4338,14 @@ async function komiLoadCatalogPages() {
             const retry = document.getElementById('rouletteRetry');
             if (retry) retry.hidden = Boolean(items.length);
             if (!items.length) {
-                titleEl.textContent = catalogInitialLoadComplete
+                titleEl.textContent = catalogInitialLoadComplete && !feedWaiting
                     ? (allPlayable.length ? 'По этому фильтру пока нет подходящих аниме. Выбери другой.' : 'Пока нет аниме с доступными сериями')
                     : 'Каталог загружается. Повтори попытку через несколько секунд.';
                 imgEl.src = '/anime-artwork.svg';
                 imgEl.alt = 'Нет подходящего аниме';
                 imgEl.style.opacity = '1';
                 document.getElementById('rouletteContainer')?.classList.remove('is-loading');
-                if (catalogInitialLoadFailed && !catalogInitialLoadComplete) {
+                if (catalogInitialLoadFailed && (!catalogInitialLoadComplete || feedWaiting)) {
                     titleEl.textContent = 'Не удалось загрузить каталог. Попробуй снова.';
                 }
                 if (!catalogInitialLoadComplete && !komiCatalogLoadPending)
@@ -4772,6 +4799,7 @@ async function komiLoadCatalogPages() {
                 dd.classList.remove('active');
                 return;
             }
+            if (!preservePartialResults) komiStartCatalogFromHomeFeed?.();
             const scores = komiCatalogSearchScores(queries);
             const ranked = [...scores.entries()].filter(([anime])=>komiHeaderYearMatch(anime)).map(([anime, score]) => [anime, score +
                 (score >= 50 && komiPrimaryTitleMatch(anime, queries) ? 30 : 0)])
@@ -5454,6 +5482,7 @@ async function komiLoadCatalogPages() {
                 const audioLanguage = await komiReadSessionAudio(session.user);
                 currentUser = { username, authProvider: session.user.app_metadata?.provider || 'email',
                     authUserId: session.user.id, audioLanguage };
+                komiBindPremiumClient();
                 komiSessionResolved = true;
                 window.komiSignalPlaybackAccountReady?.();
                 komiResumeReadyUid = null;
@@ -6432,7 +6461,8 @@ async function komiLoadCatalogPages() {
             const storefront = document.querySelector('.komi-home-storefront');
             if (!storefront || !window.KomiHomeReleases) return;
             window.KomiHomeReleases.updateUpcoming(storefront, {
-                animeList, artwork:animeArtwork, schedule:komiExternalCalendar,
+                animeList:!komiHomeCatalogReady && komiHomeFeed ? komiHomeFeed.calendar : animeList,
+                artwork:animeArtwork, schedule:komiExternalCalendar,
                 posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
                 scheduleLoading:komiCalendarLoading, scheduleError:komiCalendarError, selectedDay
             });
@@ -6448,6 +6478,15 @@ async function komiLoadCatalogPages() {
         // Fetch public broadcast dates directly as a fallback for delayed GitHub Actions.
         // No secrets or private user information are sent to AniList.
         async function loadKomiEpisodeSchedule(force = false) {
+            if (force && komiHomeFeedMode && !komiHomeCatalogReady) {
+                komiStartCatalogFromHomeFeed?.();
+                if (komiCatalogLoadPending) await komiCatalogLoadPending;
+                if (!komiHomeCatalogReady) {
+                    komiCalendarError='Каталог временно недоступен.';
+                    renderKomiHomeSchedule();
+                    return;
+                }
+            }
             const now = Date.now();
             if (komiCalendarLoading || (!animeList.length && currentView !== 'schedule')) return;
             if (!force && now - komiCalendarLastFetch < 25 * 60 * 1000) return;
@@ -7699,6 +7738,7 @@ async function komiLoadCatalogPages() {
             const start=()=>{
                 if(started)return;
                 started=true;
+                komiStartCatalogFromHomeFeed=null;
                 clearTimeout(timer);
                 for(const event of events) window.removeEventListener(event,start,true);
                 image?.removeEventListener('load',start);
@@ -7706,6 +7746,26 @@ async function komiLoadCatalogPages() {
                 resolve(loadDataFromCloud());
             };
             const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+            if (komiHomeFeedEnabled && currentView==='home' && location.pathname==='/' && !location.search && !canonicalWatchEntry &&
+                !currentUser && !Object.keys(komiGuestProgress || {}).length) {
+                // Public-home shelf rows are not a complete search index.
+                // Catalog, title search, roulette and sign-in still use the full catalogue.
+                komiHomeFeedMode=true;
+                komiStartCatalogFromHomeFeed=start;
+                const controller=new AbortController();
+                timer=setTimeout(()=>{controller.abort();start();},1800);
+                void loadKomiHomeFeed(controller.signal).then(feed=>{
+                    if (started || currentView!=='home' || currentUser) return;
+                    clearTimeout(timer);
+                    komiHomeFeed=feed;
+                    komiHomePreviewCatalog=feed.rows;
+                    animeList=feed.rows;
+                    komiHomeHasSavedPreview=true;
+                    document.documentElement.dataset.komiBoundedHome='ready';
+                    render();
+                }).catch(start);
+                return;
+            }
             if (canonicalWatchEntry) {
                 for (const event of events) if (event !== 'focusin')
                     window.addEventListener(event,start,{capture:true,once:true,passive:true});
