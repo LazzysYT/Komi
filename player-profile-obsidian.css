@@ -38,7 +38,7 @@ body #watchModal.komi-watch-page :is(
   .komi-watch-stage > :not(.komi-watch-main,.player-wrapper,.komi-watch-controls,.komi-watch-quick-actions,.komi-cinema-toolbar),
   .komi-watch-main > :not(.player-wrapper,.komi-watch-controls,.komi-cinema-toolbar),
   .komi-watch-controls > :not(.komi-deck-actions,.komi-cinema-lights),
-  .komi-deck-actions > :not(.komi-cinema-lights),
+  .komi-deck-actions > :not(.komi-cinema-lights,.komi-episode-navigation,.komi-episodes-toggle),
   .komi-watch-quick-actions > :not(.komi-cinema-lights),
   .komi-cinema-toolbar > :not(.komi-cinema-lights)
 ),
@@ -48,13 +48,14 @@ body #watchModal.komi-watch-page.komi-lights-off #watchModalContent :is(
   .komi-watch-stage > :not(.komi-watch-main,.player-wrapper,.komi-watch-controls,.komi-watch-quick-actions,.komi-cinema-toolbar),
   .komi-watch-main > :not(.player-wrapper,.komi-watch-controls,.komi-cinema-toolbar),
   .komi-watch-controls > :not(.komi-deck-actions,.komi-cinema-lights),
-  .komi-deck-actions > :not(.komi-cinema-lights),
+  .komi-deck-actions > :not(.komi-cinema-lights,.komi-episode-navigation,.komi-episodes-toggle),
   .komi-watch-quick-actions > :not(.komi-cinema-lights),
   .komi-cinema-toolbar > :not(.komi-cinema-lights)
 ):not(:hover,:focus-within),
 body:has(#watchModal.active.komi-lights-off) header#komiMasthead:not(:hover,:focus-within) { opacity: var(--cinema-dim,.1) !important; }
 body #watchModal.komi-watch-page.komi-lights-off :is(.komi-watch-controls,.komi-cinema-toolbar,.komi-watch-quick-actions,.komi-cinema-lights,.player-wrapper) { opacity: 1; }
 body #watchModal #watchModalContent .komi-cinema-lights { gap: 6px; min-width: 0; }
+body #watchModal :is(.komi-episode-number,.komi-playback-time,.komi-view-count,.komi-watch-source select) { font-variant-numeric:tabular-nums; }
 body #watchModal #watchModalContent .komi-cinema-lights svg { flex: 0 0 auto; }
 body #watchModal.komi-watch-page #watchModalContent .komi-cinema-lights[aria-pressed="true"] {
   color: #050505 !important; background: #fafafa !important; border-color: #fafafa !important;

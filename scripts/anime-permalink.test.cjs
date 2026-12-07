@@ -9,7 +9,7 @@ const bridge = fs.readFileSync(path.join(root, 'anime-watch-bridge.js'), 'utf8')
 const main = fs.readFileSync(path.join(root, 'app-main.js'), 'utf8');
 const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-function simulateBridge(hash = '', search = '', posterBroken = false) {
+function simulateBridge(hash = '', search = '', posterBroken = false, readyState = 'complete') {
   const redirects = [], writes = [], events = new Map(), posterEvents = new Map();
   const storage = new Map();
   const image = {
@@ -19,10 +19,13 @@ function simulateBridge(hash = '', search = '', posterBroken = false) {
   };
   const backdrop = {src:image.src,getAttribute(){return this.src;}};
   const location = {
-    hash, search,
+    hash, search, origin:'https://example.org',
+    assign(url) { redirects.push(url); },
     replace(url) { redirects.push(url); }
   };
   const document = {
+    readyState,
+    addEventListener(name,fn){events.set(name,fn)},
     querySelector(selector) {
       if (selector === '.komi-title-backdrop img') return backdrop;
       assert.equal(selector, 'meta[name="komi-anime-id"]');
@@ -33,7 +36,7 @@ function simulateBridge(hash = '', search = '', posterBroken = false) {
     }
   };
   const ctx = {
-    URLSearchParams, location, document, window:{
+    URL, URLSearchParams, location, document, window:{
       location, addEventListener(name,fn){events.set(name,fn)}
     },
     sessionStorage:{
@@ -53,8 +56,9 @@ test('SEO detail remains readable and does not open a player without request', (
 });
 
 test('watch link uses temporary same-tab handoff and canonical player URL', () => {
-  const run = simulateBridge('#player');
+  const run = simulateBridge('#player', '', false, 'loading');
   assert.deepEqual(run.redirects, ['/?anime=52991']);
+  assert.equal(run.posterEvents.size, 0);
   assert.equal(run.storage.size, 0);
   assert.match(bridge, /window\.location\.replace\('\/\?' \+ destination\.toString\(\)\)/);
   assert.match(main, /sessionStorage\.getItem\('komi_watch_deeplink_v1'\)/);
@@ -68,6 +72,15 @@ test('clicking watch on an existing detail page via #player triggers handoff', (
   run.events.get('hashchange')();
   assert.deepEqual(run.redirects, ['/?anime=52991']);
   assert.equal(run.storage.size, 0);
+});
+
+test('the ordinary episode click opens the watch entry with the selected season and episode', () => {
+  const run = simulateBridge();
+  let prevented = false;
+  const link = {href:'https://example.org/anime/52991?season=2&episode=3#player'};
+  run.events.get('click')({button:0,target:{closest:()=>link},preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  assert.deepEqual(run.redirects,['https://example.org/anime/52991?season=2&episode=3&autoplay=1#player']);
 });
 
 test('broken SEO poster uses local SVG; no external executable error handler', () => {

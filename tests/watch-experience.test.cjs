@@ -68,7 +68,7 @@ function watchFixture(episodes, options = {}) {
       komiDetailsLoaded: true, komiDetailsLoadedAt: 'ready', komiCardUpdatedAt: 'ready', episodes },
       ...(options.moreAnime || [])],
     siteStats: { views: 0 }, saveData() {}, komiDetailOpenToken: 0, komiWatchSourceIntent: null, komiUnverifiedSourceConsent: null,
-    komiActiveWatchTitle: null, komiSavedCardsOwner: null, komiSavedAnimeCards: new Map(),
+    komiActiveWatchTitle: null, komiDirectWatchTitle: null, komiSavedCardsOwner: null, komiSavedAnimeCards: new Map(),
     KomiPlayerCore: core,
     komiAdFreeOnly: (_id, _season, _index, approved) => options.strict ?? approved,
     setKomiAdFreeOnly: (_id, _season, _index, enabled) => { options.strict = enabled; },
@@ -77,9 +77,9 @@ function watchFixture(episodes, options = {}) {
     komiAniVibeEpisodeSource: async () => options.partnerUrl || '',
     getKomiProgress: () => options.progress || null,
     saveKomiEpisode: (...args) => saved.push(args),
-    escapeFriendHtml: escape, cleanAnimeDescription: () => '', animeArtwork: item => item.poster,
+    escapeFriendHtml: escape, cleanAnimeDescriptionText: () => '', cleanAnimeDescription: () => '', animeArtwork: item => item.poster,
     animeDetailsMarkup: () => '', renderAnimeExtras() {},
-    location: { origin: 'https://komianime.online', pathname: '/anime/5114', hash: '#player' },
+    location: { search: '', origin: 'https://komianime.online', pathname: '/anime/5114', hash: '#player' },
     history: { replaceState: (_state, _title, url) => { context.lastUrl = url; } },
     currentUser: null, _supabase: null, userWatchHistory: {}, userFavorites: {}, userAnimeStatuses: {}, userCustomFolders: {},
     bindKomiPlayer: (...args) => bindings.push(args),
@@ -88,7 +88,7 @@ function watchFixture(episodes, options = {}) {
     KomiMobileSheets: { ensureWatchDock() {} },
     komiMountFollowButton: async () => {},
     changePlayerSource() {}, playSound() {}, createWatchPartyFromAnime() {}, komiFindEpisode() {},
-    currentView:'home', render() {}, saveProgress() {}, disposeKomiMedia() {}
+    komiBindPremiumClient() {}, currentView:'home', render() {}, saveProgress() {}, disposeKomiMedia() {}
   });
   context.window = context;
   vm.runInContext(read('player-source-preferences.js'), context);
@@ -376,7 +376,7 @@ test('cold episode request loads a single title before waiting for catalogue pag
   let ready;
   const query=new URLSearchParams({anime:'61469',season:'1',episode:'2'});
   const context=vm.createContext({
-    document:{readyState:'interactive',addEventListener(type,handler){if(type==='DOMContentLoaded')ready=handler;}},
+    document:{readyState:'interactive',querySelector:()=>null,addEventListener(type,handler){if(type==='DOMContentLoaded')ready=handler;}},
     URLSearchParams,location:{search:'?'+query},sessionStorage:{getItem:()=>'',removeItem(){}},
     _supabase:{},animeList:[],
     history:{replaceState(_state,_name,url){calls.push(['route',url]);}},
