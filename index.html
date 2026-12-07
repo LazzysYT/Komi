@@ -92,6 +92,10 @@
     html.komi-watch-entry #komiWatchEntry p{margin:0;max-width:32ch}
     html.komi-watch-entry #komiWatchEntry a{color:#c9c9ce;font-size:14px;padding:8px 12px;border:1px solid #323237;border-radius:9px;text-decoration:none}
     #komiWatchEntry a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+    html.komi-watch-entry #komiWatchEntry[data-komi-watch-preview]{display:block;overflow:auto;padding:clamp(72px,12vh,121px) max(12px,calc((100% - 960px)/2)) 24px;background:#050505;color:#fafafa;text-align:left}
+    #komiWatchEntryTitle{margin:0 0 12px;font-size:clamp(24px,4vw,36px);line-height:1.1;overflow-wrap:anywhere}
+    .komi-watch-entry-screen{display:block;width:100%;aspect-ratio:16/9;margin-bottom:12px;border:1px solid #fafafa1a;border-radius:12px;background:#0d0d0d}
+    #komiWatchEntry[data-komi-watch-preview] a{display:inline-block;margin-top:10px}
     </style>
     <script src="/komi-home-boot.js?v=20261207-watch-entry-boot"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
@@ -510,7 +514,7 @@
     <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
     <script defer src="./home-hover-preview.js?v=20261206-home-hover"></script>
-    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-interactions-watch-entry-profile-porcelain-wallet-ready-collection-porcelain"></script>
+    <script defer src="./app-main.js?v=20261207-title-resume-bento-editorial-interactions-watch-first-paint-profile-porcelain-wallet-ready-collection-porcelain"></script>
     <script defer src="./catalog-quick-actions.js?v=20261205-cinema-unified"></script>
     <script defer src="./hero-hd-art.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>

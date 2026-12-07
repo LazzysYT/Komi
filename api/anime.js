@@ -36,8 +36,11 @@ function watchEntry(row, title, description, animeUrl) {
   const entry = JSON.stringify({id,data:row.data,updatedAt:row.updated_at ?? null}).replace(/</g,'\\u003c');
   const seed = Buffer.byteLength(entry) <= 160000
     ? '<script type="application/json" id="komiWatchEntryData">'+entry+'</script>' : '';
+  const cover = '<div id="komiWatchEntry" data-komi-watch-preview><h1 id="komiWatchEntryTitle" tabindex="-1">'+html(title)+
+    '</h1><span class="komi-watch-entry-screen" aria-hidden="true"></span>';
   const noScript = '<noscript><h1>'+html(title)+'</h1><p>Для просмотра нужен JavaScript.</p><a href="/anime/'+id+'">К аниме</a></noscript>';
   return watchShell
+    .replace('<div id="komiWatchEntry">', () => cover)
     .replace(/(<script\b[^>]*\bsrc=")\.\//g, '$1/')
     .replace(/(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i,(_match,open,close)=>open+noScript+close)
     .replace('<head>', '<head><meta name="komi-watch-entry-id" content="'+id+'">')

@@ -59,20 +59,30 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   assert.match(rendered,/<meta name="komi-watch-entry-id" content="61469">/);
   assert.doesNotMatch(rendered,/<script[^>]+src="\.\//);
   const documents=[];
+  let releaseApp;
+  const appGate=new Promise(resolve=>{releaseApp=resolve;});
   await inline.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(route.request().resourceType()==='document')documents.push(u.pathname);
    if(u.origin!=='https://komi.test'||u.pathname.startsWith('/api/'))return route.abort();
    if(u.pathname==='/anime/61469')return route.fulfill({contentType:'text/html',body:rendered});
+   if(u.pathname==='/app-main.js')await appGate;
    const local=path.join(__dirname,'..',u.pathname);
    return fs.existsSync(local)&&fs.statSync(local).isFile()?route.fulfill({path:local}):route.abort();
   });
-  await inline.goto('https://komi.test/anime/61469?episode=2&autoplay=1#player',{waitUntil:'domcontentloaded'});
+  await inline.goto('https://komi.test/anime/61469?episode=2&autoplay=1#player',{waitUntil:'commit'});
+  const earlyHeading=inline.locator('#komiWatchEntryTitle');
+  try {
+   await earlyHeading.waitFor({state:'visible',timeout:5000});
+   assert.equal(await earlyHeading.textContent(),title.title);
+   await earlyHeading.evaluate(node=>{node.dataset.watchEntryTest='same-heading';});
+  } finally {releaseApp();}
   try { await inline.locator('#watchModal.active .komi-player-heading h1').waitFor({timeout:7000}); } catch (error) {
    console.log(await inline.evaluate(()=>({hasApp:typeof openWatchModal, opened:typeof komiSeoDeepLinkOpened==='boolean'&&komiSeoDeepLinkOpened, ids:typeof animeList==='object'&&animeList.map(a=>[a.id,a.episodes?.length]), path:location.pathname+location.search+location.hash, status:document.getElementById('komiWatchEntryStatus')?.textContent, player:document.getElementById('watchModalContent')?.innerText.slice(0,240), blocked:document.documentElement.className})));
    throw error;
   }
   assert.equal(await inline.locator('#watchModal .komi-player-heading h1').textContent(),title.title);
+  assert.equal(await inline.locator('#watchModal .komi-player-heading h1').getAttribute('data-watch-entry-test'),'same-heading');
   await inline.waitForFunction(()=>location.hash==='#player'&&!location.search.includes('autoplay'));
   assert.deepEqual(documents,['/anime/61469']);
   assert.equal(await inline.locator('#komiWatchEntryData').count(),0);

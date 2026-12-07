@@ -26,6 +26,7 @@ function fixture() {
         komiResumeReadyUid: UID,
         komiSessionRestoreQueue: Promise.resolve(),
         komiCatalogLoadPending: null,
+        komiDirectWatchTitle: null,
         komiSavedCardsOwner: null,
         komiSavedAnimeCards: new Map(),
         animeList: [{id: '42'}],

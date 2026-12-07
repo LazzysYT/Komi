@@ -257,6 +257,7 @@ let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
 let komiSeoTitleLookup = null;
 let komiDirectWatchTitle = null;
+let komiWatchEntrySeeded = false;
 let komiWatchEntryReady = document.readyState === 'complete';
 if (!komiWatchEntryReady) document.addEventListener('DOMContentLoaded', () => {
     komiWatchEntryReady = true;
@@ -288,6 +289,7 @@ function komiMaybeOpenSeoAnime() {
                     komiDirectWatchTitle = {...entry.data,id:directId,shikimoriId:Number(directId),episodes,episodeCount:episodes.length,
                         komiCardUpdatedAt:entry.updatedAt,komiDetailsLoadedAt:entry.updatedAt,komiDetailsLoaded:true};
                     animeList.push(komiDirectWatchTitle);
+                    komiWatchEntrySeeded = true;
                 }
             } catch { /* The ordinary title lookup also handles a missing seed. */ }
             seed.remove();
@@ -6827,6 +6829,14 @@ async function komiLoadCatalogPages() {
                         related.map(title => renderCard(title,{variant:'watch-related'})).join('') + '</div></section>' : ''}
                 </div>
             `;
+            const entryHeading = document.getElementById('komiWatchEntryTitle');
+            if (entryHeading) {
+                const playerHeading = document.querySelector('#watchModalContent .komi-player-heading h1');
+                if (playerHeading?.textContent === entryHeading.textContent) {
+                    entryHeading.removeAttribute('id');
+                    playerHeading.replaceWith(entryHeading);
+                }
+            }
             presentWatch();
             document.getElementById('komiWatchPlayerSelect')?.addEventListener('change', event => {
                 const group = playbackGroups.find(item => item.key === event.target.value);
@@ -7312,9 +7322,13 @@ async function komiLoadCatalogPages() {
             };
             const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
             if (canonicalWatchEntry || komiSeoTitleLookup && new URLSearchParams(location.search).has('anime')) {
-                for(const event of events) window.addEventListener(event,start,{capture:true,once:true,passive:true});
+                for(const event of events) {
+                    // Focusing the initial player heading is part of opening the player.
+                    if (event !== 'focusin' || !komiWatchEntrySeeded)
+                        window.addEventListener(event,start,{capture:true,once:true,passive:true});
+                }
                 if (komiSeoTitleLookup) void komiSeoTitleLookup.then(start,start);
-                timer=setTimeout(start,4000);
+                if (!komiWatchEntrySeeded) timer=setTimeout(start,4000);
                 return;
             }
             if(currentView!=='home'||!komiHomePreviewCatalog||

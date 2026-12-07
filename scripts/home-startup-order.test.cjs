@@ -10,16 +10,17 @@ const end=app.indexOf('// Let the public catalog load first',start);
 assert.ok(start>=0&&end>start);
 const source=app.slice(start,end)+'\ninitialCatalogPromise;';
 
-function fixture({route='home',ready=false,withImage=false,directTitle=false}={}) {
+function fixture({route='home',ready=false,withImage=false,directTitle=false,seededWatch=false}={}) {
   let release, calls=0, next=0;
   const events=new EventTarget(), timers=new Map();
   const image=withImage?Object.assign(new EventTarget(),{complete:ready}):null;
   const promise=new Promise(resolve=>{release=resolve;});
   const context={
     window:Object.assign(events,{KomiHeroDaily:{firstImage:{ready,promise}}}),
-    document:{querySelector:()=>image},currentView:route,
+    document:{querySelector:selector=>selector.includes('komi-watch-entry-id')?(seededWatch?{content:'52991'}:null):image},currentView:route,
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
     komiSeoTitleLookup:directTitle?promise:null,
+    komiWatchEntrySeeded:seededWatch,
     location:{search:directTitle?'?anime=52991':''},URLSearchParams,
     loadDataFromCloud(){calls++;return Promise.resolve();},
     setTimeout(fn,ms){const id=++next;timers.set(id,{fn,ms});return id;},
@@ -80,4 +81,14 @@ test('a direct player link starts the catalog after its targeted title lookup',a
   await x.completed;
   assert.equal(x.calls(),1);
   assert.equal(x.timers.size,0);
+});
+
+test('a seeded player waits for viewer input instead of loading the full catalog on automatic focus',async()=>{
+  const x=fixture({seededWatch:true});
+  x.events.dispatchEvent(new Event('focusin'));
+  assert.equal(x.calls(),0);
+  assert.equal(x.timers.size,0);
+  x.events.dispatchEvent(new Event('keydown'));
+  await x.completed;
+  assert.equal(x.calls(),1);
 });
