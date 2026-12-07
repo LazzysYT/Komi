@@ -39,7 +39,16 @@ function readWatchShell() {
     // Warm only critical origins. The home poster proxy is not a prerequisite;
     // the fonts still load normally, swap in, and use their original fallback.
     .replace(/<link rel="preconnect" href="https:\/\/(?:wsrv\.nl|fonts\.googleapis\.com|fonts\.gstatic\.com)"[^>]*>\s*/g, '')
-    .replace(/(<script\b[^>]*\bsrc=")\.\//g, '$1/');
+    // The inline watch cover is already complete. Fetch the same final CSS
+    // in parallel, but let this small, usable first screen paint before it.
+    .replace(/<link rel="stylesheet" href="(\/[\w.-]+\.css(?:\?[^"]*)?)">/g, (link,href) =>
+      '<link rel="preload" as="style" href="'+href+'"><link rel="stylesheet" media="print" data-komi-watch-css href="'+href+'">'+
+      '<noscript>'+link+'</noscript>')
+    .replace(/(<script\b[^>]*\bsrc=")\.\//g, '$1/')
+    // The player does not need either storefront renderer. Use the same
+    // navigation-time module loader as the direct catalog.
+    .replace(/<script defer src="\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
+      '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
 }
 function watchEntry(row, title, description, animeUrl) {
   watchShell ||= readWatchShell();

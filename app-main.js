@@ -6683,6 +6683,12 @@ async function komiLoadCatalogPages() {
             komiBindPremiumClient();
             window.komiActivateCatalogExtensions?.();
             window.komiActivateRouteStyles?.('watch');
+            const initialWatchRoute = location.href;
+            const stylesReady = window.komiWaitForDirectWatchCss?.();
+            if (stylesReady) {
+                await stylesReady;
+                if (location.href !== initialWatchRoute) return;
+            }
             // Cold episode links can arrive before the signed-in account is restored.
             const accountReady = window.komiWaitForPlaybackAccount?.();
             if (accountReady) await accountReady;

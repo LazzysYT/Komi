@@ -132,13 +132,16 @@
       }
     };
   }
-  const moduleTags = [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
-  if (moduleTags.length) {
+  const canonicalWatch = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+  const routeModuleTags = () => [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
+  // Unlike the catalog's deferred boot, the watch cover starts before
+  // the parser reaches the placeholders at the end of the document.
+  if (canonicalWatch || routeModuleTags().length) {
     const pendingModules = new Map();
     const waitingViews = new Set();
     window.komiWaitForCatalogModules = (view, ready) => {
       if (!['shop','collection','profile'].includes(view)) return false;
-      const required = moduleTags.filter(tag => tag.isConnected &&
+      const required = routeModuleTags().filter(tag => tag.isConnected &&
         (view === 'shop' || tag.dataset.komiCatalogModule === 'komi-collection'));
       if (!required.length) return false;
       if (waitingViews.has(view)) return true;
@@ -245,12 +248,47 @@
     }
     styleObserver.disconnect();
   },{once:true});
-  const canonicalWatch = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
   const incomingAnime = canonicalWatch || new URLSearchParams(location.search).get('anime');
   const isWatchHandoff = canonicalWatch ? location.pathname === '/anime/' + canonicalWatch :
     /^\/(?:index\.html)?$/.test(location.pathname);
   if (isWatchHandoff && /^[1-9][0-9]{0,11}$/.test(incomingAnime || '')) {
     const html = document.documentElement;
+    if (canonicalWatch) {
+      // Parser-loaded print sheets can complete while deferred scripts are
+      // loading. Remember failed links too, so a failed asset cannot deadlock.
+      const completed = new WeakSet();
+      const record = event => {
+        if (event.target?.hasAttribute?.('data-komi-watch-css')) completed.add(event.target);
+      };
+      document.addEventListener('load',record,true);
+      document.addEventListener('error',record,true);
+      let stylesReady = null;
+      window.komiWaitForDirectWatchCss = () => {
+        if (stylesReady) return stylesReady;
+        const links = [...document.querySelectorAll('link[data-komi-watch-css]')];
+        if (!links.length) return null;
+        stylesReady = Promise.all(links.map(link => {
+          if (link.sheet || completed.has(link)) return null;
+          return new Promise(resolve => {
+            const finish = () => {
+              link.removeEventListener('load',finish);
+              link.removeEventListener('error',finish);
+              resolve();
+            };
+            link.addEventListener('load',finish);
+            link.addEventListener('error',finish);
+          });
+        })).then(() => {
+          // Do not show a partly styled player: apply its full initial
+          // cascade in one turn, in the same author order as the shared app.
+          for (const link of links) link.media = 'all';
+          document.removeEventListener('load',record,true);
+          document.removeEventListener('error',record,true);
+          delete window.komiWaitForDirectWatchCss;
+        });
+        return stylesReady;
+      };
+    }
     html.classList.add('komi-watch-entry');
     // If scripts or the title lookup fail, offer a real exit instead of exposing a flash of home.
     const watchEntryTimeout = setTimeout(() => {

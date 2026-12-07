@@ -79,13 +79,16 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   ],'Do not open speculative font and poster-proxy connections on the direct player route');
   assert.match(pages['1'],/<link id="komi-font-css" [^>]*href="https:\/\/fonts\.googleapis\.com/);
   assert.doesNotMatch(pages['1'],/komi\.first-paint\.css/,'Do not load the overlapping homepage stylesheet');
-  const bases = pages['1'].match(/<link rel="stylesheet" href="\/komi\.production\.css[^>]*>/g) || [];
+  const bases = pages['1'].match(/<link rel="stylesheet" media="print" data-komi-watch-css href="\/komi\.production\.css[^>]*>/g) || [];
   assert.equal(bases.length,1,'Player receives the application base stylesheet once');
-  assert.doesNotMatch(bases[0],/media="print"/,'Full base must be active before the initial player mounts');
   assert.doesNotMatch(pages['0'],/komi-watch-entry-id/);
   const documents=[];
+  let baseRequests=0;
+  const commerceModules=[];
   let releaseApp;
   const appGate=new Promise(resolve=>{releaseApp=resolve;});
+  let releaseCss;
+  const cssGate=new Promise(resolve=>{releaseCss=resolve;});
   await inline.route('**/*',async route=>{
    const u=new URL(route.request().url());
    if(route.request().isNavigationRequest() && route.request().frame()===inline.mainFrame()) documents.push(u.pathname+u.search);
@@ -94,6 +97,8 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
    if(u.pathname==='/anime/61469')return route.fulfill({contentType:'text/html',body:pages[u.searchParams.get('autoplay')==='1'?'1':'0']});
    if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:actual});
    if(u.pathname==='/app-main.js')await appGate;
+   if(u.pathname==='/komi.production.css'){baseRequests++;await cssGate;}
+   if(['/komi-shop-v3.js','/komi-collection.js'].includes(u.pathname))commerceModules.push(u.pathname);
    const local=path.join(__dirname,'..',u.pathname);
    return fs.existsSync(local)&&fs.statSync(local).isFile()?route.fulfill({path:local}):route.abort();
   });
@@ -101,11 +106,16 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   const earlyHeading=inline.locator('#komiWatchEntryTitle');
   try {
    await earlyHeading.waitFor({state:'visible',timeout:5000});
+   await inline.waitForFunction(()=>performance.getEntriesByName('first-contentful-paint').length>0);
    assert.equal(await earlyHeading.textContent(),title.title);
    assert.equal(await inline.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).display),'none',
      'Do not lay out the shared homepage chrome under a direct-player first paint');
    await earlyHeading.evaluate(node=>{node.dataset.watchEntryTest='same-heading';});
-  } finally {releaseApp();}
+   releaseApp();
+   await inline.waitForFunction(()=>typeof openWatchModal==='function');
+   assert.equal(await inline.locator('#watchModal.active .komi-player-heading h1').count(),0,
+     'Do not mount an unstyled player while its base stylesheet is gated');
+  } finally {releaseApp();releaseCss();}
   try { await inline.locator('#watchModal.active .komi-player-heading h1').waitFor({timeout:7000}); } catch (error) {
    console.log(await inline.evaluate(()=>({hasApp:typeof openWatchModal, opened:typeof komiSeoDeepLinkOpened==='boolean'&&komiSeoDeepLinkOpened, ids:typeof animeList==='object'&&animeList.map(a=>[a.id,a.episodes?.length]), path:location.pathname+location.search+location.hash, status:document.getElementById('komiWatchEntryStatus')?.textContent, player:document.getElementById('watchModalContent')?.innerText.slice(0,240), blocked:document.documentElement.className})));
    throw error;
@@ -116,8 +126,11 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   assert.match(await episodeLabel.textContent(),/Сезон 1 · Серия 2 из 2/);
   assert.equal(new URL(inline.url()).searchParams.get('autoplay'),'1','Initial player startup retains the direct-entry route');
   assert.deepEqual(documents,['/anime/61469?episode=2&autoplay=1']);
+  assert.equal(baseRequests,1,'The application base stylesheet reuses the preload instead of downloading twice');
   assert.equal(await inline.locator('#komiWatchEntryData').count(),0);
   assert.equal(await inline.locator('#komiWatchEntry').isHidden(),true);
+  assert.deepEqual(await inline.locator('link[data-komi-watch-css]').evaluateAll(links=>
+   [...new Set(links.map(link=>link.media))]),['all'],'The full cascade is ready before revealing the player');
   await inline.waitForFunction(()=>document.activeElement?.matches('#watchModal .komi-player-heading h1'));
   assert.equal(await inline.evaluate(()=>window.watchSourceBeforeFocus),'https://media.komi.test/episode/2',
     'The external player is mounted before deferred cold-entry focus');
@@ -144,6 +157,11 @@ const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" cont
   assert.equal(await inline.locator('#watchModal').isHidden(),true);
   assert.notEqual(await inline.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).display),'none',
     'Closing the player restores the usual app layout');
+  assert.deepEqual(commerceModules,[],'Watch startup, episode switching and close do not fetch storefront modules');
+  await inline.evaluate(()=>navigate('shop'));
+  await inline.waitForFunction(()=>typeof window.KomiShopV3?.render==='function' && typeof window.KomiCollection?.render==='function');
+  assert.deepEqual(commerceModules.sort(),['/komi-collection.js','/komi-shop-v3.js']);
+  await inline.locator('#shop:not(.komi-static-shop)').waitFor({state:'visible',timeout:7000});
   await inline.close();
   console.log('PASS direct watch entry switches episodes and reloads the selected episode in one document request');
  }finally{await browser.close();}
