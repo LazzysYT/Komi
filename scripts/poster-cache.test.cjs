@@ -26,6 +26,12 @@ test('home poster candidates prefer the main image and keep bounded, same-title 
   assert.equal(homePosterSource({poster_url:'',shikimori_poster:validShiki}).preferred,cachedPosterUrl(validShiki));
   assert.deepEqual(homePosterSource({poster:validShiki,shikimori_poster:validShiki,kodik_poster:validShiki}).alternates,[]);
   assert.equal(homePosterSource({poster_url:'javascript:alert(1)'}).preferred,'/anime-artwork.svg');
+  const other='https://covers.example.org/a.webp';
+  const catalog=homePosterSource({poster_url:validAniList.replace('https:','http:'),
+    shikimori_poster:validShiki,kodik_poster:provider,poster:validOld,cover_url:other},{catalog:true});
+  assert.equal(catalog.preferred,validAniList.replace('/large/','/medium/'));
+  assert.equal(catalog.direct,validAniList);
+  assert.deepEqual(catalog.alternates,[validShiki,provider,validOld,other]);
   for (const unsafe of ['data:image/svg+xml,e', '/api/poster?private=yes',
     'https://user:pass@images.example.org/cover.jpg','https://images.example.org:8443/a.jpg',
     'https://127.0.0.1/a.jpg','https://cdn.example.local/a.jpg','https://imgs.example.org/a.jpg#fragment'])

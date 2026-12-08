@@ -10,7 +10,7 @@ const baseUrl = 'https://komi-masthead.test';
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.KOMI_CHROME ? { executablePath: process.env.KOMI_CHROME } : {}) });
   try {
-    for (const [width,height] of [[320,700],[390,844],[768,800],[1024,768],[1280,800],[1536,880],[1920,960],[2560,1050]]) {
+    for (const [width,height] of [[320,700],[375,812],[390,844],[768,800],[1440,900],[1024,768],[1280,800],[1536,880],[1920,960],[2560,1050]]) {
       const page = await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
       await page.route('**/*', route => {
         const u = new URL(route.request().url());
@@ -32,7 +32,7 @@ const baseUrl = 'https://komi-masthead.test';
       assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'fixed');
       assert.equal(await shop.isVisible(),width>=768);
       const primary = nav;
-      const names = width<768 ? ['Главная','Каталог','Watch Party','Списки','Профиль'] : ['Главная','Каталог','Мои списки','Watch Party','Магазин'];
+      const names = width<768 ? ['Главная','Каталог','Watch Party','Списки','Профиль'] : ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin'];
       for(const name of names)
         assert.ok(await primary.getByRole(name==='Watch Party'||name==='Профиль'?'button':'link',{name,exact:true}).isVisible(),`missing ${name} at ${width}`);
       assert.equal(await header.locator('#komiHeaderNotifications,#komiHeaderAniCoin').filter({visible:true}).count(),0);

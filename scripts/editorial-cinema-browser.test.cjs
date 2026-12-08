@@ -105,7 +105,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   const rect=await thumb.boundingBox();
   a.ok(Math.abs(rect.width/rect.height-2/3)<.015);
   a.equal(await card.locator('.komi-discovery-rating').textContent(),'★ 9.1');
-  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 • Сериал • 8 сер.');
+  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 · Сериал · 8 сер.');
   const missing=p.locator('.komi-editorial-card[data-komi-anime-id="990002"] img');
   await p.waitForFunction(()=>document.querySelector('.komi-editorial-card[data-komi-anime-id="990002"] img')?.dataset.komiPosterState==='fallback');
   a.ok((await missing.getAttribute('src')).endsWith('/anime-artwork.svg'));
@@ -119,7 +119,8 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   if(!hasTouch){
    await card.locator('a.komi-discovery-card').hover();
    await panel.getByRole('button',{name:/Смотреть/}).waitFor();
-   a.equal(await panel.getByRole('link',{name:/Подробнее/}).getAttribute('href'),'/anime/990001');
+   a.equal(await panel.getByRole('link',{name:/Подробнее/}).count(),0);
+   a.equal(await card.locator('a.komi-discovery-card').getAttribute('href'),'/anime/990001');
    await toggle.press('Enter');
   }else await toggle.tap();
   a.deepEqual(await card.locator('[data-komi-quick-status]').allTextContents(),['Смотрю','В планах','Просмотрено']);
@@ -186,6 +187,8 @@ test('selected list statuses stay visible without hover and use the same menu on
     const rect=await toggle.boundingBox(),rating=await tile.locator('.komi-discovery-rating').boundingBox();
     a.deepEqual([rect.width,rect.height],[32,32]);
     a.equal(intersects(rect,rating),false,JSON.stringify({width,id,rect,rating}));
+    const poster=await tile.locator('.komi-discovery-poster').boundingBox();
+    a.equal(intersects(rect,poster),false,'selected status must not cover resting artwork');
    }
    const tile=c('990001'),toggle=pin('990001'),url=p.url();
    await (hasTouch?toggle.tap():toggle.click());

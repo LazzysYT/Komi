@@ -395,9 +395,9 @@ const make=(id,year,score)=>({
           fill:marker.backgroundColor,progress:meter.backgroundColor};
       });
       assert.equal(paint.hitTarget,'rgba(0, 0, 0, 0)','The active hit target must not become a solid circle');
-      assert.equal(paint.height,'3px');
-      assert.equal(paint.fill,'rgba(255, 255, 255, 0.48)');
-      assert.equal(paint.progress,'rgb(250, 250, 250)','The active progress bar is porcelain white');
+      assert.equal(paint.height,'2px');
+      assert.equal(paint.fill,'rgba(255, 255, 255, 0.2)');
+      assert.equal(paint.progress,'rgb(255, 255, 255)','The active progress bar is white');
       assert.equal(await page.locator('#heroSlider .hero-dot[aria-pressed="true"]').count(),1);
       assert.equal(await dot.getAttribute('aria-label'),'Показать слайд '+(index+1));
       const counter=String(index+1).padStart(2,'0')+' / '+String(await heroDots.count()).padStart(2,'0');

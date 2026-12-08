@@ -15,7 +15,7 @@ test('primary tabs and the shared header menu preserve section access',()=>{
   const header=html.match(/<header id="komiMasthead" class="komi-hub-overlay"[\s\S]*?<\/header>/)?.[0];
   const nav=header.match(/<nav class="komi-journey-nav"[\s\S]*?<\/nav>/)?.[0];
   assert.deepEqual([...nav.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),
-    ['Основная навигация','Главная','Каталог','Мои списки','Watch Party','Магазин']);
+    ['Основная навигация','Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
   assert.match(header, /id="komiHeaderNotifications"[^>]*aria-controls="notifDropdown"/);
   assert.match(header, /id="komiHeaderAniCoin"[^>]*hidden/);
   assert.doesNotMatch(menu, /id="komiHeader(?:Notifications|AniCoin)"/);

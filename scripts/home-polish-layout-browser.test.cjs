@@ -9,7 +9,7 @@ try { ({chromium} = require('playwright')); } catch {}
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 
-test('polished homepage clamps the full synopsis and keeps fallback and calendar usable at 375/768/1440', {skip:!chromium,timeout:25000}, async()=>{
+test('polished homepage clamps the full synopsis and keeps fallback and calendar usable at 320/375/390/768/1440', {skip:!chromium,timeout:25000}, async()=>{
   const origin='https://komi-polish.test';
   const scope={URL,Date};
   for (const file of ['anime-description.js','home-release-shelves.js','home-discovery.js'])
@@ -29,7 +29,7 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
     '<body class="komi-media-hub"><main id="mainContainer">'+home+fixture+'</main></body></html>';
   const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
   try {
-    for (const width of [375,768,1440]) {
+    for (const width of [320,375,390,768,1440]) {
       const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'reduce'});
       await page.route('**/*',route=>{
         const url=new URL(route.request().url());

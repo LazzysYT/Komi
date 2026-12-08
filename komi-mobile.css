@@ -289,7 +289,8 @@ body > .komi-standalone-header .komi-journey-nav {
   margin: 0;
   padding: 3px;
   display: grid !important;
-  grid-template-columns: repeat(5,minmax(0,1fr));
+  /* Size tabs by their complete labels before distributing extra space. */
+  grid-template-columns: repeat(5,minmax(max-content,1fr));
   align-items: stretch;
   gap: 0;
   width: 100%;

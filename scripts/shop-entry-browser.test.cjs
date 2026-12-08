@@ -142,12 +142,11 @@ test('six-digit AniCoin balance fits the mobile shop masthead without covering t
     }
     if(width===320){
      await page.locator('#komiJourneyAccount').click();
-     await page.getByRole('button',{name:'Открыть навигацию'}).click();
-     const sidebar=page.getByRole('dialog',{name:'Навигация',exact:true});
-     await sidebar.waitFor();
-     assert.equal(await sidebar.getByRole('link',{name:'Магазин AniCoin'}).getAttribute('aria-current'),'page');
-     await sidebar.getByRole('button',{name:'Закрыть навигацию'}).click();
-     await sidebar.waitFor({state:'hidden'});
+     const account=page.locator('#komiQuickAccess[open]');
+     await account.waitFor();
+     assert.equal(await account.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible(),true);
+     await page.keyboard.press('Escape');
+     await account.waitFor({state:'hidden'});
     }
    }finally{await page.close();}
   }

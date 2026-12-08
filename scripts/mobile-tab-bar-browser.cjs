@@ -13,7 +13,7 @@ async function assertCanonicalRoute(page,pathname,view){
 (async()=>{
   const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
   try{
-    for(const width of [320,390,767,768,1440]){
+    for(const width of [320,375,390,767,768,991,1024,1280,1440]){
       const page=await browser.newPage({viewport:{width,height:840},deviceScaleFactor:1});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -36,7 +36,7 @@ async function assertCanonicalRoute(page,pathname,view){
       })));
       assert.deepEqual(geometry.map(item=>item.label),width<768
         ? ['Главная','Каталог','Watch Party','Списки','Профиль']
-        : ['Главная','Каталог','Мои списки','Watch Party','Магазин']);
+        : ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
       for(const [index,item] of geometry.entries()){
         assert.ok(item.box.width>=44&&item.box.height>=40&&item.box.left>=0&&item.box.right<=width+1,JSON.stringify(item));
         assert.ok(item.scrollWidth<=item.textWidth+1,JSON.stringify(item));

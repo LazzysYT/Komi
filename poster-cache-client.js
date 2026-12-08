@@ -68,27 +68,28 @@
       return url.href;
     } catch { return ''; }
   }
-  function homePosterSource(anime) {
-    const urls = [...new Set([anime?.poster_url, anime?.posterUrl, anime?.poster,
+  function homePosterSource(anime, {catalog = false} = {}) {
+    const urls = [...new Set([anime?.poster_url, anime?.posterUrl,
       anime?.shikimori_poster, anime?.shikimoriPoster, anime?.kodik_poster,
-      anime?.kodikPoster, anime?.banner].map(normalizeHomePosterUrl).filter(Boolean))];
+      anime?.kodikPoster, anime?.poster, anime?.cover_url, anime?.coverUrl,
+      anime?.banner].map(normalizeHomePosterUrl).filter(Boolean))];
     const source = urls.shift();
     if (!source) return {preferred:catalogPosterPlaceholder, direct:'', original:'', alternates:[]};
     const preview = /^https:\/\/shikimori\.(?:one|io)\/system\/animes\/original\/[0-9]+\.jpg(?:\?[0-9]+)?$/i.test(source);
     const rendition = preview ? source.replace('/system/animes/original/', '/system/animes/preview/') : source;
-    const preferred = cachedPosterUrl(rendition);
+    const preferred = (catalog ? catalogPosterUrl : cachedPosterUrl)(rendition);
     return {
       preferred, direct:preferred !== rendition ? rendition : '',
       original:preview ? source : '',
-      alternates:urls.filter(url => url !== rendition && url !== preferred).slice(0, 3)
+      alternates:urls.filter(url => url !== rendition && url !== preferred).slice(0, 5)
     };
   }
   function homePosterAlternates(img) {
     const raw = img.dataset.posterAlternates;
-    if (!raw || raw.length > 6400) return [];
+    if (!raw || raw.length > 11000) return [];
     try {
       const candidates = JSON.parse(raw);
-      return Array.isArray(candidates) ? candidates.slice(0, 3).map(normalizeHomePosterUrl).filter(Boolean) : [];
+      return Array.isArray(candidates) ? candidates.slice(0, 5).map(normalizeHomePosterUrl).filter(Boolean) : [];
     } catch { return []; }
   }
   const catalogPosterSelector = 'img[data-komi-catalog-poster],img[data-komi-release-poster]:not([data-komi-lazy-src])';
@@ -110,8 +111,8 @@
       !deferred && img.complete && img.naturalWidth > 0 && (!home || img.currentSrc === img.src) ? 'ready' : 'loading';
     // The monogram is drawn by CSS; do not put explanatory text in the
     // visible copy or overwrite meaningful decorative/alternative content.
-    if (home && fallback && !img.alt) img.alt = unavailablePosterLabel;
-    else if (home && !fallback && img.alt === unavailablePosterLabel) img.alt = '';
+    if (fallback && !img.alt) img.alt = unavailablePosterLabel;
+    else if (!fallback && img.alt === unavailablePosterLabel) img.alt = '';
   }
 
   function mountPosterImages(document) {
@@ -333,8 +334,8 @@
     const home = img.hasAttribute('data-komi-home-poster');
     const sameOriginUrls = [...new Set([img.dataset.posterDirect, img.dataset.posterOriginal]
       .map(validatePosterSource).filter(url => url && url !== preferred))];
-    const alternateUrls = home ? [...new Set([...sameOriginUrls, ...homePosterAlternates(img)])]
-      .filter(url => url !== preferred) : sameOriginUrls;
+    const alternateUrls = [...new Set([...sameOriginUrls, ...homePosterAlternates(img)])]
+      .filter(url => url !== preferred);
     const pending = new Map();
     let done = false;
     let deadline;
@@ -585,7 +586,8 @@
       const incoming = card.querySelector('.komi-discovery-poster img');
       if (!current || !incoming || !sameCatalogPosterSource(current, incoming) ||
           current.dataset.posterDirect !== incoming.dataset.posterDirect ||
-          current.dataset.posterOriginal !== incoming.dataset.posterOriginal) continue;
+          current.dataset.posterOriginal !== incoming.dataset.posterOriginal ||
+          current.dataset.posterAlternates !== incoming.dataset.posterAlternates) continue;
       // Preserve loaded/in-flight artwork but hydrate the current semantics.
       for (const attr of [...current.attributes]) {
         if (attr.name !== 'src' && !incoming.hasAttribute(attr.name) &&
@@ -611,7 +613,8 @@
       return card.dataset.komiAnimeId===next.dataset.komiAnimeId && img && newImg &&
         sameCatalogPosterSource(img, newImg) &&
         img.dataset.posterDirect===newImg.dataset.posterDirect &&
-        img.dataset.posterOriginal===newImg.dataset.posterOriginal;
+        img.dataset.posterOriginal===newImg.dataset.posterOriginal &&
+        img.dataset.posterAlternates===newImg.dataset.posterAlternates;
     };
     if (!oldCards.every(sameCard)) return false;
     for (const [index,card] of oldCards.entries()) {
@@ -642,6 +645,7 @@
     root.komiValidatePosterSource = validatePosterSource;
     root.komiNormalizeHomePosterUrl = normalizeHomePosterUrl;
     root.komiHomePosterSource = homePosterSource;
+    root.komiCatalogCardPosterSource = (anime, catalog = true) => homePosterSource(anime, {catalog});
     root.komiObserveCatalogPosters = observeCatalogPosters;
     root.komiActivateVisiblePoster = activateCatalogPoster;
     root.komiActivateWinterPoster = img => {

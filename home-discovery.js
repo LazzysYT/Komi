@@ -161,8 +161,10 @@
         const description = root.KomiDescription?.hero(malId, anime.desc, {live:anime.komiDetailsLoaded === true}) || '';
         const playable = typeof context.playable === 'function'
           ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
-        const format = context.type?.(anime) || '';
-        const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' : /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() : /фильм/i.test(format) ? 'FILM' : format;
+        const format = String(context.type?.(anime) || anime.type || '').trim();
+        const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' :
+          /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() :
+          /^(?:film|movie|фильм)$/i.test(format) ? 'FILM' : format;
         const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '', year,
           !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : code]
           .filter(Boolean).map(escape);
@@ -183,10 +185,10 @@
           '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text"><a href="' + route + '">' + escape(anime.title) + '</a></h2></div>' +
           '<p class="komi-hub-description line-clamp-3"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
-          (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть сейчас</span></a>' : '') +
+          (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' : '') +
           '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
-          (playable ? '<button type="button" class="komi-hero-party" aria-label="Смотреть вместе: ' + escape(anime.title) +
-            '" data-komi-onclick="playSound();createWatchPartyFromAnime(\'' + animeId + '\')">' + homeIcon('tv') + '<span>Party</span></button>' : '') +
+          (playable ? '<button type="button" class="komi-hero-party" title="Watch Party" aria-label="Смотреть вместе: ' + escape(anime.title) +
+            '" data-komi-onclick="playSound();createWatchPartyFromAnime(\'' + animeId + '\')">' + homeIcon('tv') + '<span>Watch Party</span></button>' : '') +
           (/^[1-9][0-9]{0,14}$/.test(animeId) ? '<div class="komi-card-quick komi-hero-list" data-komi-quick-id="' + animeId +
             '" data-komi-quick-selected="' + escape(context.statuses?.[animeId] || '') + '">' +
             '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-expanded="false" aria-label="В список: ' + escape(anime.title) + '">' + plus + '</button></div>' : '') +
