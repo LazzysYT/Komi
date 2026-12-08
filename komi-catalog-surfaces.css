@@ -498,11 +498,24 @@ body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .k
 @media(max-width:400px){.komi-library-progress{grid-template-columns:1fr auto}.komi-library-progress>div{grid-column:1/-1}.komi-library-progress button[data-library-step="1"]{justify-self:end}}
 @media(prefers-reduced-motion:reduce){.komi-library-cover-progress::after,#catalog .komi-catalog-quick-chips button[data-komi-preset]{transition:none}}
 
-/* Match first paint and hydrated toolbar heights; compact controls share count row. */
+/* Fit controls in the original 44px heading row; the count stays unchanged.
+   Keep the server-rendered poster grid's position during hydration. */
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v6{border-color:rgba(255,255,255,.08)!important}
-body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;min-height:38px}
-.komi-catalog-view-switch{padding:2px}
-.komi-catalog-view-switch button{min-height:30px;padding:5px 7px}
+#catalog .komi-catalog-title-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:6px;min-width:0;width:auto;flex:0 0 auto}
+#catalog .komi-catalog-title-controls .komi-journey-random{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;box-sizing:border-box}
+#catalog .komi-catalog-view-switch{display:flex;flex-wrap:nowrap;align-items:center;box-sizing:border-box;height:44px;padding:2px;gap:2px}
+#catalog .komi-catalog-view-switch button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:0 7px;white-space:nowrap;box-sizing:border-box}
+#catalog .komi-catalog-title-controls svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:768px){
+ #catalog .komi-catalog-title-controls{gap:4px}
+ #catalog .komi-catalog-title-controls :is(.komi-journey-random,.komi-catalog-view-switch button)>span{display:none}
+ #catalog .komi-catalog-title-controls .komi-journey-random{width:40px;min-width:40px;height:40px;padding:0!important}
+ #catalog .komi-catalog-view-switch button{width:36px;min-width:36px;padding:0}
+}
+@media(max-width:340px){#catalog .komi-catalog-title-controls .komi-journey-random{width:36px;min-width:36px}}
+body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+@media(max-width:768px){body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"]{grid-template-columns:minmax(0,1fr)!important}}
+
 body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-catalog-skeleton-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;padding:8px;gap:12px}
 body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-catalog-skeleton-card::before{width:64px;aspect-ratio:2/3}
-@media(max-width:400px){.komi-catalog-view-switch button{font-size:.66rem;padding-inline:5px}}
+

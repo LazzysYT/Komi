@@ -2697,7 +2697,11 @@ async function komiLoadCatalogPages() {
                 const catalogMarkup = `
                     <section class="komi-hub-catalog-toolbar komi-catalog-v6" id="catalog" aria-labelledby="komiFullCatalogTitle">
                         <div class="komi-journey-catalog-title"><h1 id="komiFullCatalogTitle">Каталог аниме</h1>
-                          <button type="button" class="komi-journey-random" data-komi-click="random">Выбери за меня</button></div>
+                          <div class="komi-catalog-title-controls"><button type="button" class="komi-journey-random" data-komi-click="random" aria-label="Выбери за меня" title="Выбери за меня"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-2 5-5m3-5c1-1 2-2 4-2h3m-4-4 4 4-4 4"/></svg><span>Выбери за меня</span></button>
+                          <div class="komi-catalog-view-switch" role="group" aria-label="Вид каталога">
+                            <button type="button" data-komi-catalog-view="cards" title="Карточки" aria-label="Карточки" aria-pressed="${catalogViewMode==='cards'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Карточки</span></button>
+                            <button type="button" data-komi-catalog-view="compact" title="Компактный список" aria-label="Компактный список" aria-pressed="${catalogViewMode==='compact'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg><span>Компактный список</span></button>
+                          </div></div></div>
                         <div class="komi-catalog-search">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg>
                           <input id="komiCatalogSearchInput" type="search" value="${escapeFriendHtml(catalogSearchQuery)}" placeholder="Название аниме" aria-label="Поиск аниме" aria-describedby="komiCatalogSearchStatus" data-komi-oninput="komiUpdateCatalogQuery(this.value)" autocomplete="off" spellcheck="false" maxlength="120">
@@ -2754,7 +2758,6 @@ async function komiLoadCatalogPages() {
                         </div>
                     </section>
                     <div class="komi-catalog-status"><span class="komi-catalog-count" id="komiCatalogCount" role="status">${komiCatalogCountText(filtered.length)}</span>
-                      <div class="komi-catalog-view-switch" role="group" aria-label="Вид каталога"><button type="button" data-komi-catalog-view="cards" aria-pressed="${catalogViewMode==='cards'}">Карточки</button><button type="button" data-komi-catalog-view="compact" aria-pressed="${catalogViewMode==='compact'}">Компактный список</button></div>
                       ${hasFirstPage && catalogInitialLoadFailed ? '<button type="button" class="komi-catalog-clear" data-komi-onclick="loadDataFromCloud()">Повторить загрузку</button>' : ''}</div>
                     <div class="komi-catalog-card-grid" id="komiCatalogGrid"${komiCatalogGridIsPending()?' aria-busy="true"':''}>
                       ${keepOrderedSeed ? '' : filtered.length === 0 ? komiCatalogEmptyMarkup() : filtered.slice(0, catalogVisibleCount).map(renderKomiCatalogCard).join('')}

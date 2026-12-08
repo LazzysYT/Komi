@@ -181,6 +181,8 @@ const style=node=>{
      assert.equal(new URL(page.url()).searchParams.get('type'),'Фильм');
      await page.locator('[data-komi-catalog-view="compact"]').click();
      assert.equal(await page.locator('#komiCatalogGrid').getAttribute('data-komi-view'),'compact');
+     assert.equal(await page.locator('#komiCatalogGrid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length),width===375?1:2);
+     assert.equal(await page.locator('[data-komi-catalog-view="compact"]').getAttribute('aria-pressed'),'true');
      assert.equal(new URL(page.url()).searchParams.get('view'),'compact');
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
      await page.goBack();
