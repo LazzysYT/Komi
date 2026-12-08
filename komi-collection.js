@@ -989,6 +989,7 @@ function bindCardTilt(container){
   preventTap=null;
   if(event.pointerType!=='touch'||!event.isPrimary||!motion?.matches||root.KomiMobileMotion?.limited())return;
   const tile=eligible(event.target);
+  if(tile?.matches('.kcs-tile'))return; // Profile showcase remains stationary on touch.
   if(!tile || (tile.matches('.sv3-item')&&!event.target.closest('.sv3-item-scene')))return;
   drag={tile,id:event.pointerId,x:event.clientX,y:event.clientY};
  },{passive:true});
