@@ -230,7 +230,7 @@
             if (!info) return '';
             const {key,count,total} = info;
             return '<div class="komi-library-progress" data-library-progress="' + escapeFriendHtml(key) + '">' +
-                '<div><output>Серия ' + count + ' из ' + total + '</output><progress aria-label="Просмотрено серий" value="' + count + '" max="' + total + '"></progress><small class="komi-library-local">На этом устройстве</small></div>' +
+                '<div><output>Серия ' + count + ' из ' + total + '</output><progress aria-label="Просмотрено серий" value="' + count + '" max="' + total + '"></progress><small class="komi-library-local">Ручной счётчик на этом устройстве</small></div>' +
                 '<button type="button" data-library-step="-1" aria-label="Уменьшить число просмотренных серий"' + (count === 0 ? ' disabled' : '') + '>−</button>' +
                 '<button type="button" data-library-step="1" aria-label="Увеличить число просмотренных серий"' + (count === total ? ' disabled' : '') + '>+1 серия</button></div>';
         }

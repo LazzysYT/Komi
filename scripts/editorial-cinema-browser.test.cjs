@@ -82,7 +82,9 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   const localProgress=p.locator('#komiLibraryLists [data-library-progress]');
   const increase=localProgress.getByRole('button',{name:'Увеличить число просмотренных серий'});
   await increase.click();
-  a.equal(await localProgress.locator('output').textContent(),'1 / 8');
+  a.equal(await localProgress.locator('output').textContent(),'Серия 1 из 8');
+  a.equal(await localProgress.locator('progress').evaluate(el=>el.value),1);
+  a.equal(await localProgress.locator('progress').evaluate(el=>el.max),8);
   a.match(await localProgress.textContent(),/Ручной счётчик на этом устройстве/);
   a.deepEqual(await p.evaluate(()=>{
    const key=document.querySelector('[data-library-progress]').dataset.libraryProgress;

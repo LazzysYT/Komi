@@ -83,7 +83,14 @@ test('verified dub filter composes on desktop/mobile, never shows provisional ca
    assert.equal(new URL(page.url()).searchParams.get('genre'),'Драма');
    assert.deepEqual(await ids(page),['91001','91003']);
    await page.goBack();
-   await page.waitForFunction(()=>location.search.includes('audio=uk')&&document.getElementById('komiCatalogAudio')?.value==='uk');
+   // A desktop select commits its own history entry. The mobile sheet commits
+   // the entire draft together. Verify both intermediate and original states.
+   if(!mobile){
+    await page.waitForFunction(()=>new URLSearchParams(location.search).get('audio')==='ru'&&!new URLSearchParams(location.search).has('genre')&&document.getElementById('komiCatalogGenre')?.value==='Все');
+    assert.deepEqual(await ids(page),['91001','91003']);
+    await page.goBack();
+   }
+   await page.waitForFunction(()=>new URLSearchParams(location.search).get('audio')==='uk'&&!new URLSearchParams(location.search).has('genre')&&document.getElementById('komiCatalogAudio')?.value==='uk');
    assert.deepEqual(await ids(page),['91002','91003']);
    await page.locator('#komiCatalogSearchInput').fill('Только метаданные');
    assert.match(await page.locator('.komi-catalog-empty').textContent(),/Нет совпадений с подтверждённой озвучкой/);
