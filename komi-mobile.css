@@ -1148,3 +1148,15 @@ body .komi-episode-status-card .komi-card-quick-menu button:focus-visible {
     width: min(190px, calc(100cqw - 96px));
   }
 }
+
+/* Keep the full shop label readable in the existing desktop masthead. */
+@media (min-width:991px) {
+  body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav,
+  body > .komi-standalone-header .komi-journey-nav {
+    grid-template-columns:minmax(0,.95fr) minmax(0,.95fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);
+  }
+  body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is(a,button),
+  body > .komi-standalone-header .komi-journey-nav > a {
+    font-size:clamp(11px,1vw,13px);gap:4px;
+  }
+}

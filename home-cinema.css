@@ -701,7 +701,7 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-r
   border-bottom-color:#fff; color:#fff; background:transparent; font-weight:650;
 }
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill {
-  min-height:32px; padding:4px 10px; font-size:12px; color:rgba(255,255,255,.55);
+  min-height:40px; padding:4px 10px; font-size:12px; color:rgba(255,255,255,.55);
   background:#111116; border-color:rgba(255,255,255,.08);
 }
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill:is(:hover,:focus-visible,[aria-current="page"],[aria-pressed="true"]) {
