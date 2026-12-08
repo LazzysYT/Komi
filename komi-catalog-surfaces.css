@@ -497,3 +497,12 @@ body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .k
 @media(max-width:767px){body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"]{grid-template-columns:minmax(0,1fr)}.komi-catalog-title-controls{width:100%}.komi-catalog-view-switch{flex:0 1 auto}}
 @media(max-width:400px){.komi-library-progress{grid-template-columns:1fr auto}.komi-library-progress>div{grid-column:1/-1}.komi-library-progress button[data-library-step="1"]{justify-self:end}}
 @media(prefers-reduced-motion:reduce){.komi-library-cover-progress::after,#catalog .komi-catalog-quick-chips button[data-komi-preset]{transition:none}}
+
+/* Match first paint and hydrated toolbar heights; compact controls share count row. */
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6{border-color:rgba(255,255,255,.08)!important}
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;min-height:38px}
+.komi-catalog-view-switch{padding:2px}
+.komi-catalog-view-switch button{min-height:30px;padding:5px 7px}
+body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-catalog-skeleton-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;padding:8px;gap:12px}
+body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-catalog-skeleton-card::before{width:64px;aspect-ratio:2/3}
+@media(max-width:400px){.komi-catalog-view-switch button{font-size:.66rem;padding-inline:5px}}

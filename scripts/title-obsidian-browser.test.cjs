@@ -38,7 +38,7 @@ window.supabase={createClient:()=>({
 async function buildTitleHTML() {
  const previous=global.fetch;
  global.fetch=async()=>Response.json([{shikimori_id:Number(id),data:{title:name,year:2026,type:'TV',shikiRating:9,
-   poster:origin+'/anime-artwork.svg',desc:'Тест описания.',episodeCount:2,episodes:[1,2].map(number=>({season:1,number,sources:{Original:'https://cdn.example/episode-'+number+'.m3u8'}}))}}]);
+   poster:origin+'/anime-artwork.svg',desc:'Тест описания. '.repeat(50),episodeCount:2,episodes:[1,2].map(number=>({season:1,number,sources:{Original:'https://cdn.example/episode-'+number+'.m3u8'}}))}}]);
  try {
   let body;const headers={};const res={setHeader(name,value){headers[name]=value},end(value){body=value}};
   await titleRoute({method:'GET',query:{id}},res);
@@ -84,6 +84,13 @@ test('standalone title keeps original art, neutral franchise and shared list con
    assert.equal(await page.locator('.komi-title-bento-cell').count(),11);
    assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).aspectRatio),'2 / 3');
    await page.locator('#komiSeoPoster').waitFor({state:'visible'});
+   const synopsis=page.locator('.komi-title-synopsis');
+   await synopsis.getByText('Развернуть',{exact:true}).click();
+   assert.equal(await synopsis.getAttribute('open'),'');
+   await synopsis.getByText('Свернуть',{exact:true}).click();
+   assert.equal(await synopsis.getAttribute('open'),null);
+   assert.ok(await page.locator('article .komi-journey-title-actions').count());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.locator('#komiTitleWatchAction').getByText('Продолжить с 2 серии').waitFor();
    assert.equal(await page.locator('#komiTitleWatchAction').getAttribute('href'),'/anime/'+id+'#player');
    assert.equal(await page.locator('.komi-title-bento-cell').first().evaluate(el=>getComputedStyle(el).borderBottomColor),'rgba(255, 255, 255, 0.06)');

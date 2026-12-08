@@ -174,6 +174,29 @@ const style=node=>{
    await page.getByRole('button',{name:/Показать ещё/}).click();
    assert.equal(await list.count(),touch?48:55);
    assert.equal(await list.first().getAttribute('data-test-initial'),'kept');
+   // Presets and history are real client filters, not decorative controls.
+   if(width===375||width===1440){
+     await page.locator('[data-komi-preset="movies"]').click();
+     assert.equal(await list.count(),1);
+     assert.equal(new URL(page.url()).searchParams.get('type'),'Фильм');
+     await page.locator('[data-komi-catalog-view="compact"]').click();
+     assert.equal(await page.locator('#komiCatalogGrid').getAttribute('data-komi-view'),'compact');
+     assert.equal(new URL(page.url()).searchParams.get('view'),'compact');
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+     await page.goBack();
+     assert.equal(await page.locator('#komiCatalogGrid').getAttribute('data-komi-view'),'cards');
+     await page.goBack();
+     assert.equal(new URL(page.url()).searchParams.has('type'),false);
+     await page.locator('[data-komi-preset="evening12"]').click();
+     assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).count(),0);
+     assert.equal(await list.filter({has:page.locator('a[href="/anime/4001"]')}).count(),0);
+     assert.ok(await list.count()>0);
+     await page.locator('[data-komi-preset="best"]').click();
+     assert.equal(new URL(page.url()).searchParams.get('collection'),'best');
+     await page.locator('[data-komi-preset="ongoing2026"]').click();
+     assert.deepEqual(await list.evaluateAll(nodes=>nodes.map(n=>n.dataset.komiAnimeId)),['4002']);
+     await page.locator('[data-komi-preset="all"]').click();
+   }
    await page.locator('#komiCatalogSearchInput').fill('Фильм для проверки');
    await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid > article').length===1);
    assert.deepEqual(await list.first().evaluate(style),homeStyle);
@@ -276,6 +299,22 @@ const style=node=>{
    await page.evaluate(()=>window.finishCatalogStatus());
    await page.waitForFunction(()=>userAnimeStatuses[currentUser.username]['4001']==='В планах');
    assert.equal(await paused.locator('.stat-num').textContent(),'1');
+   if(width===375||width===1440){
+     await page.evaluate(()=>navigate('mine'));
+     await page.locator('[data-library-tab="В планах"]').click();
+     const saved=page.locator('#komiLibraryLists [data-library-search]');
+     assert.equal(await saved.count(),1);
+     await page.locator('#komiLibrarySearch').fill('nothing found');
+     assert.equal(await saved.isHidden(),true);
+     await page.locator('#komiLibrarySearch').fill('Фильм');
+     assert.equal(await saved.isVisible(),true);
+     const inc=saved.locator('[data-library-step="1"]');
+     await inc.click();
+     assert.equal(await saved.locator('progress').getAttribute('value'),'1');
+     assert.match(await saved.locator('output').textContent(),/Серия 1 из 1/);
+     assert.equal(await saved.locator('.komi-library-cover-progress').evaluate(e=>getComputedStyle(e).height),'2px');
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   }
    await page.evaluate(()=>navigate('catalog'));
    assert.equal(await page.evaluate(()=>window.sameCatalogDocument),true,'Catalog and profile kept the same document');
    await page.keyboard.press('Control+k');
