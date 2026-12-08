@@ -4370,7 +4370,8 @@ async function komiLoadCatalogPages() {
                 '="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                 (watchRelated || !deferArtwork) ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                 'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
-            const link='<a class="komi-discovery-card" href="/anime/' + id + '">' +
+            const link='<a class="komi-discovery-card" href="/anime/' + id + '" aria-label="' +
+                [name, metadata, rating ? 'Оценка ' + rating : ''].filter(Boolean).join(' · ') + '">' +
                 '<span class="komi-discovery-poster"><img ' + imageAttrs +
                 ' width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
                 (source.direct ? ' data-poster-direct="' + escapeFriendHtml(source.direct) + '"' : '') +

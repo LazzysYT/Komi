@@ -666,7 +666,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-track 
   inset-block-start: calc(50% - 1px);
   background: rgba(255,255,255,.2);
 }
-body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-meter { background: #fff; }
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-meter { background: #fff !important; }
 @media (min-width: 768px) {
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hub-carousel-controls { justify-content: flex-end; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-pagination { order: 2; }

@@ -187,6 +187,8 @@ test('selected list statuses stay visible without hover and use the same menu on
     const rect=await toggle.boundingBox(),rating=await tile.locator('.komi-discovery-rating').boundingBox();
     a.deepEqual([rect.width,rect.height],[32,32]);
     a.equal(intersects(rect,rating),false,JSON.stringify({width,id,rect,rating}));
+    const poster=await tile.locator('.komi-discovery-poster').boundingBox();
+    a.equal(intersects(rect,poster),false,'selected status must not cover resting artwork');
    }
    const tile=c('990001'),toggle=pin('990001'),url=p.url();
    await (hasTouch?toggle.tap():toggle.click());

@@ -574,13 +574,13 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
   body.komi-media-hub #mainContainer .komi-poster-card-body:has(:focus-visible) .komi-discovery-poster img {
     transform: scale(1.03);
   }
-  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-actions [data-komi-poster-status] .komi-card-quick-toggle {
+  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-actions [data-komi-poster-status] .komi-card-quick-toggle:not([data-komi-status-kind]) {
     background: #111116;
     border-color: rgba(255,255,255,.08);
     backdrop-filter: none;
     transition: opacity 180ms ease;
   }
-  body.komi-media-hub #mainContainer .komi-poster-card:not(:hover,:focus-within) [data-komi-poster-status] .komi-card-quick-toggle:not([aria-expanded="true"]) {
+  body.komi-media-hub #mainContainer .komi-poster-card:not(:hover,:focus-within) [data-komi-poster-status] .komi-card-quick-toggle:not([data-komi-status-kind]):not([aria-expanded="true"]) {
     opacity: 0;
   }
 }
@@ -604,4 +604,33 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
     transform: none !important;
   }
   body.komi-media-hub #mainContainer .komi-poster-card .komi-card-quick-toggle { transition: none !important; }
+}
+
+
+/* Keep selected statuses readable without adding a second badge to resting
+   artwork. The 32px status fits in the existing two-line title reservation. */
+@media (hover:hover) and (pointer:fine) {
+  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-actions [data-komi-poster-status]:has(> [data-komi-status-kind]) {
+    top: calc(100% + 8px);
+    right: 0;
+  }
+  body.komi-media-hub #mainContainer .komi-poster-card:has([data-komi-poster-status] > [data-komi-status-kind]) .komi-discovery-copy {
+    padding-inline-end: 38px;
+  }
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-overlay {
+    width: 62px;
+    right: auto;
+  }
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] [data-komi-poster-status]:has(> [data-komi-status-kind]) {
+    top: 8px;
+    right: 0;
+  }
+}
+@media (hover:none), (pointer:coarse) {
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions { width: 100%; }
 }
