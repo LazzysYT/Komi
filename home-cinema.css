@@ -614,3 +614,75 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-upcoming .ko
   display: block;
   border-radius: 9px;
 }
+
+
+/* Cinema hero: retain the existing clock and first-paint geometry. */
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta > span {
+  background: rgba(255,255,255,0.06) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide p.komi-hub-description {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden !important;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide p.komi-hub-description[hidden] { display: none !important; }
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hub-play {
+  background: #fff !important;
+  color: #09090d !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hub-info {
+  background: rgba(255,255,255,.08) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.12) !important;
+  box-shadow: none !important;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hero-party {
+  min-width: 44px !important;
+  width: auto;
+  padding-inline: 12px !important;
+  color: #fff !important;
+  background: rgba(255,255,255,.06) !important;
+  border: 1px solid rgba(255,255,255,.12) !important;
+  box-shadow: none !important;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-track {
+  height: 2px;
+  inset-block-start: calc(50% - 1px);
+  background: rgba(255,255,255,.2);
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-meter { background: #fff; }
+@media (min-width: 768px) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hub-carousel-controls { justify-content: flex-end; }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-pagination { order: 2; }
+}
+@media (max-width: 767px) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hero-party {
+    width: 44px !important;
+    min-width: 44px !important;
+    padding-inline: 0 !important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-party > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}

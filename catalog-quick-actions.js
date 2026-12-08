@@ -261,15 +261,8 @@
             panel.prepend(watch);
         }
         if (modern) {
-            // Home cards already lead to their title; keep only the poster Watch action.
-            if (card.hasAttribute('data-komi-home-card')) return;
-            const details = document.createElement('a');
-            details.className = 'komi-poster-details';
-            details.href = '/anime/' + id;
-            details.title = 'Подробнее';
-            details.setAttribute('aria-label','Подробнее: ' + name);
-            details.append(icon('M7 17 17 7M7 7h10v10',false));
-            panel.append(details);
+            // The full poster/title link already opens details. Keep a single
+            // centered playback action; the list toggle remains its sibling.
             return;
         }
         if (card.querySelector('[data-komi-poster-status]')) return;
