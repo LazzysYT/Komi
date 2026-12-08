@@ -594,6 +594,19 @@
   // lookahead competing with the hero for mobile bandwidth.
   let viewportObserver = null;
   const pendingViewport = new Set();
+  let winterRouteActive = true;
+  function isWinterNode(node) { return Boolean(node?.closest?.('#'+winterShelfId)); }
+  function setWinterRouteActive(active) {
+    if (winterRouteActive === active) return;
+    winterRouteActive = active;
+    if (!active) {
+      for (const node of pendingViewport) if (isWinterNode(node)) forgetViewport(node);
+      root.komiCancelWinterPosters?.();
+    } else {
+      const shelf = root.document?.getElementById(winterShelfId);
+      if (shelf) observeViewport(shelf);
+    }
+  }
   const mountedRails = new WeakSet();
   const railButtonsVisible = root.matchMedia?.('(min-width: 768px)');
   function updateRail(rail) {
@@ -629,6 +642,7 @@
     }
   });
   function activate(node) {
+    if (!winterRouteActive && isWinterNode(node)) return;
     if (node.matches('.komi-home-rail-pending')) {
       const template = node.querySelector('template[data-komi-lazy-shelf]');
       if (template) { node.append(template.content); template.remove(); }
@@ -680,7 +694,7 @@
       },{rootMargin:'200px 100px'});
     }
     for (const node of container.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder]),img[data-komi-lazy-src]')) {
-      if (pendingViewport.has(node)) continue;
+      if (pendingViewport.has(node) || (!winterRouteActive && isWinterNode(node))) continue;
       if (!viewportObserver) activate(node);
       else {pendingViewport.add(node);viewportObserver.observe(node);}
     }
@@ -705,5 +719,5 @@
       if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
     }
   }
-  root.KomiHomeDiscovery = {publicFeedCandidates,render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,recentProgress,renderResume,resumeEpisode,unfinished};
+  root.KomiHomeDiscovery = {publicFeedCandidates,render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,setWinterRouteActive,recentProgress,renderResume,resumeEpisode,unfinished};
 })(globalThis);

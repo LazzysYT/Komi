@@ -2479,6 +2479,9 @@ async function komiLoadCatalogPages() {
         }
 
         function render() {
+            // Cancel obsolete winter art before deferred route CSS/modules
+            // can leave the previous shelf mounted for another frame.
+            window.KomiHomeDiscovery?.setWinterRouteActive?.(currentView === 'home');
             if (currentView === 'home') {
                 const watchEntryId = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
                 // The direct player has its own surface and metadata. Do not lay

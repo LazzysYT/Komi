@@ -315,7 +315,13 @@
   // If it stalls, race only the same title's known origin, never another title
   // or our metered /api/poster proxy. Keep a good CDN response in contention.
   function activateCatalogPoster(img, {quietMs = 0} = {}) {
-    if (!img.isConnected || catalogPosterStates.has(img)) return;
+    if (!img.isConnected) return;
+    const previous = catalogPosterStates.get(img);
+    // Only an explicitly resumed winter image can restart a cancelled race.
+    if (previous) {
+      if (!quietMs || !previous.cancelled) return;
+      catalogPosterStates.delete(img);
+    }
     const preferred = catalogPosterSource(img) || catalogPosterPlaceholder;
     if (!img.hasAttribute('src')) img.src = preferred;
     const state = {preferred};
@@ -645,6 +651,15 @@
       // Calm the loading treatment first, but leave slow successful images
       // a chance to arrive before the same hard deadline used by the catalog.
       activateCatalogPoster(img, {quietMs: winterPosterQuietMs});
+    };
+    root.komiCancelWinterPosters = () => {
+      for (const [img,race] of winterPosterRaces) {
+        // If a deferred route is interrupted by Back, a still-mounted card
+        // may be observed again. Never restart the detached old request.
+        const preferred = catalogPosterSource(img);
+        if (img.isConnected && preferred) img.dataset.komiLazySrc = preferred;
+        race.cancel();
+      }
     };
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
