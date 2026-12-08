@@ -113,7 +113,12 @@ fs.mkdirSync(output,{recursive:true});
             'Live production CSP must block injected inline JavaScript');
           console.log('PASS production security headers, external main JS and enforced inline-script block');
         }
-        await page.waitForFunction(()=>typeof catalogInitialLoadComplete!=='undefined' && catalogInitialLoadComplete,null,{timeout:75000});
+        // Signed-out home may intentionally not download the full catalog.
+        // Wait for its real, validated compact feed or the existing full-load fallback.
+        await page.waitForFunction(storefront=>(storefront &&
+          document.documentElement.dataset.komiBoundedHome==='ready') ||
+          (typeof catalogInitialLoadComplete!=='undefined' && catalogInitialLoadComplete),
+        homeContract==='storefront',{timeout:75000});
         const homeSelector=homeContract==='storefront'?'#mainContainer .komi-home-popular .komi-discovery-card':
           homeContract==='legacy'?'#mainContainer .anime-card':'#mainContainer .hero-slide.active .komi-hub-title-text';
         if(homeContract==='storefront'){
@@ -134,7 +139,8 @@ fs.mkdirSync(output,{recursive:true});
              videoModal:!!document.getElementById('watchModal'),
              logo:!!document.querySelector('.komi-side-logo'),
              overflow:document.documentElement.scrollWidth>innerWidth+2,
-             loading:!catalogInitialLoadComplete};
+             loading:!(homeContract==='storefront' && document.documentElement.dataset.komiBoundedHome==='ready') &&
+               !(typeof catalogInitialLoadComplete!=='undefined' && catalogInitialLoadComplete)};
         },{homeContract,deployedRevision});
         assert.equal(initial.domain,'komianime.online');
         assert.ok(initial.canonical.startsWith(base),'Canonical URL should match the public domain');
