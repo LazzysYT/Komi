@@ -18,7 +18,7 @@
   const type = (a, typeFn) => typeFn(a);
   const countFields = ['mainEpisodeCount','extraEpisodeCount'];
   const releaseNumberFields = ['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber'];
-  const posterFields = [['poster_url','posterUrl'], ['shikimori_poster','shikimoriPoster'], ['kodik_poster','kodikPoster']];
+  const posterFields = [['poster_url','posterUrl'], ['shikimori_poster','shikimoriPoster'], ['kodik_poster','kodikPoster'], ['cover_url','coverUrl']];
   const normalizePoster = typeof module === 'object' && module.exports
     ? require('./poster-cache-client').normalizeHomePosterUrl
     : value => root.komiNormalizeHomePosterUrl?.(value) || safeUrl(value);

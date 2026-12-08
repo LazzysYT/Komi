@@ -34,7 +34,7 @@ test('home cards omit blank metadata and pass poster alternates only to the home
   const eager = scope.renderCard(anime, { variant: 'discovery', deferArtwork: false });
   assert.doesNotMatch(eager, /data-komi-home-(?:card|poster)|data-poster-alternates/);
   const catalog = scope.renderCard(anime, { variant: 'catalog' });
-  assert.match(catalog, /<small>2026 • 9 сер\.<\/small>/);
+  assert.match(catalog, /<small>2026 · 9 сер\.<\/small>/);
   assert.doesNotMatch(catalog, /data-komi-home-(?:card|poster)|data-poster-alternates/);
 });
 
