@@ -243,7 +243,7 @@
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
     if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) {
-      return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice"' + choiceAttribute +
+      return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice" tabindex="-1"' + choiceAttribute +
         ' aria-labelledby="komiHomeUpcomingTitle"><h2 class="komi-home-calendar-notice-title" id="komiHomeUpcomingTitle">Календарь серий</h2>' +
         '<p role="status">На неделю нет подтверждённых эфиров.</p></section>';
     }
@@ -292,7 +292,8 @@
     else container.insertBefore(next, footer || null);
     if (focused) (next.querySelector(dayFocused
       ? '.komi-home-calendar-days [aria-pressed="true"]' : '.komi-home-schedule-refresh') ||
-      next.querySelector('.komi-home-schedule-refresh'))?.focus({preventScroll:true});
+      next.querySelector('.komi-home-schedule-refresh') ||
+      (next.hasAttribute('tabindex') ? next : null))?.focus({preventScroll:true});
     return next;
   }
 

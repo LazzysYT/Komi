@@ -30,7 +30,7 @@ test('guest home presents quick filters, distinct shelves and a calendar without
  assert.match(html,/<h2 id="home-current-year-title">Аниме 2026<\/h2>/);
  assert.match(html,/class="komi-home-filter-pill" aria-pressed="true"[^>]*>Все аниме/);
  assert.match(html,/class="komi-home-filter-pill" aria-pressed="false"[^>]*>На один вечер/);
- assert.match(html,/komi-home-calendar-empty/);
+ assert.match(html,/komi-home-calendar-notice/);
  assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей/);
 });
 test('winter keeps its collection and controls without an extra editorial card',()=>{
@@ -123,15 +123,17 @@ test('bounded recommendations rank the current season, then rating, without mixi
  f.context.animeList=rows;
  const recommendationIds=html=>[...(html.match(/<section class="komi-home-shelf komi-feature-section komi-home-popular"[^>]*>[\s\S]*?<\/section>/)?.[0]||'')
    .matchAll(/<article[^>]*data-komi-anime-id="(\d+)"/g)].map(match=>match[1]);
- assert.deepEqual(recommendationIds(f.render()),['2','1','3','4']);
+ assert.deepEqual(recommendationIds(f.render()),['2','1','4']);
+ const yearShelf=f.render().match(/id="home-current-year"[\s\S]*?<\/section>/)?.[0]||'';
+ assert.deepEqual([...yearShelf.matchAll(/data-komi-anime-id="(\d+)"/g)].map(m=>m[1]),['3']);
  const fresh={...rows[1],lastEpisodeAddedAt:new Date(now-60000).toISOString(),lastEpisodeNumber:12};
  f.context.animeList=[rows[0],fresh,...rows.slice(2)];
  f.context.catalogRevision++;
  f.context.scheduleReady=true;
  const html=f.render();
  assert.match(html,/id="home-recent-rail"[\s\S]*?<a class="komi-home-release-card" href="\/anime\/2\?/);
- assert.deepEqual(recommendationIds(html),['1','3','4']);
- assert.deepEqual(recommendationIds(f.render()),['1','3','4']);
+ assert.deepEqual(recommendationIds(html),['1','4']);
+ assert.deepEqual(recommendationIds(f.render()),['1','4']);
  assert.equal(rows[1].lastEpisodeAddedAt,undefined);
 });
 
@@ -161,7 +163,7 @@ test('discovery cards keep a native detail link with separate quick actions and 
  assert.match(card,/<\/a><div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel><\/div><\/div><\/div>/);
  assert.doesNotMatch(card,/data-komi-quick-status|komi-catalog-watch|Постер недоступен|>Подробнее</);
  assert.match(card,/width="240" height="360"/);
- assert.match(card,/2026 • Сериал • 12 сер\./);
+ assert.match(card,/2026 · Сериал · 12 сер\./);
  assert.match(card,/&lt;img onerror=alert\(1\)&gt; &amp; название/);
  assert.doesNotMatch(card,/komi-card-status|Watch Party|role="button"|onerror="alert/);
  assert.equal(f.scope.renderCard({...anime,id:'bad"id'},{variant:'discovery'}),'');
