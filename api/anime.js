@@ -216,7 +216,7 @@ module.exports = async function animePage(req,res) {
 <link rel="stylesheet" href="/komi-mobile.css?v=20261207-monochrome-layout-quiet-posters">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261207-cinema-controls">
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261207-monochrome-layout">
-<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261208-title-recommendations">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261208-title-recommendations-integrated-ux">
 <link rel="stylesheet" href="/komi-comments.css?v=20261207-monochrome-title">
 <link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261208-internal-mono">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
