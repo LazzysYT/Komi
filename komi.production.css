@@ -3320,8 +3320,8 @@ main .komi-feature-section .anime-grid > .anime-card {scroll-snap-align:start;mi
 #watchModal.komi-episodes-collapsed .komi-watch-stage{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
 #watchModal.komi-episodes-collapsed .komi-watch-sidebar{display:flex!important;grid-column:1;grid-row:4;width:100%;height:340px;min-width:0;padding:12px!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}
 #watchModal.komi-lights-off,#watchModal.komi-lights-off #watchModalContent{background:#000!important}
-#watchModal.komi-lights-off :is(.komi-watch-controls,.komi-watch-sidebar,.komi-cinema-topbar){opacity:1}
-#watchModal.komi-lights-off .watch-cinema-layout>:not(.komi-watch-stage){opacity:.3}
+#watchModal.komi-lights-off :is(.komi-watch-controls,.komi-watch-sidebar,.komi-cinema-topbar){opacity:.12;transition:opacity .2s ease}
+#watchModal.komi-lights-off .watch-cinema-layout>:not(.komi-watch-stage){opacity:.12;transition:opacity .2s ease}
 #watchModal.komi-lights-off .watch-cinema-layout>:focus-within,#watchModal.komi-lights-off .watch-cinema-layout>:hover{opacity:1}
 #watchModal .komi-playback :is(input,progress){accent-color:#fff}
 #watchModal #komiAnimeComments{margin:0 clamp(16px,2vw,32px);padding:20px;border:1px solid var(--watch-border);border-radius:12px;background:#131316;scroll-margin-top:90px}
@@ -3333,6 +3333,12 @@ main .komi-feature-section .anime-grid > .anime-card {scroll-snap-align:start;mi
 @media(max-width:520px){#watchModal .watch-cinema-layout{padding:16px 12px 24px!important}#watchModal .komi-cinema-topbar{min-height:64px}#watchModal .komi-deck-source,#watchModal .komi-deck-actions{width:100%}#watchModal .komi-watch-source{flex:1}#watchModal .komi-watch-controls :is(button,a,summary){min-height:44px!important}#watchModal .komi-deck-menu{right:auto;left:0}#watchModal #komiAnimeComments{margin-inline:12px;padding:14px}}
 @media(prefers-reduced-motion:reduce){#watchModal *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){#watchModal *{scrollbar-color:auto}}
+
+/* Preserve fullscreen sizing and the mounted iframe: only surrounding UI dims. */
+#watchModal.komi-lights-off :is(.komi-cinema-topbar,.komi-watch-controls,.komi-watch-sidebar):is(:hover,:focus-within){opacity:1}
+#watchModal.komi-lights-off:has(.komi-cinema-topbar:is(:hover,:focus-within)) :is(.komi-watch-controls,.komi-watch-sidebar,.watch-cinema-layout>:not(.komi-watch-stage)){opacity:1}
+@media (hover:none){#watchModal.komi-lights-off :is(.komi-cinema-topbar,.komi-watch-controls,.komi-watch-sidebar){opacity:1}}
+@media (prefers-reduced-motion:reduce){#watchModal.komi-lights-off :is(.komi-cinema-topbar,.komi-watch-controls,.komi-watch-sidebar,.watch-cinema-layout>:not(.komi-watch-stage)){transition:none!important}}
 
 
 /* --- home-discovery.css --- */
