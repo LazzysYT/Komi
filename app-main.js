@@ -2500,7 +2500,7 @@ async function komiLoadCatalogPages() {
                         resumePreview:komiResumePreview,
                         currentSlideIndex, renderCard, year:komiAnimeYear, playable:komiCatalogPlayable,
                         type:komiCatalogType, artwork:animeArtwork,
-                        posterSource:anime => komiCardPosterSource(anime.poster || anime.banner),
+                        posterSource:anime => window.komiHomePosterSource?.(anime) || komiCardPosterSource(anime.poster || anime.banner),
                         describe:cleanAnimeDescriptionText,
                         genres:() => window.KomiGenreMoods.pills(),
                         quickCollections:Object.entries(komiCollections),
@@ -4250,12 +4250,17 @@ async function komiLoadCatalogPages() {
             const rating=Number.isFinite(score) && score>0 && score<=10 ? score.toFixed(1) : '';
             const name=escapeFriendHtml(anime.title||anime.originalTitle||'Без названия');
             const inCatalog=variant==='catalog';
+            // The legacy eager year grid also uses 'discovery' without the home poster observer.
+            const onHome=variant==='discovery' && deferArtwork;
             const watchRelated=variant==='watch-related';
-            const source=komiCardPosterSource(anime.poster || anime.banner,inCatalog);
+            const homePoster=onHome && typeof window !== 'undefined' && typeof window.komiHomePosterSource === 'function';
+            const source=homePoster ? window.komiHomePosterSource(anime) : komiCardPosterSource(anime.poster || anime.banner,inCatalog);
             const counts=KomiPlayerCore.episodeInventory(anime,id);
             const episodeText=counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                 KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
-            const metadata=[...new Set([year,type,episodeText].filter(Boolean))].map(escapeFriendHtml).join(' • ');
+            const facts=[year,type,episodeText];
+            const metadata=[...new Set((onHome ? facts.map(value=>String(value ?? '').trim()) : facts).filter(Boolean))]
+                .map(escapeFriendHtml).join(onHome ? ' · ' : ' • ');
             const imageAttrs=inCatalog ? (source.preferred==='/anime-artwork.svg' ? 'src' : 'data-komi-poster-src') +
                 '="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                 (watchRelated || !deferArtwork) ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
@@ -4265,7 +4270,9 @@ async function komiLoadCatalogPages() {
                 ' width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
                 (source.direct ? ' data-poster-direct="' + escapeFriendHtml(source.direct) + '"' : '') +
                 (source.original ? ' data-poster-original="' + escapeFriendHtml(source.original) + '"' : '') +
-                (inCatalog ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
+                (homePoster ? ' data-komi-home-poster' : '') +
+                (homePoster && source.alternates?.length ? ' data-poster-alternates="' + escapeFriendHtml(JSON.stringify(source.alternates)) + '"' : '') +
+                (inCatalog || homePoster ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
                 (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '') +
                 '</span><span class="komi-discovery-copy"><strong>' + name + '</strong> <small>' + metadata + '</small>' +
                 (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>';
@@ -4282,7 +4289,8 @@ async function komiLoadCatalogPages() {
                 '<button class="komi-saved-card-play" type="button" data-komi-card-play="' + id + '" aria-label="Смотреть: ' + name + '">' +
                 '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Смотреть</button>' : '';
             return '<article class="komi-catalog-card komi-motion-card komi-editorial-card komi-poster-card" data-komi-anime-id="' + id +
-                '"' + (hideWatch ? '' : ' data-komi-card-watch="inline"') + '><div class="komi-poster-card-body">' + link +
+                '"' + (onHome ? ' data-komi-home-card' : '') + (hideWatch ? '' : ' data-komi-card-watch="inline"') +
+                '><div class="komi-poster-card-body">' + link +
                 '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div>'+savedPlay+statusControl+
                 (libraryStatus !== null ? komiLibraryEpisodeProgress(anime,libraryStatus) : '')+'</article>';
         }

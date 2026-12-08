@@ -192,7 +192,7 @@ test('release dates match the previous Russian labels and follow timezone change
       end.setDate(end.getDate() + 7);
       const entries = upcoming ? releases.selectUpcoming(context.animeList,context).filter(entry=>entry.date<end.getTime())
         : releases.selectRecent(context.animeList,context);
-      const html = upcoming ? fixture.api.renderUpcoming(context) : fixture.api.renderRecent(context);
+      const html = upcoming ? fixture.api.renderUpcoming({...context,selectedDay:''}) : fixture.api.renderRecent(context);
       const actual = [...html.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>/g)]
         .map(match=>({datetime:match[1],label:match[2]}));
       const expected = entries.map(entry=>{
@@ -223,17 +223,23 @@ test('the calendar shares date formatters across weekday tabs and release cards'
   fixture.constructions.length=0;
   fixture.api.renderRecent({...context,animeList:[]});
   fixture.api.renderUpcoming({...context,animeList:[]});
-  assert.equal(fixture.constructions.length,2);
+  assert.equal(fixture.constructions.length,0);
 });
 
-test('unverified dates show an empty calendar with one refresh action and no cards', () => {
+test('unverified dates show a compact notice; loading and error retain the refresh state', () => {
   assert.equal(releases.renderRecent({now,animeList:[card({syncStatus:undefined})]}), '');
   for (const state of [{}, {scheduleLoading:true}, {scheduleError:'Upstream unavailable'}]) {
     for (const animeList of [[], [card({nextEpisodeAt:ago(1)}),
       card({id:'43',nextEpisodeAt:later(24*15)}), card({id:'44',releaseStatus:'ongoing'})]]) {
       const html = releases.renderUpcoming({now,animeList,...state});
-      assert.match(html,/class="komi-home-calendar-empty"/);
-      assert.match(html,/Обновить расписание/);
+      if (state.scheduleLoading || state.scheduleError) {
+        assert.match(html,/class="komi-home-calendar-empty"/);
+        assert.match(html,/Обновить расписание/);
+      } else {
+        assert.match(html,/komi-home-calendar-notice/);
+        assert.match(html,/На неделю нет подтверждённых эфиров/);
+        assert.doesNotMatch(html,/Обновить расписание|komi-home-calendar-days/);
+      }
       assert.doesNotMatch(html,/class="komi-home-release-card"/);
     }
   }
@@ -292,7 +298,7 @@ test('calendar adds confirmed airings and returns to its empty state when they e
   assert.match(releases.renderUpcoming({now,animeList,schedule,scheduleLoading:true}), /Загружаем расписание/);
   schedule.set(100, {at:now+3600000,episode:9});
   assert.match(releases.renderUpcoming({now,animeList,schedule}),/Серия 9/);
-  assert.match(releases.renderUpcoming({now:now+3600000,animeList,schedule}), /komi-home-calendar-empty/);
+  assert.match(releases.renderUpcoming({now:now+3600000,animeList,schedule}), /komi-home-calendar-notice/);
 });
 
 function storefrontFixture() {
@@ -327,7 +333,8 @@ function storefrontFixture() {
     return {content:{firstElementChild:null},set innerHTML(html) {
       assert.match(html,/^<section id="komiHomeUpcoming"/);
       const section = node('upcoming'); section.markup = html;
-      section.insertBefore(node('refresh'),null);
+      if (html.includes('komi-home-schedule-refresh')) section.insertBefore(node('refresh'),null);
+      section.hasAttribute = name => html.includes(name + '=');
       this.content.firstElementChild = section;
     }};
   };
@@ -340,7 +347,7 @@ function storefrontFixture() {
 test('schedule refresh updates only the calendar and keeps focus on its refresh button', () => {
   const fixture = storefrontFixture();
   const context = {now,animeList:[card({nextEpisodeAt:later(1),nextEpisodeNumber:9})]};
-  assert.match(releases.updateUpcoming(fixture.container,{now,animeList:[]}).markup,/komi-home-calendar-empty/);
+  assert.match(releases.updateUpcoming(fixture.container,{now,animeList:[]}).markup,/komi-home-calendar-notice/);
   const first = releases.updateUpcoming(fixture.container,context);
   assert.deepEqual(fixture.container.children.map(child => child.kind),['hero','recent','upcoming','footer']);
   const firstButton = first.querySelector('.komi-home-schedule-refresh'); firstButton.focus();
@@ -350,9 +357,10 @@ test('schedule refresh updates only the calendar and keeps focus on its refresh 
   assert.deepEqual(fixture.document.activeElement.focusOptions,{preventScroll:true});
   assert.match(second.markup,/Не удалось обновить расписание/);
   const empty = releases.updateUpcoming(fixture.container,{...context,now:now+3600000});
-  assert.match(empty.markup,/komi-home-calendar-empty/);
+  assert.match(empty.markup,/komi-home-calendar-notice/);
   assert.deepEqual(fixture.container.children,[fixture.hero,fixture.recent,empty,fixture.footer]);
-  assert.equal(fixture.document.activeElement,empty.querySelector('.komi-home-schedule-refresh'));
+  assert.equal(fixture.document.activeElement,empty);
+  assert.deepEqual(empty.focusOptions,{preventScroll:true});
   assert.equal(releases.updateUpcoming(null,context),null);
 });
 

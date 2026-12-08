@@ -40,7 +40,7 @@ test('schedule opens directly, filters by local day and retains known dates afte
       lastEpisodeNumber:7, lastEpisodeSeason:2, lastEpisodeAddedAt:'2026-12-01T15:00:00Z'}}
   ];
   try {
-    for (const width of [390,1440]) {
+    for (const width of [375,768,1440]) {
       const page = await browser.newPage({viewport:{width,height:900}, timezoneId:'Europe/Kyiv'});
       await page.clock.setFixedTime(now);
       let requests = 0;
@@ -121,6 +121,8 @@ test('schedule opens directly, filters by local day and retains known dates afte
       await days.getByRole('button', {name:'Все',exact:true}).waitFor();
       assert.equal(await days.getByRole('button').count(),8);
       assert.equal(await days.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
+      assert.equal(await days.getByRole('button',{name:/1 декабря/}).getAttribute('aria-pressed'),'true');
+      assert.equal(await calendar.locator('.komi-home-release-card').count(),1);
       const empty = days.getByRole('button',{name:/3 декабря/});
       const beforeDayChange = requests;
       await empty.press('Enter');
@@ -146,6 +148,18 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.equal(await fresh.getAttribute('data-komi-lazy-src'),null);
       await page.goBack();
       await shell.getByRole('heading', {name:'Календарь серий'}).waitFor();
+      await page.locator('.komi-journey-brand').click();
+      await page.waitForURL(site + '/');
+      // A week with no dates includes neither an empty filter bar nor the
+      // large retry panel. Exercise the actual home renderer and loaded CSS.
+      await page.evaluate(() => {
+        const storefront=document.querySelector('.komi-home-storefront');
+        window.KomiHomeReleases.updateUpcoming(storefront,{animeList:[]});
+      });
+      const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
+      await notice.getByRole('status').filter({hasText:'нет подтверждённых эфиров'}).waitFor();
+      assert.equal(await notice.getByRole('button').count(),0);
+      assert.ok(await notice.evaluate(el=>el.getBoundingClientRect().height <= 52));
       await page.close();
     }
   } finally { await browser.close(); }

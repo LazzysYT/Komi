@@ -261,6 +261,8 @@
             panel.prepend(watch);
         }
         if (modern) {
+            // Home cards already lead to their title; keep only the poster Watch action.
+            if (card.hasAttribute('data-komi-home-card')) return;
             const details = document.createElement('a');
             details.className = 'komi-poster-details';
             details.href = '/anime/' + id;

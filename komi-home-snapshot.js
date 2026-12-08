@@ -18,12 +18,16 @@
   const type = (a, typeFn) => typeFn(a);
   const countFields = ['mainEpisodeCount','extraEpisodeCount'];
   const releaseNumberFields = ['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber'];
+  const posterFields = [['poster_url','posterUrl'], ['shikimori_poster','shikimoriPoster'], ['kodik_poster','kodikPoster']];
+  const normalizePoster = typeof module === 'object' && module.exports
+    ? require('./poster-cache-client').normalizeHomePosterUrl
+    : value => root.komiNormalizeHomePosterUrl?.(value) || safeUrl(value);
   function safeCard(a) {
     if (!validId(a)) return null;
     const card = {
       id: id(a), shikimoriId: Number(a.shikimoriId || a.id),
       title: cleanText(a.title, 240), originalTitle: cleanText(a.originalTitle, 240),
-      poster: safeUrl(a.poster), banner: safeUrl(a.banner),
+      poster: safeUrl(a.poster) || normalizePoster(a.poster), banner: safeUrl(a.banner),
       year: cleanText(a.year, 8), type: cleanText(a.type, 24),
       genres: (Array.isArray(a.genres) ? a.genres : []).slice(0, 10).map(g => cleanText(g, 50)),
       shikiRating: Number.isFinite(Number(a.shikiRating)) ? Number(a.shikiRating) : 0,
@@ -37,6 +41,16 @@
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []
     };
+    // Preserve only the optional public poster fields already present in
+    // the input. The bounded RPC selection and schema do not change.
+    const retainedPosters = new Set([card.poster]);
+    for (const [key, alias] of posterFields) {
+      const candidate = normalizePoster(a[key]) || normalizePoster(a[alias]);
+      if (candidate && !retainedPosters.has(candidate)) {
+        retainedPosters.add(candidate);
+        card[key] = candidate;
+      }
+    }
     // Same nullish precedence and YYYY-MM prefix as the recommendation
     // comparator. Do not cache a longer or arbitrary upstream string.
     const aired = /^\d{4}-\d{2}/.exec(String(a.airedOn ?? a.aired_on ?? a.airDate ?? ''));

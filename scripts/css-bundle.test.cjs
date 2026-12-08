@@ -23,7 +23,10 @@ test('generated bundle leads the explicit, versioned mobile override cascade',()
     ['komi-initial-visibility','komi-first-paint-fresh-rail','komi-watch-entry-visibility'],
     'Only the named first-paint layout and visibility guards may precede the CSS bundle');
   const freshRail=criticalStyles.find(match=>match[1].includes('komi-first-paint-fresh-rail'))?.[0]||'';
-  assert.match(freshRail,/\.komi-home-updated \.komi-home-release-rail\s*\{ min-block-size: 168px; \}/);
+  const reserve=String.raw`\.komi-home-updated \.komi-home-release-rail\s*\{`;
+  assert.match(freshRail,new RegExp(reserve+String.raw`\s*box-sizing:\s*border-box;\s*min-block-size:\s*152px;\s*\}`));
+  assert.match(freshRail,new RegExp(String.raw`@media\s*\(max-width:\s*767px\)\s*\{[^{}]*`+reserve+
+    String.raw`\s*min-block-size:\s*138px;\s*\}\s*\}`));
   assert.ok(freshRail.split('\n').filter(line=>line.includes('.komi-')).every(line=>line.includes('.komi-home-storefront')),
     'The early rail reservation must stay inside the hydrated home');
   for (const style of criticalStyles) assert.ok(style.index<head.indexOf('rel="stylesheet"'));

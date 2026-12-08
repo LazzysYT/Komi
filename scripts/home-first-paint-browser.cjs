@@ -337,12 +337,17 @@ const make=(id,year,score)=>({
     const rating=rail.locator('.komi-discovery-copy .komi-a11y-text').first();
     assert.equal(await rating.evaluate(node=>node.offsetParent===node.parentElement),true,
       'The accessible rating must be positioned inside its own card');
-    const railLayout=await rail.evaluate(el=>({
-      cardsScrollable:el.scrollWidth>el.clientWidth,
-      pageScrollable:document.documentElement.scrollWidth>innerWidth+2
-    }));
-    assert.deepEqual(railLayout,{cardsScrollable:true,pageScrollable:false},
-      'Rated recommendations scroll within their rail without widening the page');
+    const railLayout=await rail.evaluate(el=>{
+      const railRight=el.getBoundingClientRect().right;
+      return {
+        cardsScrollable:el.scrollWidth>el.clientWidth,
+        pageScrollable:document.documentElement.scrollWidth>innerWidth+2,
+        lastFits:el.lastElementChild.getBoundingClientRect().right<=railRight+1
+      };
+    });
+    assert.equal(railLayout.pageScrollable,false,'Recommendations must not widen the page');
+    if(width<1440) assert.equal(railLayout.cardsScrollable,true,'Recommendations scroll within the narrower rail');
+    else assert.ok(railLayout.cardsScrollable||railLayout.lastFits,'Wide rails may show every card without scrolling');
     await featuredCover.evaluate(async img=>{await img.decode();});
     const firstCoverUrl=await featuredCover.getAttribute('src');
     const requestsBefore=coverRequests.filter(url=>url===firstCoverUrl).length;

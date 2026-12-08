@@ -99,3 +99,57 @@ test('bounded public rows and persisted preview retain exact release links and q
  assert.deepEqual(rank(warm,restored,frozen),expected);
  assert.deepEqual(rank(warm,fixtures,{...frozen,scheduleReady:true,catalogRevision:1}),expected);
 });
+
+test('fresh episodes sort by episode timestamp; recommendations and the year partition never reuse their IDs',()=>{
+ const now=new Date(2026,11,7,14).getTime();
+ const at=hours=>new Date(now-hours*3600000).toISOString();
+ const list=[
+  item('31','Higher rating, older update',{shikiRating:9.8,lastEpisodeAddedAt:at(5),lastEpisodeNumber:4}),
+  item('32','Latest episode',{shikiRating:8,last_episode_at:at(1),last_episode_number:5,last_episode_season:2}),
+  item('32','Older duplicate',{shikiRating:10,lastEpisodeAddedAt:at(6),lastEpisodeNumber:4}),
+  item('33','Metadata edit is not a release',{shikiRating:9.7,updated_at:at(0),lastEpisodeNumber:6,airedOn:'2026-12-01'}),
+  item('34','Within-quarter lower rating',{shikiRating:8.1,aired_on:'2026-12-02'}),
+  item('35','Within-quarter higher rating',{shikiRating:9,airedOn:'2026-11-29'}),
+  item('36','Last quarter over earlier quarter',{shikiRating:10,airedOn:'2026-07-01'}),
+  item('37','Year inferred from aired date',{year:'',shikiRating:7.8,airDate:'2026-01-03'}),
+  item('38','Fallback earlier year',{year:'2025',shikiRating:9.6})
+ ];
+ const markup=home({winter:false}).render(input(list,{now,renderCard:a=>'<article data-test-title="'+a.id+'"></article>'}));
+ const section=(from,to)=>markup.slice(markup.indexOf(from),markup.indexOf(to));
+ const freshShelf=section('id="home-recent-rail"','id="home-recommendations"');
+ const recommendations=section('id="home-recommendations"','id="home-current-year"');
+ const year=section('id="home-current-year"','id="komiHomeUpcoming"');
+ ordered(freshShelf,['/anime/32?season=2&amp;episode=5#player','/anime/31?episode=4#player']);
+ assert.equal([...freshShelf.matchAll(/href="\/anime\/32\?/g)].length,1);
+ assert.doesNotMatch(freshShelf,/Metadata edit|\/anime\/33/);
+ const shelfIds=html=>[...html.matchAll(/data-test-title="(\d+)"/g)].map(m=>m[1]);
+ assert.deepEqual(shelfIds(recommendations),['33','35','34','36','38']);
+ assert.deepEqual(shelfIds(year),['37']);
+});
+
+test('home calendar defaults to the nearest nonempty local day and preserves explicit All',()=>{
+ const now=new Date(2026,11,7,12).getTime();
+ const following=(days,hours)=>new Date(2026,11,7+days,hours).toISOString();
+ const scope=vm.createContext({});
+ vm.runInContext(code('home-release-shelves.js'),scope);
+ const releases=scope.KomiHomeReleases;
+ const base={now,animeList:[
+  item('51','Later this week',{nextEpisodeAt:following(4,11)}),
+  item('52','Next airing',{nextEpisodeAt:following(2,19)}),
+  item('53','Outside the week',{nextEpisodeAt:following(8,9)})
+ ]};
+ const automatic=releases.renderUpcoming(base);
+ assert.match(automatic,/data-home-schedule-day="2026-12-9"[^>]*aria-pressed="true"/);
+ assert.match(automatic,/Next airing/);
+ assert.doesNotMatch(automatic,/Later this week|Outside the week|data-selected-day=/);
+ const all=releases.renderUpcoming({...base,selectedDay:''});
+ assert.match(all,/data-selected-day=""/);
+ assert.match(all,/data-home-schedule-day="" aria-pressed="true"/);
+ ordered(all,['Next airing','Later this week']);
+ assert.doesNotMatch(all,/Outside the week/);
+ const notice=releases.renderUpcoming({...base,animeList:[base.animeList[2]]});
+ assert.match(notice,/komi-home-calendar-notice[^>]* aria-labelledby="komiHomeUpcomingTitle"/);
+ assert.match(notice,/role="status"/);
+ assert.doesNotMatch(notice,/data-home-schedule-day|komi-home-calendar-empty/);
+ assert.match(releases.renderUpcoming({...base,animeList:[],scheduleError:true}),/Обновить расписание/);
+});
