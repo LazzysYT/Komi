@@ -4378,7 +4378,7 @@ async function komiLoadCatalogPages() {
                 (libraryStatus !== null ? ' data-library-search="'+escapeFriendHtml(komiNormalizeCatalogSearch([anime.title,anime.originalTitle,anime.englishTitle,anime.english].filter(Boolean).join(' ')))+'"' : '') +
                 '><div class="komi-poster-card-body">' + link +
                 '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div>'+savedPlay+statusControl+
-                komiLibraryEpisodeProgress(libraryProgress)+'</article>';
+                (libraryStatus !== null ? komiLibraryEpisodeProgress(libraryProgress) : '')+'</article>';
         }
 
         let komiRouletteRun = 0;
