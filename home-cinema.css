@@ -307,7 +307,9 @@ body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-rail, .k
   width: 100%;
   max-width: 100%;
   margin-inline: 0;
-  padding: 5px 5px 9px;
+  --komi-rail-pad-start: 5px;
+  --komi-rail-pad-end: 9px;
+  padding: var(--komi-rail-pad-start) 5px var(--komi-rail-pad-end);
   scroll-padding-inline: 5px;
   scrollbar-width: none;
 }
@@ -328,7 +330,9 @@ body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-release-
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-rail {
   --episode-tile: clamp(214px, 19.5vw, 270px);
   grid-auto-columns: var(--episode-tile);
-  min-height: 138px;
+  /* Reserve the same padded box on the loading and populated rails. */
+  --komi-recent-content-height: 138px;
+  min-height: calc(var(--komi-recent-content-height) + var(--komi-rail-pad-start) + var(--komi-rail-pad-end));
 }
 
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-card {
@@ -379,10 +383,6 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .kom
 .komi-home-updated .komi-home-release-has-still .komi-home-release-copy strong { grid-column: 1 / -1; }
 body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-copy time { font-size: 12px; font-weight: 400; }
 .komi-home-updated .komi-home-release-episode { color: var(--komi-muted); }
-
-body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-state {
-  min-height: 138px;
-}
 
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-rail > :is(.komi-discovery-card, .komi-motion-card) {
   flex: 0 0 clamp(134px, 13vw, 180px);
@@ -465,7 +465,7 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-mood-card {
 
   body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-rail {
     --episode-tile: min(67vw, 264px);
-    min-height: 124px;
+    --komi-recent-content-height: 124px;
     gap: 12px;
   }
   body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-card {
