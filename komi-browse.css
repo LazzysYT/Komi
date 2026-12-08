@@ -775,7 +775,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
     gap: 8px !important;
     padding-inline: 10px !important;
   }
-  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-card-grid {
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ .komi-catalog-card-grid:not([data-komi-view="compact"]) {
     grid-template-columns: repeat(auto-fill,minmax(min(100%,128px),1fr)) !important;
     gap: 16px 12px !important;
   }

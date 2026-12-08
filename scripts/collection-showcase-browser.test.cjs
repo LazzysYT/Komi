@@ -2,16 +2,16 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 let chromium;try{({chromium}=require('playwright'))}catch{}
 const root=path.resolve(__dirname,'..'),origin='http://localhost:8767';
-const fixture='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/profile-studio.css"><body style="background:#09090b"><main><section class="kcs-showcase" hidden></section></main><script src="/komi-collection.js"></script><script src="/komi-collector-showcase.js"></script></body></html>';
+const fixture='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/profile-studio.css"><link rel="stylesheet" href="/cards-obsidian.css"><body style="background:#09090b"><main><section class="kcs-showcase" hidden></section></main><script src="/komi-collection.js"></script><script src="/komi-collector-showcase.js"></script></body></html>';
 test('profile showcase shows explicit picks only, can hide them, guards stale owner and guest', {skip:!chromium,timeout:25000},async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
- try{for(const width of [390,1280]){
+ try{for(const width of [375,390,1440]){
  const p=await b.newPage({viewport:{width,height:860}});
  await p.route('**/*',r=>{
   const u=new URL(r.request().url()),f=u.pathname.slice(1);
   if(u.origin!==origin)return r.abort();
   if(f==='profile')return r.fulfill({contentType:'text/html',body:fixture});
-  if(!/^(?:komi-(?:collection\.js|collector-showcase\.js)|profile-studio\.css|assets\/collection\/(?:ghoul-cel|frieren|jujutsu|alchemist|deathnote)\/[a-z0-9-]+\.webp)$/.test(f))return r.abort();
+  if(!/^(?:komi-(?:collection\.js|collector-showcase\.js)|(?:profile-studio|cards-obsidian)\.css|assets\/collection\/(?:ghoul-cel|frieren|jujutsu|alchemist|deathnote)\/[a-z0-9-]+\.webp)$/.test(f))return r.abort();
   return r.fulfill({path:path.join(root,f),contentType:f.endsWith('.webp')?'image/webp':f.endsWith('.css')?'text/css':'application/javascript'});
  });
  await p.goto(origin+'/profile');
@@ -49,6 +49,20 @@ test('profile showcase shows explicit picks only, can hide them, guards stale ow
  await dialog.getByRole('button',{name:'Сохранить и показать'}).click();
  await p.getByText('Витрина сохранена.').waitFor();
  assert.deepEqual(await p.locator('.kcs-tile strong').allTextContents(),['Лайт Ягами','Кэн Канэки','Сатору Годзё']);
+ const filter=p.locator('.kcs-showcase .kcs-search');
+ await filter.fill('Канэки');
+ assert.equal(await p.locator('.kcs-tile:visible').count(),1);
+ const rarity=await p.locator('.kcs-tile:visible').getAttribute('data-kcs-rarity');
+ await filter.fill('');
+ await p.locator('.kcs-showcase .kcs-rarity-filter').selectOption(rarity);
+ assert.ok(await p.locator('.kcs-tile:visible').count()>=1);
+ assert.equal(await p.locator('.kcs-tile:visible').evaluateAll(nodes=>nodes.every(n=>n.dataset.kcsRarity===document.querySelector('.kcs-rarity-filter').value)),true);
+ await p.locator('.kcs-showcase .kcs-rarity-filter').selectOption('');
+ await filter.fill('not found');
+ assert.equal(await p.locator('.kcs-tile:visible').count(),0);
+ await filter.fill('');
+ assert.equal(await p.locator('.kcs-tile:visible').count(),3);
+ assert.equal(await p.evaluate(()=>chosen.length),3);
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  if(width===390)await p.locator('.kcs-showcase').screenshot({path:path.join(root,'browser-test-results','collector-showcase-390.png')});
  await p.evaluate(()=>{viewer='guest-signed-in';return reopen(false,'Visible');});

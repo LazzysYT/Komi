@@ -1,22 +1,22 @@
 /* Title routes are standalone documents. Keep art colorful, UI neutral. */
 body.komi-journey-detail { background: #09090d; color: #f4f4f6; }
 body.komi-journey-detail main { grid-template-columns: minmax(180px,300px) minmax(0,1fr); }
-body.komi-journey-detail .komi-title-backdrop img { filter: grayscale(1) blur(24px); opacity: .2; }
+body.komi-journey-detail .komi-title-backdrop img { filter: grayscale(1) blur(24px); opacity: .14; }
 body.komi-journey-detail .komi-title-backdrop::after {
   background: linear-gradient(to top,#09090d,transparent 82%),
     linear-gradient(to right,#09090d,transparent 19%,transparent 81%,#09090d);
 }
 body.komi-journey-detail main .komi-journey-detail-art img {
-  border: 1px solid rgb(255 255 255 / .07);
+  border: 1px solid rgb(255 255 255 / .08);
   box-shadow: none;
 }
 body.komi-journey-detail article h1 { color: #f4f4f6; overflow-wrap: anywhere; }
 body.komi-journey-detail .komi-title-metadata li {
-  color: rgb(250 250 250 / .60); background: #0d0d0d;
+  color: rgb(250 250 250 / .60); background: #111116;
   font: 500 .75rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
   font-variant-numeric: tabular-nums;
 }
-body.komi-journey-detail .actions .action { color: #fafafa; background: #0d0d0d; }
+body.komi-journey-detail .actions .action { color: #fafafa; background: #111116; }
 body.komi-journey-detail .actions .primary { color: #09090d; background: #f4f4f6; }
 body.komi-journey-detail .komi-title-status {
   isolation: auto; overflow: visible; padding: 0; border: 0; outline: none;
@@ -164,3 +164,44 @@ body.komi-journey-detail #komiTitleComments img { width:100%; height:100%; }
 @media(max-width:650px) {
   body.komi-journey-detail #komiTitleComments { grid-column:1; display:block; }
 }
+
+/* Internal title surfaces; links keep their existing resume and room handlers. */
+body.komi-journey-detail .komi-title-original { color:#a1a1aa; }
+body.komi-journey-detail .komi-title-metadata li { background:#111116; border-color:rgba(255,255,255,.08); color:#d4d4d8; }
+body.komi-journey-detail .komi-title-description { margin-block:16px 12px; content-visibility:visible; contain-intrinsic-size:none; }
+body.komi-journey-detail .komi-title-description p { margin:0 0 7px; }
+body.komi-journey-detail .komi-title-synopsis summary { color:#e4e4e7; font-size:.85rem; padding:6px 0; }
+body.komi-journey-detail .komi-title-synopsis .komi-synopsis-collapse,
+body.komi-journey-detail .komi-title-synopsis[open] .komi-synopsis-expand,
+body.komi-journey-detail .komi-title-description:has(.komi-title-synopsis[open]) > p { display:none; }
+body.komi-journey-detail .komi-title-synopsis[open] .komi-synopsis-collapse { display:inline; }
+@supports selector(details::details-content) {
+ body.komi-journey-detail .komi-title-synopsis::details-content { display:block; max-height:0; overflow:hidden; content-visibility:hidden; transition:max-height .28s ease,content-visibility .28s allow-discrete; }
+ body.komi-journey-detail .komi-title-synopsis[open]::details-content { max-height:200rem; content-visibility:visible; }
+}
+body.komi-journey-detail article .komi-journey-title-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0 6px; }
+body.komi-journey-detail article .komi-journey-title-actions .action { min-height:44px; padding:10px 14px; justify-content:center; border-color:rgba(255,255,255,.08); font-size:.875rem; }
+body.komi-journey-detail article #komiTitleWatchAction { min-inline-size:0; min-block-size:44px; width:auto; }
+body.komi-journey-detail article .komi-journey-title-actions .primary { background:#f4f4f6; color:#09090d; }
+body.komi-journey-detail article .komi-journey-title-actions .action:not(.primary):not([data-komi-status-kind="watching"]):hover { background:#18181f; }
+body.komi-journey-detail .komi-title-bento { border:1px solid rgba(255,255,255,.08); border-radius:12px; background:#111116; padding:8px 14px; }
+@media(max-width:650px) {
+ body.komi-journey-detail article #komiTitleWatchAction { flex:1 0 100%; }
+ body.komi-journey-detail article .komi-journey-title-actions .action { overflow-wrap:anywhere; }
+ body.komi-journey-detail #komiTitleStatusMenu:not([hidden]) { inset-inline:0 auto; max-width:calc(100vw - 40px); }
+}
+@media(prefers-reduced-motion:reduce) { body.komi-journey-detail .komi-title-synopsis::details-content { transition:none; } }
+
+/* Recommendations use the same 2:3 silhouette, readable metadata and neutral borders. */
+body.komi-journey-detail #komiSeoRecommendations { grid-column:1/-1; min-width:0; }
+#komiSeoRecommendations h2 { margin:0; font:750 clamp(20px,2.1vw,25px)/1.3 Manrope,Inter,system-ui,sans-serif; }
+#komiSeoRecommendations .komi-seo-recommendation-source { margin:3px 0 14px; color:#a1a1aa; font-size:.82rem; }
+#komiSeoRecommendations [role="status"]:empty { display:none; }
+.komi-seo-recommendation-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
+.komi-seo-recommendation { display:grid; align-content:start; gap:5px; min-width:0; text-decoration:none; color:#f4f4f6; }
+.komi-seo-recommendation-art,.komi-seo-recommendation-skeleton { display:grid; position:relative; place-items:center; aspect-ratio:2/3; overflow:hidden; min-width:0; background:#111116; border:1px solid rgba(255,255,255,.08); border-radius:10px; color:#71717a; font-weight:800; font-size:2rem; }
+.komi-seo-recommendation-art img { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; border:0; border-radius:inherit; }
+.komi-seo-recommendation strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; font-size:.85rem; line-height:1.35; }
+.komi-seo-recommendation small { font-size:.72rem; line-height:1.35; color:#a1a1aa; overflow-wrap:anywhere; }
+@media(hover:hover) { .komi-seo-recommendation:hover .komi-seo-recommendation-art { border-color:rgba(255,255,255,.28); background:#18181f; } }
+@media(max-width:650px) { .komi-seo-recommendation-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } }

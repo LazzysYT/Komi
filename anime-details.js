@@ -2,14 +2,15 @@ const animeExtrasCache = new Map();
 const animeArtworkFallback = '/anime-artwork.svg';
 const komiAniListRelationFields = 'id idMal type format status seasonYear title { native romaji } bannerImage coverImage { large extraLarge }';
 
-function loadKomiAniListTitle(key, byMal = false) {
-    const cacheKey = (byMal ? 'mal:' : 'ani:') + key;
+function loadKomiAniListTitle(key, byMal = false, recommendations = false) {
+    const cacheKey = (byMal ? 'mal:' : 'ani:') + key + (recommendations ? ':recommendations' : '');
     if (!animeExtrasCache.has(cacheKey)) {
         const fields = komiAniListRelationFields;
+        const recommended = recommendations ? ' recommendations(page:1,perPage:6,sort:RATING_DESC) { nodes { mediaRecommendation { id idMal type format status seasonYear title { native romaji } coverImage { large } } } }' : '';
         const request = fetch('https://graphql.anilist.co', {
             method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
             body:JSON.stringify({variables:{id:key},query:'query ($id:Int!) { Media('+(byMal?'idMal':'id')+
-                ':$id,type:ANIME) { '+fields+' relations { edges { relationType(version:2) node { '+fields+' } } } } }'}),
+                ':$id,type:ANIME) { '+fields+' relations { edges { relationType(version:2) node { '+fields+' } } }'+recommended+' } }'}),
             signal:AbortSignal.timeout(9000)
         }).then(async response => {
             if (!response.ok) throw Error('AniList '+response.status);
@@ -32,12 +33,14 @@ function mountKomiSeoRelations(id, disclosure) {
     const releaseStatuses = {FINISHED:'Вышло',RELEASING:'Выходит',NOT_YET_RELEASED:'Анонс',CANCELLED:'Отменено',HIATUS:'Приостановлено'};
     const current = list.querySelector('[data-komi-current-relation]');
     let pending = false, loaded = false;
+    const recommendationSection = document.getElementById('komiSeoRecommendations');
+    if (recommendationSection) mountKomiSeoRecommendations(id,recommendationSection);
     async function loadRelations() {
         if (!disclosure.open || pending || loaded) return;
         pending = true;
         status.textContent = 'Ищем связанные части…';
         try {
-            const media = await loadKomiAniListTitle(id,true);
+            const media = await loadKomiAniListTitle(id,true,Boolean(recommendationSection));
             const seen = new Set([media.id]);
             const entries = (media.relations?.edges || []).filter(({relationType,node}) => {
                 if (!Object.hasOwn(relationNames,relationType) || node?.type !== 'ANIME' ||
@@ -109,6 +112,52 @@ function mountKomiSeoRelations(id, disclosure) {
     }
     disclosure.addEventListener('toggle', loadRelations);
     if (disclosure.open) void loadRelations();
+}
+
+/* Standalone title recommendations share the already-requested AniList data.
+   Resolve local links only when the panel approaches the viewport. */
+function mountKomiSeoRecommendations(id,section) {
+    const grid=section.querySelector('.komi-seo-recommendation-grid');
+    const feedback=section.querySelector('[role="status"]');
+    if(!grid||!feedback)return;
+    const formats={TV:'Сериал',TV_SHORT:'Сериал',MOVIE:'Фильм',OVA:'OVA',ONA:'ONA',SPECIAL:'Спецвыпуск',MUSIC:'Клип'};
+    const statuses={FINISHED:'Вышло',RELEASING:'Выходит',NOT_YET_RELEASED:'Анонс'};
+    const load=async()=>{
+        try {
+            const media=await loadKomiAniListTitle(id,true,true);
+            const seen=new Set([media.id]);
+            const nodes=(media.recommendations?.nodes||[]).map(x=>x?.mediaRecommendation).filter(n=>{
+                if(n?.type!=='ANIME'||!Number.isSafeInteger(n.id)||n.id<=0||seen.has(n.id))return false;
+                seen.add(n.id);return true;
+            }).slice(0,6);
+            const cards=await Promise.all(nodes.map(async n=>{
+                const local=Number(n.idMal);let href='https://anilist.co/anime/'+n.id;
+                if(Number.isSafeInteger(local)&&local>0&&local!==id){
+                    const path='/anime/'+local;
+                    try {if((await fetch(path,{method:'HEAD',signal:AbortSignal.timeout(2500)})).ok)href=path;}catch{}
+                }
+                const link=document.createElement('a');link.className='komi-seo-recommendation';link.href=href;
+                const art=document.createElement('span');art.className='komi-seo-recommendation-art';art.setAttribute('aria-hidden','true');art.textContent='K';
+                if(typeof n.coverImage?.large==='string'&&/^https:\/\/s4\.anilist\.co\//i.test(n.coverImage.large)){
+                    const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.width=120;img.height=180;
+                    img.addEventListener('error',()=>img.remove(),{once:true});img.src=n.coverImage.large;art.append(img);
+                }
+                const name=document.createElement('strong');name.textContent=n.title?.romaji||n.title?.native||'Аниме';
+                const meta=document.createElement('small');
+                meta.textContent=[Number.isInteger(n.seasonYear)?n.seasonYear:'',formats[n.format],statuses[n.status],href.startsWith('https:')?'AniList':''].filter(Boolean).join(' · ');
+                link.append(art,name,meta);return link;
+            }));
+            if(!section.isConnected)return;
+            grid.replaceChildren(...cards);feedback.textContent=cards.length?'':'Похожие аниме пока не найдены.';
+        }catch{if(section.isConnected){grid.replaceChildren();feedback.textContent='Рекомендации временно недоступны.';}}
+        finally{grid.removeAttribute('aria-busy');}
+    };
+    if(typeof IntersectionObserver==='function'){
+        const observer=new IntersectionObserver(entries=>{
+            if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();void load();}
+        },{rootMargin:'180px'});
+        observer.observe(section);
+    }else void load();
 }
 
 function animeArtwork(anime) {

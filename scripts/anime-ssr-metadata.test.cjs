@@ -109,7 +109,7 @@ test('anime preview keeps ONA type and preserves a long synopsis with a short sn
     assert.match(res.body,/<li>2023<\/li><li>ONA<\/li>/);
     assert.match(res.body,/"@type":"CreativeWork"/);
     assert.ok(res.body.match(/name="description" content="([^"]+)"/)[1].length <= 155);
-    assert.match(res.body,/<details><summary>Полное описание<\/summary>/);
+    assert.match(res.body,/<details class="komi-title-synopsis"><summary><span class="komi-synopsis-expand">Развернуть<\/span>/);
     assert.ok(res.body.includes(description) && res.body.includes(end));
   } finally {global.fetch=prev;}
 });

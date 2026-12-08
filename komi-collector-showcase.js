@@ -26,6 +26,8 @@ function normalize(rows){
 function visual(card){
  const world=series()[card.series_id],ch=world.roster.find(x=>x.id===card.character_id);
  const tile=element('article','kcs-tile kc-obsidian-card kcs-'+ch.rarity);
+ tile.dataset.kcsRarity=ch.rarity;
+ tile.dataset.kcsSearch=ch.name+' '+world.title;
  const image=element('img');image.alt='';image.loading='lazy';image.decoding='async';image.width=120;image.height=160;
  image.src='/assets/collection/'+(card.series_id==='ghoul'?'ghoul-cel':card.series_id)+'/'+ch.id+'.webp';
  image.addEventListener('error',()=>image.hidden=true,{once:true});
@@ -45,6 +47,31 @@ async function rpc(v,name,args){
  if(error)throw error;
  return data;
 }
+/* Client-only filtering of already confirmed owned/visible cards. */
+function filters(container,cardsRoot,cards){
+ const controls=element('div','kcs-filters');
+ const queryLabel=element('label','kcs-filter-label','Поиск карточки');
+ const query=element('input','kcs-search');query.type='search';query.placeholder='Имя персонажа';query.maxLength=120;queryLabel.append(query);
+ const rarityLabel=element('label','kcs-filter-label','Редкость');
+ const rarity=element('select','kcs-rarity-filter');
+ const all=element('option','','Все редкости');all.value='';rarity.append(all);
+ const available=new Set(cards.map(c=>series()[c.series_id].roster.find(x=>x.id===c.character_id)?.rarity).filter(Boolean));
+ const names=root.KomiCollection?.rarityNames||{};
+ for(const value of Object.keys(names))if(available.has(value)){const option=element('option','',names[value]);option.value=value;rarity.append(option);}
+ rarityLabel.append(rarity);controls.append(queryLabel,rarityLabel);
+ const status=element('p','kcs-filter-status');status.setAttribute('role','status');status.hidden=true;controls.append(status);
+ const normalizeText=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('ru').replace(/ё/g,'е').trim();
+ const paint=()=>{
+  const term=normalizeText(query.value);let count=0;
+  for(const node of cardsRoot.querySelectorAll('[data-kcs-search]')){
+   node.hidden=Boolean((rarity.value&&node.dataset.kcsRarity!==rarity.value)||(term&&!normalizeText(node.dataset.kcsSearch).includes(term)));
+   if(!node.hidden)count++;
+  }
+  for(const group of cardsRoot.querySelectorAll('.kcs-fieldset'))group.hidden=![...group.querySelectorAll('[data-kcs-search]')].some(node=>!node.hidden);
+  status.hidden=count>0;status.textContent=count?'':'Карточки не найдены';
+ };
+ query.addEventListener('input',paint);rarity.addEventListener('change',paint);container.insertBefore(controls,cardsRoot);
+}
 function repaint(v){
  if(!live(v))return;
  v.node.replaceChildren();
@@ -60,6 +87,7 @@ function repaint(v){
  v.node.append(heading);
  if(v.cards.length){
   const grid=element('div','kcs-grid');grid.append(...v.cards.map(visual));v.node.append(grid);
+  filters(v.node,grid,v.cards);
  }else if(v.failed)v.node.append(element('p','kcs-muted','Не удалось загрузить витрину.'));
  const status=element('p','kcs-feedback',v.note||'');status.setAttribute('role','status');v.node.append(status);
 }
@@ -114,6 +142,7 @@ async function openEditor(v,trigger){
    const label=element('label','kcs-choice');
    const box=element('input');box.type='checkbox';box.value=key(card);
    const ch=series()[id].roster.find(c=>c.id===card.character_id);
+   label.dataset.kcsRarity=ch.rarity;label.dataset.kcsSearch=ch.name+' '+series()[id].title;
    label.append(box,element('span','',ch.name));
    box.addEventListener('change',()=>{
     if(!valid())return;
@@ -126,6 +155,7 @@ async function openEditor(v,trigger){
   body.append(field);
  }
  if(!owned.length)body.append(element('p','kcs-muted','Пока нет выбитых карточек.'));
+ else filters(dialog,body,owned);
  editPaint();
  save.addEventListener('click',async()=>{
   if(!valid()||pending||save.disabled)return;

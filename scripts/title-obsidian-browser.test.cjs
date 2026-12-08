@@ -38,7 +38,7 @@ window.supabase={createClient:()=>({
 async function buildTitleHTML() {
  const previous=global.fetch;
  global.fetch=async()=>Response.json([{shikimori_id:Number(id),data:{title:name,year:2026,type:'TV',shikiRating:9,
-   poster:origin+'/anime-artwork.svg',desc:'Тест описания.',episodeCount:2,episodes:[1,2].map(number=>({season:1,number,sources:{Original:'https://cdn.example/episode-'+number+'.m3u8'}}))}}]);
+   poster:origin+'/anime-artwork.svg',desc:'Тест описания. '.repeat(50),episodeCount:2,episodes:[1,2].map(number=>({season:1,number,sources:{Original:'https://cdn.example/episode-'+number+'.m3u8'}}))}}]);
  try {
   let body;const headers={};const res={setHeader(name,value){headers[name]=value},end(value){body=value}};
   await titleRoute({method:'GET',query:{id}},res);
@@ -63,7 +63,7 @@ test('standalone title keeps original art, neutral franchise and shared list con
       {relationType:'SEQUEL',node:node(82,'OVA','OVA теста',2027)},
       {relationType:'SUMMARY',node:node(83,'MOVIE','Фильм теста',2027)},
       {relationType:'OTHER',node:node(84,'TV','Посторонняя часть',2027)}
-     ]}}}}});
+     ]},recommendations:{nodes:Array.from({length:6},(_,i)=>({mediaRecommendation:node(101+i,'TV','Рекомендация '+(i+1),2026)}))}}}}});
     }
     if(url.origin!==origin)return route.abort();
     if(url.pathname==='/anime/'+id)return route.fulfill({contentType:'text/html',body:initial});
@@ -78,12 +78,19 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await toggle.waitFor();
    assert.equal(await toggle.getAttribute('data-komi-status-kind'),'watching');
    assert.match(await toggle.locator('use').getAttribute('href'),/#check$/);
-   assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['grayscale(1) blur(24px)','0.2']);
-   assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.07)']);
+   assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['grayscale(1) blur(24px)','0.14']);
+   assert.deepEqual(await page.locator('#komiSeoPoster').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.borderTopColor];}),['none','rgba(255, 255, 255, 0.08)']);
    assert.match(await page.locator('.komi-title-metadata li').first().evaluate(el=>getComputedStyle(el).fontFamily),/monospace/);
    assert.equal(await page.locator('.komi-title-bento-cell').count(),11);
    assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).aspectRatio),'2 / 3');
    await page.locator('#komiSeoPoster').waitFor({state:'visible'});
+   const synopsis=page.locator('.komi-title-synopsis');
+   await synopsis.getByText('Развернуть',{exact:true}).click();
+   assert.equal(await synopsis.getAttribute('open'),'');
+   await synopsis.getByText('Свернуть',{exact:true}).click();
+   assert.equal(await synopsis.getAttribute('open'),null);
+   assert.ok(await page.locator('article .komi-journey-title-actions').count());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.locator('#komiTitleWatchAction').getByText('Продолжить с 2 серии').waitFor();
    assert.equal(await page.locator('#komiTitleWatchAction').getAttribute('href'),'/anime/'+id+'#player');
    assert.equal(await page.locator('.komi-title-bento-cell').first().evaluate(el=>getComputedStyle(el).borderBottomColor),'rgba(255, 255, 255, 0.06)');
@@ -126,6 +133,12 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await page.keyboard.press('Escape');
    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
    assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.locator('#komiSeoRecommendations').scrollIntoViewIfNeeded();
+   await page.locator('.komi-seo-recommendation').first().waitFor();
+   assert.equal(await page.locator('.komi-seo-recommendation').count(),6);
+   assert.equal(await page.locator('.komi-seo-recommendation').first().getAttribute('href'),'/anime/101');
+   assert.equal(await page.locator('.komi-seo-recommendation small').first().textContent(),'2026 · Сериал · Вышло');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const comments=page.locator('#komiTitleComments');
    await comments.getByRole('textbox').fill('Комментарий со страницы тайтла');
