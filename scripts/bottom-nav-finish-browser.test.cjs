@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..'),origin='https://nav-finish.test';
 test('mobile dock has five direct routes, visible focus and clear pagination; desktop keeps its masthead', {timeout:60000},async()=>{
  const b=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
  try{
-  for(const width of [320,390,1440]){
+  for(const width of [320,375,390,768,1440]){
    const p=await b.newPage({viewport:{width,height:880},hasTouch:width<768,reducedMotion:'reduce'});
    p.setDefaultTimeout(8000);
    await p.route('**/*',route=>{
@@ -24,28 +24,24 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    assert.equal(await nav.count(),1);
    const controls=nav.locator(':scope > :is(a,button)');
    assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label'))),
-    width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party','Магазин']);
+    width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
    assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
    assert.deepEqual(await p.locator('#komiMasthead').evaluate(el=>{
     const css=getComputedStyle(el,'::before');return [css.backgroundColor,css.borderBottomColor,css.backdropFilter];
    }),['rgba(11, 11, 16, 0.9)','rgba(255, 255, 255, 0.07)','blur(12px)']);
-   const menuTrigger=p.getByRole('button',{name:'Открыть навигацию'});
-   const menu=p.getByRole('dialog',{name:'Навигация'});
+   // Only one primary navigation is exposed at a time. Secondary routes
+   // are in the account dialog rather than a second primary drawer.
+   assert.equal(await p.locator('#komiLayoutMenu').isVisible(),false);
+   assert.equal(await p.locator('#komiLayoutNavigation').isVisible(),false);
+   const menuTrigger=p.locator('#komiJourneyAccount');
+   const menu=p.locator('#komiQuickAccess');
    await menuTrigger.click();
    await menu.waitFor();
-   assert.deepEqual(await menu.locator('nav > :is(a,button)').allTextContents(),
-    ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin','Коллекции и паки','Komi Premium']);
-   assert.equal((await menu.boundingBox()).x,0);
-   assert.equal(await menu.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(11, 11, 16, 0.9)');
-   assert.deepEqual(await menu.getByRole('link',{name:'Главная'}).evaluate(el=>{
-    const css=getComputedStyle(el);return [css.backgroundColor,css.color,css.boxShadow];
-   }),['rgb(24, 24, 32)','rgb(244, 244, 246)','rgb(244, 244, 246) 2px 0px 0px 0px inset']);
+   for(const name of ['Коллекции и паки','Komi Premium','Партнёры','Случайное аниме'])
+    assert.equal(await menu.getByText(name,{exact:true}).isVisible(),true);
    await p.keyboard.press('Escape');
    await menu.waitFor({state:'hidden'});
    assert.equal(await menuTrigger.evaluate(el=>document.activeElement===el),true);
-   await menuTrigger.click();
-   await p.mouse.click(width-4,40);
-   await menu.waitFor({state:'hidden'});
 
    const search=p.getByRole('dialog',{name:'Быстрый поиск'});
    for(const key of ['Control+k','Meta+k']){
@@ -85,9 +81,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     ++komiCatalogRevision;
     currentUser={username:'nav-fixture',authUserId:'nav-fixture'};
    });
-   await menuTrigger.click();
-   await menu.getByRole('link',{name:'Каталог',exact:true}).click();
-   await menu.waitFor({state:'hidden'});
+   await nav.getByRole('link',{name:'Каталог',exact:true}).click();
    assert.equal(await nav.getByRole('link',{name:'Каталог',exact:true}).getAttribute('aria-current'),'page');
    await p.evaluate(async()=>{
     komiSessionResolved=true;
