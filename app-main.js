@@ -5438,6 +5438,54 @@ async function komiLoadCatalogPages() {
                 form.setAttribute('aria-busy','false');
             }
         }
+        const komiPartyLobbyOAuthKey = 'komi-pending-party-lobby';
+        let komiPendingPartyLobby = null;
+        function komiClearPartyLobbyOAuth() {
+            try { sessionStorage.removeItem(komiPartyLobbyOAuthKey); } catch {}
+        }
+        function komiRouteWatchPartyLobby(hasAccount) {
+            if (location.pathname !== '/') return;
+            const q = new URLSearchParams(location.search);
+            const fromLink = q.get('watch-party') === '1';
+            if (fromLink) {
+                const title = q.get('title') || '';
+                komiPendingPartyLobby = !title || /^[1-9][0-9]{0,9}$/.test(title) ? {title, at:Date.now()} : null;
+                komiClearPartyLobbyOAuth();
+                q.delete('watch-party');
+                q.delete('title');
+                history.replaceState(history.state,'','/'+(q.size?'?'+q.toString():'')+location.hash);
+            }
+            // Existing room invitations take precedence over the create-lobby link.
+            let invite = q.get('party');
+            try { invite ||= sessionStorage.getItem('komi-pending-party-invite'); } catch {}
+            if (/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(invite || '')) {
+                komiPendingPartyLobby = null;
+                komiClearPartyLobbyOAuth();
+                return;
+            }
+            if (!hasAccount) {
+                if (fromLink && komiPendingPartyLobby) openAuthModal('login','Войди в аккаунт Komi, чтобы смотреть аниме вместе и присоединяться к комнатам.');
+                return;
+            }
+            let intent = komiPendingPartyLobby;
+            if (!intent && !fromLink) {
+                try { intent = JSON.parse(sessionStorage.getItem(komiPartyLobbyOAuthKey)); } catch {}
+            }
+            if (!intent) return;
+            const launch = () => {
+                if (typeof window.openWatchPartyHub !== 'function') return;
+                komiPendingPartyLobby = null;
+                komiClearPartyLobbyOAuth();
+                if (Number.isFinite(intent.at) && intent.at <= Date.now() && Date.now() - intent.at < 15 * 60 * 1000 &&
+                    (intent.title === '' || /^[1-9][0-9]{0,9}$/.test(String(intent.title)))) {
+                    void window.openWatchPartyHub(intent.title);
+                }
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',launch,{once:true});
+            else launch();
+        }
+        window.komiRouteWatchPartyLobby = komiRouteWatchPartyLobby;
+
         async function showGoogleAuthInfo() {
             if (!_supabase) { alert('Supabase недоступен. Попробуй позже.'); return; }
             komiClearGoogleAudio();
@@ -5448,6 +5496,9 @@ async function komiLoadCatalogPages() {
             if (choice && host === 'https://komianime.online') {
                 try { window.sessionStorage.setItem(komiGoogleAudioKey, JSON.stringify({choice,started:Date.now()})); } catch {}
             }
+            if (komiPendingPartyLobby && host === 'https://komianime.online') {
+                try { sessionStorage.setItem(komiPartyLobbyOAuthKey, JSON.stringify(komiPendingPartyLobby)); } catch {}
+            }
             try {
                 const { error } = await _supabase.auth.signInWithOAuth({
                     provider: 'google',
@@ -5456,6 +5507,7 @@ async function komiLoadCatalogPages() {
                 if (error) throw error;
             } catch (error) {
                 komiClearGoogleAudio();
+                komiClearPartyLobbyOAuth();
                 console.error('Google OAuth:', error);
                 alert('Не удалось открыть Google: ' + (error.message || 'проверь настройки Google OAuth в Supabase'));
             }
@@ -5616,7 +5668,8 @@ async function komiLoadCatalogPages() {
                 loadProtectedFriends().catch(error => console.warn('Список друзей:', error.message));
                 loadAccountNotifications().catch(error => console.warn('Уведомления:', error.message));
                 if (komiRouteView() === 'profile' && !new URLSearchParams(location.search).get('profile')) { currentView = 'profile'; profileTargetUser = username; }
-                saveData(); closeAuthModal(); render();
+                saveData(); closeAuthModal(true); render();
+                window.komiRouteWatchPartyLobby?.(true);
                 window.resumeKomiPartyInvite?.(true);
             } catch (error) {
                 console.error('Google session:', error);
@@ -5657,7 +5710,14 @@ async function komiLoadCatalogPages() {
             document.getElementById('authModal').classList.add('active');
         }
 
-        function closeAuthModal() { window.KomiAuthCaptcha?.cancel(); document.getElementById('authModal').classList.remove('active'); }
+        function closeAuthModal(resumingSession = false) {
+            if (resumingSession !== true) {
+                komiPendingPartyLobby = null;
+                komiClearPartyLobbyOAuth();
+            }
+            window.KomiAuthCaptcha?.cancel();
+            document.getElementById('authModal').classList.remove('active');
+        }
 
         function switchAuthTab(mode) {
             window.KomiAuthCaptcha?.cancel();
@@ -7947,15 +8007,8 @@ async function komiLoadCatalogPages() {
                     render();
                 }
             }
+            komiRouteWatchPartyLobby(Boolean(currentUser?.authUserId));
             const q=new URLSearchParams(location.search);
-            if(location.pathname==='/'&&q.get('watch-party')==='1'){
-                const titleId = q.get('title') || '';
-                q.delete('watch-party');
-                q.delete('title');
-                history.replaceState(history.state,'','/'+(q.size?'?'+q.toString():'')+location.hash);
-                if(typeof openWatchPartyHub==='function')void openWatchPartyHub(titleId);
-                else document.addEventListener('DOMContentLoaded',()=>{void window.openWatchPartyHub?.(titleId);},{once:true});
-            }
             const panelActions = new Map([
                 ['notifications','#komiHeaderNotifications'],
                 ['settings','#komiQuickAccess [data-komi-click="profile-settings"]'],
