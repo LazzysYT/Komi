@@ -303,10 +303,10 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-schedule-ref
 .komi-home-storefront .komi-home-rail-button[aria-disabled="true"] { opacity: .44; cursor: default; }
 
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-home-rail, .komi-home-release-rail) {
-  box-sizing: content-box;
+  box-sizing: border-box;
   width: 100%;
-  max-width: none;
-  margin-inline: -5px;
+  max-width: 100%;
+  margin-inline: 0;
   padding: 5px 5px 9px;
   scroll-padding-inline: 5px;
   scrollbar-width: none;
@@ -509,3 +509,108 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-mood-card {
 .komi-home-public-party-copy>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;color:#c6c6c6}
 .komi-home-public-party-join{flex:none;min-height:40px;padding:0 14px;border:1px solid #ffffff42;border-radius:9px;background:#fafafa;color:#050505;font:inherit;font-weight:700}
 .komi-home-public-party-join:focus-visible{outline:2px solid white;outline-offset:3px}
+
+/* Homepage-only surfaces: colour belongs to the artwork, not the controls. */
+html.komi-home-booting, html:has(#mainContainer > .komi-home-storefront),
+body.komi-media-hub:has(#mainContainer > .komi-home-storefront) { background-color: #09090D; }
+body.komi-media-hub #mainContainer > .komi-home-storefront {
+  --komi-card: #111116;
+  --komi-panel: #111116;
+  --komi-divider: rgba(255,255,255,0.08);
+}
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-hero p.komi-hub-description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+body.komi-media-hub #mainContainer .komi-home-storefront p.komi-hub-description[hidden] { display: none !important; }
+
+body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-discovery-poster,.komi-home-release-cover):has(> img[data-komi-poster-state="fallback"]) {
+  position: relative;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,.04), transparent 76%), #111116;
+  border: 1px solid rgba(255,255,255,.08);
+}
+body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-discovery-poster,.komi-home-release-cover):has(> img[data-komi-poster-state="fallback"])::before {
+  content: "K";
+  content: "K" / "";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255,255,255,.23);
+  font: 800 clamp(28px, 4vw, 62px)/1 Manrope, Inter, sans-serif;
+  pointer-events: none;
+}
+body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-discovery-poster,.komi-home-release-cover) > img[data-komi-poster-state="fallback"] {
+  opacity: 0 !important;
+}
+
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-calendar-notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  max-height: 52px;
+  padding: 7px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  background: #111116;
+}
+body.komi-media-hub #mainContainer .komi-home-calendar-notice :is(h2,p) {
+  margin: 0;
+  color: #e1e1e5;
+  font: 500 13px/1.35 Inter, sans-serif;
+  white-space: nowrap;
+}
+body.komi-media-hub #mainContainer .komi-home-calendar-notice h2 { font-weight: 700; }
+body.komi-media-hub #mainContainer .komi-home-calendar-notice p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 520px) {
+  body.komi-media-hub #mainContainer .komi-home-calendar-notice h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The card link remains tappable; controls are siblings, not nested in it. */
+@media (hover: hover) and (pointer: fine) {
+  body.komi-media-hub #mainContainer .komi-home-storefront [data-komi-home-card]:is(:hover,:has(:focus-visible)) .komi-poster-overlay {
+    visibility: visible;
+    opacity: 1;
+  }
+  body.komi-media-hub #mainContainer .komi-home-storefront [data-komi-home-card]:not(:hover,:has(:focus-visible)) [data-komi-poster-status]:not([data-komi-quick-selected]:not([data-komi-quick-selected=""])) .komi-card-quick-toggle:not([aria-expanded="true"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+body.komi-media-hub #mainContainer .komi-home-storefront [data-komi-home-card] [data-komi-poster-status] .komi-card-quick-toggle {
+  background: #111116;
+  border-color: rgba(255,255,255,.08);
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.komi-media-hub #mainContainer .komi-home-storefront [data-komi-home-card] .komi-poster-overlay { transition: none; }
+}
+
+.komi-home-storefront [data-komi-home-card]:not([data-komi-card-watch]) .komi-poster-overlay { display: none; }
+
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-upcoming .komi-home-release-cover {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 114px;
+  overflow: hidden;
+  display: block;
+  border-radius: 9px;
+}

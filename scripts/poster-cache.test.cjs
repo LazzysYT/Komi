@@ -3,7 +3,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {validatePosterSource,cachedPosterUrl,posterApiUrl}=require('../poster-cache-client');
+const {validatePosterSource,cachedPosterUrl,posterApiUrl,homePosterSource,normalizeHomePosterUrl}=require('../poster-cache-client');
+const {safeCard}=require('../komi-home-snapshot');
 const handler=require('../api/poster');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -11,6 +12,26 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const validShiki='https://shikimori.io/uploads/poster/animes/52991/dc841cc9fce2aa1e9907a4b61c5d1d92.jpeg';
 const validOld='https://shikimori.one/system/animes/preview/39894.jpg?1718615729';
 const validAniList='https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx189046-yaHWtS5FII46.jpg';
+
+test('home poster candidates prefer the main image and keep bounded, same-title alternatives',()=>{
+  const provider='https://cdn.example.net/posters/52991.webp';
+  const banner='https://s4.anilist.co/file/anilistcdn/media/anime/banner/fixture.jpg';
+  const anime={id:'52991',poster_url:validAniList,
+    shikimori_poster:validShiki.replace('https://shikimori.io',''),
+    kodik_poster:provider.replace('https:', ''), banner};
+  const expected={preferred:cachedPosterUrl(validAniList),direct:validAniList,original:'',
+    alternates:[validShiki,provider,banner]};
+  assert.deepEqual(homePosterSource(anime),expected);
+  assert.deepEqual(homePosterSource(safeCard(safeCard(anime))),expected,'compact feed roundtrip retains the optional asset fields');
+  assert.equal(homePosterSource({poster_url:'',shikimori_poster:validShiki}).preferred,cachedPosterUrl(validShiki));
+  assert.deepEqual(homePosterSource({poster:validShiki,shikimori_poster:validShiki,kodik_poster:validShiki}).alternates,[]);
+  assert.equal(homePosterSource({poster_url:'javascript:alert(1)'}).preferred,'/anime-artwork.svg');
+  for (const unsafe of ['data:image/svg+xml,e', '/api/poster?private=yes',
+    'https://user:pass@images.example.org/cover.jpg','https://images.example.org:8443/a.jpg',
+    'https://127.0.0.1/a.jpg','https://cdn.example.local/a.jpg','https://imgs.example.org/a.jpg#fragment'])
+    assert.equal(normalizeHomePosterUrl(unsafe),'');
+  assert.equal(validatePosterSource(provider),'','the server proxy allowlist is unchanged');
+});
 function mockRes() {
   return {headers:{},statusCode:200,ended:false,body:null,
     setHeader(k,v){this.headers[k.toLowerCase()]=v;},

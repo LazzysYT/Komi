@@ -1,0 +1,63 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+let chromium;
+try { ({chromium} = require('playwright')); } catch {}
+const root = path.resolve(__dirname, '..');
+const read = name => fs.readFileSync(path.join(root,name),'utf8');
+
+test('polished homepage clamps the full synopsis and keeps fallback and calendar usable at 375/768/1440', {skip:!chromium,timeout:25000}, async()=>{
+  const origin='https://komi-polish.test';
+  const scope={URL,Date};
+  for (const file of ['anime-description.js','home-release-shelves.js','home-discovery.js'])
+    vm.runInNewContext(read(file),scope,{filename:file});
+  const ending='Контрольная фраза в самом конце полного синопсиса.';
+  const full='Яхве и Ичиго Куросаки. '+('Длинная история о выборе и его последствиях. '.repeat(16))+ending;
+  const anime={id:'60636',title:'Блич: Тысячелетняя кровавая война — Бедствие',year:2026,type:'tv',
+    poster:origin+'/anime-artwork.svg',shikiRating:8.8,episodeCount:14,komiDetailsLoaded:true,desc:full};
+  const now=new Date(2026,11,8,10).getTime();
+  const home=scope.KomiHomeDiscovery.render({animeList:[anime],now,currentSlideIndex:0,
+    year:a=>String(a.year),artwork:a=>a.poster,type:()=> 'Сериал',genres:()=>'',renderCard:()=>''});
+  const head=[...read('index.html').matchAll(/<link rel="stylesheet" href="\/([^"?]+)\?[^"]+"(?! media="print")[^>]*>/g)]
+    .map(([,name])=>'<link rel="stylesheet" href="/'+name+'">').join('');
+  const fixture='<section class="komi-home-storefront"><div class="komi-discovery-poster" style="width:105px;aspect-ratio:2/3">'+
+    '<img src="/anime-artwork.svg" alt="Постер недоступен" data-komi-poster-state="fallback"></div></section>';
+  const body='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head+
+    '<body class="komi-media-hub"><main id="mainContainer">'+home+fixture+'</main></body></html>';
+  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
+  try {
+    for (const width of [375,768,1440]) {
+      const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'reduce'});
+      await page.route('**/*',route=>{
+        const url=new URL(route.request().url());
+        if (url.origin!==origin) return route.abort();
+        if (url.pathname==='/') return route.fulfill({contentType:'text/html',body});
+        const file=path.join(root,url.pathname);
+        return fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.abort();
+      });
+      await page.goto(origin,{waitUntil:'load'});
+      const description=page.locator('.hero-slide.active .komi-hub-description');
+      assert.ok((await description.textContent()).endsWith(ending), 'the complete cleaned description remains in the DOM');
+      const m=await description.evaluate(p=>{const s=getComputedStyle(p);return {clamp:s.webkitLineClamp,
+        max:3*parseFloat(s.lineHeight)+2,height:p.getBoundingClientRect().height,scroll:p.scrollHeight,overflow:s.overflow};});
+      assert.equal(m.clamp,'3',String(width)); assert.equal(m.overflow,'hidden');
+      assert.ok(m.height<=m.max&&m.scroll>m.height, JSON.stringify({width,m}));
+      const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
+      assert.equal(await notice.getByRole('status').textContent(),'На неделю нет подтверждённых эфиров.');
+      assert.ok((await notice.boundingBox()).height<=52);
+      assert.equal(await notice.locator('button').count(),0);
+      const poster=page.locator('.komi-discovery-poster');
+      const styles=await poster.evaluate(e=>({content:getComputedStyle(e,'::before').content,
+        imageOpacity:getComputedStyle(e.firstElementChild).opacity,background:getComputedStyle(e).backgroundColor}));
+      assert.match(styles.content,/K/);
+      assert.equal(styles.imageOpacity,'0'); assert.equal(styles.background,'rgb(17, 17, 22)');
+      assert.equal(await poster.locator('img').getAttribute('alt'),'Постер недоступен');
+      const overflow=await page.evaluate(()=>({vw:innerWidth,sw:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('#mainContainer *')].map(el=>[el.tagName,typeof el.className==='string'?el.className:'',Math.round(el.getBoundingClientRect().right)]).filter(([, ,r])=>r>innerWidth+2).slice(0,9)}));
+      assert.ok(overflow.sw<=width+1, JSON.stringify(overflow));
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

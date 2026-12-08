@@ -12,9 +12,11 @@ const origin = 'https://komi-recommendations.test';
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const pixel = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 const actualPoster = id => 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx' + id + '-fixture.jpg';
+const fallbackShiki = 'https://shikimori.io/uploads/poster/animes/90005/alternate.webp';
+const fallbackKodik = 'https://images.example.net/posters/90005.webp';
 const cardSelector = id => '#home-recommendations-rail [data-komi-anime-id="' + id + '"] img';
 
-for (const width of [390, 1440]) {
+for (const width of [375, 390, 768, 1440]) {
   test('recommendation posters recover and stay lazy at ' + width + 'px', { skip: !chromium, timeout: 20000 }, async () => {
     const browser = await chromium.launch({ headless: true, executablePath: process.env.KOMI_CHROME || undefined });
     try {
@@ -24,7 +26,7 @@ for (const width of [390, 1440]) {
       });
       const realApp = read('app-main.js');
       const testBridge = [
-        'const escapeFriendHtml = String;',
+        'const escapeFriendHtml = value => String(value).replaceAll("&","&amp;").replaceAll(\'"\',"&quot;");',
         'const komiSafeUrl = value => value;',
         'const komiAnimeYear = anime => anime.year;',
         'const komiCatalogType = () => "Сериал";',
@@ -45,6 +47,8 @@ for (const width of [390, 1440]) {
         id: String(90001 + i), title: 'Тайтл ' + i, year: 2025, shikiRating: 9.9 - i / 10,
         poster: actualPoster(90001 + i), episodeCount: 0, type: 'tv'
       }));
+      Object.assign(animeList[4],{poster_url:actualPoster(90005),poster:'',
+        shikimori_poster:fallbackShiki.replace('https://shikimori.io',''),kodik_poster:fallbackKodik});
       await page.route('**/*', async route => {
         const url = new URL(route.request().url());
         if (url.origin === origin) {
@@ -55,6 +59,11 @@ for (const width of [390, 1440]) {
         }
         const proxy = url.hostname === 'wsrv.nl';
         const source = proxy ? url.searchParams.get('url') : url.href;
+        if (source === fallbackShiki || source === fallbackKodik) {
+          requests.push({ id:90005, proxy, alternative:source });
+          if (source === fallbackShiki) return route.fulfill({ status:404, body:'Not found' });
+          return route.fulfill({ contentType:'image/gif', body:pixel });
+        }
         const id = Number(source?.match(/\/bx(\d+)-fixture\.jpg$/)?.[1]);
         if (!id) return route.abort();
         requests.push({ id, proxy });
@@ -62,7 +71,7 @@ for (const width of [390, 1440]) {
           hanging.push(route);
           return;
         }
-        if ((id === 90001 && proxy) || id === 90003) {
+        if ((id === 90001 && proxy) || id === 90003 || id === 90005) {
           return route.fulfill({ status: proxy ? 400 : 404, contentType: 'text/plain',
             headers: { 'X-Content-Type-Options': 'nosniff' }, body: proxy ? 'Domain or TLD blocked by policy' : 'Not found' });
         }
@@ -101,6 +110,9 @@ for (const width of [390, 1440]) {
         const image = document.querySelector(selector);
         return image?.dataset.komiPosterState === 'fallback' && image.naturalWidth > 0 && image.getAttribute('src') === '/anime-artwork.svg';
       }, cardSelector(90003), { timeout: 3000 });
+      assert.equal(await failed.getAttribute('alt'), 'Постер недоступен');
+      assert.equal(await page.locator('#home-recommendations-rail').getByText('Постер недоступен',{exact:true}).count(),0,
+        'fallback label is accessible, not rendered copy');
       assert.deepEqual(requests.filter(hit => hit.id === 90003).map(hit => hit.proxy), [true, false]);
       const fast = page.locator(cardSelector(90004));
       await fast.scrollIntoViewIfNeeded();
@@ -111,6 +123,12 @@ for (const width of [390, 1440]) {
       await page.locator(cardSelector(last)).scrollIntoViewIfNeeded();
       await page.locator(cardSelector(last)).and(page.locator('img[data-komi-poster-state="ready"]')).waitFor();
       assert.deepEqual(requests.filter(hit => hit.id === last).map(hit => hit.proxy), [true], 'scroll activates the deferred card');
+      await page.locator(cardSelector(90005)).scrollIntoViewIfNeeded();
+      await ready(90005,fallbackKodik);
+      assert.deepEqual(requests.filter(hit => hit.id === 90005),[
+        {id:90005,proxy:true},{id:90005,proxy:false},
+        {id:90005,proxy:false,alternative:fallbackShiki},{id:90005,proxy:false,alternative:fallbackKodik}
+      ],'same-title alternates are tried once and in order, without using a proxy');
     } finally {
       await browser.close();
     }

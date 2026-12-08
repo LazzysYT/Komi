@@ -48,6 +48,49 @@
     return checked ? '/api/poster?src=' + encodeURIComponent(checked) : String(raw || '');
   }
   const catalogPosterPlaceholder = '/anime-artwork.svg';
+  const unavailablePosterLabel = 'Постер недоступен';
+  // These candidates are browser image requests only. This function must not
+  // broaden the origin/path allowlist for the proxy above.
+  function normalizeHomePosterUrl(raw) {
+    if (typeof raw !== 'string' || raw.length > 2048) return '';
+    let source = raw.trim();
+    if (/\s|["'<>\\]/.test(source)) return '';
+    if (source.startsWith('//')) source = 'https:' + source;
+    else if (/^http:\/\//i.test(source)) source = 'https:' + source.slice(5);
+    else if (source.startsWith('/')) return validatePosterSource('https://shikimori.io' + source);
+    if (!/^https:\/\//i.test(source)) return '';
+    try {
+      const url = new URL(source);
+      const host = url.hostname.replace(/\.$/, '');
+      if (url.username || url.password || url.port || url.hash ||
+          !host.includes('.') || /^\d+(?:\.\d+){3}$/.test(host) ||
+          /\.(?:localhost|local|internal|home\.arpa)$/i.test(host)) return '';
+      return url.href;
+    } catch { return ''; }
+  }
+  function homePosterSource(anime) {
+    const urls = [...new Set([anime?.poster_url, anime?.posterUrl, anime?.poster,
+      anime?.shikimori_poster, anime?.shikimoriPoster, anime?.kodik_poster,
+      anime?.kodikPoster, anime?.banner].map(normalizeHomePosterUrl).filter(Boolean))];
+    const source = urls.shift();
+    if (!source) return {preferred:catalogPosterPlaceholder, direct:'', original:'', alternates:[]};
+    const preview = /^https:\/\/shikimori\.(?:one|io)\/system\/animes\/original\/[0-9]+\.jpg(?:\?[0-9]+)?$/i.test(source);
+    const rendition = preview ? source.replace('/system/animes/original/', '/system/animes/preview/') : source;
+    const preferred = cachedPosterUrl(rendition);
+    return {
+      preferred, direct:preferred !== rendition ? rendition : '',
+      original:preview ? source : '',
+      alternates:urls.filter(url => url !== rendition && url !== preferred).slice(0, 3)
+    };
+  }
+  function homePosterAlternates(img) {
+    const raw = img.dataset.posterAlternates;
+    if (!raw || raw.length > 6400) return [];
+    try {
+      const candidates = JSON.parse(raw);
+      return Array.isArray(candidates) ? candidates.slice(0, 3).map(normalizeHomePosterUrl).filter(Boolean) : [];
+    } catch { return []; }
+  }
   const catalogPosterSelector = 'img[data-komi-catalog-poster],img[data-komi-release-poster]:not([data-komi-lazy-src])';
   const posterSelector = [
     'img[data-komi-poster]', '.komi-discovery-poster img', 'img.anime-poster',
@@ -61,8 +104,14 @@
     const src = img.getAttribute('src');
     const deferred = img.hasAttribute('data-komi-lazy-src') || (!src && !!img.dataset.komiPosterSrc);
     if (!src && !deferred) img.src = catalogPosterPlaceholder;
-    img.dataset.komiPosterState = (!src && !deferred) || (src === catalogPosterPlaceholder && !deferred) ? 'fallback' :
-      !deferred && img.complete && img.naturalWidth > 0 ? 'ready' : 'loading';
+    const home = img.hasAttribute('data-komi-home-poster');
+    const fallback = (!src || src === catalogPosterPlaceholder) && !deferred;
+    img.dataset.komiPosterState = fallback ? 'fallback' :
+      !deferred && img.complete && img.naturalWidth > 0 && (!home || img.currentSrc === img.src) ? 'ready' : 'loading';
+    // The monogram is drawn by CSS; do not put explanatory text in the
+    // visible copy or overwrite meaningful decorative/alternative content.
+    if (home && fallback && !img.alt) img.alt = unavailablePosterLabel;
+    else if (home && !fallback && img.alt === unavailablePosterLabel) img.alt = '';
   }
 
   function mountPosterImages(document) {
@@ -70,7 +119,8 @@
       if (!img.isConnected || !img.matches?.(posterSelector) || catalogPosterStates.get(img)?.cancelled) return;
       const src = img.getAttribute('src');
       if (src && src !== catalogPosterPlaceholder && img.complete && img.naturalWidth === 0 &&
-          !img.hasAttribute('data-komi-lazy-src') && !img.matches(catalogPosterSelector) && !catalogPosterStates.has(img)) {
+          !img.hasAttribute('data-komi-lazy-src') && !img.hasAttribute('data-komi-home-poster') &&
+          !img.matches(catalogPosterSelector) && !catalogPosterStates.has(img)) {
         img.src = catalogPosterPlaceholder;
       }
       PosterImage(img);
@@ -274,8 +324,11 @@
     const primaryReady = () => img.naturalWidth > 0 && img.currentSrc === img.src;
     if (preferred === catalogPosterPlaceholder || primaryReady()) return;
 
-    const alternateUrls = [...new Set([img.dataset.posterDirect, img.dataset.posterOriginal]
+    const home = img.hasAttribute('data-komi-home-poster');
+    const sameOriginUrls = [...new Set([img.dataset.posterDirect, img.dataset.posterOriginal]
       .map(validatePosterSource).filter(url => url && url !== preferred))];
+    const alternateUrls = home ? [...new Set([...sameOriginUrls, ...homePosterAlternates(img)])]
+      .filter(url => url !== preferred) : sameOriginUrls;
     const pending = new Map();
     let done = false;
     let deadline;
@@ -283,6 +336,7 @@
     let hedge;
     let initialFailed = false;
     let next = 0;
+    const homeOpenedAt = home ? Date.now() : 0;
     let inWinterViewport = !root.IntersectionObserver;
     let winterFrozen = Boolean(quietMs && winterPageFrozen);
     let winterStarted = quietMs ? root.performance.now() : 0;
@@ -346,6 +400,17 @@
         if (initialFailed && pending.size===0) finish();
         return;
       }
+      // Keep the existing rendition/origin hedge, but only one fallback
+      // provider at a time. Do not ask a different provider until we have a
+      // real error or the primary appears stalled; the hard deadline stays.
+      if (home && next >= sameOriginUrls.length) {
+        if (pending.size) return;
+        const wait = catalogPosterSlotLeaseMs - (Date.now() - homeOpenedAt);
+        if (!initialFailed && wait > 0) {
+          hedge = setTimeout(startBackup, wait);
+          return;
+        }
+      }
       if (quietMs) {
         if (root.document.visibilityState==='hidden' || !inWinterViewport || !hasVisibleWinterPixels(img)) return;
         const now = root.performance.now();
@@ -396,7 +461,10 @@
           cleanup();
           pending.delete(attempt);
           attempt.removeAttribute('src');
-          if (initialFailed && pending.size===0 && next>=alternateUrls.length) finish();
+          if (initialFailed && pending.size===0) {
+            if (next>=alternateUrls.length) finish();
+            else if (home) hedge = setTimeout(startBackup, 0);
+          }
         }
       });
       pending.set(attempt, cleanup);
@@ -559,12 +627,15 @@
     return true;
   }
 
-  const api = { validatePosterSource, cachedPosterUrl, catalogPosterUrl, posterApiUrl };
+  const api = { validatePosterSource, cachedPosterUrl, catalogPosterUrl, posterApiUrl,
+    normalizeHomePosterUrl, homePosterSource };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) {
     root.komiCachedPosterUrl = cachedPosterUrl;
     root.komiCatalogPosterUrl = catalogPosterUrl;
     root.komiValidatePosterSource = validatePosterSource;
+    root.komiNormalizeHomePosterUrl = normalizeHomePosterUrl;
+    root.komiHomePosterSource = homePosterSource;
     root.komiObserveCatalogPosters = observeCatalogPosters;
     root.komiActivateVisiblePoster = activateCatalogPoster;
     root.komiActivateWinterPoster = img => {

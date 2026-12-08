@@ -11,6 +11,33 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://komi-card-hover.test';
 const decoration = node => getComputedStyle(node).textDecorationLine;
 
+test('home cards omit blank metadata and pass poster alternates only to the home loader', () => {
+  const app = fs.readFileSync(path.join(root, 'app-main.js'), 'utf8');
+  const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const scope = {
+    KomiPlayerCore: require('../player-core'), escapeFriendHtml: escapeHtml,
+    komiAnimeYear: card => card.year, komiCatalogType: card => card.type,
+    komiCardPosterSource: raw => ({ preferred: raw || '/anime-artwork.svg' }),
+    window: { komiHomePosterSource: () => ({ preferred: 'https://image.example/p.jpg',
+      alternates: ['https://image.example/alt.jpg?a=1&b=2'] }) }
+  };
+  vm.runInNewContext(app.slice(app.indexOf('function renderCard('), app.indexOf('let komiRouletteRun')), scope);
+  const anime = { id: '45211', title: 'Неполное описание', year: '  ', type: '',
+    episodeCount: 9, syncStatus: 'synced', poster: 'https://image.example/legacy.jpg' };
+  const home = scope.renderCard(anime, { variant: 'discovery' });
+  assert.match(home, /<small>9 сер\.<\/small>/);
+  assert.match(home, /data-komi-home-poster/);
+  assert.match(home, /data-poster-alternates="\[&quot;https:\/\/image\.example\/alt\.jpg\?a=1&amp;b=2&quot;\]"/);
+  assert.doesNotMatch(home, /data-komi-onerror/);
+  anime.year = 2026;
+  assert.match(scope.renderCard(anime, { variant: 'discovery' }), /<small>2026 · 9 сер\.<\/small>/);
+  const eager = scope.renderCard(anime, { variant: 'discovery', deferArtwork: false });
+  assert.doesNotMatch(eager, /data-komi-home-(?:card|poster)|data-poster-alternates/);
+  const catalog = scope.renderCard(anime, { variant: 'catalog' });
+  assert.match(catalog, /<small>2026 • 9 сер\.<\/small>/);
+  assert.doesNotMatch(catalog, /data-komi-home-(?:card|poster)|data-poster-alternates/);
+});
+
 test('home title and episode cards do not underline their names, retaining click targets and keyboard focus',
   { skip: !chromium, timeout: 20000 }, async () => {
     const browser = await chromium.launch({ headless: true, executablePath: process.env.KOMI_CHROME || undefined });
@@ -39,7 +66,10 @@ test('home title and episode cards do not underline their names, retaining click
         .map(([, name]) => '<link rel="stylesheet" href="/' + name + '">').join('');
       const body = '<!doctype html><meta charset="utf-8">' + styles + '<body class="komi-media-hub"><main id="mainContainer">' +
         '<div class="komi-home-storefront"><section class="komi-home-popular">' + titleCard +
-        '</section>' + recent + '</div></main></body>';
+        '</section>' + recent + '</div></main>' +
+        '<script>let currentUser = null; window.openAuthModal = (...args) => { window.authPrompt = args; };' +
+        ' window.openWatchModal = id => { window.watchRequest = id; };</script>' +
+        '<script src="/catalog-quick-actions.js"></script></body>';
       await page.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin !== origin) return route.abort();
@@ -52,7 +82,7 @@ test('home title and episode cards do not underline their names, retaining click
       const title = page.locator('.komi-home-popular .komi-discovery-card');
       const episode = page.locator('.komi-home-updated .komi-home-release-card');
       assert.equal(await title.locator('strong').textContent(), 'Монолог фармацевта 3');
-      assert.equal(await title.locator('small').textContent(), '2026 • Сериал • 9 сер.');
+      assert.equal(await title.locator('small').textContent(), '2026 · Сериал · 9 сер.');
       assert.equal(await title.getAttribute('href'), '/anime/45211');
       assert.equal(await episode.getAttribute('href'), '/anime/45211?episode=9#player');
       for (const card of [title, episode]) {
@@ -68,6 +98,26 @@ test('home title and episode cards do not underline their names, retaining click
       const all = page.getByRole('link', { name: 'Все обновления' });
       await all.hover();
       assert.equal(await all.evaluate(decoration), 'underline');
+      const article = page.locator('[data-komi-home-card]');
+      const watch = article.getByRole('button', { name: 'Смотреть: Монолог фармацевта 3' });
+      const add = article.getByRole('button', { name: 'Войти, чтобы добавить в список: Монолог фармацевта 3' });
+      assert.equal(await watch.isVisible(), false);
+      await title.hover();
+      assert.equal(await watch.isVisible(), true);
+      assert.equal(await article.locator('.komi-poster-overlay > *').count(), 1, 'only one watch action is mounted');
+      assert.equal(await article.locator('.komi-poster-details').count(), 0);
+      assert.equal(await article.getByRole('link').count(), 1, 'the title link is not repeated in the overlay');
+      await watch.click();
+      assert.equal(await page.evaluate(() => window.watchRequest), '45211');
+      await add.click();
+      assert.equal(await page.evaluate(() => window.authPrompt[0]), 'login');
+      assert.equal(page.url(), origin + '/');
+      await all.hover();
+      await all.focus();
+      await page.keyboard.press('Tab');
+      await title.focus();
+      assert.equal(await title.evaluate(node => node.matches(':focus-visible')), true);
+      assert.equal(await watch.isVisible(), true);
       await title.press('Enter');
       await page.waitForURL(origin + '/anime/45211');
     } finally { await browser.close(); }

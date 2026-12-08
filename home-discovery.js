@@ -156,7 +156,9 @@
         const still = Array.isArray(anime.screenshots)
           ? anime.screenshots.find(url => typeof url === 'string' && /^https:\/\//i.test(url)) : '';
         const year = context.year(anime);
-        const description = root.KomiDescription?.hero(malId, anime.desc) || '';
+        // The cold seed may contain a fragment; hydrated details carry the full synopsis.
+        // Do not slice either layout variant here: CSS owns the three visible lines.
+        const description = root.KomiDescription?.hero(malId, anime.desc, {live:anime.komiDetailsLoaded === true}) || '';
         const playable = typeof context.playable === 'function'
           ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
         const format = context.type?.(anime) || '';
@@ -284,7 +286,11 @@
       '</div><div class="komi-journey-resume-grid">' + cards.join('') + '</div></section>';
   }
 
-  // Keep the ranked set bounded even for the full public catalogue.
+  const releaseDate = anime => /^(\d{4})-(\d{2})/.exec(String(anime.airedOn ?? anime.aired_on ?? anime.airDate ?? ''));
+  const releaseYear = (anime, aired = releaseDate(anime)) => Number(anime.year) || Number(aired?.[1]);
+  // Keep the ranked set bounded even for the full public catalogue. Prefer
+  // the current year's release quarters, then score within a quarter. This
+  // matches the candidate order available in the compact public feed.
   function popularTitles(animeList, now, excluded, limit = 12) {
     const currentYear = new Date(now).getFullYear(), best = [];
     const compare = (a,b) => b.current - a.current || b.season - a.season || b.score - a.score;
@@ -293,8 +299,8 @@
       const animeId = id(anime), rating = score(anime);
       if (!animeId || seen.has(animeId) || !(Number.isFinite(rating) && rating > 0 && rating <= 10)) continue;
       seen.add(animeId);
-      const aired = /^(\d{4})-(\d{2})/.exec(String(anime.airedOn ?? anime.aired_on ?? anime.airDate ?? ''));
-      const year = Number(anime.year) || Number(aired?.[1]);
+      const aired = releaseDate(anime);
+      const year = releaseYear(anime, aired);
       const current = Number(year === currentYear);
       const season = current && Number(aired?.[1]) === year && Number(aired?.[2]) >= 1 && Number(aired?.[2]) <= 12
         ? Math.ceil(Number(aired[2])/3) : 0;
@@ -306,6 +312,19 @@
       if (best.length > limit) best.pop();
     }
     return best.map(item => item.anime);
+  }
+
+  function partitionPublicShelves(ranked, year) {
+    const yearTiles = ranked.slice(7).filter(anime => releaseYear(anime) === year);
+    // In a smaller dated catalogue, recommendations can otherwise consume
+    // every current-year entry. Set aside a few of the remaining unique picks
+    // without borrowing any title back from the fresh episodes shelf.
+    if (!yearTiles.length) {
+      const current = ranked.filter(anime => releaseYear(anime) === year);
+      if (current.length > 1) yearTiles.push(...current.slice(-Math.max(1, Math.floor(current.length / 3))));
+    }
+    const yearIds = new Set(yearTiles.map(id));
+    return {recommendations:ranked.filter(anime => !yearIds.has(id(anime))), yearTiles};
   }
 
   // Exact candidates for a public home feed. Keep eight extra ranked
@@ -368,15 +387,16 @@
       retainedRecent = (cachedPublicHome.recent ??= makeRecent());
     }
     const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
+    // Use the very entries we rendered (not a separate guess at the visible
+    // cards). All fresh IDs are excluded so scrolling can't reveal duplicates.
     const recentIds = new Set(recent?.markup ? recent.entries.map(entry => entry.id) : []);
     const makePublicShelves = () => {
       const now = Number.isFinite(context.now) ? context.now : Date.now();
       const year = new Date(now).getFullYear();
       const tiles = popularTitles(animeList, now, recentIds);
-      const yearTiles = tiles.slice(7).filter(anime =>
-        Number(anime.year || String(anime.airedOn ?? anime.aired_on ?? anime.airDate ?? '').slice(0, 4)) === year);
+      const {recommendations,yearTiles} = partitionPublicShelves(tiles, year);
       const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
-      const markup = shelf('Новинки и продолжения', '', tiles.filter(anime => !yearTiles.includes(anime)), 'all',
+      const markup = shelf('Новинки и продолжения', '', recommendations, 'all',
         renderCard, 'komi-home-popular', 'home-recommendations',
         railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
         shelf('Аниме ' + year, '', yearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
@@ -630,7 +650,7 @@
           node.decoding='async';
           node.src=source;
           root.komiActivateWinterPoster(node);
-        } else if (root.komiActivateVisiblePoster && node.closest('#home-recommendations-rail')) {
+        } else if (root.komiActivateVisiblePoster && (node.hasAttribute('data-komi-home-poster') || node.closest('#home-recommendations-rail'))) {
           // A legacy error handler and the generic image observer can settle
           // on the placeholder before the same-title origin has time to load.
           // Let the bounded catalog loader own this image once it is visible.

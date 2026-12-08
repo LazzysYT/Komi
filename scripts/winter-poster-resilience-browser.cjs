@@ -105,7 +105,14 @@ const decode = request => {
     assert.equal(await fallback.getAttribute('src'),'/anime-artwork.svg');
     await page.waitForFunction(()=>document.querySelector('#winter-picks [data-komi-anime-id="759"] img[data-komi-poster-state="fallback"]')?.naturalWidth > 0);
     assert.equal(await fallback.isVisible(),true);
-    assert.equal(await fallback.evaluate(el=>getComputedStyle(el).opacity),'1','Settled fallback artwork is visible');
+    const fallbackStyle=await fallback.evaluate(el=>({
+      imageOpacity:getComputedStyle(el).opacity,
+      monogram:getComputedStyle(el.parentElement,'::before').content,
+      label:el.alt
+    }));
+    assert.equal(fallbackStyle.imageOpacity,'0','Legacy SVG text must not be painted in the monochrome fallback');
+    assert.ok(fallbackStyle.monogram.includes('"K"'),'The settled slot displays the K monogram');
+    assert.equal(fallbackStyle.label,'Постер недоступен','The fallback remains accessible');
     assert.notEqual(await card('759').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Settled slot retains an opaque backing');
     const slowCdn=lookup('35839','ready');
     await slowCdn.waitFor({timeout:6500});
