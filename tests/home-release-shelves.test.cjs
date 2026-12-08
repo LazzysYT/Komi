@@ -237,7 +237,7 @@ test('unverified dates show a compact notice; loading and error retain the refre
         assert.match(html,/Обновить расписание/);
       } else {
         assert.match(html,/komi-home-calendar-notice/);
-        assert.match(html,/На неделю нет подтверждённых эфиров/);
+        assert.match(html,/Расписание ближайших серий обновляется автоматически/);
         assert.doesNotMatch(html,/Обновить расписание|komi-home-calendar-days/);
       }
       assert.doesNotMatch(html,/class="komi-home-release-card"/);

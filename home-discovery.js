@@ -347,7 +347,7 @@
   let publicShelf = null, retainedRecent = null;
   function quickFilters(context, animeList) {
     const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
-    const categories = (context.quickCollections || []).map(([key, label]) =>
+    const categories = (context.quickCollections || []).filter(([key]) => key !== 'evening12').map(([key, label]) =>
       '<button type="button" class="komi-home-filter-pill" aria-pressed="' + (key === 'all') + '" ' +
       collectionAction(key) + '>' + escape(label) + '</button>').join('');
     return '<section class="komi-home-genres-section komi-feature-section" aria-labelledby="komiHomeFiltersTitle">' +

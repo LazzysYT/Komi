@@ -209,3 +209,12 @@
 .kcs-showcase .kcs-tile.kc-touch-tilt{transform:none!important}
 .kcs-showcase .kcs-tile.kc-touch-tilt .kc-card-glare{opacity:0!important}
 @media(max-width:400px){.kcs-filters{grid-template-columns:minmax(0,1fr)}}
+
+/* Profile showcase only; keep the existing album and shop effects intact. */
+.kcs-showcase .kc-obsidian-card.kcs-tile {--kc-chrome-rim:rgba(255,255,255,.08);--kc-chrome-inset:rgba(255,255,255,.04);--kc-chrome-glare:.18}
+.kcs-showcase .kc-obsidian-card.kcs-uncommon {--kc-chrome-rim:rgba(255,255,255,.12);--kc-chrome-inset:rgba(255,255,255,.07)}
+.kcs-showcase .kc-obsidian-card.kcs-rare {--kc-chrome-rim:rgba(255,255,255,.18);--kc-chrome-inset:rgba(255,255,255,.10)}
+.kcs-showcase .kc-obsidian-card.kcs-epic {--kc-chrome-rim:rgba(255,255,255,.22);--kc-chrome-inset:rgba(255,255,255,.16)}
+.kcs-showcase .kc-obsidian-card:is(.kcs-legendary,.kcs-mythic) {--kc-chrome-rim:rgba(255,255,255,.28);--kc-chrome-inset:rgba(255,255,255,.20)}
+.kcs-showcase .kc-obsidian-card:is(.kcs-rare,.kcs-epic,.kcs-legendary,.kcs-mythic)::after {background:linear-gradient(135deg,transparent 28%,rgba(255,255,255,.12) 49%,transparent 67%);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.kcs-showcase .kcs-tile{transition:none!important}}

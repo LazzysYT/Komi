@@ -195,10 +195,57 @@
         }
     }
 
+    // Store only a UI preference; never save room data or credentials.
+    function installDesktopDock(drawer) {
+        const heading=drawer.querySelector('.komi-friends-heading');
+        if(!heading || !root.matchMedia) return;
+        const wide=root.matchMedia('(min-width:1280px)');
+        const key='komi_friends_dock_v1';
+        let saved='';
+        try { saved=root.localStorage.getItem(key)||''; } catch {}
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='komi-friends-dock-toggle';
+        const paint=()=>{
+            const docked=drawer.classList.contains('komi-friends-docked');
+            button.textContent=docked?'Открепить':'Закрепить';
+            button.setAttribute('aria-pressed',String(docked));
+            button.setAttribute('aria-label',docked?'Открепить панель друзей':'Закрепить панель друзей');
+        };
+        const remember=()=>{
+            if(!wide.matches) return;
+            const docked=drawer.classList.contains('komi-friends-docked');
+            try { root.localStorage.setItem(key,docked?(drawer.classList.contains('open')?'open':'closed'):''); } catch {}
+        };
+        if(saved==='open'||saved==='closed') drawer.classList.add('komi-friends-docked');
+        paint();
+        heading.insertBefore(button,heading.querySelector('.komi-friends-close'));
+        button.addEventListener('click',()=>{
+            drawer.classList.toggle('komi-friends-docked');
+            paint(); remember();
+        });
+        let wasOpen=drawer.classList.contains('open');
+        new MutationObserver(()=>{
+            const isOpen=drawer.classList.contains('open');
+            if(isOpen!==wasOpen){wasOpen=isOpen;remember();}
+        }).observe(drawer,{attributes:true,attributeFilter:['class']});
+        const restore=()=>{
+            if(saved!=='open'||!wide.matches||!['/','/index.html','/catalog'].includes(root.location.pathname)||
+                root.location.search.includes('party=')||root.location.search.includes('anime=')||
+                root.location.hash==='#shop'||typeof openFriendsDrawer!=='function')return;
+            const focused=document.activeElement;
+            openFriendsDrawer();
+            if(focused?.isConnected) focused.focus({preventScroll:true});
+        };
+        if(document.readyState==='complete')restore();
+        else root.addEventListener('load',restore,{once:true});
+    }
+
     function initialize() {
         const drawer=document.getElementById('komiFriendsDrawer');
         document.getElementById('komiFriendRoomsRefresh')?.addEventListener('click',refresh);
         if (!drawer) return;
+        installDesktopDock(drawer);
         new MutationObserver(()=>{void refresh();void refreshPeople();}).observe(drawer,{attributes:true,attributeFilter:['class']});
         const people=document.getElementById('komiFriendsDrawerList');
         let peopleTimer;

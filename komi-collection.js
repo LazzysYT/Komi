@@ -1017,7 +1017,8 @@ function bindCardTilt(container){
    frame=0;
    if(!active?.isConnected||active.classList.contains('kc-flipped')){stop();return;}
    const [x,y]=ratio;
-   setTilt(active, (.5-y)*13, (x-.5)*13, x*100, y*100);
+   const amplitude=active.matches('.kcs-tile')?12:13;
+   setTilt(active, (.5-y)*amplitude, (x-.5)*amplitude, x*100, y*100);
   });
  },{passive:true});
  container.addEventListener('pointerout',event=>{

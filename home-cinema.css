@@ -553,7 +553,7 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-calendar-not
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  max-height: 52px;
+  max-height: 48px;
   padding: 7px 12px;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.08);
@@ -685,4 +685,35 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot .komi-h
     overflow: hidden;
     white-space: nowrap;
   }
+}
+
+/* Category navigation and genre links are intentionally different surfaces.
+   Scroll only inside the row on narrow screens; never expand the page. */
+body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] {
+  flex-wrap:nowrap; overflow-x:auto; max-width:100%; min-width:0; gap:16px;
+  border-bottom:1px solid rgba(255,255,255,.08); scrollbar-width:thin;
+}
+body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] .komi-home-filter-pill {
+  flex:none; white-space:nowrap; padding:8px 2px; min-height:44px;
+  border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:rgba(255,255,255,.65);
+}
+body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] .komi-home-filter-pill[aria-pressed="true"] {
+  border-bottom-color:#fff; color:#fff; background:transparent; font-weight:650;
+}
+body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill {
+  min-height:32px; padding:4px 10px; font-size:12px; color:rgba(255,255,255,.55);
+  background:#111116; border-color:rgba(255,255,255,.08);
+}
+body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill:is(:hover,:focus-visible,[aria-current="page"],[aria-pressed="true"]) {
+  color:#fff; background:rgba(255,255,255,.1);
+}
+body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-copy strong {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  line-height:1.35; min-height:2.7em; max-height:2.7em;
+}
+body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-episode {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+@media (max-width:767px) {
+  body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] {gap:12px}
 }

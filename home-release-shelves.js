@@ -154,7 +154,7 @@
         ' data-komi-release-art="' + escape(entry.still) + '">' +
         '<span class="komi-home-release-cover">' + image(entry.anime, context) + '</span>' +
         '<span class="komi-home-release-copy"><strong>' + escape(entry.anime.title) + '</strong>' +
-        '<span class="komi-home-release-episode">' + episode + '</span>' +
+        '<span class="komi-home-release-episode">' + escape([context.year?.(entry.anime), context.type?.(entry.anime), episode].filter(Boolean).join(' · ')) + '</span>' +
         '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
         '<div class="komi-release-actions"><div data-komi-card-panel></div></div></li>';
     }).join('') + '</ul>';
@@ -245,7 +245,7 @@
     if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) {
       return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice" tabindex="-1"' + choiceAttribute +
         ' aria-labelledby="komiHomeUpcomingTitle"><h2 class="komi-home-calendar-notice-title" id="komiHomeUpcomingTitle">Календарь серий</h2>' +
-        '<p role="status">На неделю нет подтверждённых эфиров.</p></section>';
+        '<p role="status">Расписание ближайших серий обновляется автоматически</p></section>';
     }
     const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
     const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
