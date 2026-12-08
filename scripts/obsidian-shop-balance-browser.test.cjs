@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 let chromium;try{({chromium}=require('playwright'));}catch{}
 const root=path.join(__dirname,'..'),origin='https://komianime.online';
-const css=['komi.production.css','komi-shop-v5.css','komi-shop-v6-goods.css','komi-collect-motion.css','cards-obsidian.css'];
+const css=['komi.production.css','komi-shop-v5.css','komi-shop-v6-goods.css','komi-collect-motion.css','cards-obsidian.css','komi-catalog-surfaces.css'];
 const js=['komi-collect-motion.js','komi-collection.js','komi-shop-icons.js','komi-shop-reactions.js','komi-shop-catalog.js','komi-shop-v3.js'];
 const fixture='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
  css.map(f=>'<link rel="stylesheet" href="/'+f+'">').join('')+
@@ -58,6 +58,7 @@ test('AniCoin storefront renders silver rarity and one accessible tabular balanc
    assert.equal(await wallet.textContent(),localized);
    const legend=page.locator('.sv3-item[data-rarity="legendary"],.sv3-item[data-rarity="mythic"]').first();
    assert.ok(await legend.count());
+   assert.equal(await legend.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
    await legend.scrollIntoViewIfNeeded();
    await legend.evaluate(e=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const geom=await legend.boundingBox(),pos=[geom.x+geom.width*.28,geom.y+geom.height*.63];

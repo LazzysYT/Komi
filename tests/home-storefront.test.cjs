@@ -158,11 +158,10 @@ test('discovery cards keep a native detail link with separate quick actions and 
  const f=fixture(),anime={...f.animeList[0],title:'<img onerror=alert(1)> & название'};
  const card=f.scope.renderCard(anime,{variant:'discovery'});
  assert.match(card,/<a class="komi-discovery-card" href="\/anime\/1"/);
- assert.match(card,/<\/a><button\b[^>]+data-komi-card-actions[^>]*>[\s\S]+<div class="komi-catalog-card-actions">/);
- assert.match(card,/data-komi-card-panel><\/div>/);
+ assert.match(card,/<\/a><div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel><\/div><\/div><\/div>/);
  assert.doesNotMatch(card,/data-komi-quick-status|komi-catalog-watch|Постер недоступен|>Подробнее</);
  assert.match(card,/width="240" height="360"/);
- assert.match(card,/2026 · Сериал · 12 сер\./);
+ assert.match(card,/2026 • Сериал • 12 сер\./);
  assert.match(card,/&lt;img onerror=alert\(1\)&gt; &amp; название/);
  assert.doesNotMatch(card,/komi-card-status|Watch Party|role="button"|onerror="alert/);
  assert.equal(f.scope.renderCard({...anime,id:'bad"id'},{variant:'discovery'}),'');

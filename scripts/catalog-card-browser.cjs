@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..');
 const rows=Array.from({length:55},(_,i)=>({shikimori_id:4001+i,data:{
   title:i===0?'Фильм для проверки':'Тестовый сериал '+i,
   year:2026,type:i===0?'movie':'tv',genres:[i===0?'Драма':'Комедия'],shikiRating:i===0?9.1:8,
-  episodeCount:i===0?1:12,poster:''
+  episodeCount:i===0?1:12,poster:'',syncStatus:'synced'
 }}));
 Object.assign(rows[1].data,{
   title:'Тестовый сериал с очень длинным названием для проверки высоты карточки каталога',
@@ -87,13 +87,13 @@ const style=node=>{
    await plain.route('https://**/*',r=>r.abort());
    await plain.goto(base);
    const homeStyle=await plain.locator('.komi-discovery-card').first().evaluate(style);
-   assert.deepEqual(homeStyle,['2 / 3','12px','15px','8px']);
+   assert.deepEqual(homeStyle,['2 / 3','12px','15px','7px']);
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
    assert.deepEqual(await stat.evaluate(style),homeStyle);
-   assert.equal(await stat.locator('small').textContent(),'Фильм · 2026');
-   assert.equal(await stat.locator('a').getAttribute('href'),'/anime/4001');
-   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'Сериал · 2026 · 64 сер. + 4 доп.');
+   assert.equal(await stat.locator('small').textContent(),'2026 • Фильм');
+   assert.equal(await stat.locator('a.komi-discovery-card').getAttribute('href'),'/anime/4001');
+   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 • Сериал • 64 сер. + 4 доп.');
    await plain.close();
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:touch,isMobile:touch});
    const errors=[];
@@ -110,26 +110,26 @@ const style=node=>{
    const first=list.first();
    assert.equal(await list.count(),touch?24:48);
    assert.deepEqual(await first.evaluate(style),homeStyle);
-   assert.equal(await first.locator('small').textContent(),'Фильм · 2026');
-   assert.equal(await list.filter({has:page.locator('a[href="/anime/4002"]')}).locator('small').textContent(),'Сериал · 2026 · 64 сер. + 4 доп.');
-   assert.ok(await list.locator('a[href="/anime/4002"]').evaluate(link=>{
+   assert.equal(await first.locator('small').textContent(),'2026 • Фильм');
+   assert.equal(await list.filter({has:page.locator('a.komi-discovery-card[href="/anime/4002"]')}).locator('small').textContent(),'2026 • Сериал • 64 сер. + 4 доп.');
+   assert.ok(await list.locator('a.komi-discovery-card[href="/anime/4002"]').evaluate(link=>{
      const title=link.querySelector('strong');
      const metadata=link.querySelector('small');
      return title.getBoundingClientRect().height<=2*parseFloat(getComputedStyle(title).lineHeight)+1 &&
        metadata.getBoundingClientRect().bottom<=link.getBoundingClientRect().bottom;
    }),'Long titles and metadata must fit the reserved card copy');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
-   assert.ok((await first.boundingBox()).y<450,'The first card begins in the upper half of a 900px viewport');
+   const cardTop=(await first.boundingBox()).y;
+   assert.ok(cardTop<450,'The first card begins in the upper half of a 900px viewport, got '+cardTop);
    if (!sheetLayout) assert.ok(await page.locator('#komiCatalogGenre').evaluate(field=>{
      const style=getComputedStyle(field);
      const lineHeight=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.2;
      return field.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) >= lineHeight;
    }),'The desktop select must leave room for its full value');
    const quick=first.getByRole('button',{name:/В список:/});
-   const watch=first.getByRole('button',{name:/Смотреть:/});
-   assert.equal(await first.locator('[data-komi-quick-open], .komi-catalog-watch, [data-komi-quick-status]').count(),0);
-   if (touch) await first.locator('[data-komi-card-actions]').tap();
-   else await first.hover();
+   const watch=first.locator('.komi-catalog-watch');
+   assert.equal(await first.locator('[data-komi-quick-open]').count(),1);
+   assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
    const signIn=first.getByRole('button',{name:/Войти, чтобы добавить в список/});
    await signIn.click();
    assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
@@ -144,57 +144,32 @@ const style=node=>{
      userAnimeStatuses[currentUser.username]={};
      window.KomiCardStatus.refresh();
    });
-   if (touch) await first.locator('[data-komi-card-actions]').tap();
-   else await first.hover();
    await quick.click();
-   assert.equal(await quick.getAttribute('aria-expanded'),'true');
-   if (!touch) {
-     await page.mouse.move(0,0);
-     assert.equal(await quick.evaluate(n=>getComputedStyle(n).opacity),'1','An open menu keeps its toggle visible');
-   }
-   await quick.click();
-   assert.equal(await quick.getAttribute('aria-expanded'),'false');
-   assert.equal(await first.getByRole('group',{name:/Выбрать статус/}).isVisible(),false);
-   await page.mouse.move(0,0);
-   if (!touch) {
-     await page.waitForFunction(()=>[...document.querySelectorAll(
-       '#komiCatalogGrid > article:first-child :is(.komi-card-quick-toggle,.komi-catalog-watch)'
-     )].filter(n=>getComputedStyle(n).opacity==='0').length===2,null,{timeout:2000});
-     for (const btn of [quick,watch])
-       assert.equal(await btn.evaluate(n=>getComputedStyle(n).opacity),'0','Mouse focus must not pin the card actions');
-   } else {
-     assert.equal(await quick.evaluate(n=>getComputedStyle(n).opacity),'1','Touch users can reopen the menu without hover');
-   }
-   await first.locator('a').focus();
-   for(let i=0;i<3;i++){
-     await page.keyboard.press('Tab');
-     if(await quick.evaluate(n=>document.activeElement===n)) break;
-   }
-   assert.equal(await quick.evaluate(n=>document.activeElement===n&&n.matches(':focus-visible')),true);
-   await page.waitForFunction(()=>{
-     const el=document.activeElement;
-     return el?.matches('.komi-card-quick-toggle')&&getComputedStyle(el).opacity==='1';
-   },null,{timeout:2000});
-   if (touch) assert.equal(await quick.evaluate(n=>getComputedStyle(n).opacity),'1');
-   await quick.click();
-   assert.equal(await quick.getAttribute('aria-expanded'),'true');
    const menu=first.getByRole('group',{name:/Выбрать статус/});
-   assert.equal(await menu.isVisible(),true);
-   const rects=await first.evaluate(n=>{
-     const card=n.getBoundingClientRect(),menu=n.querySelector('.komi-card-quick-menu').getBoundingClientRect();
-     return menu.left>=card.left&&menu.right<=card.right;
-   });
-   assert.equal(rects,true);
-   await page.keyboard.press('Escape');
-   assert.equal(await quick.getAttribute('aria-expanded'),'false');
-   await quick.press('Enter');
    assert.equal(await quick.getAttribute('aria-expanded'),'true');
-   assert.deepEqual(await menu.getByRole('button').allTextContents(),['Смотрю','В планах','Просмотрено','Отложено','Брошено']);
-   assert.equal(await page.evaluate(()=>window.__watchedCard),undefined);
+   assert.deepEqual(await menu.getByRole('button').allTextContents(),['Смотрю','В планах','Просмотрено']);
+   assert.equal(await menu.evaluate(n=>{
+     const box=n.getBoundingClientRect();
+     return box.x>=0&&box.right<=innerWidth&&box.y>=0&&box.bottom<=innerHeight;
+   }),true);
+   await quick.click();
+   assert.equal(await menu.count(),0);
+   await quick.press('Enter');
+   assert.equal(await menu.isVisible(),true);
    await page.keyboard.press('Escape');
-   await first.locator('a').focus();
-   await first.getByRole('button',{name:/Смотреть:/}).press('Enter');
-   assert.equal(await page.evaluate(()=>window.__watchedCard),'4001');
+   assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
+   if (!touch) {
+     // The photo's edge is outside the centered play/detail controls even
+     // when keyboard focus has already revealed the overlay.
+     await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
+     await watch.waitFor();
+     if (await watch.getAttribute('href')) assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
+     else {
+       await watch.click();
+       assert.equal(await page.evaluate(()=>window.__watchedCard),'4001');
+     }
+   }
+   if(process.env.KOMI_CAPTURE) await page.screenshot({path:process.env.KOMI_CAPTURE+'-'+width+'.png'});
    await first.evaluate(n=>{n.dataset.testInitial='kept'});
    await page.getByRole('button',{name:/Показать ещё/}).click();
    assert.equal(await list.count(),touch?48:55);
@@ -204,7 +179,7 @@ const style=node=>{
    assert.deepEqual(await list.first().evaluate(style),homeStyle);
    await page.locator('#komiCatalogSearchInput').fill('ничего здесь не найдется');
    await page.waitForSelector('#komiCatalogGrid > .komi-catalog-empty');
-   await page.getByRole('button',{name:'Сбросить фильтры',exact:true}).click();
+   await page.locator('.komi-catalog-empty').getByRole('button',{name:'Сбросить фильтры',exact:true}).click();
    assert.equal(await list.count(),touch?24:48);
    if(sheetLayout){
      await page.locator('.komi-mobile-filter-trigger').click();
@@ -216,7 +191,7 @@ const style=node=>{
      await page.locator('#komiCatalogCategory').selectOption('movies');
    }
    assert.equal(await list.count(),1);
-   assert.equal(await list.first().locator('a').getAttribute('href'),'/anime/4001');
+   assert.equal(await list.first().locator('a.komi-discovery-card').getAttribute('href'),'/anime/4001');
    await page.locator('#komiCatalogResetFilters').click();
 
    if(sheetLayout) {
@@ -264,13 +239,11 @@ const style=node=>{
      grid.insertAdjacentHTML('beforeend',renderKomiCatalogCard(animeList[0]));
    });
    const copies=page.locator('#komiCatalogGrid [data-komi-anime-id="4001"]');
-   if(touch) await copies.first().locator('[data-komi-card-actions]').tap();
-   else await copies.first().hover();
    await copies.first().locator('[data-komi-quick-open]').click();
-   await copies.first().getByRole('button',{name:'Отложено',exact:true}).click();
-   await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid [data-komi-status-kind="paused"]').length===2);
+   await copies.first().getByRole('button',{name:'В планах',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid [data-komi-status-kind="planned"]').length===2);
    assert.deepEqual(await page.evaluate(()=>window.catalogStatusWrite),
-     {user_id:'catalog-fixture',anime_id:4001,status:'Отложено'});
+     {user_id:'catalog-fixture',anime_id:4001,status:'В планах'});
    assert.equal(await page.evaluate(()=>userAnimeStatuses[currentUser.username]['4001']),undefined);
 
    await page.keyboard.press(width===1440?'Meta+k':'Control+k');
@@ -283,8 +256,8 @@ const style=node=>{
      await search.fill(query);
      const result=dialog.locator('[data-komi-search-anime-id="4001"]');
      await result.waitFor();
-     assert.match(await result.innerText(),/Фильм · 2026/);
-     assert.equal(await result.locator('.komi-search-item-status').textContent(),'Отложено');
+     assert.equal(await result.locator('.komi-search-card-meta').textContent(),'2026 · Фильм');
+     assert.equal(await result.locator('.komi-search-item-status').textContent(),'В планах');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    }
    await page.keyboard.press('Escape');
@@ -292,16 +265,16 @@ const style=node=>{
    await page.evaluate(()=>{
      window.sameCatalogDocument=true;
      profilePageSection='anime';
-     profileActiveTab='Отложено';
+     profileActiveTab='В планах';
      openProfile(currentUser.username);
    });
    await page.waitForURL(base+'/profile');
-   const paused=page.locator('.profile-stat-card').filter({hasText:'Отложено'});
+   const paused=page.locator('.profile-stat-card').filter({hasText:'В планах'});
    await paused.waitFor();
    assert.equal(await paused.locator('.stat-num').textContent(),'1','The profile must show the optimistic status before the write returns');
    assert.equal(await page.evaluate(()=>userAnimeStatuses[currentUser.username]['4001']),undefined);
    await page.evaluate(()=>window.finishCatalogStatus());
-   await page.waitForFunction(()=>userAnimeStatuses[currentUser.username]['4001']==='Отложено');
+   await page.waitForFunction(()=>userAnimeStatuses[currentUser.username]['4001']==='В планах');
    assert.equal(await paused.locator('.stat-num').textContent(),'1');
    await page.evaluate(()=>navigate('catalog'));
    assert.equal(await page.evaluate(()=>window.sameCatalogDocument),true,'Catalog and profile kept the same document');

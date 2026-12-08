@@ -272,7 +272,7 @@
             });
         }
         let resetAll = false;
-        const reset = button('Сбросить все', 'komi-mobile-sheet-reset');
+        const reset = button('Сбросить фильтры', 'komi-mobile-sheet-reset');
         reset.addEventListener('click', () => {
             resetAll = true;
             for (const {select} of Object.values(fields)) {

@@ -1,0 +1,462 @@
+:root {
+  --komi-mono-bg: #09090d;
+  --komi-mono-panel: #111116;
+  --komi-mono-raised: #121218;
+  --komi-mono-control: #16161e;
+  --komi-mono-text: #f4f4f6;
+  --komi-mono-edge: rgb(255 255 255 / .07);
+}
+
+/* Posters and their independent link and list controls. */
+.komi-poster-card-body { position: relative; min-width: 0; }
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  background: var(--komi-mono-panel);
+  border: 1px solid var(--komi-mono-edge);
+  border-radius: 12px;
+  box-shadow: none;
+  transition: border-color .3s ease;
+}
+.komi-poster-card .komi-discovery-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+  transition: transform .3s ease;
+}
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-poster::after { content: none; }
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-card { background: transparent; box-shadow: none; }
+:is(.komi-poster-card .komi-discovery-poster, .komi-title-sidebar .komi-journey-detail-art):has(> img[data-komi-poster-state="loading"])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--komi-mono-control);
+  animation: komi-poster-pulse 1.7s ease-in-out infinite;
+  pointer-events: none;
+}
+:is(.komi-poster-card .komi-discovery-poster, .komi-title-sidebar .komi-journey-detail-art) > img[data-komi-poster-state="loading"] { opacity: 0; }
+:is(.komi-poster-card .komi-discovery-poster, .komi-title-sidebar .komi-journey-detail-art):has(> img[data-komi-poster-quiet])::before { animation: none; }
+@keyframes komi-poster-pulse { 50% { opacity: .5; } }
+
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-rating {
+  position: absolute;
+  z-index: 2;
+  inset: 7px auto auto 7px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgb(9 9 13 / .8);
+  color: var(--komi-mono-text);
+  backdrop-filter: blur(12px);
+  line-height: 1.25;
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-content: start;
+  gap: 4px;
+  padding: 8px 0 0;
+}
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--komi-mono-text);
+  font-weight: 500;
+  line-height: 1.32;
+  max-height: 2.64em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #71717a;
+}
+.komi-poster-actions {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  aspect-ratio: 2 / 3;
+  pointer-events: none;
+}
+.komi-poster-overlay {
+  position: absolute;
+  inset: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  place-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 11px;
+  background: linear-gradient(180deg,transparent 5%,rgb(9 9 13 / .63) 38%,rgb(9 9 13 / .7) 100%);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .2s ease, visibility .2s ease;
+}
+.komi-poster-card-body:has(:focus-visible) .komi-poster-overlay {
+  visibility: visible;
+  opacity: 1;
+}
+body.komi-media-hub #mainContainer .komi-poster-overlay :is(.komi-catalog-watch,.komi-poster-details) {
+  position: static;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / .12);
+  box-shadow: none;
+  background: var(--komi-mono-text);
+  color: var(--komi-mono-bg);
+  opacity: 1;
+  font-family: inherit;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  pointer-events: auto;
+}
+body.komi-media-hub #mainContainer .komi-poster-overlay .komi-poster-details { background: #16161d; color: var(--komi-mono-text); }
+.komi-poster-overlay svg, [data-komi-poster-status] svg { width: 17px; height: 17px; flex: 0 0 17px; }
+@media (hover: hover) and (pointer: fine) {
+  body.komi-media-hub #mainContainer .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-discovery-poster { border-color: rgb(255 255 255 / .18); }
+  body.komi-media-hub #mainContainer .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-discovery-poster img { transform: scale(1.02); }
+  .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-poster-overlay { visibility: visible; opacity: 1; }
+}
+.komi-saved-card-play { display: none; }
+@media (hover: none), (pointer: coarse) {
+  body.komi-media-hub #mainContainer .komi-saved-card-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 42px;
+    margin-block: 6px;
+    padding-inline: 6px;
+    border: 1px solid var(--komi-mono-edge);
+    border-radius: 8px;
+    background: var(--komi-mono-control);
+    color: var(--komi-mono-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .komi-saved-card-play svg { width: 16px; height: 16px; flex: 0 0 16px; }
+  .komi-poster-card-body:has([data-komi-poster-status] :focus-visible) .komi-poster-overlay { visibility: hidden; opacity: 0; }
+}
+
+.komi-episode-status-card { position: relative; }
+.komi-release-actions { position: absolute; inset: 0; pointer-events: none; }
+body.komi-media-hub [data-komi-poster-status] {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
+  pointer-events: auto;
+}
+body.komi-media-hub #mainContainer [data-komi-poster-status] .komi-card-quick-toggle {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 8px;
+  background: rgb(9 9 13 / .8);
+  color: var(--komi-mono-text);
+  opacity: 1;
+  box-shadow: none;
+  backdrop-filter: blur(12px);
+}
+body.komi-media-hub #mainContainer [data-komi-poster-status] .komi-card-quick-toggle:is(:hover,[aria-expanded="true"]) {
+  border-color: rgb(255 255 255 / .3);
+}
+[data-komi-poster-status] > .komi-card-quick-menu {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 6px) 0 auto auto;
+  display: grid;
+  gap: 2px;
+  width: min(168px, calc(100vw - 16px));
+  margin: 0;
+  padding: 5px;
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 9px;
+  background: #16161d;
+  color: var(--komi-mono-text);
+  box-shadow: 0 10px 24px rgb(0 0 0 / .28);
+}
+[data-komi-poster-status] > .komi-card-quick-menu[popover] { position: fixed; inset: auto; }
+[data-komi-poster-status] > .komi-card-quick-menu button {
+  display: block;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  min-height: 36px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: .78rem;
+  text-align: start;
+  cursor: pointer;
+}
+[data-komi-poster-status] > .komi-card-quick-menu button:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  background: rgb(255 255 255 / .09);
+}
+[data-komi-poster-status] > .komi-card-quick-menu button[data-komi-quick-status=""] {
+  border-top: 1px solid var(--komi-mono-edge);
+  color: #d4d4d8;
+}
+
+/* Catalog and its mobile filter controls. */
+#komiMobileSheet[data-komi-sheet="filters"] .komi-mobile-sheet-panel { background: var(--komi-mono-panel); }
+body.komi-media-hub #komiMobileSheet :is(select,input[type="number"]),
+#watchPartyModal #watchPartyModalContent .komi-party-lobby :is(input:not([type="checkbox"]),select) {
+  color-scheme: dark;
+  background-color: var(--komi-mono-control);
+  color: var(--komi-mono-text);
+  border-color: rgb(255 255 255 / .1);
+}
+:is(#catalog,#komiMobileSheet,#watchPartyModalContent) select option { background: var(--komi-mono-control); color: var(--komi-mono-text); }
+body.komi-media-hub #komiMobileSheet :is(select,input[type="number"]):focus,
+#watchPartyModal #watchPartyModalContent .komi-party-lobby :is(input,select):focus {
+  border-color: rgb(255 255 255 / .3);
+}
+:is(#catalog,#komiMobileSheet,#watchPartyModalContent) input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  background: var(--komi-mono-control);
+  color: var(--komi-mono-text);
+  border: 1px solid rgb(255 255 255 / .30);
+  border-radius: 4px;
+}
+:is(#catalog,#komiMobileSheet,#watchPartyModalContent) input[type="checkbox"]:checked::before {
+  content: "";
+  width: 8px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+:is(#catalog,#komiMobileSheet,#watchPartyModalContent) input[type="checkbox"]:focus-visible { outline: 2px solid #e4e4e7; outline-offset: 2px; }
+@media (forced-colors: active) {
+  :is(#catalog,#komiMobileSheet,#watchPartyModalContent) input[type="checkbox"] { appearance: auto; }
+  :is(#catalog,#komiMobileSheet,#watchPartyModalContent) input[type="checkbox"]:checked::before { content: none; }
+}
+body.komi-media-hub #mainContainer #catalog .komi-catalog-clear,
+body.komi-media-hub #komiMobileSheet .komi-mobile-sheet-reset {
+  background: transparent;
+  color: #9ca3af;
+  border-color: rgb(255 255 255 / .12);
+  box-shadow: none;
+}
+body.komi-media-hub #mainContainer #catalog .komi-catalog-clear:hover,
+body.komi-media-hub #komiMobileSheet .komi-mobile-sheet-reset:hover { color: var(--komi-mono-text); }
+
+/* List counts and editable episode totals. */
+.komi-library-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+body.komi-media-hub:has(.komi-journey-library,.kc-page,#shop,.komi-premium-page) { background: var(--komi-mono-bg); }
+.komi-library-tabs button, .komi-library-progress button {
+  min-height: 36px;
+  border: 1px solid rgb(255 255 255 / .12);
+  border-radius: 8px;
+  background: var(--komi-mono-panel);
+  color: var(--komi-mono-text);
+  font: inherit;
+  cursor: pointer;
+}
+.komi-library-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; }
+.komi-library-tabs button[aria-pressed="true"] { border-color: rgb(255 255 255 / .34); background: var(--komi-mono-control); }
+.komi-library-tabs button span { padding: 2px 6px; border-radius: 5px; background: #181820; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.komi-library-progress { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 4px; margin-top: 7px; }
+.komi-library-progress > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px; color: #a1a1aa; font-size: .72rem; }
+.komi-library-progress output { font-variant-numeric: tabular-nums; }
+.komi-library-progress progress {
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: rgb(255 255 255 / .08);
+  color: #e4e4e7;
+}
+.komi-library-progress progress::-webkit-progress-bar { background: transparent; }
+.komi-library-progress progress::-webkit-progress-value { background: #e4e4e7; border-radius: 4px; }
+.komi-library-progress progress::-moz-progress-bar { background: #e4e4e7; border-radius: 4px; }
+.komi-library-progress button { width: 30px; min-height: 32px; padding: 0; }
+.komi-library-progress button:disabled { opacity: .38; cursor: default; }
+
+/* Lobby, collectible surfaces and checkout. */
+/* The shared glass layer leaves player dialogs transparent. Keep the
+   lobby's own neutral backing in that layer without affecting active rooms. */
+@layer komi-glass {
+  body.komi-media-hub #watchPartyModal:not(.komi-party-room-active) #watchPartyModalContent { background: var(--komi-mono-raised) !important; }
+}
+#watchPartyModal #watchPartyModalContent :is(.komi-party-lobby-card,.komi-party-lobby-head) {
+  background: var(--komi-mono-control) !important;
+  border-color: var(--komi-mono-edge) !important;
+}
+#watchPartyModal #watchPartyModalContent .komi-party-lobby :is(input:not([type="checkbox"]),select) {
+  background: var(--komi-mono-control) !important;
+  border-color: rgb(255 255 255 / .10) !important;
+}
+#watchPartyModal #watchPartyModalContent .komi-party-lobby :is(input,select):focus { border-color: rgb(255 255 255 / .30) !important; }
+#watchPartyModal #watchPartyModalContent .komi-party-lobby-room {
+  background: var(--komi-mono-panel) !important;
+  border: 1px solid rgb(255 255 255 / .08) !important;
+  box-shadow: none;
+}
+#watchPartyModal #watchPartyModalContent .komi-party-lobby-room:hover { border-color: rgb(255 255 255 / .18) !important; }
+#watchPartyModalContent .komi-party-lobby-room .komi-party-live {
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / .06);
+  color: var(--komi-mono-text);
+  font-size: .68rem;
+}
+.komi-party-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #e4e4e7; animation: komi-poster-pulse 1.7s ease-in-out infinite; }
+body.komi-media-hub #watchPartyModal #watchPartyModalContent :is(.komi-party-lobby-join,#partyCreateForm [type="submit"]:not(:disabled)) {
+  background: var(--komi-mono-text) !important;
+  color: var(--komi-mono-bg) !important;
+  border-color: var(--komi-mono-text) !important;
+  box-shadow: none;
+}
+#watchPartyModalContent :is(.komi-party-lobby-private,.komi-party-lobby-room strong) svg {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  vertical-align: -.16em;
+}
+body.komi-media-hub #mainContainer .kc-page :is(.kc-case,.kc-series,.kc-album,.kc-world-window,.kc-pack-sheet) {
+  background: var(--komi-mono-raised);
+  border-color: rgb(255 255 255 / .10);
+  box-shadow: none;
+}
+body.komi-media-hub #mainContainer .kc-page .kc-pack-sheet {
+  --komi-floating: var(--komi-mono-raised);
+  --komi-divider: rgb(255 255 255 / .10);
+}
+body.komi-media-hub #mainContainer .kc-page .kc-card { background: var(--komi-mono-raised); }
+body.komi-media-hub #mainContainer .kc-page :is(.kc-pack-inline,.kc-pack-sheet) .kc-case-copy { color: var(--komi-mono-text); }
+body.komi-media-hub #mainContainer .kc-page { background: var(--komi-mono-bg); }
+body.komi-media-hub #mainContainer .kc-page .kc-tabs button[aria-pressed="true"],
+body.komi-media-hub #mainContainer .kc-page .kc-pack-shelves .kc-world-window[aria-pressed="true"] {
+  background: var(--komi-mono-control);
+  border-color: rgb(255 255 255 / .62);
+  box-shadow: none;
+}
+body.komi-media-hub #mainContainer .kc-page .kc-world-window:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / .62);
+}
+/* Neutralize the decorative chrome, not the pack or character artwork. */
+body.komi-media-hub #mainContainer .kc-page :is(.kc-window-motif,.kc-feature-motif) { filter: grayscale(1); }
+body.komi-media-hub #mainContainer .kc-page .kc-case .kc-case-visual {
+  border-color: rgb(255 255 255 / .10);
+  background: radial-gradient(ellipse at 68% 30%,rgb(255 255 255 / .12),transparent 85%),var(--komi-mono-panel);
+}
+body.komi-media-hub #mainContainer .kc-page .kc-case-visual::before {
+  background: radial-gradient(ellipse at 48% 70%,rgb(255 255 255 / .06),transparent 65%);
+}
+body.komi-media-hub #mainContainer .kc-page .kc-case-visual .kc-feature-hero { filter: drop-shadow(0 0 24px rgb(0 0 0 / .26)); }
+body.komi-media-hub #mainContainer #shop.komi-shop-studio { --shop-bg: #09090d; --shop-fg: #f4f4f6; }
+body.komi-media-hub #mainContainer #shop .sv3-item {
+  --kc-rarity: #d4d4d8;
+  background: var(--komi-mono-panel);
+  border: 1px solid rgb(255 255 255 / .10);
+  color: var(--komi-mono-text);
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  body.komi-media-hub #mainContainer #shop .sv3-item:hover {
+    border-color: rgb(255 255 255 / .24);
+  }
+}
+body.komi-media-hub #mainContainer #shop .sv3-item.is-trying {
+  border-color: rgb(255 255 255 / .64);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14);
+}
+body.komi-media-hub #mainContainer #shop .sv3-item :is(.sv3-item-scene,.komi-coin-sample) { background: var(--komi-mono-control); box-shadow: none; }
+body.komi-media-hub #mainContainer #shop .sv3-item :is(.komi-shop-rarity,.sv3-item-badges) { color: #d4d4d8; }
+#shop .sv3-item[data-item-type="frame"] .komi-coin-sample,
+#shop .sv3-item[data-item-type="frame"] .komi-coin-sample img { filter: grayscale(1); }
+body.komi-media-hub #mainContainer #shop .sv3-checkout,
+body .sv7-purchase-dialog [data-confirm-accept],
+body .komi-checkout-dialog .komi-checkout-primary {
+  background: var(--komi-mono-text);
+  color: var(--komi-mono-bg);
+  border-color: var(--komi-mono-text);
+  box-shadow: none;
+}
+/* The shared mobile .button rules use !important, including their hover glow. */
+#premium-offer #premium-checkout:not([hidden]) {
+  background: var(--komi-mono-text) !important;
+  color: var(--komi-mono-bg) !important;
+  border-color: var(--komi-mono-text) !important;
+  box-shadow: none !important;
+}
+body :is(.sv7-purchase-dialog,.komi-checkout-dialog) {
+  /* The layered base theme forces these tokens on modal surfaces. */
+  --komi-floating: var(--komi-mono-raised);
+  --komi-divider: rgb(255 255 255 / .12);
+  background: var(--komi-floating);
+  color: var(--komi-mono-text);
+  border-color: var(--komi-divider);
+}
+body .komi-checkout-dialog .komi-checkout-plan,
+#premium-offer .premium-pricing > span {
+  border: 1px solid rgb(255 255 255 / .12);
+  background: var(--komi-mono-panel);
+  color: var(--komi-mono-text);
+  box-shadow: none;
+}
+body .komi-checkout-dialog .komi-checkout-plan[aria-pressed="true"],
+#premium-offer .premium-pricing > span:last-child {
+  border-color: transparent;
+  background: linear-gradient(var(--komi-mono-panel),var(--komi-mono-panel)) padding-box,
+    linear-gradient(140deg,rgb(255 255 255 / .2),rgb(255 255 255 / .05),transparent) border-box;
+}
+body:has(#premium-offer), body.komi-journey-detail { background: var(--komi-mono-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.komi-poster-card .komi-discovery-poster,.komi-title-sidebar .komi-journey-detail-art)::before,
+  .komi-party-live::before { animation: none !important; }
+  .komi-poster-card .komi-discovery-poster,
+  .komi-poster-card .komi-discovery-poster img,
+  .komi-poster-overlay { transition: none !important; }
+}

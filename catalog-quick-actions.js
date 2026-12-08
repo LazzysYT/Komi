@@ -138,6 +138,22 @@
         const id = card?.dataset.komiAnimeId;
         if (!panel || !/^[1-9][0-9]{0,14}$/.test(id || '')) return;
         const selected = ownedStatus(id);
+        const badge = card.querySelector('[data-komi-poster-status]');
+        if (card.classList.contains('komi-poster-card') || card.classList.contains('komi-episode-status-card')) {
+            const host = badge || makeStatusHost(card);
+            const toggle = host.firstElementChild;
+            const guest = typeof currentUser === 'undefined' || !currentUser?.authUserId;
+            if (host.dataset.komiQuickSelected !== selected || toggle.hasAttribute('aria-haspopup') !== guest) {
+                closeMenu(host);
+                host.dataset.komiQuickSelected = selected;
+                syncListToggle(toggle,cardTitle(card),selected);
+            }
+            if (!badge) {
+                host.dataset.komiPosterStatus = '';
+                panel.parentElement.append(host);
+            }
+            return;
+        }
         const pinned = card.querySelector(':scope > .komi-card-pinned-status');
         const mounted = pinned || panel.querySelector(':scope > .komi-card-quick');
         if (!selected && !mounted) return;
@@ -167,6 +183,26 @@
     let refreshPending = false;
     window.KomiCardStatus = {
         refresh: refreshStatusCards,
+        createSearchStatus(id, title) {
+            if (!/^[1-9][0-9]{0,14}$/.test(String(id))) return null;
+            const host = makeStatusHost({dataset:{komiAnimeId:String(id)}});
+            host.dataset.komiPosterStatus = '';
+            host.dataset.komiSearchQuick = String(title);
+            host.dataset.komiQuickSelected = ownedStatus(id);
+            syncListToggle(host.firstElementChild,title,host.dataset.komiQuickSelected);
+            return host;
+        },
+        refreshSearch(root) {
+            root?.querySelectorAll('[data-komi-search-quick]').forEach(host=>{
+                const toggle = host.firstElementChild;
+                const selected = ownedStatus(host.dataset.komiQuickId);
+                const guest = typeof currentUser === 'undefined' || !currentUser?.authUserId;
+                if (host.dataset.komiQuickSelected === selected && toggle.hasAttribute('aria-haspopup') === guest) return;
+                closeMenu(host);
+                host.dataset.komiQuickSelected = selected;
+                syncListToggle(toggle,host.dataset.komiSearchQuick,selected);
+            });
+        },
         schedule() {
             if (refreshPending) return;
             refreshPending = true;
@@ -185,7 +221,7 @@
                 const next = sameCards.find(card => card.closest('.komi-home-shelf')?.id === previousShelf) || sameCards[0];
                 if (!next) return;
                 ensureCardActions(next);
-                if (!desktop.matches && !next.querySelector(':scope > .komi-card-pinned-status')) {
+                if (!desktop.matches && !next.querySelector('[data-komi-poster-status], :scope > .komi-card-pinned-status')) {
                     next.classList.add('komi-actions-open');
                     next.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','true');
                 }
@@ -210,7 +246,8 @@
         if (!/^[1-9][0-9]{0,14}$/.test(id)) return;
         panel.dataset.komiControlsMounted = 'true';
         const name = cardTitle(card);
-        syncCardStatus(card);
+        const modern = card.classList.contains('komi-poster-card');
+        if (!modern) syncCardStatus(card);
         const mode = card.dataset.komiCardWatch;
         if (mode === 'inline' || mode === 'link') {
             const watch = mode === 'link' ? document.createElement('a') : button('komi-catalog-watch');
@@ -223,6 +260,17 @@
             watch.append(icon('M8 5v14l11-7z',true),label);
             panel.prepend(watch);
         }
+        if (modern) {
+            const details = document.createElement('a');
+            details.className = 'komi-poster-details';
+            details.href = '/anime/' + id;
+            details.title = 'Подробнее';
+            details.setAttribute('aria-label','Подробнее: ' + name);
+            details.append(icon('M7 17 17 7M7 7h10v10',false));
+            panel.append(details);
+            return;
+        }
+        if (card.querySelector('[data-komi-poster-status]')) return;
         if (!card.querySelector(':scope > .komi-card-pinned-status') &&
             !panel.querySelector(':scope > .komi-card-quick')) {
             const host = makeStatusHost(card);
@@ -236,27 +284,41 @@
         menu.className = 'komi-card-quick-menu';
         menu.setAttribute('role','group');
         menu.setAttribute('aria-label','Выбрать статус');
-        for (const status of allowed) {
+        const selected = ownedStatus(host.dataset.komiQuickId);
+        const compact = host.hasAttribute('data-komi-poster-status');
+        const choices = compact ? ['Смотрю','В планах','Просмотрено'] : [...allowed];
+        if (compact && selected && !choices.includes(selected)) choices.push(selected);
+        if (selected) choices.push('');
+        if (compact && typeof menu.showPopover === 'function') menu.setAttribute('popover','manual');
+        for (const status of choices) {
             const choice = button('');
             choice.dataset.komiQuickStatus = status;
-            choice.textContent = status;
-            choice.setAttribute('aria-label',status);
-            const user = typeof currentUser === 'undefined' ? null : currentUser;
-            const selected = user?.authUserId ? ownedStatus(host.dataset.komiQuickId) : '';
-            choice.setAttribute('aria-pressed',String(selected === status));
+            choice.textContent = status || 'Убрать из списка';
+            if (status) choice.setAttribute('aria-pressed',String(selected === status));
             menu.append(choice);
         }
         host.append(menu);
     }
     function closeMenu(host) {
         const episodeCard = host.closest('.komi-episode-status-card');
-        if (episodeCard && host.classList.contains('is-open')) {
+        if (episodeCard && !host.hasAttribute('data-komi-poster-status') && host.classList.contains('is-open')) {
             episodeCard.classList.remove('komi-actions-open');
             episodeCard.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','false');
         }
         host.classList.remove('is-open');
         host.querySelector('[data-komi-quick-open]')?.setAttribute('aria-expanded', 'false');
         host.querySelector('.komi-card-quick-menu')?.remove();
+    }
+    function positionMenu(menu) {
+        const rect = menu.parentElement.firstElementChild.getBoundingClientRect();
+        const viewport = document.documentElement;
+        const width = menu.offsetWidth;
+        const height = menu.offsetHeight;
+        const left = Math.max(8, Math.min(rect.right - width, viewport.clientWidth - width - 8));
+        const below = rect.bottom + 6;
+        const top = below + height <= viewport.clientHeight - 8 ? below : Math.max(8, rect.top - height - 6);
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
     }
     function toggleMenu(host, origin) {
         if (typeof currentUser === 'undefined' || !currentUser?.authUserId) {
@@ -270,11 +332,16 @@
         host.komiMenuOrigin = origin;
         host.querySelector('[data-komi-quick-open]')?.setAttribute('aria-expanded','true');
         const episodeCard = host.closest('.komi-episode-status-card');
-        if (episodeCard && !desktop.matches) {
+        if (episodeCard && !desktop.matches && !host.hasAttribute('data-komi-poster-status')) {
             episodeCard.classList.add('komi-actions-open');
             episodeCard.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded','true');
         }
-        host.querySelector('[data-komi-quick-status]')?.focus({preventScroll:true});
+        const menu = host.querySelector('.komi-card-quick-menu');
+        if (menu.hasAttribute('popover')) {
+            menu.showPopover();
+            positionMenu(menu);
+        }
+        (menu.querySelector('[aria-pressed="true"]') || menu.firstElementChild)?.focus({preventScroll:true});
     }
     function closeMenus(except) {
         document.querySelectorAll('.komi-card-quick.is-open').forEach(host => {
@@ -288,6 +355,16 @@
             card.querySelector('[data-komi-card-actions]')?.setAttribute('aria-expanded', 'false');
         });
     }
+    function followOpenMenu() {
+        const menu = document.querySelector('[data-komi-poster-status].is-open > [popover]');
+        if (menu) positionMenu(menu);
+    }
+    window.addEventListener('resize',followOpenMenu,{passive:true});
+    document.addEventListener('scroll',followOpenMenu,{capture:true,passive:true});
+    document.addEventListener('pointerdown',event => {
+        if (!event.target.closest?.('.komi-card-quick')) closeMenus();
+    });
+    document.addEventListener('focusin',event => closeMenus(event.target.closest?.('.komi-card-quick')));
     document.addEventListener('pointerover', event => {
         if (desktop.matches && event.pointerType !== 'touch')
             ensureCardActions(event.target.closest?.(cardSelector));
@@ -335,7 +412,7 @@
         const animeId = String(host.dataset.komiQuickId || '');
         const status = choice.dataset.komiQuickStatus;
         closeMenus();
-        if (!/^[1-9][0-9]{0,14}$/.test(animeId) || !allowed.has(status)) return;
+        if (!/^[1-9][0-9]{0,14}$/.test(animeId) || (status ? !allowed.has(status) : !ownedStatus(animeId))) return;
         (host.komiMenuOrigin || host.querySelector('[data-komi-quick-open]'))?.focus({preventScroll:true});
         if (typeof setAnimeStatus === 'function') void setAnimeStatus(animeId, status);
     }, true);

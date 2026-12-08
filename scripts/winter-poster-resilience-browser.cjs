@@ -96,12 +96,17 @@ const decode = request => {
     await quiet.waitFor({timeout:6500});
     const hungSince=()=>performance.now()-requested.find(hit=>hit.id==='759' && hit.source==='cdn').at;
     assert.ok(hungSince()>=4250 && hungSince()<5750,'Shimmer should stop near 4.8s; observed '+Math.round(hungSince())+'ms');
-    assert.deepEqual(await quiet.evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).backgroundImage]),['none','none']);
+    assert.deepEqual(await quiet.evaluate(el=>[getComputedStyle(el).animationName,getComputedStyle(el).backgroundImage,
+      getComputedStyle(el.parentElement,'::before').animationName]),['none','none','none']);
     await lookup('759','fallback').waitFor({state:'attached',timeout:6500});
     assert.ok(hungSince()>=7900 && hungSince()<9700,'Hard timeout should settle near 8.5s; observed '+Math.round(hungSince())+'ms');
     assert.deepEqual(await rect('759'),size,'Timeout must not resize the poster slot');
-    assert.match(await card('759').evaluate(el=>getComputedStyle(el).backgroundImage),/gradient/,'Settled fallback paints the stable card background');
-    assert.equal(await lookup('759','fallback').getAttribute('src'),'/anime-artwork.svg');
+    const fallback = lookup('759','fallback');
+    assert.equal(await fallback.getAttribute('src'),'/anime-artwork.svg');
+    await page.waitForFunction(()=>document.querySelector('#winter-picks [data-komi-anime-id="759"] img[data-komi-poster-state="fallback"]')?.naturalWidth > 0);
+    assert.equal(await fallback.isVisible(),true);
+    assert.equal(await fallback.evaluate(el=>getComputedStyle(el).opacity),'1','Settled fallback artwork is visible');
+    assert.notEqual(await card('759').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Settled slot retains an opaque backing');
     const slowCdn=lookup('35839','ready');
     await slowCdn.waitFor({timeout:6500});
     assert.match(await slowCdn.getAttribute('src'),/^https:\/\/wsrv\.nl\//);

@@ -43,12 +43,21 @@ test('Watch Party Obsidian: genuine sync, grayscale stack, safe copy, responsive
                 _supabase={rpc:async(name,{action,args})=>window.failPartyReads && name==='komi_party' && ['read','heartbeat'].includes(action)
                     ? {error:{message:'fixture offline'}} : {data:name==='komi_party_presence'
                         ? [...Array(8)].map((_,index)=>({username:'partyuser_'+index,displayName:'Участник '+index,host:index===4,avatarUrl:origin+artwork}))
-                        : name==='komi_party' ? (action==='state' ? Object.assign(room,args) : room) : []},
+                        : name==='komi_party' ? (action==='list' ? [room] : action==='state' ? Object.assign(room,args) : room) : []},
                     from:()=>({select:()=>({in:()=>Promise.resolve({data:[]})})})};
                 window.testClipboard='';
                 Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.testClipboard=value;}}});
-                await enterParty(room);
+                await openWatchPartyHub('1');
             },{origin,artwork});
+            const lobby=page.locator('.komi-party-lobby');
+            const activeRoom=lobby.getByRole('button',{name:/Присоединиться/});
+            await activeRoom.waitFor();
+            assert.equal(await lobby.locator('#partyAnimePick').inputValue(),'1');
+            assert.equal(await activeRoom.getByText('В эфире').count(),1);
+            assert.equal(await activeRoom.getByRole('img',{name:'Приватная комната'}).count(),1);
+            assert.equal(await activeRoom.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
+            assert.equal(await activeRoom.locator('.komi-party-lobby-join').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(244, 244, 246)');
+            await activeRoom.click();
             const header=page.locator('.komi-party-room-header');
             const layout=page.locator('.komi-party-room-layout');
             const badge=header.locator('#partySyncBadge');

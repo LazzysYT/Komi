@@ -167,7 +167,7 @@ module.exports = async function animePage(req,res) {
     const scheduleNote=Number.isSafeInteger(scheduledNumber)&&scheduledNumber>lastAvailable&&Number.isFinite(scheduledAt)
       ? 'Серия '+scheduledNumber+' по расписанию: '+new Date(scheduledAt).toLocaleString('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' (UTC). Озвучка может появиться позже.':'';
     const external = needsExternalPlayerNotice(availableEpisodes,rawId);
-    const watchLabel=count?'Смотреть':'Список серий';
+    const watchLabel=count?'▷ Смотреть онлайн':'Список серий';
     const resumeEntries = html(JSON.stringify(playable.map(({season,number,slots})=>({season,number,slots}))));
     const showWatchAction = count > 0 || (!player.isQuarantinedCvhAnime(rawId) && !player.announcedRelease(data,year));
     const externalNotice=external
@@ -213,10 +213,12 @@ module.exports = async function animePage(req,res) {
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="/komi-journey.css?v=20261205-chrome">
-<link rel="stylesheet" href="/komi-mobile.css?v=20261207-monochrome-layout">
+<link rel="stylesheet" href="/komi-mobile.css?v=20261207-monochrome-layout-quiet-posters">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261207-cinema-controls">
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261207-monochrome-layout">
-<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261206-bento-relations">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261207-monochrome-title-backdrop">
+<link rel="stylesheet" href="/komi-comments.css?v=20261207-monochrome-title">
+<link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261207-monochrome-saved-play-lobby">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="KomiAnime">
 <meta property="og:title" content="${richTitle}">
@@ -232,9 +234,10 @@ module.exports = async function animePage(req,res) {
 <script defer src="/komi-ref-capture.js?v=20261121"></script>
 <script defer src="/poster-cache-client.js?v=20261205-ui-polish"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-<script defer src="/catalog-quick-actions.js?v=20261205-cinema-unified"></script>
+<script defer src="/catalog-quick-actions.js?v=20261207-monochrome-cards"></script>
 <script defer src="/player-core.js?v=20261206-resume"></script>
-<script defer src="/komi-title-status.js?v=20261206-bento-sync"></script>
+<script defer src="/komi-comments.js?v=20261207-title-comments"></script>
+<script defer src="/komi-title-status.js?v=20261207-title-comments-auth"></script>
 <script defer src="/anime-details.js?v=20261206-bento-relations"></script>
 <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
 <script type="application/ld+json">${jsonLd}</script>
@@ -245,18 +248,24 @@ module.exports = async function animePage(req,res) {
 <a href="/?watch-party=1" aria-label="Watch Party"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#tv"/></svg><span>Watch Party</span></a>
 <a href="/#mine" aria-label="Списки"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#bookmark"/></svg><span>Списки</span></a>
 <a href="/profile" aria-label="Профиль"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg><span>Профиль</span></a></nav></header><main>
-<div class="komi-title-backdrop" aria-hidden="true"><img src="${html(poster)}" alt="" referrerpolicy="no-referrer"></div>
+${originalPoster !== '/anime-artwork.svg' ? '<div class="komi-title-backdrop" aria-hidden="true"><img src="'+html(poster)+'" alt="" referrerpolicy="no-referrer"></div>' : ''}
+<aside class="komi-title-sidebar" aria-label="Постер и действия">
 <div class="komi-journey-detail-art" data-poster-loading><img id="komiSeoPoster" data-komi-poster src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
-<article><h1>${html(title)}</h1>${original && original !== title ? '<p class="komi-title-original">'+html(original)+'</p>' : ''}<ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
 <div class="actions komi-journey-title-actions">${showWatchAction ? '<a class="action primary" id="komiTitleWatchAction" data-resume-entries="'+resumeEntries+'" data-explicit-episode="'+(exactEpisode?'1':'0')+'" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}
+${count ? '<a class="action komi-title-party" href="/?watch-party=1&amp;title='+rawId+'">Watch Party</a>' : ''}
 <a class="action" id="komiTitleListLink" href="/?anime=${rawId}&amp;list=1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>В список</a>
 <div class="komi-title-status" id="komiTitleStatus" data-anime-id="${rawId}" data-anime-title="${html(title)}" hidden>
 <button type="button" class="action komi-card-quick-toggle komi-title-status-button" aria-label="Статус просмотра" aria-expanded="false" aria-controls="komiTitleStatusMenu">В список</button>
 <div class="komi-card-quick-menu" id="komiTitleStatusMenu" role="group" aria-label="Статус просмотра" hidden></div>
 </div></div>
-<p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p>
-<section class="komi-title-bento" aria-label="Характеристики аниме">${bento.map(([label,value])=>'<div class="komi-title-bento-cell" title="'+html(label+': '+(value || '—'))+'"><small>'+html(label)+'</small><strong>'+html(value || '—')+'</strong></div>').join('')}</section>
-<details id="komiSeoRelations" open><summary>Сезоны и связанные фильмы</summary><p role="status"></p><ul><li data-komi-current-relation><div class="komi-title-relation-current" aria-current="page"><span class="komi-title-relation-art" aria-hidden="true">K<img src="${html(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><small>Текущий тайтл${year ? ' · '+html(year) : ''}</small><strong>${html(title)}</strong></span></div></li></ul></details>
+<p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p></aside>
+<article><h1>${html(title)}</h1>${original && original !== title ? '<p class="komi-title-original">'+html(original)+'</p>' : ''}<ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
+<dl class="komi-title-bento" aria-label="Характеристики аниме">${bento.map(([label,value])=>'<div class="komi-title-bento-cell"><dt>'+html(label)+'</dt><dd>'+html(value || '—')+'</dd></div>').join('')}
+${translations ? '<div class="komi-title-bento-cell"><dt>Озвучка</dt><dd>'+translations+(coverage.size>8?' и ещё '+(coverage.size-8):'')+'</dd></div>' : ''}</dl>
+<section class="komi-title-description" aria-label="Описание"><p>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
+${previewEnd < description.length ? '<details><summary>Полное описание</summary><p>'+html(description)+'</p></details>' : ''}
+</section>
+<details id="komiSeoRelations" open><summary>Связанное и хронология</summary><p role="status"></p><ul><li data-komi-current-relation><div class="komi-title-relation-current" aria-current="page"><span class="komi-title-relation-art" aria-hidden="true">K<img src="${html(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><small>Текущий тайтл${year ? ' · '+html(year) : ''}</small><strong>${html(title)}</strong></span></div></li></ul></details>
 ${seasons.length > 1 ? '<nav class="komi-journey-seasons" aria-label="Сезоны">' + seasons.map(number => {
   const first=playable.find(episode=>episode.season===number);
   return first ? '<a class="action" href="'+episodeUrl(first)+'"'+(number===(exactEpisode?.season || seasons[0])?' aria-current="true"':'')+'>Сезон '+number+'</a>' : '';
@@ -267,15 +276,10 @@ ${scheduleNote?'<p role="status">'+html(scheduleNote)+'</p>':''}
 ${externalNotice}
 
 
-${translations ? '<p>Перевод по доступным сериям: '+translations+(coverage.size>8?' и ещё '+(coverage.size-8):'')+'</p>' : ''}
-
-<section class="komi-title-description" aria-label="Описание"><p>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
-${previewEnd < description.length ? '<details><summary>Полное описание</summary><p>'+html(description)+'</p></details>' : ''}
-</section>
 ${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpisodes">Доступные серии</h2><div class="actions">'+playableLinks+'</div>'+
   (playable.length>24 ? '<a href="'+watchUrl+'">Все серии</a>' : '')+'</section>' : ''}
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
-</article></main><footer class="page-footer" aria-label="О KomiAnime"><nav class="title-breadcrumbs" aria-label="Путь к странице">${breadcrumbLinks}</nav><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
+</article><div id="komiTitleComments"></div></main><footer class="page-footer" aria-label="О KomiAnime"><nav class="title-breadcrumbs" aria-label="Путь к странице">${breadcrumbLinks}</nav><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
     return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
   } catch(e) {
     console.error('SEO anime page:',e.message);

@@ -95,9 +95,14 @@ test('watched collection uses current cards; its play button and history open th
         assert.equal(await card.locator('.komi-discovery-card').getAttribute('href'), '/anime/' + id);
         assert.equal(await page.getByRole('button', { name: /На повтор/ }).count(), 2, 'folder and its delete control remain');
         assert.equal(await page.getByRole('textbox', { name: 'Поиск в коллекции' }).isVisible(), true);
-        if (width >= 768) await card.hover();
-        else await card.getByRole('button',{name:'Действия: Тайтл из просмотренных',exact:true}).tap();
-        await card.getByRole('button', { name: 'Смотреть: Тайтл из просмотренных' }).click();
+        const play = card.getByRole('button', { name: 'Смотреть: Тайтл из просмотренных', exact:true });
+        if (width >= 768) {
+          await card.hover();
+          await play.click();
+        } else {
+          assert.equal(await play.evaluate(el=>el.classList.contains('komi-saved-card-play')),true);
+          await play.tap();
+        }
 
         const watch = page.locator('#watchModal.komi-watch-page.active');
         const frame = watch.locator('.komi-cinema-v7 .player-wrapper iframe');

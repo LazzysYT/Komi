@@ -155,14 +155,14 @@ function toggleKomiPartyFullscreen() {
     }
 }
 
-async function openWatchPartyHub() {
+async function openWatchPartyHub(titleId = '') {
     if (!partySignedIn()) return;
     if (partyRoom) await leaveWatchPartyRoom();
     ++partyGeneration;
     const lobbyOwner = currentUser.authUserId;
     partyPanel(
         '<div class="komi-party-lobby"><header class="komi-party-lobby-head">'+
-        '<div><p class="komi-party-lobby-kicker">КИНОЗАЛ KOMI</p><h2 id="partyLobbyTitle">Смотреть вместе</h2>'+
+        '<div><h2 id="partyLobbyTitle">Watch Party</h2>'+
         '<p>Создайте комнату или присоединитесь к друзьям.</p></div>'+
         '<button type="button" class="modal-close" data-komi-onclick="leaveWatchPartyRoom()" aria-label="Закрыть">×</button></header>'+
         '<div class="komi-party-lobby-grid"><form id="partyCreateForm" class="komi-party-lobby-card">'+
@@ -171,7 +171,8 @@ async function openWatchPartyHub() {
         '<label for="partyAnimePick">Аниме для просмотра</label><select id="partyAnimePick" name="anime" required></select>'+
         '<small id="partyAnimeResultStatus" role="status"></small>'+
         '<label for="partyRoomName">Название комнаты</label><input id="partyRoomName" name="room" maxlength="100" placeholder="Совместный просмотр">'+
-        '<label class="komi-party-lobby-private"><input type="checkbox" name="private"><span>Только по приглашению</span></label>'+
+        '<label class="komi-party-lobby-private"><input type="checkbox" name="private">'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Только по приглашению</span></label>'+
         '<details><summary>Как работает синхронизация</summary><p>Во встроенном плеере общие пауза и перемотка. Во внешнем плеере общие только серия и источник.</p></details>'+
         '<button type="submit" class="btn-glow" disabled>Создать комнату</button></form>'+
         '<section class="komi-party-lobby-card" aria-label="Доступные комнаты"><div class="komi-party-lobby-listhead">'+
@@ -188,24 +189,53 @@ async function openWatchPartyHub() {
     const refreshButton = document.getElementById('partyRefreshRooms');
     const normalize = value => String(value || '').trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
     const available = animeList.filter(anime => (anime.episodeCount || anime.episodes?.length || 0) > 0);
-    let creating = false, refreshing = false;
-    function updateAnimeChoices() {
+    const requestedTitle = /^[1-9][0-9]{0,11}$/.test(titleId) ? String(titleId) : '';
+    let creating = false, refreshing = false, pickerTouched = false;
+    function updateAnimeChoices(preferred = animeSelect.value, autoSelect = true) {
         const term = normalize(search.value);
-        const previous = animeSelect.value;
         const matching = available.filter(item => normalize(item.title).includes(term));
-        const choices = matching.slice(0,150).map(item => new Option(item.title || 'Аниме',String(item.id)));
+        const selected = matching.find(item=>String(item.id) === preferred);
+        const shown = selected ? [selected,...matching.filter(item=>item !== selected)].slice(0,150) : matching.slice(0,150);
+        const choices = shown.map(item => new Option(item.title || 'Аниме',String(item.id)));
         const placeholder = new Option(choices.length ? 'Выберите аниме' : 'Ничего не найдено','');
         placeholder.disabled = true;
         animeSelect.replaceChildren(placeholder,...choices);
-        animeSelect.value = choices.some(item => item.value === previous) ? previous : (choices.length === 1 ? choices[0].value : '');
+        animeSelect.value = selected ? preferred : (autoSelect && choices.length === 1 ? choices[0].value : '');
         animeSelect.disabled = creating || !choices.length;
         submitButton.disabled = creating || !animeSelect.value;
         resultStatus.textContent = !choices.length ? 'Попробуйте другое название.' :
             matching.length > choices.length ? 'Показаны первые 150. Уточните название для поиска.' : '';
     }
-    search.addEventListener('input',updateAnimeChoices);
-    animeSelect.addEventListener('change',() => {submitButton.disabled=creating || !animeSelect.value;});
-    updateAnimeChoices();
+    search.addEventListener('input', () => {
+        pickerTouched = true;
+        updateAnimeChoices();
+    });
+    animeSelect.addEventListener('change', () => {
+        pickerTouched = true;
+        submitButton.disabled = creating || !animeSelect.value;
+    });
+    // A Details deep link must not silently select a different title, even if
+    // exactly one unrelated title is available in the first catalog batch.
+    updateAnimeChoices(requestedTitle, !requestedTitle);
+    if (requestedTitle && !animeSelect.value && typeof ensureKomiAnimeDetails === 'function') {
+        const candidate = {id:requestedTitle,shikimoriId:Number(requestedTitle)};
+        const isCurrentPicker = () => createForm.isConnected &&
+            currentUser?.authUserId === lobbyOwner && !pickerTouched;
+        const unavailable = () => {
+            if (isCurrentPicker()) resultStatus.textContent = 'Аниме по ссылке недоступно. Выберите другое название.';
+        };
+        resultStatus.textContent = 'Загружаем аниме по ссылке…';
+        void ensureKomiAnimeDetails(candidate).then(() => {
+            if (!isCurrentPicker()) return;
+            if (!candidate.episodes?.length) {
+                unavailable();
+                return;
+            }
+            if (!available.some(item => String(item.id) === requestedTitle)) available.unshift(candidate);
+            if (!animeList.some(item => String(item.id) === requestedTitle)) animeList.push(candidate);
+            updateAnimeChoices(requestedTitle, false);
+        }).catch(unavailable);
+    }
 
     async function refreshRooms() {
         if (refreshing) return;
@@ -230,10 +260,17 @@ async function openWatchPartyHub() {
                 name.textContent = room.name || 'Совместный просмотр';
                 const anime = document.createElement('small');
                 anime.textContent = titleById.get(String(room.anime_id)) || 'Комната просмотра';
-                text.append(name,anime);
+                if (room.private === true || room.is_private === true) {
+                    const lock = createPartyLock();
+                    name.prepend(lock, ' ');
+                }
+                const live = document.createElement('span');
+                live.className = 'komi-party-live';
+                live.textContent = 'В эфире';
+                text.append(live,name,anime);
                 const action = document.createElement('span');
                 action.className = 'komi-party-lobby-join';
-                action.textContent='Войти';
+                action.textContent='Присоединиться';
                 row.append(text,action);
                 row.addEventListener('click',async()=>{
                     if(list.querySelector('[aria-busy="true"]'))return;
@@ -270,6 +307,21 @@ async function openWatchPartyHub() {
             }
         }
     };
+}
+
+function createPartyLock() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const lock = document.createElementNS(ns,'svg');
+    const path = document.createElementNS(ns,'path');
+    lock.setAttribute('viewBox','0 0 24 24');
+    lock.setAttribute('aria-label','Приватная комната');
+    lock.setAttribute('role','img');
+    lock.setAttribute('fill','none');
+    lock.setAttribute('stroke','currentColor');
+    lock.setAttribute('stroke-width','1.6');
+    path.setAttribute('d','M8 10V7a4 4 0 0 1 8 0v3m-9 0h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z');
+    lock.append(path);
+    return lock;
 }
 
 async function createWatchPartyFromAnime(animeId, name = '', privateRoom = false, episodeIndex = null, source = '', startPosition = 0) {
