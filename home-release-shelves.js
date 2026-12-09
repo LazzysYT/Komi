@@ -116,7 +116,7 @@
         : ' src="' + escape(source) + '"') +
       (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : '') +
       (!directLoad ? ' data-komi-home-poster' : '') +
-      (!directLoad && Array.isArray(compact?.alternates) && compact.alternates.length
+      (Array.isArray(compact?.alternates) && compact.alternates.length
         ? ' data-poster-alternates="' + escape(JSON.stringify(compact.alternates)) + '"' : '') +
       ' width="80" height="120" alt="" loading="lazy" decoding="async" fetchpriority="low"' +
       (typeof compact?.direct === 'string' && /^https:\/\//i.test(compact.direct) ? ' data-poster-direct="' + escape(compact.direct) + '"' : '') +
@@ -242,10 +242,15 @@
     const choice = context.selectedDay === '' || daySet.has(context.selectedDay) ? context.selectedDay : undefined;
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
-    if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) {
+    if (!weekEntries.length) {
+      const status = context.scheduleLoading ? 'Загружаем расписание…' :
+        context.scheduleError ? 'Не удалось обновить расписание.' : 'Расписание ближайших серий обновляется автоматически';
+      const retry = context.scheduleLoading || context.scheduleError
+        ? '<button type="button" class="komi-home-all komi-home-schedule-refresh" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
+          (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + ' aria-label="Обновить расписание">Обновить</button>' : '';
       return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice" tabindex="-1"' + choiceAttribute +
         ' aria-labelledby="komiHomeUpcomingTitle"><h2 class="komi-home-calendar-notice-title" id="komiHomeUpcomingTitle">Календарь серий</h2>' +
-        '<p role="status">Расписание ближайших серий обновляется автоматически</p></section>';
+        '<p role="status">' + status + '</p>' + retry + '</section>';
     }
     const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
     const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
