@@ -45,7 +45,7 @@ function storefront() {
   return {scope,html:scope.KomiHomeDiscovery.render(context)};
 }
 
-test('the actual first-paint seed renders five complete editorial summaries and separate metadata badges', () => {
+test('the actual first-paint seed renders five full cleaned synopses and separate metadata badges', () => {
   const {scope,html} = storefront();
   const hero = html.match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)[0];
   const slides = hero.match(/<article\b[\s\S]*?<\/article>/g).filter(slide=>slide.includes('data-komi-anime-id='));
@@ -53,10 +53,12 @@ test('the actual first-paint seed renders five complete editorial summaries and 
   assert.equal(slides.length,5);
   slides.forEach((slide,i) => {
     const text = slide.match(/<p class="komi-hub-description line-clamp-3"[^>]*>(.*?)<\/p>/)[1];
-    const expected = description.hero(featured[i].id, featured[i].desc);
-    assert.equal(text,expected);
-    assert.ok(text.length <= description.HERO_LIMIT);
-    assert.ok(text.endsWith('.'));
+    const expected = description.hero(featured[i].id, featured[i].desc,{live:true});
+    const escaped = expected.replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    assert.equal(featured[i].komiFullDescription,true);
+    assert.equal(text,escaped);
+    assert.ok(expected.length > 600,'the full seed synopsis replaces the old 600-character excerpt');
+    assert.match(expected,/[.!?…]$/);
     assert.doesNotMatch(text,/\[(?:\/?character|\/?c)| \./);
     assert.match(slide,/<div class="hero-meta"><span>★ \d+\.\d{2}<\/span> <span>2026<\/span> <span>(?:TV|ONA|ona)<\/span><\/div>/);
   });
