@@ -43,7 +43,7 @@ test('streaming shelves preserve crawlable recommendations and native catalog li
   assert.match(css,/scroll-snap-type:x proximity/);
   const cards=main.match(/class="komi-discovery-card komi-seo-card"/g)||[];
   assert.ok(cards.length>0 && cards.length<=12);
-  assert.match(main,/komiStaticRecommendationsTitle/);
+  assert.match(main,/id="home-recommendations-title"/);
   assert.match(main,/<section id="shop"/);
   assert.match(main,/href="\/catalog\?genre=/);
   assert.doesNotMatch(main,/id="anime-grid"|data-komi-more-filters|komi-boot-resume/);
