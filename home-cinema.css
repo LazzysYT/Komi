@@ -725,3 +725,5 @@ body.komi-media-hub #mainContainer .komi-home-calendar-notice .komi-home-schedul
 /* A browser's broken-image alt rendering must never become visible card copy. */
 body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) { background-color: #111116; }
 body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) > img { color: transparent; }
+
+body.komi-media-hub #mainContainer .komi-static-hero-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
