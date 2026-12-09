@@ -233,8 +233,9 @@ test('unverified dates show a compact notice; loading and error retain the refre
       card({id:'43',nextEpisodeAt:later(24*15)}), card({id:'44',releaseStatus:'ongoing'})]]) {
       const html = releases.renderUpcoming({now,animeList,...state});
       if (state.scheduleLoading || state.scheduleError) {
-        assert.match(html,/class="komi-home-calendar-empty"/);
+        assert.match(html,/komi-home-calendar-notice/);
         assert.match(html,/Обновить расписание/);
+        assert.doesNotMatch(html,/komi-home-calendar-days/);
       } else {
         assert.match(html,/komi-home-calendar-notice/);
         assert.match(html,/Расписание ближайших серий обновляется автоматически/);
