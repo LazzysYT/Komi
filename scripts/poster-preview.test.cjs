@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {homePosterSource}=require('../poster-cache-client');
 const root=path.join(__dirname,'..');
 const app=fs.readFileSync(path.join(root,'app-main.js'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -26,11 +27,13 @@ test('static recommendations keep real poster URLs and lazy 2:3 image geometry',
  const posters=[...html.matchAll(/<span class="komi-discovery-poster">(<img[^>]+>)/g)].map(match=>match[1]);
  assert.ok(posters.length>0&&posters.length<=12);
  for(const poster of posters){
-  assert.match(poster,/data-komi-error="poster-error"/);
-  assert.match(poster,/width="240" height="360" loading="lazy"/);
+  assert.match(poster,/data-komi-catalog-poster\b/);
+  assert.doesNotMatch(poster,/data-komi-error="poster-error"/);
+  assert.match(poster,/width="240" height="360"/);
+  assert.match(poster,/loading="lazy"/);
   const direct=poster.match(/data-poster-direct="([^"]+)"/)[1].replace(/&amp;/g,'&');
   const proxy=poster.match(/src="([^"]+)"/)[1].replace(/&amp;/g,'&');
-  assert.equal(new URL(proxy).searchParams.get('url'),direct);
+  assert.equal(proxy,homePosterSource({poster:direct},{catalog:true}).preferred);
  }
 });
 
