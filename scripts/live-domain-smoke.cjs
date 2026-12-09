@@ -148,6 +148,31 @@ fs.mkdirSync(output,{recursive:true});
           assert.ok(initial.cardCount>0&&initial.cardCount<=12,'The recommendation rail must contain real bounded cards');
           const genres=page.locator('.komi-home-discovery .komi-home-genres-section a[data-komi-mood-genre]');
           assert.equal(await genres.count(),8,'Hydrated home must preserve the eight native genre links');
+          if(exactRevision){
+            const tabs=page.locator('.komi-home-genres-section [aria-label="Подборки каталога"] .komi-home-filter-pill');
+            assert.equal(await tabs.count(),5,'Home category tabs must not duplicate the evening preset');
+            assert.equal(await tabs.first().evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
+            assert.equal(await genres.first().evaluate(el=>getComputedStyle(el).fontSize),'12px');
+            for(const selector of ['.komi-home-updated','.komi-home-current-year']){
+              const shelf=page.locator('#mainContainer '+selector);
+              if(await shelf.count())await shelf.first().scrollIntoViewIfNeeded();
+            }
+            const shelfIds=await page.evaluate(()=>['.komi-home-updated','.komi-home-popular','.komi-home-current-year'].map(selector=>{
+              const section=document.querySelector('#mainContainer '+selector);
+              if(!section)return [];
+              const cards=[...section.querySelectorAll('[data-komi-anime-id]')];
+              for(const template of section.querySelectorAll('template[data-komi-lazy-shelf]'))cards.push(...template.content.querySelectorAll('[data-komi-anime-id]'));
+              return [...new Set(cards.map(el=>el.dataset.komiAnimeId).filter(Boolean))];
+            }));
+            assert.ok(shelfIds[1].length>0,'Recommendations must contain titles');
+            assert.equal(shelfIds.flat().length,new Set(shelfIds.flat()).size,'Home shelves must not duplicate title IDs');
+            const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
+            if(await notice.count()){
+              assert.match(await notice.getByRole('status').textContent(),/Расписание ближайших серий обновляется автоматически/);
+              assert.ok((await notice.boundingBox()).height<=48.5,'Empty calendar should be compact');
+            }
+            console.log('PASS production distinct shelves, category tabs, genre chips and compact calendar');
+          }
         }else if(homeContract==='legacy'){
           assert.ok(initial.cardCount>0,'The deployed V8.11 home must contain real anime cards');
         }else{
@@ -222,6 +247,10 @@ fs.mkdirSync(output,{recursive:true});
               assert.equal(direct?.status(),200,'Fresh direct title route failed on '+host);
               assert.equal(new URL(titleTab.url()).pathname,'/anime/52991');
               assert.match(await titleTab.locator('h1').innerText(),/Фрирен/);
+              if(exactRevision&&host==='komianime.online'){
+                await titleTab.waitForFunction(()=>{const img=document.querySelector('.komi-title-backdrop img');return img&&getComputedStyle(img).filter==='blur(48px) saturate(0.15)'&&getComputedStyle(img).opacity==='0.16';},null,{timeout:12000});
+                console.log('PASS production title backdrop');
+              }
               assert.equal(await titleTab.locator('link[rel="canonical"]').getAttribute('href'),
                 'https://komianime.online/anime/52991');
               assert.match(await titleTab.locator('meta[property="og:image"]').getAttribute('content'),
@@ -244,6 +273,11 @@ fs.mkdirSync(output,{recursive:true});
         }
         const posterText=await posterResponse.text();
         assert.ok(posterText.includes('<svg')&&posterText.includes('</svg>'),'Poster fallback must be valid SVG markup');
+        if(exactRevision){
+          assert.match(posterText,/>K<\/text>/);
+          assert.match(posterText,/fill="#111116"/);
+          assert.doesNotMatch(posterText,/Нет обложки|Постер недоступен/);
+        }
         await page.waitForFunction(()=>{
           const image=document.getElementById('rouletteImage');
           return image?.complete && image.naturalWidth>0;
@@ -353,11 +387,23 @@ fs.mkdirSync(output,{recursive:true});
           assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false,
             'Private friends navigation must stay unavailable to guests');
         }
+        if(exactRevision&&width===1440&&homeContract==='storefront'){
+          const dock=page.locator('#komiFriendsDrawer .komi-friends-dock-toggle');
+          await dock.click();
+          await page.waitForFunction(()=>document.getElementById('komiFriendsDrawer').classList.contains('komi-friends-docked')&&localStorage.getItem('komi_friends_dock_v1')==='open');
+          assert.equal(await page.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).marginRight),'320px');
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+        }
         await page.locator('#komiFriendsDrawer .komi-friends-close').count().then(async count=>{
           if(count)await page.locator('#komiFriendsDrawer .komi-friends-close').click();
           else await page.evaluate(()=>closeFriendsDrawer());
         });
         await page.waitForFunction(()=>document.getElementById('komiFriendsDrawer').hasAttribute('inert'));
+        if(exactRevision&&width===1440&&homeContract==='storefront'){
+          await page.waitForFunction(()=>localStorage.getItem('komi_friends_dock_v1')==='closed');
+          assert.notEqual(await page.locator('#mainAppLayoutContainer').evaluate(el=>getComputedStyle(el).marginRight),'320px');
+          console.log('PASS production desktop friends dock and collapse preference');
+        }
         assert.equal(await page.locator('#komiFriendsDrawer').getAttribute('aria-hidden'),'true',
           'Closed friends drawer must be hidden from assistive technologies');
         await page.evaluate(()=>openWatchPartyHub());

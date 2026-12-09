@@ -9,7 +9,7 @@ try { ({chromium} = require('playwright')); } catch {}
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root,name),'utf8');
 
-test('polished homepage clamps the full synopsis and keeps fallback and calendar usable at 375/768/1440', {skip:!chromium,timeout:25000}, async()=>{
+test('polished homepage clamps the full synopsis and keeps fallback and calendar usable at 320/375/390/768/1440', {skip:!chromium,timeout:25000}, async()=>{
   const origin='https://komi-polish.test';
   const scope={URL,Date};
   for (const file of ['anime-description.js','home-release-shelves.js','home-discovery.js'])
@@ -20,7 +20,7 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
     poster:origin+'/anime-artwork.svg',shikiRating:8.8,episodeCount:14,komiDetailsLoaded:true,desc:full};
   const now=new Date(2026,11,8,10).getTime();
   const home=scope.KomiHomeDiscovery.render({animeList:[anime],now,currentSlideIndex:0,
-    year:a=>String(a.year),artwork:a=>a.poster,type:()=> 'Сериал',genres:()=>'',renderCard:()=>''});
+    year:a=>String(a.year),artwork:a=>a.poster,type:()=> 'Сериал',genres:()=>'<div class="komi-home-filter-row" role="group" aria-label="Жанры"><a class="komi-home-filter-pill" href="/catalog?genre=action">Экшен</a></div>',quickCollections:[['all','Все аниме'],['recent','Свежие серии'],['short','На один вечер'],['evening12','На один вечер (до 12 сер.)'],['movies','Фильмы'],['best','Высокая оценка']],renderCard:()=>''});
   const head=[...read('index.html').matchAll(/<link rel="stylesheet" href="\/([^"?]+)\?[^"]+"(?! media="print")[^>]*>/g)]
     .map(([,name])=>'<link rel="stylesheet" href="/'+name+'">').join('');
   const fixture='<section class="komi-home-storefront"><div class="komi-discovery-poster" style="width:105px;aspect-ratio:2/3">'+
@@ -29,7 +29,7 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
     '<body class="komi-media-hub"><main id="mainContainer">'+home+fixture+'</main></body></html>';
   const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
   try {
-    for (const width of [375,768,1440]) {
+    for (const width of [320,375,390,768,1440]) {
       const page=await browser.newPage({viewport:{width,height:950},reducedMotion:'reduce'});
       await page.route('**/*',route=>{
         const url=new URL(route.request().url());
@@ -45,9 +45,15 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
         max:3*parseFloat(s.lineHeight)+2,height:p.getBoundingClientRect().height,scroll:p.scrollHeight,overflow:s.overflow};});
       assert.equal(m.clamp,'3',String(width)); assert.equal(m.overflow,'hidden');
       assert.ok(m.height<=m.max&&m.scroll>m.height, JSON.stringify({width,m}));
+      const tabs=page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
+      assert.equal(await tabs.count(),5);
+      const tab=await tabs.first().evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));
+      assert.deepEqual(tab,{line:'2px',color:'rgb(255, 255, 255)'});
+      const genre=await page.locator('[aria-label="Жанры"] .komi-home-filter-pill').first().evaluate(e=>({font:getComputedStyle(e).fontSize,radius:getComputedStyle(e).borderRadius}));
+      assert.equal(genre.font,'12px'); assert.notEqual(genre.radius,'0px');
       const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
-      assert.equal(await notice.getByRole('status').textContent(),'На неделю нет подтверждённых эфиров.');
-      assert.ok((await notice.boundingBox()).height<=52);
+      assert.equal(await notice.getByRole('status').textContent(),'Расписание ближайших серий обновляется автоматически');
+      assert.ok((await notice.boundingBox()).height<=48);
       assert.equal(await notice.locator('button').count(),0);
       const poster=page.locator('.komi-discovery-poster');
       const styles=await poster.evaluate(e=>({content:getComputedStyle(e,'::before').content,

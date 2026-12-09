@@ -94,3 +94,24 @@ body.komi-media-hub #notifDropdown :is(button,a):focus-visible {outline:2px soli
 @media (prefers-reduced-motion:reduce) {
   body.komi-media-hub :is(#notifDropdown,#komiFriendsDrawer) {transition:none!important}
 }
+
+/* Optional desktop dock. The existing mobile overlay and navigation remain untouched. */
+#komiFriendsDrawer .komi-friends-dock-toggle {display:none}
+@media (min-width:1280px) {
+  body.komi-media-hub:has(#mainContainer :is(.komi-home-discovery,#catalog)) #komiFriendsDrawer .komi-friends-dock-toggle {
+    display:inline-flex; align-items:center; justify-content:center; margin-left:auto;
+    min-height:36px; padding:5px 10px; border:1px solid rgba(255,255,255,.08);
+    border-radius:8px; background:#111116; color:#fafafa; font-size:12px; cursor:pointer;
+  }
+  #komiFriendsDrawer .komi-friends-dock-toggle:is(:hover,:focus-visible){background:#18181f}
+  body.komi-media-hub:has(#mainContainer :is(.komi-home-discovery,#catalog)):has(#komiFriendsDrawer.open.komi-friends-docked) #mainAppLayoutContainer {
+    margin-right:320px!important;
+  }
+  body.komi-media-hub:has(#mainContainer :is(.komi-home-discovery,#catalog)) #komiFriendsDrawer.open.komi-friends-docked {
+    width:320px!important; padding:20px 14px; gap:14px; background:#111116;
+    border-left:1px solid rgba(255,255,255,.08); box-shadow:none;
+  }
+  body.komi-media-hub:has(#mainContainer :is(.komi-home-discovery,#catalog)):has(#komiFriendsDrawer.open.komi-friends-docked) #komiFriendsBackdrop {
+    opacity:0!important; visibility:hidden!important; pointer-events:none!important;
+  }
+}

@@ -36,7 +36,7 @@ test('real catalog cards and stale shared episode links never offer the wrong 32
   const noJs=await browser.newPage({javaScriptEnabled:false});
   await noJs.route('https://**/*',r=>r.abort());
   await noJs.goto(address+'/catalog');
-  assert.match(await noJs.locator(idQuery+' small').innerText(),/^2027 • ONA • Анонс$/);
+  assert.match(await noJs.locator(idQuery+' small').innerText(),/^2027 · ONA · Анонс$/);
   await noJs.close();
   for(const width of [1280,390]) {
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<768,isMobile:width<768,serviceWorkers:'block'});
@@ -61,7 +61,7 @@ test('real catalog cards and stale shared episode links never offer the wrong 32
    await page.goto(address+'/catalog');
    const card=page.locator('#komiCatalogGrid > '+idQuery);
    await card.waitFor();
-   assert.match(await card.locator('small').innerText(),/^2027 • ONA • Анонс$/);
+   assert.match(await card.locator('small').innerText(),/^2027 · ONA · Анонс$/);
    assert.equal(await card.getByRole('button',{name:/Смотреть/}).count(),0);
    await page.goto(address+'/catalog?category=watchable');
    await page.locator('#komiCatalogGrid > [data-komi-anime-id="60567"]').waitFor();

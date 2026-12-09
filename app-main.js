@@ -4324,6 +4324,18 @@ async function komiLoadCatalogPages() {
                 img.src = source;
                 return;
             }
+            // Eager/recommendation cards retry the same bounded HTTPS chain
+            // as observed home and catalog posters.
+            let alternatives = [];
+            try { alternatives = JSON.parse(img.dataset.posterAlternates || '[]'); } catch (_) {}
+            if (Array.isArray(alternatives)) {
+                let index = Number(img.dataset.posterAlternateIndex || 0);
+                while (index < Math.min(5, alternatives.length)) {
+                    const candidate = window.komiNormalizeHomePosterUrl?.(alternatives[index++]);
+                    img.dataset.posterAlternateIndex = String(index);
+                    if (candidate && candidate !== img.src) { img.src = candidate; return; }
+                }
+            }
             img.onerror = null;
             if (!String(img.src).endsWith('/anime-artwork.svg')) img.src = '/anime-artwork.svg';
         }
@@ -4343,25 +4355,29 @@ async function komiLoadCatalogPages() {
             const onHome=variant==='discovery' && deferArtwork;
             const watchRelated=variant==='watch-related';
             const homePoster=onHome && typeof window !== 'undefined' && typeof window.komiHomePosterSource === 'function';
-            const source=homePoster ? window.komiHomePosterSource(anime) : komiCardPosterSource(anime.poster || anime.banner,inCatalog);
+            const source=homePoster ? window.komiHomePosterSource(anime) :
+                typeof window !== 'undefined' && typeof window.komiCatalogCardPosterSource === 'function'
+                    ? window.komiCatalogCardPosterSource(anime,inCatalog)
+                    : komiCardPosterSource(anime.poster || anime.banner,inCatalog);
             const counts=KomiPlayerCore.episodeInventory(anime,id);
             const episodeText=counts.mainCount || counts.extraCount ? KomiPlayerCore.episodeCardLabel(counts,type==='Фильм') :
                 KomiPlayerCore.announcedRelease(anime,year) ? 'Анонс' : inCatalog ? 'Серии не добавлены' : '';
             const facts=[year,type,episodeText];
             const libraryProgress=libraryStatus !== null ? komiLibraryEpisodeProgressData(anime,libraryStatus) : null;
-            const metadata=[...new Set((onHome ? facts.map(value=>String(value ?? '').trim()) : facts).filter(Boolean))]
-                .map(escapeFriendHtml).join(onHome || watchRelated ? ' · ' : ' • ');
+            const metadata=[...new Set(facts.map(value=>String(value ?? '').trim()).filter(Boolean))]
+                .map(escapeFriendHtml).join(' · ');
             const imageAttrs=inCatalog ? (source.preferred==='/anime-artwork.svg' ? 'src' : 'data-komi-poster-src') +
                 '="' + escapeFriendHtml(source.preferred) + '" data-komi-catalog-poster' :
                 (watchRelated || !deferArtwork) ? 'src="' + escapeFriendHtml(source.preferred) + '"' :
                 'src="/anime-artwork.svg" data-komi-lazy-src="' + escapeFriendHtml(source.preferred) + '"';
-            const link='<a class="komi-discovery-card" href="/anime/' + id + '">' +
+            const link='<a class="komi-discovery-card" href="/anime/' + id + '" aria-label="' +
+                [name, metadata, rating ? 'Оценка ' + rating : ''].filter(Boolean).join(' · ') + '">' +
                 '<span class="komi-discovery-poster"><img ' + imageAttrs +
                 ' width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
                 (source.direct ? ' data-poster-direct="' + escapeFriendHtml(source.direct) + '"' : '') +
                 (source.original ? ' data-poster-original="' + escapeFriendHtml(source.original) + '"' : '') +
                 (homePoster ? ' data-komi-home-poster' : '') +
-                (homePoster && source.alternates?.length ? ' data-poster-alternates="' + escapeFriendHtml(JSON.stringify(source.alternates)) + '"' : '') +
+                (source.alternates?.length ? ' data-poster-alternates="' + escapeFriendHtml(JSON.stringify(source.alternates)) + '"' : '') +
                 (inCatalog || homePoster ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
                 (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '') +
                 (libraryProgress ? '<span class="komi-library-cover-progress" aria-hidden="true" style="--komi-library-percent:'+(libraryProgress.count/libraryProgress.total*100)+'%"></span>' : '') +

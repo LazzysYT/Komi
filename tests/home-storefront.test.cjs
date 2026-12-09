@@ -180,7 +180,7 @@ test('anime hero slides offer watching and details and only active artwork has p
   assert.equal((row.match(/<(?:a|button)\b/g)||[]).length,4);
   assert.match(row,/class="komi-hero-party"/);
   assert.match(row,/\/anime\/[1-9]\d*#player/);
-  assert.match(row,/>Смотреть сейчас<\/span>/);
+  assert.match(row,/>Смотреть<\/span>/);
   assert.match(row,/class="komi-hub-info" href="\/anime\/[1-9]\d*"/);
   assert.match(article,/<h2 class="komi-hub-title-text"><a href="\/anime\/[1-9]\d*">/);
  }

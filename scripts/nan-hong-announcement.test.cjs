@@ -46,7 +46,7 @@ test('actual SSR catalog and title render the announcement; a valid future alter
   try {
     let res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
     assert.equal(res.statusCode,200);
-    assert.match(res.body,new RegExp(year+' • ONA • Анонс'));
+    assert.match(res.body,new RegExp(year+' · ONA · Анонс'));
     assert.doesNotMatch(res.body,/32 сер\./);
     res=response(); await anime({method:'GET',query:{id:String(id)}},res);
     assert.equal(res.statusCode,200);
@@ -54,7 +54,7 @@ test('actual SSR catalog and title render the announcement; a valid future alter
     assert.doesNotMatch(res.body,/Доступно серий|Смотреть в KomiAnime|Открыть плеер|#player|Доступен внешний плеер/);
     verified=true;
     res=response(); await catalog({method:'GET',url:'/catalog',query:{}},res);
-    assert.match(res.body,new RegExp(year+' • ONA • 1 сер\\. \\+ 1 доп\\.'));
+    assert.match(res.body,new RegExp(year+' · ONA · 1 сер\\. \\+ 1 доп\\.'));
     res=response(); await anime({method:'GET',query:{id:String(id)}},res);
     assert.match(res.body,/Доступно серий: 1\. Дополнительных выпусков: 1\./);
     assert.match(res.body,/id="komiTitleWatchAction"[^>]*href="\/anime\/60566#player">▷ Смотреть онлайн<\/a>/);

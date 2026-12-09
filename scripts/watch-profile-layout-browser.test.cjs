@@ -304,7 +304,7 @@ test('real episode route uses the shared header and preserves episode, source an
         await page.waitForURL(origin+'/anime/'+id);
         assert.equal(await page.getByRole('heading',{name:longTitle,exact:true}).isVisible(),true);
         assert.equal(await page.locator('#komiSeoRelations .komi-title-relation-current[aria-current="page"]').isVisible(),true);
-        assert.match(await page.locator('.komi-title-backdrop img').evaluate(el=>getComputedStyle(el).filter),/grayscale\(1\) blur/);
+        assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['blur(48px) saturate(0.15)','0.16']);
         assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).filter),'none');
       }
       if([390,320].includes(width)){

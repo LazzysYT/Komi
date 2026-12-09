@@ -28,6 +28,22 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if urlsplit(self.path).path == '/catalog':
+            catalog = os.environ.get('KOMI_LH_CATALOG_PATH')
+            if not catalog or not Path(catalog).is_file():
+                self.send_error(503)
+                return
+            is_gzip = 'gzip' in self.headers.get('Accept-Encoding', '').lower()
+            data = compressed(catalog, Path(catalog).stat().st_mtime_ns) if is_gzip else Path(catalog).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            if is_gzip:
+                self.send_header('Content-Encoding', 'gzip')
+                self.send_header('Vary', 'Accept-Encoding')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         super().do_GET()
 
     def send_head(self):

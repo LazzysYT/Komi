@@ -52,7 +52,12 @@ jobs:
           set -euo pipefail
           export CHROME_PATH="$(command -v google-chrome)"
           export KOMI_LH_FEED_PATH="$RUNNER_TEMP/komi-lighthouse-home-feed.json"
-          node scripts/lighthouse-home-feed.cjs "$KOMI_LH_FEED_PATH"
+          if [ "$DEVICE" = mobile ]; then
+            export KOMI_LH_CATALOG_PATH="$RUNNER_TEMP/komi-lighthouse-catalog.html"
+            node scripts/lighthouse-home-feed.cjs "$KOMI_LH_FEED_PATH" "$KOMI_LH_CATALOG_PATH"
+          else
+            node scripts/lighthouse-home-feed.cjs "$KOMI_LH_FEED_PATH"
+          fi
           python3 scripts/lighthouse-static-server.py > /tmp/komi-lighthouse-server.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -63,6 +68,11 @@ jobs:
           if [ "$DEVICE" = desktop ]; then args+=(--preset=desktop); fi
           "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" https://komianime.online/ "${args[@]}" --output-path=./lighthouse-results/production.json
           "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" http://127.0.0.1:8765/ "${args[@]}" --save-assets --output-path=./lighthouse-results/candidate.json
+          if [ "$DEVICE" = mobile ]; then
+            curl -fsS http://127.0.0.1:8765/catalog -o /dev/null
+            "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" https://komianime.online/catalog "${args[@]}" --output-path=./lighthouse-results/production-catalog.json
+            "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" http://127.0.0.1:8765/catalog "${args[@]}" --output-path=./lighthouse-results/candidate-catalog.json
+          fi
           node <<'NODE'
           const fs=require('node:fs');
           const out=['## Lighthouse '+process.env.DEVICE,'','Local candidate tests the release configuration using minification, gzip and one live public feed response fetched before Lighthouse. This isolates browser performance; Vercel latency and headers require a separate protected-preview audit.','', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |','| --- | ---: | ---: | ---: | ---: |'];
@@ -83,11 +93,22 @@ jobs:
               console.log('Largest network resources:', (a['network-requests']?.details?.items||[]).filter(x=>Number.isFinite(x.transferSize)).sort((x,y)=>y.transferSize-x.transferSize).slice(0,8).map(x=>({url:String(x.url).split('?')[0],bytes:x.transferSize})));
             }
           }
-          out.push('', 'Target: 90+ (candidate). A local score is not a verified production score.');
+          let catalogScore;
+          if(process.env.DEVICE==='mobile'){
+            out.push('', '## Catalog (mobile)', '', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |', '| --- | ---: | ---: | ---: | ---: |');
+            for(const name of ['production-catalog','candidate-catalog']){
+              const r=JSON.parse(fs.readFileSync('lighthouse-results/'+name+'.json','utf8'));
+              if(r.runtimeError || !Number.isFinite(r.categories?.performance?.score) || new URL(r.finalDisplayedUrl||r.finalUrl).pathname!=='/catalog') throw Error(name+': no valid catalog result');
+              const score=Math.round(r.categories.performance.score*100),a=r.audits;
+              out.push('| '+name+' | '+score+' | '+Math.round(a['largest-contentful-paint'].numericValue)+' | '+Math.round(a['total-blocking-time'].numericValue)+' | '+a['cumulative-layout-shift'].numericValue.toFixed(3)+' |');
+              if(name==='candidate-catalog')catalogScore=score;
+            }
+          }
+          out.push('', 'Target: 90+ (candidate home and mobile catalog). Local scores are not verified production scores.');
           const report=out.join('\n')+'\n';
           console.log(report);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
-          if(candidateScore<90) process.exitCode=1;
+          if(candidateScore<90 || (process.env.DEVICE==='mobile' && !(catalogScore>=90))) process.exitCode=1;
           NODE
       - name: Save performance reports
         if: always()

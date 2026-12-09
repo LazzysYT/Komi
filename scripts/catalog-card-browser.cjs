@@ -91,9 +91,9 @@ const style=node=>{
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
    assert.deepEqual(await stat.evaluate(style),homeStyle);
-   assert.equal(await stat.locator('small').textContent(),'2026 • Фильм');
+   assert.equal(await stat.locator('small').textContent(),'2026 · Фильм');
    assert.equal(await stat.locator('a.komi-discovery-card').getAttribute('href'),'/anime/4001');
-   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 • Сериал • 64 сер. + 4 доп.');
+   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
    await plain.close();
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:touch,isMobile:touch});
    const errors=[];
@@ -110,8 +110,8 @@ const style=node=>{
    const first=list.first();
    assert.equal(await list.count(),touch?24:48);
    assert.deepEqual(await first.evaluate(style),homeStyle);
-   assert.equal(await first.locator('small').textContent(),'2026 • Фильм');
-   assert.equal(await list.filter({has:page.locator('a.komi-discovery-card[href="/anime/4002"]')}).locator('small').textContent(),'2026 • Сериал • 64 сер. + 4 доп.');
+   assert.equal(await first.locator('small').textContent(),'2026 · Фильм');
+   assert.equal(await list.filter({has:page.locator('a.komi-discovery-card[href="/anime/4002"]')}).locator('small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
    assert.ok(await list.locator('a.komi-discovery-card[href="/anime/4002"]').evaluate(link=>{
      const title=link.querySelector('strong');
      const metadata=link.querySelector('small');

@@ -62,6 +62,10 @@ test('silver card treatment retains artwork and ownership, and tilts only with a
     if(shouldTilt){
      await p.waitForFunction(el=>el.classList.contains('kc-tilt-active')&&!!el.style.getPropertyValue('--kc-tilt-y'),await tile.elementHandle());
      assert.match(await tile.evaluate(e=>e.style.getPropertyValue('--kc-tilt-y')),/[1-9][.0-9]*deg$/);
+     if(await tile.evaluate(e=>e.matches('.kcs-tile'))){
+      assert.equal(await border(tile),'rgba(255, 255, 255, 0.28)');
+      assert.ok(await tile.evaluate(e=>['--kc-tilt-x','--kc-tilt-y'].every(p=>Math.abs(parseFloat(e.style.getPropertyValue(p)))<=6)));
+     }
      assert.match(await tile.evaluate(e=>getComputedStyle(e,'::after').animationName),/kc-chrome-shift/);
      assert.ok(await tile.evaluate(e=>parseFloat(e.style.getPropertyValue('--kc-glare-x'))>65&&parseFloat(e.style.getPropertyValue('--kc-glare-y'))<40));
      assert.equal(await tile.locator('.komi-tilt-foil').count(),0);

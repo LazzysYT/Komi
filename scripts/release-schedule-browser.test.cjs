@@ -157,9 +157,9 @@ test('schedule opens directly, filters by local day and retains known dates afte
         window.KomiHomeReleases.updateUpcoming(storefront,{animeList:[]});
       });
       const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
-      await notice.getByRole('status').filter({hasText:'нет подтверждённых эфиров'}).waitFor();
+      await notice.getByRole('status').filter({hasText:'Расписание ближайших серий обновляется автоматически'}).waitFor();
       assert.equal(await notice.getByRole('button').count(),0);
-      assert.ok(await notice.evaluate(el=>el.getBoundingClientRect().height <= 52));
+      assert.ok(await notice.evaluate(el=>el.getBoundingClientRect().height <= 48));
       await page.close();
     }
   } finally { await browser.close(); }

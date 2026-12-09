@@ -69,12 +69,13 @@ function card(row, original, eager, high, interactive) {
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
-  const metadata = [year, type, episodeText].filter(Boolean).join(' • ');
+  const metadata = [year, type, episodeText].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
   const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
   return '<article class="komi-catalog-card' + (interactive ? ' komi-motion-card' : '') +
     ' komi-editorial-card komi-poster-card" data-komi-anime-id="' + row.shikimori_id + '"' +
     (interactive && watchReady ? ' data-komi-card-watch="link"' : '') +
-    '><div class="komi-poster-card-body"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id + '">'
+    '><div class="komi-poster-card-body"><a class="komi-discovery-card komi-seo-card" href="/anime/' + row.shikimori_id +
+    '" aria-label="' + html([name, metadata, rating ? 'Оценка ' + rating : ''].filter(Boolean).join(' · ')) + '">'
     + '<span class="komi-discovery-poster"><img ' + imageAttribute + '="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')

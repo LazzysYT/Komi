@@ -1,7 +1,7 @@
 /* Title routes are standalone documents. Keep art colorful, UI neutral. */
 body.komi-journey-detail { background: #09090d; color: #f4f4f6; }
 body.komi-journey-detail main { grid-template-columns: minmax(180px,300px) minmax(0,1fr); }
-body.komi-journey-detail .komi-title-backdrop img { filter: grayscale(1) blur(24px); opacity: .14; }
+body.komi-journey-detail .komi-title-backdrop img { filter: blur(48px) saturate(.15); opacity: .16; }
 body.komi-journey-detail .komi-title-backdrop::after {
   background: linear-gradient(to top,#09090d,transparent 82%),
     linear-gradient(to right,#09090d,transparent 19%,transparent 81%,#09090d);
