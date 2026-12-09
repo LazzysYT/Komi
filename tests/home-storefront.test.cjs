@@ -308,3 +308,28 @@ test('fresh shelf preflight uses the captured scroll offset, without forcing lay
  assert.equal(scrollReads,0,'use the opening scroll offset without rereading from DOM');
  assert.equal(rectReads,1,'only the necessary pre-mutation anchor rect is read');
 });
+
+
+test('generated home HTML has unique IDs, separated metadata and a truthful compact schedule',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const shelves=html.split('<!-- komi-static-public-shelves -->')[1]?.split('<!-- /komi-static-public-shelves -->')[0];
+ assert.ok(shelves,'generated public shelves must exist before JavaScript');
+ const ids=[...shelves.matchAll(/<article\b[^>]*data-komi-anime-id="(\d+)"/g)].map(m=>m[1]);
+ assert.ok(ids.length>=6);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.match(shelves,/<h2[^>]*>Новинки и продолжения<\/h2>/);
+ assert.match(shelves,/<h2[^>]*>Аниме \d{4}<\/h2>/);
+ assert.match(shelves,/\d{4} · (?:Сериал|Фильм|OVA|ONA)/);
+ assert.doesNotMatch(shelves,/\d{4}Сериал|Постер недоступен/);
+ assert.match(shelves,/id="komiHomeUpcoming"[^>]*komi-home-calendar-notice/);
+});
+test('v4 public snapshot retains complete cleaned descriptions and provenance',()=>{
+ const snapshot=require('../komi-home-snapshot.js');
+ const description=require('../anime-description.js');
+ const desc='[b]'+('Полное описание продолжается. '.repeat(45))+'Последнее предложение.[/b]';
+ const card=snapshot.safeCard({id:'123',desc,komiFullDescription:true});
+ assert.equal(snapshot.KEY,'komi.public.home.preview.v4');
+ assert.ok(card.desc.length>850);
+ assert.equal(card.desc,description.clean(desc));
+ assert.equal(card.komiFullDescription,true);
+});
