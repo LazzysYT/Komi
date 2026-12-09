@@ -8,7 +8,13 @@ const source=fs.readFileSync(path.join(root,'static-ui-events.js'),'utf8');
 test('static HTML has no inline JS event attributes, including dormant admin template',()=>{
   assert.doesNotMatch(html,/\s+on(?:click|input|focus|submit|change|error|keydown|keyup|load)\s*=/i);
   const matches=[...html.matchAll(/\bdata-komi-(click|input|focus|submit|error)="([^"]+)"/g)];
-  assert.ok(matches.length>=35,'Core static controls should remain wired');
+  const sharedPosters=[...html.matchAll(/<img\b[^>]*\bdata-komi-catalog-poster\b[^>]*>/g)];
+  assert.ok(matches.length>=30,'Core static controls should remain wired');
+  assert.equal(sharedPosters.length,12,'All twelve static recommendation posters use the shared loader');
+  assert.ok(matches.length+sharedPosters.length>=35,'No static interaction or poster recovery is lost');
+  const posterLoader=fs.readFileSync(path.join(root,'poster-cache-client.js'),'utf8');
+  assert.match(posterLoader,/img\[data-komi-catalog-poster\]/);
+  assert.match(posterLoader,/observeCatalogPosters\(root\.document\.getElementById\('mainContainer'\)\)/);
   for(const [_,kind,action] of matches){
     assert.match(source,new RegExp("case '"+kind+":"+action+"'"), 'Unmapped '+kind+':'+action);
   }
