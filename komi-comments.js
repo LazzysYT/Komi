@@ -221,7 +221,11 @@
     }
 
     function paintAuthor(identity, item, profile, viewer) {
-        const author = (profile?.username?.trim() || String(item.author_name || 'Участник Komi')).slice(0, 60);
+        // OAuth usernames are routing/account keys, not names for other people to see.
+        const author = [profile?.display_name, profile?.username, item.author_name]
+            .map(value => typeof value === 'string' ? value.trim() : '')
+            .find(value => value && !/^google(?:_[a-f0-9]*)?$/i.test(value))?.slice(0, 60)
+            || 'Участник Komi';
         if (identity.label.textContent !== author) {
             identity.label.textContent = author;
             identity.label.title = author;
@@ -236,21 +240,30 @@
         const legacy = safeAvatar(item.author_avatar);
         // The profile form writes the server-confirmed upload to this owner cache.
         // A fresher version must win over the comment thread's older profile snapshot.
-        const url = own && (!canonical || avatarVersion(own) > avatarVersion(canonical))
-            ? own : canonical || legacy;
-        if (identity.source === url) return;
-        identity.source = url;
+        const base = own && (!canonical || avatarVersion(own) > avatarVersion(canonical)) ? own : canonical;
+        const animated = prefersReducedMotion?.matches ? '' : safeAvatar(profile?.animated_avatar_url);
+        const candidates = [...new Set([animated, base, canonical, legacy].filter(Boolean))];
+        const key = candidates.join('\n');
+        if (identity.source === key) return;
+        identity.source = key;
         const { stamp } = identity;
         stamp.querySelector('img')?.remove();
-        if (!url) return;
-        const img = element('img');
-        img.alt = '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => img.remove(), { once: true });
-        img.src = url;
-        stamp.append(img);
+        const load = index => {
+            if (!candidates[index] || identity.source !== key) return;
+            const img = element('img');
+            img.alt = '';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', () => {
+                if (!stamp.contains(img)) return;
+                img.remove();
+                load(index + 1);
+            }, { once: true });
+            img.src = candidates[index];
+            stamp.append(img);
+        };
+        load(0);
     }
 
     function refreshRenderedAuthors(scope, entry, ownerOnly = '') {
@@ -264,19 +277,29 @@
         }
     }
 
-    async function loadVisibleAuthors(viewer, commentIds, authorIds) {
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    prefersReducedMotion?.addEventListener?.('change', async () => {
+        const scope = activeView?.scope;
+        const viewer = viewerId();
+        const entry = scope && cache.get(scope.key);
+        if (!entry?.profiles || entry.profileViewer !== viewer) return;
+        refreshRenderedAuthors(scope, entry);
+        if (prefersReducedMotion?.matches) return;
+        await loadCommentAnimatedAvatars(viewer, entry.profiles);
+        if (cache.get(scope.key) === entry) refreshRenderedAuthors(scope, entry);
+    });
+
+    async function loadVisibleAuthors(viewer, authorIds) {
         const profiles = new Map();
-        if (!viewer || !commentIds.length || !authorIds.length) return profiles;
+        if (!viewer || !authorIds.length) return profiles;
+        const client = commentClient();
         try {
-            const signal = typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(1800) : null;
+            const signal = typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(2500) : null;
             const read = query => signal && typeof query.abortSignal === 'function' ? query.abortSignal(signal) : query;
-            const fields = 'user_id,username,avatar_url';
-            let response = await read(commentClient().from('komi_comment_author_profiles')
-                .select(fields).in('comment_id', commentIds));
-            // Keep older deployments working until their schema cache sees the new view.
-            if (response.error?.code === 'PGRST205' && viewerId() === viewer) {
-                response = await read(commentClient().from('komi_profiles').select(fields).in('user_id', authorIds));
-            }
+            // Only IDs from this thread; the normal profile policy remains the
+            // authority for both the display name and whether an avatar can show.
+            const response = await read(client.from('komi_profiles')
+                .select('user_id,username,display_name,avatar_url').in('user_id', authorIds));
             if (!response.error && viewerId() === viewer) {
                 const wanted = new Set(authorIds);
                 for (const profile of response.data || []) {
@@ -286,6 +309,28 @@
         } catch { /* Profile access must never hide the public comments. */ }
         return profiles;
     }
+
+    async function loadCommentAnimatedAvatars(viewer, profiles) {
+        if (viewerId() !== viewer || !viewer || prefersReducedMotion?.matches || !profiles.size) return;
+        const client = commentClient();
+        if (!client?.storage) return;
+        try {
+            const signal = typeof AbortSignal !== 'undefined' ? AbortSignal.timeout?.(2500) : null;
+            const query = client.from('komi_premium_media').select('user_id,avatar_path').in('user_id', [...profiles.keys()]);
+            const { data, error } = await (signal && typeof query.abortSignal === 'function' ? query.abortSignal(signal) : query);
+            if (error || viewerId() !== viewer || prefersReducedMotion?.matches) return;
+            for (const {user_id, avatar_path} of data || []) {
+                // The existing Premium view policy verifies entitlement. Do
+                // not use media for authors the profile policy withheld.
+                const profile = profiles.get(user_id);
+                if (!profile || typeof avatar_path !== 'string' ||
+                    !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.gif$/i.test(avatar_path) ||
+                    !avatar_path.startsWith(user_id + '/')) continue;
+                profile.animated_avatar_url = client.storage.from('avatars').getPublicUrl(avatar_path).data?.publicUrl;
+            }
+        } catch { /* Use the static avatar or initials if media is unavailable. */ }
+    }
+
     function redraw(scope) {
         const section = currentSection(scope);
         if (!section) return;
@@ -413,7 +458,7 @@
                     : Number(row.season) === scope.season && Number(row.episode_number) === scope.episodeNumber));
             const authorIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
             const ids = rows.map(row => Number(row.id)).filter(Number.isSafeInteger);
-            const profilesPending = loadVisibleAuthors(viewer, ids, authorIds);
+            const profilesPending = loadVisibleAuthors(viewer, authorIds);
             const highlights = new Map();
             if (ids.length) {
                 try {
@@ -455,9 +500,12 @@
             }
             // Profile identity is optional. Do not hold the discussion or send
             // status for it, and do not replace the list (focus, spoilers, reactions).
-            void profilesPending.then(profiles => {
+            void profilesPending.then(async profiles => {
                 if (!isLatest() || viewerId() !== viewer || authEpoch !== profileAuthEpoch || cache.get(scope.key) !== entry) return;
                 entry.profiles = profiles;
+                refreshRenderedAuthors(scope, entry);
+                await loadCommentAnimatedAvatars(viewer, profiles);
+                if (!isLatest() || viewerId() !== viewer || authEpoch !== profileAuthEpoch || cache.get(scope.key) !== entry) return;
                 refreshRenderedAuthors(scope, entry);
             });
         } catch (error) {

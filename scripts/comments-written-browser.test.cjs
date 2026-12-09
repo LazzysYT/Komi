@@ -51,13 +51,12 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
        }
        if(op==='delete'){window.reactionWrites.push({table,op});window.reactionRows=[];}
        if(table==='komi_comments')return {data:rows};
-       if(table==='komi_comment_author_profiles'||table==='komi_profiles'){
+       if(table==='komi_profiles'){
         window.authorReads.push({table,select,ids,viewer:window.currentUser?.authUserId});
-        if(table==='komi_comment_author_profiles'&&window.missingAuthorView)return {error:{code:'PGRST205'}};
         if(window.failAuthors)return {error:{code:'42501'}};
         if(window.pauseAuthors)await new Promise(resolve=>{window.finishAuthors=resolve;});
         return {data:[
-         {user_id:'viewer',username:'Укиё',avatar_url:location.origin+'/icon.svg?t=1700000012345'},
+         {user_id:'viewer',username:'google_0123456789abcdef0123456789abcdef',display_name:'Укиё',avatar_url:location.origin+'/icon.svg?t=1700000012345'},
          {user_id:'friend',username:'ХинаСОченьДлиннымНикомКоторыйНеДолженДвигатьШапку'},
          {user_id:'another',username:'ОченьдлинныйНикБезПробелаДляПроверкиУзкойКолонки'},
          {user_id:'fallback',username:'Актуальный ник',avatar_url:location.origin+'/missing.svg'},
@@ -136,14 +135,14 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   await own.getByRole('button',{name:'Скрыть спойлер'}).press('Enter');
   const legacy=written.filter({has:page.getByText('Актуальный ник',{exact:true})});
   await legacy.scrollIntoViewIfNeeded();
-  await legacy.locator('img').waitFor({state:'detached'});
+  await legacy.locator('img[src$="?legacy"]').waitFor({state:'attached'});
   assert.equal(await legacy.locator('.komi-written-avatar').textContent(),'АН');
   const broken=written.filter({has:page.getByText('Аватар сломан',{exact:true})});
   await broken.scrollIntoViewIfNeeded();
   await broken.locator('img').waitFor({state:'detached'});
   assert.equal(await broken.locator('.komi-written-avatar').textContent(),'АС');
   assert.deepEqual(await page.evaluate(()=>window.authorReads),[{
-   table:'komi_comment_author_profiles',select:'user_id,username,avatar_url',ids:[101,102,103,104,105],viewer:'viewer'
+   table:'komi_profiles',select:'user_id,username,display_name,avatar_url',ids:['viewer','friend','another','fallback','broken'],viewer:'viewer'
   }]);
   const composer=page.getByRole('textbox',{name:'Текст комментария'});
   assert.equal(await composer.evaluate(e=>e.offsetHeight),44);
@@ -214,12 +213,11 @@ test('readable thread, matching cosmetic sample, and one-shot server-confirmed r
   assert.equal(await page.getByText('Легаси',{exact:true}).count(),1);
   assert.equal(await page.getByText('Актуальный ник',{exact:true}).count(),0);
   await page.evaluate(()=>{
-   window.failAuthors=false;window.missingAuthorView=true;
+   window.failAuthors=false;
    void window.KomiComments.refresh(5114,true);
   });
   await page.getByText('Актуальный ник',{exact:true}).waitFor();
-  assert.deepEqual(await page.evaluate(()=>window.authorReads.slice(-2).map(read=>read.table)),
-   ['komi_comment_author_profiles','komi_profiles']);
+  assert.equal(await page.evaluate(()=>window.authorReads.at(-1).table),'komi_profiles');
 
   // Reusable fitting button uses exactly the same sprite/class contract.
   await page.evaluate(()=>{
