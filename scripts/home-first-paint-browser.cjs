@@ -228,9 +228,9 @@ const make=(id,year,score)=>({
     assertDailyPair(seedFrame,preview.seedTitle);
     assert.doesNotMatch(seedFrame.title,/^First paint /);
     await assertAdoptedImage(coldBoot.image,'Cold partial catalog');
-    assert.equal(await page.locator('.komi-home-popular').count(),0,
-      'Do not mount a temporary recommendations list from the bundled cold seed');
-    await page.getByText('Загружаем подборки…',{exact:true}).waitFor();
+    assert.equal(await page.locator('.komi-home-popular a.komi-seo-card').count(),7,
+      'Keep the SSR cards through a partial cold catalog without ranking the incomplete data');
+    assert.equal(await page.locator('#mainContainer [data-komi-public-placeholder]').count(),0);
     const pendingRelease=page.locator('.komi-home-updated[data-komi-fresh-placeholder]');
     await pendingRelease.waitFor();
     assert.equal(await pendingRelease.locator('.komi-home-release-card').count(),0,'A partial cold catalog never claims fresh releases');
@@ -331,6 +331,9 @@ const make=(id,year,score)=>({
     appMain=deferred();
     await openWithAppHeld(true);
     const cachedBoot=await captureBootPreview('Cached reload');
+    const warmBootCards=page.locator('#mainContainer .komi-home-discovery a.komi-seo-card');
+    assert.equal(await warmBootCards.count(),12,'The prepared hero must not discard rendered public cards while app-main is delayed');
+    assert.equal(await page.locator('#mainContainer .komi-catalog-skeleton-card, #mainContainer [data-komi-public-placeholder]').count(),0);
     assert.deepEqual(cachedBoot.frame,coldBoot.frame,'Boot must choose the same daily seed before either app load');
     appMain.resolve();
     await page.waitForLoadState('domcontentloaded',{timeout:45000});

@@ -60,7 +60,7 @@ test('the actual first-paint seed renders five full cleaned synopses and separat
     assert.ok(expected.length > 600,'the full seed synopsis replaces the old 600-character excerpt');
     assert.match(expected,/[.!?…]$/);
     assert.doesNotMatch(text,/\[(?:\/?character|\/?c)| \./);
-    assert.match(slide,/<div class="hero-meta"><span>★ \d+\.\d{2}<\/span> <span>2026<\/span> <span>(?:TV|ONA|ona)<\/span><\/div>/);
+    assert.match(slide,/<div class="hero-meta"><span>★ \d+\.\d{2}<\/span> <span>2026 · (?:TV|ONA)<\/span><\/div>/);
   });
   assert.doesNotMatch(hero,/data-komi-promo=/);
   assert.match(hero,/class="hero-dot active" aria-label="Показать слайд 1"/);
@@ -95,4 +95,14 @@ test('live public metadata preserves the entire synopsis for featured titles', a
   const other = await scope.window.komiFetchHeroMetadata('777');
   assert.equal(other.description,description.clean(value));
   assert.ok(other.description.length > description.HERO_LIMIT);
+});
+
+test('film, TV and ONA labels share the same delimited facts line',()=>{
+ const {scope}=storefront();
+ scope.KomiHomeSnapshot={featured:items=>items};
+ const types=['movie','tv','ona'];
+ const html=scope.KomiHomeDiscovery.render({animeList:types.map((type,i)=>({
+   id:String(i+1),year:2026,type,title:type,poster:'https://example.org/p.jpg',shikiRating:8
+ })),year:a=>a.year,type:a=>a.type,artwork:a=>a.poster,playable:()=>true,renderCard:()=>'',genres:()=>''});
+ for(const label of ['Фильм','TV','ONA']) assert.ok(html.includes('<span>2026 · '+label+'</span>'));
 });

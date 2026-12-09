@@ -208,11 +208,11 @@
           let items;
           try {
             if (!root.KomiHomeSnapshot) root.importScripts(
-              '/anime-description.js?v=20261209-ssr-v4',
+              '/anime-description.js?v=20261209-home-synopsis',
               '/poster-cache-client.js?v=20261209-ssr-v4',
               '/home-release-shelves.js?v=20261209-ssr-v4',
-              '/home-discovery.js?v=20261209-ssr-v4',
-              '/komi-home-snapshot.js?v=20261209-ssr-v4'
+              '/home-discovery.js?v=20261209-home-hero-facts',
+              '/komi-home-snapshot.js?v=20261209-v4-local-cleanup'
             );
             items=root.KomiHomeSnapshot.sample(cards,root.KomiPlayerCore.titleReleaseYear,root.KomiPlayerCore.titleTypeLabel);
           } catch {}

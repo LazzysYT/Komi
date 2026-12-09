@@ -347,6 +347,10 @@
       };
     }
     html.classList.add('komi-watch-entry');
+    document.addEventListener('DOMContentLoaded', () => {
+      if (html.classList.contains('komi-watch-entry'))
+        document.getElementById('komiWatchEntry')?.removeAttribute('aria-hidden');
+    }, {once:true});
     // If scripts or the title lookup fail, offer a real exit instead of exposing a flash of home.
     const watchEntryTimeout = setTimeout(() => {
       const pending = document.getElementById('komiWatchEntryStatus');
@@ -356,6 +360,7 @@
     const clearWatchEntry = () => {
       clearTimeout(watchEntryTimeout);
       html.classList.remove('komi-watch-entry');
+      document.getElementById('komiWatchEntry')?.setAttribute('aria-hidden','true');
     };
     window.addEventListener('pagehide',clearWatchEntry);
     window.addEventListener('pageshow',event=>{ if(event.persisted) clearWatchEntry(); });
@@ -492,6 +497,16 @@
     // Adopt the prepared template into the live document before inserting its
     // decoded image, so that image never moves into an inert template document.
     activeSlide.prepend(firstImage.image);
+    // This handoff must not discard the public shelf cards while the app
+    // and the v4 snapshot are still loading. Move the already parsed nodes.
+    const storefront = main.querySelector('.komi-static-storefront');
+    if (storefront) for (const selector of [
+      '.komi-home-genres-section','.komi-home-updated','#home-recommendations',
+      '#home-current-year','#komiHomeUpcoming'
+    ]) {
+      const shelf = storefront.querySelector(selector);
+      if (shelf) home.append(shelf);
+    }
     const footer = document.createElement('footer');
     footer.className = 'komi-home-browse-footer';
     const catalog = document.createElement('a');

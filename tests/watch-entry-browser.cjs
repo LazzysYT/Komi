@@ -4,7 +4,7 @@ const {chromium}=require(process.env.KOMI_PLAYWRIGHT||'playwright');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const actual=read('index.html'), boot=read('komi-home-boot.js');
 const critical=actual.match(/<style id="komi-watch-entry-visibility">\s*#komiWatchEntry\{[\s\S]+?<\/style>/)[0];
-const cover=actual.match(/<div id="komiWatchEntry">[\s\S]+?<\/div>/)[0];
+const cover=actual.match(/<div id="komiWatchEntry" aria-hidden="true">[\s\S]+?<\/div>/)[0];
 const css=['cinema-layout-v3.css','cinema-watch-monochrome.css','komi-watch-compact-v6.css'].map(read).join('\n');
 const watchHTML=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${critical}<script src="/boot.js"></script><style>${css}body{margin:0;color:#eee}</style><body>${cover}
 <main id="mainContainer"><h1>Провожающая в последний путь Фрирен</h1></main>

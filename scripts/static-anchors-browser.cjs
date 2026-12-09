@@ -14,7 +14,7 @@ const root=path.join(__dirname,'..');
  assert.doesNotMatch(fallback.replace(/<[^>]+>/g,''),/Постер недоступен/);
  const browser=await chromium.launch({headless:true});
  try {
-  for(const width of [1440,390]){
+  for(const width of [1440,390,375]){
    const context=await browser.newContext({viewport:{width,height:850},javaScriptEnabled:false});
    // Python's static CI server does not execute the catalog API. Require its
    // real rewrite, then use the local shell for native URL/query navigation;
@@ -47,6 +47,11 @@ const root=path.join(__dirname,'..');
      'The released SSR shelves must have actual HTTPS covers, not placeholders');
    const metadata=await cards.locator('.komi-discovery-copy small').allTextContents();
    assert.ok(metadata.every(copy=>/^\d{4} · \S/.test(copy)&&!/\d{4}[А-Яа-я]|[А-Яа-я]\d+ сер\./.test(copy)),metadata.join('; '));
+   assert.equal(await page.locator('#komiWatchEntry').getAttribute('aria-hidden'),'true');
+   assert.equal(await page.locator('#komiWatchEntry').isVisible(),false);
+   assert.ok(await page.locator('#notifDropdown').getAttribute('hidden')!==null);
+   assert.equal(await page.locator('#komiFriendsDrawer').getAttribute('aria-hidden'),'true');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 2));
    assert.equal(await page.locator('#komiHeaderAniCoinValue').textContent(),'');
    assert.ok(await page.locator('#komiHeaderAniCoin').isHidden());
    assert.equal(await storefront.locator('[aria-busy="true"]').count(),0);
