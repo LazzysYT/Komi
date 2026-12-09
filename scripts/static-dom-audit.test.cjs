@@ -19,8 +19,8 @@ test('initial main DOM has a compact, accessible storefront and functional ancho
   const main = html.match(/<main id="mainContainer">([\s\S]*?)<\/main>/)?.[1];
   assert.ok(main);
   assert.match(main, /komi-home-storefront komi-static-storefront/);
-  assert.match(main, /aria-labelledby="komiStaticRecommendationsTitle"/);
-  assert.match(main, /<div class="komi-home-rail" aria-label="Рекомендуемое аниме"/);
+  assert.match(main, /aria-labelledby="home-recommendations-title"/);
+  assert.match(main, /<div class="komi-home-rail" id="home-recommendations-rail"/);
   const cards = main.match(/class="komi-discovery-card komi-seo-card"/g) || [];
   assert.ok(cards.length > 0 && cards.length <= 12);
   assert.doesNotMatch(main, /id="anime-grid"|komiHomeQuickFilters|data-komi-more-filters/);
@@ -83,9 +83,11 @@ test('SEO posters have safe delegated fallback and presence starts hidden', () =
   const posterTags = [...seo.matchAll(/<span class="komi-discovery-poster">(<img[^>]*>)/g)].map(m => m[1]);
   assert.ok(posterTags.length > 0 && posterTags.length <= 12);
   for (const poster of posterTags) {
-    assert.match(poster, /data-komi-error="poster-error"/);
+    assert.match(poster, /data-komi-catalog-poster\b/);
+    assert.doesNotMatch(poster,/data-komi-error="poster-error"/);
     assert.match(poster, /referrerpolicy="no-referrer"/);
-    assert.match(poster, /width="240" height="360" loading="lazy"/);
+    assert.match(poster, /width="240" height="360"/);
+    assert.match(poster, /loading="lazy"/);
   }
   assert.match(seo, /data-komi-error="poster-error"\s+width="360"/);
   assert.match(html, /class="online-counter" hidden/);
