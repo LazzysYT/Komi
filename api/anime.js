@@ -236,7 +236,7 @@ module.exports = async function animePage(req,res) {
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script defer src="/catalog-quick-actions.js?v=20261207-monochrome-cards"></script>
 <script defer src="/player-core.js?v=20261206-resume"></script>
-<script defer src="/komi-comments.js?v=20261207-title-comments"></script>
+<script defer src="/komi-comments.js?v=20261209-profile-display-avatar"></script>
 <script defer src="/komi-title-status.js?v=20261207-title-comments-auth"></script>
 <script defer src="/anime-details.js?v=20261208-title-recommendations"></script>
 <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
