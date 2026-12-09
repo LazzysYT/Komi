@@ -46,7 +46,9 @@
       if (!item) return baseline;
       const full = item.komiDetailsLoaded === true || item.komiFullDescription === true;
       const seedFull = baseline?.komiFullDescription === true;
-      const desc = full ? item.desc : seedFull ? baseline.desc : item.desc || baseline?.desc || '';
+      const liveDesc = full && (root.KomiDescription?.clean(item.desc) ?? String(item.desc ?? '').trim());
+      const usable = liveDesc && !/^(?:аниме|anime)$/i.test(liveDesc);
+      const desc = full && usable ? item.desc : seedFull ? baseline.desc : item.desc || baseline?.desc || '';
       return {...baseline,...item,desc,komiFullDescription:full || seedFull};
     }).filter(Boolean);
   }

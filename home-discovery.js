@@ -20,7 +20,7 @@
       (Array.isArray(anime && anime.episodes) ? anime.episodes.length : 0));
   }
   function id(anime) {
-    const value = String(anime?.id ?? anime?.anime_id ?? '');
+    const value = String(anime?.shikimori_id ?? anime?.shikimoriId ?? anime?.id ?? anime?.anime_id ?? '');
     return /^[1-9][0-9]{0,14}$/.test(value) ? value : '';
   }
   function collectionAction(kind) {

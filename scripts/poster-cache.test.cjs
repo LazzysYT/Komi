@@ -50,6 +50,15 @@ function mockStream(bytes){return {
     async cancel(){}
   }}
 };}
+test('v4 normalizes a canonical primary poster from legacy and provider fields',()=>{
+  const legacy=validAniList.replace('https:', '');
+  assert.equal(safeCard({id:52991,poster:legacy}).poster_url,validAniList);
+  const fromBackup=safeCard({id:52991,poster_url:'https://127.0.0.1/private',shikimori_poster:validShiki});
+  assert.equal(fromBackup.poster_url,validShiki);
+  assert.equal(homePosterSource(fromBackup).preferred,cachedPosterUrl(validShiki));
+  assert.equal(safeCard({id:52991,poster:'javascript:alert(1)'}).poster_url,undefined);
+  assert.deepEqual(safeCard(safeCard({id:52991,poster:legacy})),safeCard({id:52991,poster:legacy}));
+});
 test('only allowlisted public posters are sent to wsrv.nl, other URLs stay direct',()=>{
   for(const url of [validShiki,validOld,validAniList]) {
     assert.equal(validatePosterSource(url),url);

@@ -19,14 +19,15 @@ function staticCard(anime, core) {
   const score = Number(anime.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
   const source = homePosterSource(anime,{catalog:true});
+  const missingPoster = source.preferred === '/anime-artwork.svg';
   return '<article class="komi-editorial-card komi-poster-card" data-komi-anime-id="'+id+'" data-komi-card-watch="link">'+
     '<div class="komi-poster-card-body"><a class="komi-discovery-card komi-seo-card" href="/anime/'+id+
     '" aria-label="'+[name,metadata].filter(Boolean).join(' · ')+'"><span class="komi-discovery-poster">'+
-    '<img src="'+escape(source.preferred)+'" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-komi-catalog-poster'+
+    '<img src="'+escape(source.preferred)+'" width="240" height="360" alt="'+(missingPoster ? 'Постер недоступен' : '')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-komi-catalog-poster'+
     (source.direct ? ' data-poster-direct="'+escape(source.direct)+'"' : '')+
     (source.original ? ' data-poster-original="'+escape(source.original)+'"' : '')+
     (source.alternates.length ? ' data-poster-alternates="'+escape(JSON.stringify(source.alternates))+'"' : '')+
-    (source.preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '')+'>'+
+    (missingPoster ? ' data-komi-poster-state="fallback"' : '')+'>'+
     (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ '+rating+'</span>' : '')+
     '</span><span class="komi-discovery-copy"><strong>'+name+'</strong> <small>'+metadata+'</small></span></a>'+
     '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div></article>';
@@ -34,7 +35,7 @@ function staticCard(anime, core) {
 function buildHomeShell() {
   const scope = {URL, Date}; scope.window = scope;
   vm.createContext(scope);
-  for (const file of ['anime-description.js','player-core.js','komi-home-snapshot.js','komi-home-seed.js','home-release-shelves.js','home-discovery.js'])
+  for (const file of ['anime-description.js','poster-cache-client.js','player-core.js','komi-home-snapshot.js','komi-home-seed.js','home-release-shelves.js','home-discovery.js'])
     vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),scope,{filename:file});
   const markup = scope.KomiHomeDiscovery.render({
     animeList:scope.KomiHomeSeed, currentUser:null, currentSlideIndex:0,
@@ -100,4 +101,4 @@ function buildHomeShell() {
   console.log('PASS dormant hero template matches public storefront renderer');
 }
 if (require.main === module) buildHomeShell();
-module.exports = {buildHomeShell};
+module.exports = {buildHomeShell,staticCard};

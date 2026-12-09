@@ -11,7 +11,10 @@
     ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const positive = value => /^[1-9][0-9]{0,4}$/.test(String(value ?? '')) ? Number(value) : null;
   const episodeNumber = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= 99999 ? Number(value) : null;
-  const animeId = anime => /^[1-9][0-9]{0,11}$/.test(String(anime?.id ?? '')) ? String(anime.id) : '';
+  const animeId = anime => {
+    const value = String(anime?.shikimori_id ?? anime?.shikimoriId ?? anime?.id ?? anime?.anime_id ?? '');
+    return /^[1-9][0-9]{0,11}$/.test(value) ? value : '';
+  };
   const time = value => {
     if (typeof value !== 'string' || !value.trim()) return NaN;
     return Date.parse(value);
@@ -239,7 +242,7 @@
       if (daySet.has(day)) weekEntries.push({entry, day});
     }
     // An empty string is an explicit "Все" selection, not the initial state.
-    const choice = context.selectedDay === '' || daySet.has(context.selectedDay) ? context.selectedDay : undefined;
+    const choice = context.selectedDay === '' || weekEntries.some(({day}) => day === context.selectedDay) ? context.selectedDay : undefined;
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
     if (!weekEntries.length) {
@@ -254,9 +257,10 @@
     }
     const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
     const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+    const availableDays = new Set(weekEntries.map(({day}) => day));
     const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
       dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
-        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '">' +
+        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '"' + (availableDays.has(days[index]) ? '' : ' disabled') + '>' +
         escape(weekday.format(date)) + '</button>').join('');
     const entries = [];
     const limit = boundedLimit(context);

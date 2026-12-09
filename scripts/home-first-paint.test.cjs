@@ -127,3 +127,20 @@ test('home never paints the first catalog batch and keeps SEO first paint withou
   assert.match(app,/komiLastHomeMarkup === homeMarkup/);
   assert.match(app,/area\.dataset\.komiHeaderKey === headerKey/);
 });
+
+test('daily hero keeps the full seed synopsis across compact, partial, and blank detail hydration',()=>{
+ const daily=require('../komi-home-boot.js');
+ require('../anime-description.js');
+ const ids=['61316','61469','61967','60636','59978'];
+ const full='Полный синопсис. '.repeat(70)+'Последнее предложение не теряется.';
+ const seed=ids.map(id=>({id,desc:full,komiFullDescription:true}));
+ for(const row of [{},{desc:'Untrusted short text'},{komiDetailsLoaded:true,desc:' <p> &nbsp;</p>'},
+                  {komiDetailsLoaded:true,desc:'Аниме'}]){
+   const result=daily.lineup(ids.map(id=>({id,...row})),seed);
+   assert.equal(result.length,5);
+   for(const card of result) assert.equal(card.desc,full);
+ }
+ const newest='Подтверждённая полная версия.';
+ for(const card of daily.lineup(ids.map(id=>({id,komiDetailsLoaded:true,desc:newest})),seed))
+   assert.equal(card.desc,newest);
+});

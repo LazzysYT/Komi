@@ -11,7 +11,7 @@
   const safeUrl = value => typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value) ? value.slice(0, 2048) : '';
   const score = a => Number(a?.shikiRating) || 0;
   const updated = a => Date.parse(a?.lastEpisodeAddedAt || '') || 0;
-  const id = a => String(a?.id || '');
+  const id = a => String(a?.shikimori_id ?? a?.shikimoriId ?? a?.id ?? a?.anime_id ?? '');
   const validId = a => /^[1-9][0-9]{0,14}$/.test(id(a));
   const episodeCount = a => Math.max(0, Number(a?.episodeCount) || 0);
   const year = (a, yearFn) => Number(yearFn(a)) || 0;
@@ -21,15 +21,15 @@
   const posterFields = [['poster_url','posterUrl'], ['shikimori_poster','shikimoriPoster'], ['kodik_poster','kodikPoster'], ['cover_url','coverUrl']];
   const normalizePoster = typeof module === 'object' && module.exports
     ? require('./poster-cache-client').normalizeHomePosterUrl
-    : value => root.komiNormalizeHomePosterUrl?.(value) || safeUrl(value);
+    : value => root.komiNormalizeHomePosterUrl ? root.komiNormalizeHomePosterUrl(value) : safeUrl(value);
   const cleanDescription = typeof module === 'object' && module.exports
     ? require('./anime-description').clean : value => root.KomiDescription?.clean(value) ?? String(value ?? '').trim();
   function safeCard(a) {
     if (!validId(a)) return null;
     const card = {
-      id: id(a), shikimoriId: Number(a.shikimoriId || a.id),
+      id: id(a), shikimoriId: Number(id(a)),
       title: cleanText(a.title, 240), originalTitle: cleanText(a.originalTitle, 240),
-      poster: safeUrl(a.poster) || normalizePoster(a.poster), banner: safeUrl(a.banner),
+      poster: normalizePoster(a.poster), banner: normalizePoster(a.banner),
       year: cleanText(a.year, 8), type: cleanText(a.type, 24),
       genres: (Array.isArray(a.genres) ? a.genres : []).slice(0, 10).map(g => cleanText(g, 50)),
       shikiRating: Number.isFinite(Number(a.shikiRating)) ? Number(a.shikiRating) : 0,
@@ -49,11 +49,15 @@
     const retainedPosters = new Set([card.poster]);
     for (const [key, alias] of posterFields) {
       const candidate = normalizePoster(a[key]) || normalizePoster(a[alias]);
-      if (candidate && !retainedPosters.has(candidate)) {
+      if (candidate && (key === 'poster_url' || !retainedPosters.has(candidate))) {
         retainedPosters.add(candidate);
         card[key] = candidate;
       }
     }
+    // A v4 card with usable artwork always carries the resolved primary URL.
+    // Keep the same priority as homePosterSource and preserve same-title backups.
+    card.poster_url ||= card.shikimori_poster || card.kodik_poster || card.poster || card.cover_url || card.banner;
+    if (!card.poster_url) delete card.poster_url;
     // Same nullish precedence and YYYY-MM prefix as the recommendation
     // comparator. Do not cache a longer or arbitrary upstream string.
     const aired = /^\d{4}-\d{2}/.exec(String(a.airedOn ?? a.aired_on ?? a.airDate ?? ''));

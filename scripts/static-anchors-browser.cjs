@@ -4,9 +4,14 @@ const fs=require('node:fs');
 const path=require('node:path');
 const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 const origin=new URL(base).origin;
+const {staticCard}=require('./build-home-shell.cjs');
+const core=require('../player-core.js');
 const root=path.join(__dirname,'..');
 
 (async()=>{
+ const fallback=staticCard({id:101,title:'Тест без обложки',year:2026},core);
+ assert.match(fallback,/<img[^>]*src="\/anime-artwork\.svg"[^>]*alt="Постер недоступен"[^>]*data-komi-poster-state="fallback"/);
+ assert.doesNotMatch(fallback.replace(/<[^>]+>/g,''),/Постер недоступен/);
  const browser=await chromium.launch({headless:true});
  try {
   for(const width of [1440,390]){
@@ -24,13 +29,26 @@ const root=path.join(__dirname,'..');
    const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:30000});
    assert.ok(response?.ok());
    const storefront=page.locator('main#mainContainer > .komi-static-storefront');
-   const cards=storefront.locator('.komi-home-popular a.komi-discovery-card.komi-seo-card');
-   assert.equal(await cards.count(),12,'The static recommendation shelf contains twelve real titles');
+   const recommendations=storefront.locator('#home-recommendations a.komi-discovery-card.komi-seo-card');
+   const activeYear=storefront.locator('#home-current-year a.komi-discovery-card.komi-seo-card');
+   assert.equal(await recommendations.count(),7,'The static recommendation shelf contains seven real titles');
+   assert.equal(await activeYear.count(),5,'The static current-year shelf contains five real titles');
+   const cards=recommendations.or(activeYear);
+   assert.equal(await cards.count(),12,'Both static shelves contain twelve real titles');
+   const recent=storefront.locator('.komi-home-updated');
+   assert.equal(await recent.locator('[data-komi-anime-id]').count(),0,'Do not invent release dates in the static seed');
+   assert.equal(await recent.getByRole('link',{name:'Все обновления'}).getAttribute('href'),'/catalog?collection=recent&sort=updated');
    const cardLinks=await cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')));
-   assert.equal(new Set(cardLinks).size,12,'Static recommendations must not repeat titles');
+   assert.equal(new Set(cardLinks).size,12,'Static shelves must not repeat titles');
    for(const href of cardLinks) assert.match(href,/^\/anime\/[1-9][0-9]*$/);
    assert.equal(await cards.locator('img[width="240"][height="360"][loading="lazy"]').count(),12,
      'All static posters must reserve their 2:3 geometry and load lazily');
+   assert.equal(await cards.locator('img[src^="https://"]:not([data-komi-poster-state="fallback"])').count(),12,
+     'The released SSR shelves must have actual HTTPS covers, not placeholders');
+   const metadata=await cards.locator('.komi-discovery-copy small').allTextContents();
+   assert.ok(metadata.every(copy=>/^\d{4} · \S/.test(copy)&&!/\d{4}[А-Яа-я]|[А-Яа-я]\d+ сер\./.test(copy)),metadata.join('; '));
+   assert.equal(await page.locator('#komiHeaderAniCoinValue').textContent(),'');
+   assert.ok(await page.locator('#komiHeaderAniCoin').isHidden());
    assert.equal(await storefront.locator('[aria-busy="true"]').count(),0);
    assert.equal(await page.locator('main#mainContainer .komi-catalog-skeleton-card').count(),0);
    assert.equal(await page.locator('main#mainContainer .komi-catalog-skeleton-label').count(),0);
