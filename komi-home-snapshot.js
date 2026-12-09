@@ -11,7 +11,7 @@
   const safeUrl = value => typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value) ? value.slice(0, 2048) : '';
   const score = a => Number(a?.shikiRating) || 0;
   const updated = a => Date.parse(a?.lastEpisodeAddedAt || '') || 0;
-  const id = a => String(a?.shikimori_id ?? a?.shikimoriId ?? a?.id ?? a?.anime_id ?? '');
+  const id = a => String(a?.id ?? a?.anime_id ?? a?.shikimori_id ?? a?.shikimoriId ?? '');
   const validId = a => /^[1-9][0-9]{0,14}$/.test(id(a));
   const episodeCount = a => Math.max(0, Number(a?.episodeCount) || 0);
   const year = (a, yearFn) => Number(yearFn(a)) || 0;
@@ -27,7 +27,7 @@
   function safeCard(a) {
     if (!validId(a)) return null;
     const card = {
-      id: id(a), shikimoriId: Number(id(a)),
+      id: id(a), shikimoriId: Number(a.shikimori_id || a.shikimoriId || id(a)),
       title: cleanText(a.title, 240), originalTitle: cleanText(a.originalTitle, 240),
       poster: normalizePoster(a.poster), banner: normalizePoster(a.banner),
       year: cleanText(a.year, 8), type: cleanText(a.type, 24),

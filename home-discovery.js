@@ -20,8 +20,15 @@
       (Array.isArray(anime && anime.episodes) ? anime.episodes.length : 0));
   }
   function id(anime) {
-    const value = String(anime?.shikimori_id ?? anime?.shikimoriId ?? anime?.id ?? anime?.anime_id ?? '');
+    const value = String(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId ?? '');
     return /^[1-9][0-9]{0,14}$/.test(value) ? value : '';
+  }
+  function claimShelfTitle(seen, anime, route = id(anime)) {
+    const alternate = String(anime?.shikimori_id ?? anime?.shikimoriId ?? '');
+    if (!route || seen.has(route) || (alternate && seen.has(alternate))) return false;
+    seen.add(route);
+    if (/^[1-9][0-9]{0,14}$/.test(alternate)) seen.add(alternate);
+    return true;
   }
   function collectionAction(kind) {
     return 'data-komi-onclick="openKomiCollection(\'' + kind + '\')"';
@@ -303,8 +310,7 @@
     const seen = new Set(excluded);
     for (const anime of animeList) {
       const animeId = id(anime), rating = score(anime);
-      if (!animeId || seen.has(animeId) || !(Number.isFinite(rating) && rating > 0 && rating <= 10)) continue;
-      seen.add(animeId);
+      if (!(Number.isFinite(rating) && rating > 0 && rating <= 10) || !claimShelfTitle(seen,anime,animeId)) continue;
       const aired = releaseDate(anime);
       const year = releaseYear(anime, aired);
       const current = Number(year === currentYear);
@@ -395,14 +401,15 @@
     const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
     // Use the very entries we rendered (not a separate guess at the visible
     // cards). All fresh IDs are excluded so scrolling can't reveal duplicates.
-    const recentIds = new Set(recent?.markup ? recent.entries.map(entry => id(entry.anime) || String(entry.id)).filter(Boolean) : []);
+    const recentIds = new Set();
+    if (recent?.markup) for (const entry of recent.entries) claimShelfTitle(recentIds,entry.anime,String(entry.id));
     const makePublicShelves = () => {
       const now = Number.isFinite(context.now) ? context.now : Date.now();
       const year = new Date(now).getFullYear();
       const tiles = popularTitles(animeList, now, recentIds);
       const {recommendations,yearTiles} = partitionPublicShelves(tiles, year);
       const claimed = new Set(recentIds);
-      const unique = list => list.filter(anime => { const key = id(anime); if (!key || claimed.has(key)) return false; claimed.add(key); return true; });
+      const unique = list => list.filter(anime => claimShelfTitle(claimed,anime));
       const uniqueRecommendations = unique(recommendations);
       const uniqueYearTiles = unique(yearTiles);
       const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
@@ -413,7 +420,9 @@
         shelf('Аниме ' + year, '', uniqueYearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
           '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>' +
           (context.staticPublic ? '' : railControls('home-current-year-rail', 'Прокрутка аниме по году')), context.staticPublic === true);
-      return {markup, ids:[...uniqueRecommendations,...uniqueYearTiles].map(id)};
+      const ids = new Set();
+      for (const anime of [...uniqueRecommendations,...uniqueYearTiles]) claimShelfTitle(ids,anime);
+      return {markup,ids:[...ids]};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
     if (context.freezePublic && context.publicReady && (!publicShelf || publicShelf.ids.some(id=>recentIds.has(id)))) {

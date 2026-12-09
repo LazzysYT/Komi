@@ -12,7 +12,7 @@
   const positive = value => /^[1-9][0-9]{0,4}$/.test(String(value ?? '')) ? Number(value) : null;
   const episodeNumber = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= 99999 ? Number(value) : null;
   const animeId = anime => {
-    const value = String(anime?.shikimori_id ?? anime?.shikimoriId ?? anime?.id ?? anime?.anime_id ?? '');
+    const value = String(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId ?? '');
     return /^[1-9][0-9]{0,11}$/.test(value) ? value : '';
   };
   const time = value => {
@@ -33,7 +33,13 @@
   }
   function distinct(entries) {
     const ids = new Set();
-    return entries.filter(entry => !ids.has(entry.id) && ids.add(entry.id));
+    return entries.filter(entry => {
+      const alternate = String(entry.anime?.shikimori_id ?? entry.anime?.shikimoriId ?? '');
+      if (ids.has(entry.id) || (alternate && ids.has(alternate))) return false;
+      ids.add(entry.id);
+      if (/^[1-9][0-9]{0,11}$/.test(alternate)) ids.add(alternate);
+      return true;
+    });
   }
   function episodeStill(episode) {
     return [episode?.still, episode?.preview, episode?.thumbnail, episode?.screenshot].find(url =>
