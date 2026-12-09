@@ -55,12 +55,13 @@ test('shop pagination, rarity and category survive browser history; typing repla
  }
 });
 test('guest premium does not call the authenticated user endpoint',async()=>{
- let verified=0;
- const state={serial:0,client:{auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>{verified++;throw new Error('unexpected');}}}};
+ let verified=0, avatarPaints=0;
+ const state={serial:0,avatarUrls:['https://example.test/previous-avatar.png'],client:{auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>{verified++;throw new Error('unexpected');}}}};
  const noop=()=>{};
- const ctx=vm.createContext({state,stopAudio:noop,setImage:noop,normalizedPrefs:()=>({}),message:noop,refreshSelected:noop,paintStore:noop});
+ const paintProfileAvatars=()=>{avatarPaints++;assert.equal(state.avatarUrls.length,0,'clears the previous avatar before painting a guest state');};
+ const ctx=vm.createContext({state,stopAudio:noop,paintProfileAvatars,normalizedPrefs:()=>({}),message:noop,refreshSelected:noop,paintStore:noop});
  vm.runInContext(part(read('premium-studio.js'),'async function loadAccount()','function initialize('),ctx);
- await ctx.loadAccount();assert.equal(verified,0);assert.equal(state.userId,'');assert.equal(state.accountLoading,false);assert.equal(state.entitlementChecked,true);
+ await ctx.loadAccount();assert.equal(avatarPaints,1);assert.equal(verified,0);assert.equal(state.userId,'');assert.equal(state.accountLoading,false);assert.equal(state.entitlementChecked,true);
 });
 test('anime detail preserves 404 and provides search and navigation',async()=>{
  const handler=require('../api/anime');
