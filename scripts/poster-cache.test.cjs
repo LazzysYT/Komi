@@ -104,15 +104,19 @@ test('pre-rendered covers use the cache while the first hero loads its native ba
       assert.doesNotMatch(tag,/fetchpriority="high"/);
     } else {
       staticCovers++;
-      assert.equal(attribute(tag,'src'),cachedPosterUrl(direct,360));
+      const shared=tag.includes('data-komi-catalog-poster');
+      assert.equal(attribute(tag,'src'),shared?homePosterSource({poster:direct},{catalog:true}).preferred:cachedPosterUrl(direct,360));
       assert.match(tag,/loading="lazy"/);
     }
-    assert.equal(attribute(tag,hero?'data-komi-onerror':'data-komi-error'),
+    if(tag.includes('data-komi-catalog-poster')) {
+      assert.equal(attribute(tag,'data-komi-error'),'','The shared loader must not race the legacy handler');
+      assert.match(tag,/data-poster-direct="https:\/\//);
+    } else assert.equal(attribute(tag,hero?'data-komi-onerror':'data-komi-error'),
       hero?'komiCardPosterFallback(this)':'poster-error');
   }
   assert.equal(nativeHeroes,1,'Only the first hero should eagerly request the native landscape');
   assert.equal(deferredHeroes,4,'Other carousel slides must defer their resized artwork');
-  assert.equal(staticCovers,13,'The SEO hero and twelve recommendations retain compact CDN covers');
+  assert.equal(staticCovers,13,'The SEO hero and twelve recommendations retain compact cached or native medium covers');
   assert.doesNotMatch(html,/\/api\/poster\?src=/,'Static HTML should not invoke Vercel poster functions');
   assert.ok(html.indexOf('poster-cache-client.js') < html.indexOf('app-main.js'));
 });
