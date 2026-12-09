@@ -22,6 +22,8 @@
   const normalizePoster = typeof module === 'object' && module.exports
     ? require('./poster-cache-client').normalizeHomePosterUrl
     : value => root.komiNormalizeHomePosterUrl?.(value) || safeUrl(value);
+  const cleanDescription = typeof module === 'object' && module.exports
+    ? require('./anime-description').clean : value => root.KomiDescription?.clean(value) ?? String(value ?? '').trim();
   function safeCard(a) {
     if (!validId(a)) return null;
     const card = {
@@ -37,7 +39,8 @@
       syncStatus: cleanText(a.syncStatus, 24),
       scheduleSource: cleanText(a.scheduleSource, 80),
       komiCardUpdatedAt: cleanText(a.komiCardUpdatedAt, 50),
-      desc: (root.KomiDescription?.clean || (value => String(value ?? '').trim()))(a.desc),
+      desc: cleanDescription(a.desc),
+      ...(a.komiFullDescription === true || a.komiDetailsLoaded === true ? {komiFullDescription:true} : {}),
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []
     };
