@@ -20,7 +20,7 @@
       (Array.isArray(anime && anime.episodes) ? anime.episodes.length : 0));
   }
   function id(anime) {
-    const value = String(anime && anime.id || '');
+    const value = String(anime?.id ?? anime?.anime_id ?? '');
     return /^[1-9][0-9]{0,14}$/.test(value) ? value : '';
   }
   function collectionAction(kind) {
@@ -158,7 +158,10 @@
         const year = context.year(anime);
         // The cold seed may contain a fragment; hydrated details carry the full synopsis.
         // Do not slice either layout variant here: CSS owns the three visible lines.
-        const description = root.KomiDescription?.hero(malId, anime.desc, {live:anime.komiDetailsLoaded === true}) || '';
+        const full = anime.komiDetailsLoaded === true || anime.komiFullDescription === true;
+        const seeded = !full && Array.isArray(root.KomiHomeSeed)
+          ? root.KomiHomeSeed.find(item => id(item) === animeId && item.komiFullDescription === true) : null;
+        const description = root.KomiDescription?.hero(malId, seeded?.desc ?? anime.desc, {live:full || Boolean(seeded)}) || '';
         const playable = typeof context.playable === 'function'
           ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
         const format = String(context.type?.(anime) || anime.type || '').trim();
@@ -391,20 +394,24 @@
     const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
     // Use the very entries we rendered (not a separate guess at the visible
     // cards). All fresh IDs are excluded so scrolling can't reveal duplicates.
-    const recentIds = new Set(recent?.markup ? recent.entries.map(entry => entry.id) : []);
+    const recentIds = new Set(recent?.markup ? recent.entries.map(entry => id(entry.anime) || String(entry.id)).filter(Boolean) : []);
     const makePublicShelves = () => {
       const now = Number.isFinite(context.now) ? context.now : Date.now();
       const year = new Date(now).getFullYear();
       const tiles = popularTitles(animeList, now, recentIds);
       const {recommendations,yearTiles} = partitionPublicShelves(tiles, year);
+      const claimed = new Set(recentIds);
+      const unique = list => list.filter(anime => { const key = id(anime); if (!key || claimed.has(key)) return false; claimed.add(key); return true; });
+      const uniqueRecommendations = unique(recommendations);
+      const uniqueYearTiles = unique(yearTiles);
       const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
-      const markup = shelf('Новинки и продолжения', '', recommendations, 'all',
+      const markup = shelf('Новинки и продолжения', '', uniqueRecommendations, 'all',
         renderCard, 'komi-home-popular', 'home-recommendations',
         railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
-        shelf('Аниме ' + year, '', yearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
+        shelf('Аниме ' + year, '', uniqueYearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
           '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>' +
           railControls('home-current-year-rail', 'Прокрутка аниме по году'));
-      return {markup, ids:tiles.map(id)};
+      return {markup, ids:[...uniqueRecommendations,...uniqueYearTiles].map(id)};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
     if (context.freezePublic && context.publicReady && (!publicShelf || publicShelf.ids.some(id=>recentIds.has(id)))) {
