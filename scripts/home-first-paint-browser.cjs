@@ -287,6 +287,18 @@ const make=(id,year,score)=>({
     const finalRecommendations=await readFeatured();
     assert.ok(finalRecommendations.length>=7);
     assert.ok(finalRecommendations.every(href=>!href.endsWith('/70001')));
+    const assertDisjointHomeRails=async()=>{
+      const shelves=await page.evaluate(()=>['home-recent-rail','home-recommendations-rail','home-current-year-rail'].map(id=>{
+        const rail=document.getElementById(id);
+        if(!rail) return [];
+        return [...(rail.querySelector('template')?.content||rail).querySelectorAll('a.komi-discovery-card,a.komi-home-release-card')]
+          .map(a=>a.getAttribute('href')?.match(/^\/anime\/(\d+)/)?.[1]).filter(Boolean);
+      }));
+      const all=shelves.flat();
+      assert.ok(shelves[0].length&&shelves[1].length,'Fresh and recommended titles must be present');
+      assert.equal(new Set(all).size,all.length,'Home rails must have disjoint anime IDs: '+JSON.stringify(shelves));
+    };
+    await assertDisjointHomeRails();
     assertDailyPair(finalFrame,'First paint '+dailyLead);
     await assertAdoptedImage(coldBoot.image,'Cold complete catalog');
     await coldBoot.image.dispose();
@@ -329,6 +341,7 @@ const make=(id,year,score)=>({
     const cachedFrame=await readActiveHero();
     assertDailyPair(cachedFrame,'First paint '+dailyLead);
     assert.deepEqual(cachedFrame,finalFrame,'A returning visitor must retain the fully hydrated daily frame');
+    await assertDisjointHomeRails();
     await assertAdoptedImage(cachedBoot.image,'Cached partial refresh');
     await rail.scrollIntoViewIfNeeded();
     const featuredCover=rail.locator('.komi-discovery-card img').first();
