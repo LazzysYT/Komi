@@ -5,6 +5,13 @@
 (function (root) {
   'use strict';
   const KEY = 'komi.public.home.preview.v4';
+  // Delete only this feature's old snapshots; do not touch progress, auth, or v4.
+  for (const name of ['localStorage','sessionStorage']) {
+    try {
+      const storage = root[name];
+      if (storage) for (const version of [1,2,3]) storage.removeItem('komi.public.home.preview.v'+version);
+    } catch { /* Storage can be disabled or unavailable in a worker. */ }
+  }
   const TTL = 72 * 60 * 60 * 1000;
   const MAX_ITEMS = 150;
   const cleanText = (value, max = 400) => String(value == null ? '' : value).slice(0, max);
@@ -23,7 +30,7 @@
     ? require('./poster-cache-client').normalizeHomePosterUrl
     : value => root.komiNormalizeHomePosterUrl ? root.komiNormalizeHomePosterUrl(value) : safeUrl(value);
   const cleanDescription = typeof module === 'object' && module.exports
-    ? require('./anime-description').clean : value => root.KomiDescription?.clean(value) ?? String(value ?? '').trim();
+    ? require('./anime-description').synopsis : (animeId, value) => root.KomiDescription?.synopsis?.(animeId,value) ?? root.KomiDescription?.clean(value) ?? String(value ?? '').trim();
   function safeCard(a) {
     if (!validId(a)) return null;
     const card = {
@@ -39,7 +46,7 @@
       syncStatus: cleanText(a.syncStatus, 24),
       scheduleSource: cleanText(a.scheduleSource, 80),
       komiCardUpdatedAt: cleanText(a.komiCardUpdatedAt, 50),
-      desc: cleanDescription(a.desc),
+      desc: cleanDescription(id(a), a.desc),
       ...(a.komiFullDescription === true || a.komiDetailsLoaded === true ? {komiFullDescription:true} : {}),
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []

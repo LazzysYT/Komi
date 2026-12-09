@@ -144,3 +144,28 @@ test('daily hero keeps the full seed synopsis across compact, partial, and blank
  for(const card of daily.lineup(ids.map(id=>({id,komiDetailsLoaded:true,desc:newest})),seed))
    assert.equal(card.desc,newest);
 });
+
+test('initialization removes only v1–v3 public snapshots from both kinds of browser storage',()=>{
+ const vm=require('node:vm');
+ const mk=()=>new Map([
+  ...[1,2,3,4].map(v=>['komi.public.home.preview.v'+v,'snapshot '+v]),
+  ['watchProgress','keep-me'],['profile','untouched']
+ ]);
+ const a=mk(), b=mk();
+ const ctx=vm.createContext({localStorage:{removeItem:k=>a.delete(k)},sessionStorage:{removeItem:k=>b.delete(k)}});
+ const code=fs.readFileSync(path.join(__dirname,'../komi-home-snapshot.js'),'utf8');
+ vm.runInContext(code,ctx);
+ for(const data of [a,b]) assert.deepEqual([...data.keys()],['komi.public.home.preview.v4','watchProgress','profile']);
+ const blocked=vm.createContext({get localStorage(){throw Error('blocked');},sessionStorage:{removeItem:k=>b.delete(k)}});
+ b.set('komi.public.home.preview.v3','old');
+ assert.doesNotThrow(()=>vm.runInContext(code,blocked));
+ assert.equal(b.has('komi.public.home.preview.v3'),false);
+});
+test('v4 normalizes known names without shortening the complete synopsis',()=>{
+ const desc='<p>яхве и ичиго-куросаки.</p> '+('Продолжение синопсиса. '.repeat(80))+'Финальная фраза.';
+ const item=snapshot.safeCard({id:'60636',desc,komiFullDescription:true});
+ assert.match(item.desc,/^Яхве и Ичиго Куросаки\./);
+ assert.ok(item.desc.length>850);
+ assert.match(item.desc,/Финальная фраза\.$/);
+ assert.equal(item.komiFullDescription,true);
+});

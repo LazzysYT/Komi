@@ -22,13 +22,13 @@ function ordered(markup,parts){
  for(const part of parts){const position=markup.indexOf(part,from);assert.notEqual(position,-1,'Missing/order mismatch for '+part);from=position+part.length;}
 }
 
-test('home puts owner-scoped progress before new episodes and preserves guest releases',()=>{
+test('home puts owner-scoped progress after stable public rails and preserves guest releases',()=>{
  const discovery=home();
  const markup=discovery.render(input([fresh,inactive,privateTitle],{
   currentUser:{authUserId:'owner-1',username:'alice'},resumeReady:true,
   progress:{alice_103:{season:1,index:0,time:94,duration:1440,updated:123},bob_101:{season:1,index:1,time:104,duration:1440,updated:321}}
  }));
- ordered(markup,['komi-home-hero','Продолжить просмотр','komi-home-genres-section','komi-home-updated','id="winter-picks"','komi-home-popular']);
+ ordered(markup,['komi-home-hero','komi-home-genres-section','komi-home-updated','id="winter-picks"','komi-home-popular','Продолжить просмотр']);
  assert.match(markup,/resumeKomiAnime\('103'\).*Продолжить с 1:34/);
  assert.doesNotMatch(markup,/resumeKomiAnime\('101'\)/);
  const releaseMarkup=markup.slice(markup.indexOf('komi-home-updated'),markup.indexOf('id="winter-picks"'));

@@ -191,7 +191,7 @@ test('an announcement with no confirmed playback opens the title details',()=>{
  const f=fixture();
  Object.assign(f.animeList[0],{syncStatus:'unmatched',status:'announced'});
  const lead=f.render().match(/<article\b[^>]*data-komi-anime-id="1"[\s\S]*?<\/article>/)?.[0];
- assert.match(lead,/<span>★ 8\.60<\/span> <span>2026<\/span> <span>Анонс<\/span>/);
+ assert.match(lead,/<span>★ 8\.60<\/span> <span>2026 · Анонс<\/span>/);
  assert.match(lead,/<a class="komi-hub-info" href="\/anime\/1"><span>Подробнее<\/span>/);
  assert.doesNotMatch(lead,/#player|Смотреть/);
 });

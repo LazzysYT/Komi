@@ -175,10 +175,10 @@
         const format = String(context.type?.(anime) || anime.type || '').trim();
         const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' :
           /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() :
-          /^(?:film|movie|фильм)$/i.test(format) ? 'FILM' : format;
-        const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '', year,
-          !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : code]
-          .filter(Boolean).map(escape);
+          /^(?:film|movie|фильм)$/i.test(format) ? 'Фильм' : format;
+        const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '',
+          [year, !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : code]
+            .filter(Boolean).join(' · ')].filter(Boolean).map(escape);
         const route = '/anime/' + animeId;
         const active = i === index;
         return '<article class="' + (wide ? 'hero-slide komi-hd-wide' : 'hero-slide komi-hd-poster') +
@@ -440,13 +440,15 @@
     return '<div class="komi-home-discovery komi-home-storefront">' +
       '<h1 class="komi-a11y-text">KomiAnime — смотреть аниме онлайн</h1>' +
       hero(lineup, context) +
-      renderResume({...context, animeList}) +
       '<div id="komiHomePublicParty" class="komi-home-public-party" hidden></div>' +
       (cachedPublicHome.filters ??= quickFilters(context, animeList)) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
         anime => context.renderCard(anime, {variant:'discovery'}), 'komi-home-winter', winterShelfId, railControls(winterRailId, 'Прокрутка зимней подборки')) : '') +
       publicShelves +
+      // Auth may resolve after first paint. Keep the private rail below the
+      // stable public shelves so revealing it does not move the first screen.
+      renderResume({...context, animeList}) +
       (context.scheduleReady !== false ? root.KomiHomeReleases?.renderUpcoming(context.scheduleAnimeList ? {...context,animeList:context.scheduleAnimeList} : context) || '' : '') +
       '<footer class="komi-home-browse-footer"><a class="komi-home-catalog-link" href="/catalog">Весь каталог</a></footer>' +
       '</div>';
@@ -566,7 +568,14 @@
       container.innerHTML = markup;
       return;
     }
-    const prepared = Array.from(next.children, node => ({node,html:node.outerHTML}));
+    const prepared = Array.from(next.children).flatMap(node => {
+      if (current && node.querySelector('[data-komi-public-placeholder]')) {
+        const shelves = [...current.children].filter(section =>
+          section.matches('#home-recommendations, #home-current-year') && section.querySelector('a.komi-seo-card'));
+        if (shelves.length) return shelves.map(shelf => ({node:shelf,html:shelf.outerHTML}));
+      }
+      return [{node,html:node.outerHTML}];
+    });
     const ownerChanged = current?.dataset.komiHomeOwner !== owner;
     if (!current || (ownerChanged && !retainPublic)) {
       next.dataset.komiHomeOwner = owner;
@@ -591,7 +600,16 @@
       sectionMarkup.set(node,item.html);
       return node;
     });
-    const keepViewport = keepViewportOnFreshShelf(current, desired, beforeFresh);
+    const resumeIndex = desired.findIndex(node => node.matches('.komi-journey-resume'));
+    const hadResume = current.querySelector(':scope > .komi-journey-resume');
+    const resumeAnchor = Boolean(hadResume) !== (resumeIndex >= 0)
+      ? visibleShelfAnchor(current,desired.filter(node => node.matches('.komi-home-upcoming, .komi-home-browse-footer')))
+      : null;
+    const keepViewport = keepViewportOnFreshShelf(current, desired, beforeFresh) || (resumeAnchor && (() => {
+      if (!resumeAnchor.node.isConnected) return;
+      const shift = resumeAnchor.node.getBoundingClientRect().top - resumeAnchor.top;
+      if (Math.abs(shift) >= 1) resumeAnchor.view.scrollBy({top:shift,behavior:'instant'});
+    }));
     const keep = new Set(desired);
     for (let index=0;index<desired.length;index++) {
       const node=desired[index];

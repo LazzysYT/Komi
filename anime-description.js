@@ -52,21 +52,22 @@
     61469:'Бывший жокей Джонни Джостар участвует в гонке через Америку. На кону пятьдесят миллионов долларов, а впереди тысячи километров прерий и пустынь.',
     61967:'Аста и Юно всё ещё мечтают стать Королём магов, но теперь им предстоит столкнуться с новой угрозой из Пикового королевства.'
   });
-  function hero(id, value, {live = false} = {}) {
-    const summary = Object.hasOwn(featured,String(id)) ? featured[id] : '';
-    // The small boot seed can contain a partial description; never replace a
-    // finished introduction with that partial seed. The live read of the full
-    // synopsis has no character limit; CSS alone controls the visible lines.
-    if (summary && !live) return summary;
+  function synopsis(id, value) {
     let text = clean(value);
-    if (!text || /^(?:аниме|anime)$/i.test(text)) return summary;
+    if (!text || /^(?:аниме|anime)$/i.test(text)) return '';
     if (String(id) === '60636') {
-      text = text.replace(/(^|[^а-яё])(яхве|ичиго[- ]куросаки)(?=[^а-яё]|$)/giu,
+      text = text.replace(/(^|[^а-яё])(яхве|ичиго[-‐‑– ]куросаки)(?=[^а-яё]|$)/giu,
         (_, boundary, name) => boundary + (/^яхве$/iu.test(name) ? 'Яхве' : 'Ичиго Куросаки'));
     }
     return text;
   }
-  const api = Object.freeze({clean,excerpt,hero,HERO_LIMIT});
+  function hero(id, value, {live = false} = {}) {
+    const summary = Object.hasOwn(featured,String(id)) ? featured[id] : '';
+    // Untrusted partial rows cannot replace the established introduction.
+    if (summary && !live) return summary;
+    return synopsis(id, value) || summary;
+  }
+  const api = Object.freeze({clean,synopsis,excerpt,hero,HERO_LIMIT});
   root.KomiDescription = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

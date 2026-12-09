@@ -3100,14 +3100,16 @@ async function komiLoadCatalogPages() {
                 if (!active) slide.classList.remove('komi-hero-enter');
                 slide.setAttribute('aria-hidden', String(!active));
                 slide.inert = !active;
-                if (active) {
-                    const deferred = slide.querySelector('img.komi-hub-hero-art[data-komi-hero-deferred-src]');
-                    if (deferred) {
-                        const source = deferred.dataset.komiHeroDeferredSrc;
-                        delete deferred.dataset.komiHeroDeferredSrc;
-                        deferred.loading = 'eager';
-                        if (source && deferred.getAttribute('src') !== source) deferred.src = source;
-                    }
+                const artwork = slide.querySelector('img.komi-hub-hero-art');
+                if (active && artwork) {
+                    artwork.loading = 'eager';
+                    artwork.setAttribute('fetchpriority','high');
+                    const source = artwork.dataset.komiHeroDeferredSrc;
+                    delete artwork.dataset.komiHeroDeferredSrc;
+                    if (source && artwork.getAttribute('src') !== source) artwork.src = source;
+                } else if (artwork?.getAttribute('fetchpriority') === 'high') {
+                    artwork.removeAttribute('fetchpriority');
+                    artwork.loading = 'lazy';
                 }
             });
             // HD artwork for mobile is needed only when its slide becomes visible.
@@ -7080,6 +7082,7 @@ async function komiLoadCatalogPages() {
                 const skip = document.querySelector('.komi-skip-link');
                 if (skip) skip.href = '#watchModal';
                 document.documentElement?.classList.remove('komi-watch-entry');
+                document.getElementById('komiWatchEntry')?.setAttribute('aria-hidden','true');
                 if (opening && resetEntryScroll) window.scrollTo?.({top:0,behavior:'instant'});
             };
             if (!anime.komiDetailsLoaded || anime.komiDetailsLoadedAt !== anime.komiCardUpdatedAt) {

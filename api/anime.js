@@ -62,7 +62,7 @@ function watchEntry(row, title, description, animeUrl) {
     '</div><div class="komi-watch-entry-grid"><span class="komi-watch-entry-screen" aria-hidden="true"></span></div>';
   const noScript = '<noscript><h1>'+html(title)+'</h1><p>Для просмотра нужен JavaScript.</p><a href="/anime/'+id+'">К аниме</a></noscript>';
   return watchShell
-    .replace('<div id="komiWatchEntry">', () => cover)
+    .replace(/<div id="komiWatchEntry"(?: aria-hidden="true")?>/, () => cover)
     .replace(/(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i,(_match,open,close)=>open+noScript+close)
     .replace('<head>', '<head><meta name="komi-watch-entry-id" content="'+id+'">')
     .replace(/<title>[\s\S]*?<\/title>/i, () => '<title>'+html(title)+' — KomiAnime</title>')
