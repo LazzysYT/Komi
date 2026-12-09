@@ -26,11 +26,11 @@
   function collectionAction(kind) {
     return 'data-komi-onclick="openKomiCollection(\'' + kind + '\')"';
   }
-  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '', headingExtra = '') {
+  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '', headingExtra = '', staticMarkup = false) {
     if (!list.length) return '';
     // On small screens each shelf is a preview; keep the full collection via
     // the existing 'Смотреть все' action. This cuts DOM and poster requests.
-    const compact = typeof root.matchMedia === 'function' &&
+    const compact = !staticMarkup && typeof root.matchMedia === 'function' &&
       root.matchMedia('(max-width: 767px)').matches;
     const visible = compact && kind ? list.slice(0, 7) : list;
     const target = sectionId ? ' id="' + sectionId + '" tabindex="-1" aria-labelledby="' + sectionId + '-title"' : '';
@@ -40,8 +40,9 @@
       (subtitle ? '<p class="komi-home-subtitle">' + escape(subtitle) + '</p>' : '') + '</div>' +
       (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
         '>Смотреть все</button>' : '') + headingExtra + '</div>' +
-      '<div class="komi-home-rail komi-home-rail-pending"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
-      ' aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
+      '<div class="komi-home-rail' + (staticMarkup ? '' : ' komi-home-rail-pending') + '"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
+      (staticMarkup ? '>' : ' aria-busy="true"><template data-komi-lazy-shelf>') + visible.map(renderCard).join('') +
+      (staticMarkup ? '' : '</template>') + '</div></section>';
   }
   const winterShelfId = 'winter-picks';
   const winterRailId = winterShelfId + '-rail';
@@ -405,12 +406,13 @@
       const uniqueRecommendations = unique(recommendations);
       const uniqueYearTiles = unique(yearTiles);
       const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
-      const markup = shelf('Новинки и продолжения', '', uniqueRecommendations, 'all',
+      const markup = shelf('Новинки и продолжения', '', uniqueRecommendations, context.staticPublic ? null : 'all',
         renderCard, 'komi-home-popular', 'home-recommendations',
-        railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
+        context.staticPublic ? '<a class="komi-home-all" href="/catalog">Смотреть все</a>' :
+          railControls('home-recommendations-rail', 'Прокрутка рекомендаций'), context.staticPublic === true) +
         shelf('Аниме ' + year, '', uniqueYearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
           '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>' +
-          railControls('home-current-year-rail', 'Прокрутка аниме по году'));
+          (context.staticPublic ? '' : railControls('home-current-year-rail', 'Прокрутка аниме по году')), context.staticPublic === true);
       return {markup, ids:[...uniqueRecommendations,...uniqueYearTiles].map(id)};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
