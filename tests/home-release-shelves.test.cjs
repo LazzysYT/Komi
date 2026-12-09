@@ -233,8 +233,9 @@ test('unverified dates show a compact notice; loading and error retain the refre
       card({id:'43',nextEpisodeAt:later(24*15)}), card({id:'44',releaseStatus:'ongoing'})]]) {
       const html = releases.renderUpcoming({now,animeList,...state});
       if (state.scheduleLoading || state.scheduleError) {
-        assert.match(html,/class="komi-home-calendar-empty"/);
+        assert.match(html,/komi-home-calendar-notice/);
         assert.match(html,/Обновить расписание/);
+        assert.doesNotMatch(html,/komi-home-calendar-days/);
       } else {
         assert.match(html,/komi-home-calendar-notice/);
         assert.match(html,/Расписание ближайших серий обновляется автоматически/);
@@ -289,7 +290,7 @@ test('a failed refresh retains future confirmed dates with recovery beside the d
   assert.match(html,/role="status">Не удалось обновить расписание/);
   assert.match(html,/Показаны последние подтверждённые даты/);
   assert.match(html,/data-komi-onclick="loadKomiEpisodeSchedule\(true\)"/);
-  assert.doesNotMatch(html,/disabled|aria-busy|Upstream unavailable/);
+  assert.doesNotMatch(html,/<button[^>]*loadKomiEpisodeSchedule[^>]*(?:disabled|aria-busy)|Upstream unavailable/);
 });
 
 test('calendar adds confirmed airings and returns to its empty state when they expire', () => {
@@ -364,14 +365,15 @@ test('schedule refresh updates only the calendar and keeps focus on its refresh 
   assert.equal(releases.updateUpcoming(null,context),null);
 });
 
-test('the home calendar keeps the selected empty day visible when later dates exist',()=>{
+test('the home calendar falls forward when a selected day has no confirmed dates',()=>{
  const animeList=[card({nextEpisodeAt:later(24),nextEpisodeNumber:9})];
  const day = new Date(now+24*3600000);
  const key = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
  assert.match(releases.renderUpcoming({now,animeList}), /Серия 9/);
  const empty = releases.renderUpcoming({now,animeList,selectedDay:key(new Date(now))});
- assert.match(empty,/На выбранный день пока нет подтверждённых дат/);
- assert.doesNotMatch(empty,/Серия 9/);
+ assert.doesNotMatch(empty,/На выбранный день пока нет подтверждённых дат|data-selected-day=/);
+ assert.match(empty,/aria-pressed="false" disabled/);
+ assert.match(empty,/Серия 9/);
  assert.match(releases.renderUpcoming({now,animeList,selectedDay:key(day)}),/Серия 9/);
  assert.equal(releases.selectUpcoming(animeList,{now}).length,1,'Dedicated calendar keeps future dates');
 });

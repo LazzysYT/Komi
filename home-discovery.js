@@ -20,17 +20,24 @@
       (Array.isArray(anime && anime.episodes) ? anime.episodes.length : 0));
   }
   function id(anime) {
-    const value = String(anime && anime.id || '');
+    const value = String(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId ?? '');
     return /^[1-9][0-9]{0,14}$/.test(value) ? value : '';
+  }
+  function claimShelfTitle(seen, anime, route = id(anime)) {
+    const alternate = String(anime?.shikimori_id ?? anime?.shikimoriId ?? '');
+    if (!route || seen.has(route) || (alternate && seen.has(alternate))) return false;
+    seen.add(route);
+    if (/^[1-9][0-9]{0,14}$/.test(alternate)) seen.add(alternate);
+    return true;
   }
   function collectionAction(kind) {
     return 'data-komi-onclick="openKomiCollection(\'' + kind + '\')"';
   }
-  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '', headingExtra = '') {
+  function shelf(title, subtitle, list, kind, renderCard, classname, sectionId = '', headingExtra = '', staticMarkup = false) {
     if (!list.length) return '';
     // On small screens each shelf is a preview; keep the full collection via
     // the existing 'Смотреть все' action. This cuts DOM and poster requests.
-    const compact = typeof root.matchMedia === 'function' &&
+    const compact = !staticMarkup && typeof root.matchMedia === 'function' &&
       root.matchMedia('(max-width: 767px)').matches;
     const visible = compact && kind ? list.slice(0, 7) : list;
     const target = sectionId ? ' id="' + sectionId + '" tabindex="-1" aria-labelledby="' + sectionId + '-title"' : '';
@@ -40,8 +47,9 @@
       (subtitle ? '<p class="komi-home-subtitle">' + escape(subtitle) + '</p>' : '') + '</div>' +
       (kind ? '<button type="button" class="komi-home-all" ' + collectionAction(kind) +
         '>Смотреть все</button>' : '') + headingExtra + '</div>' +
-      '<div class="komi-home-rail komi-home-rail-pending"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
-      ' aria-busy="true"><template data-komi-lazy-shelf>' + visible.map(renderCard).join('') + '</template></div></section>';
+      '<div class="komi-home-rail' + (staticMarkup ? '' : ' komi-home-rail-pending') + '"' + (sectionId ? ' id="' + sectionId + '-rail"' : '') +
+      (staticMarkup ? '>' : ' aria-busy="true"><template data-komi-lazy-shelf>') + visible.map(renderCard).join('') +
+      (staticMarkup ? '' : '</template>') + '</div></section>';
   }
   const winterShelfId = 'winter-picks';
   const winterRailId = winterShelfId + '-rail';
@@ -158,7 +166,10 @@
         const year = context.year(anime);
         // The cold seed may contain a fragment; hydrated details carry the full synopsis.
         // Do not slice either layout variant here: CSS owns the three visible lines.
-        const description = root.KomiDescription?.hero(malId, anime.desc, {live:anime.komiDetailsLoaded === true}) || '';
+        const full = anime.komiDetailsLoaded === true || anime.komiFullDescription === true;
+        const seeded = !full && Array.isArray(root.KomiHomeSeed)
+          ? root.KomiHomeSeed.find(item => id(item) === animeId && item.komiFullDescription === true) : null;
+        const description = root.KomiDescription?.hero(malId, seeded?.desc ?? anime.desc, {live:full || Boolean(seeded)}) || '';
         const playable = typeof context.playable === 'function'
           ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
         const format = String(context.type?.(anime) || anime.type || '').trim();
@@ -299,8 +310,7 @@
     const seen = new Set(excluded);
     for (const anime of animeList) {
       const animeId = id(anime), rating = score(anime);
-      if (!animeId || seen.has(animeId) || !(Number.isFinite(rating) && rating > 0 && rating <= 10)) continue;
-      seen.add(animeId);
+      if (!(Number.isFinite(rating) && rating > 0 && rating <= 10) || !claimShelfTitle(seen,anime,animeId)) continue;
       const aired = releaseDate(anime);
       const year = releaseYear(anime, aired);
       const current = Number(year === currentYear);
@@ -391,20 +401,28 @@
     const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
     // Use the very entries we rendered (not a separate guess at the visible
     // cards). All fresh IDs are excluded so scrolling can't reveal duplicates.
-    const recentIds = new Set(recent?.markup ? recent.entries.map(entry => entry.id) : []);
+    const recentIds = new Set();
+    if (recent?.markup) for (const entry of recent.entries) claimShelfTitle(recentIds,entry.anime,String(entry.id));
     const makePublicShelves = () => {
       const now = Number.isFinite(context.now) ? context.now : Date.now();
       const year = new Date(now).getFullYear();
       const tiles = popularTitles(animeList, now, recentIds);
       const {recommendations,yearTiles} = partitionPublicShelves(tiles, year);
+      const claimed = new Set(recentIds);
+      const unique = list => list.filter(anime => claimShelfTitle(claimed,anime));
+      const uniqueRecommendations = unique(recommendations);
+      const uniqueYearTiles = unique(yearTiles);
       const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
-      const markup = shelf('Новинки и продолжения', '', recommendations, 'all',
+      const markup = shelf('Новинки и продолжения', '', uniqueRecommendations, context.staticPublic ? null : 'all',
         renderCard, 'komi-home-popular', 'home-recommendations',
-        railControls('home-recommendations-rail', 'Прокрутка рекомендаций')) +
-        shelf('Аниме ' + year, '', yearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
+        context.staticPublic ? '<a class="komi-home-all" href="/catalog">Смотреть все</a>' :
+          railControls('home-recommendations-rail', 'Прокрутка рекомендаций'), context.staticPublic === true) +
+        shelf('Аниме ' + year, '', uniqueYearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
           '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>' +
-          railControls('home-current-year-rail', 'Прокрутка аниме по году'));
-      return {markup, ids:tiles.map(id)};
+          (context.staticPublic ? '' : railControls('home-current-year-rail', 'Прокрутка аниме по году')), context.staticPublic === true);
+      const ids = new Set();
+      for (const anime of [...uniqueRecommendations,...uniqueYearTiles]) claimShelfTitle(ids,anime);
+      return {markup,ids:[...ids]};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
     if (context.freezePublic && context.publicReady && (!publicShelf || publicShelf.ids.some(id=>recentIds.has(id)))) {

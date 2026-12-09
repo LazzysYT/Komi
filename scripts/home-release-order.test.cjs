@@ -106,6 +106,7 @@ test('fresh episodes sort by episode timestamp; recommendations and the year par
  const list=[
   item('31','Higher rating, older update',{shikiRating:9.8,lastEpisodeAddedAt:at(5),lastEpisodeNumber:4}),
   item('32','Latest episode',{shikiRating:8,last_episode_at:at(1),last_episode_number:5,last_episode_season:2}),
+  item('3200','Duplicate alias',{shikimori_id:'32',shikiRating:10,airedOn:'2026-12-02'}),
   item('32','Older duplicate',{shikiRating:10,lastEpisodeAddedAt:at(6),lastEpisodeNumber:4}),
   item('33','Metadata edit is not a release',{shikiRating:9.7,updated_at:at(0),lastEpisodeNumber:6,airedOn:'2026-12-01'}),
   item('34','Within-quarter lower rating',{shikiRating:8.1,aired_on:'2026-12-02'}),
@@ -142,6 +143,10 @@ test('home calendar defaults to the nearest nonempty local day and preserves exp
  assert.match(automatic,/data-home-schedule-day="2026-12-9"[^>]*aria-pressed="true"/);
  assert.match(automatic,/Next airing/);
  assert.doesNotMatch(automatic,/Later this week|Outside the week|data-selected-day=/);
+ const stale=releases.renderUpcoming({...base,selectedDay:'2026-12-7'});
+ assert.match(stale,/data-home-schedule-day="2026-12-7"[^>]*aria-pressed="false" disabled/);
+ assert.match(stale,/data-home-schedule-day="2026-12-9"[^>]*aria-pressed="true"/);
+ assert.match(stale,/Next airing/);
  const all=releases.renderUpcoming({...base,selectedDay:''});
  assert.match(all,/data-selected-day=""/);
  assert.match(all,/data-home-schedule-day="" aria-pressed="true"/);

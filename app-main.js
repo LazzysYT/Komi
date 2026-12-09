@@ -4377,6 +4377,7 @@ async function komiLoadCatalogPages() {
                 (source.direct ? ' data-poster-direct="' + escapeFriendHtml(source.direct) + '"' : '') +
                 (source.original ? ' data-poster-original="' + escapeFriendHtml(source.original) + '"' : '') +
                 (homePoster ? ' data-komi-home-poster' : '') +
+                (source.preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '') +
                 (source.alternates?.length ? ' data-poster-alternates="' + escapeFriendHtml(JSON.stringify(source.alternates)) + '"' : '') +
                 (inCatalog || homePoster ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
                 (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '') +

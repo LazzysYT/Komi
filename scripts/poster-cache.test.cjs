@@ -50,6 +50,15 @@ function mockStream(bytes){return {
     async cancel(){}
   }}
 };}
+test('v4 normalizes a canonical primary poster from legacy and provider fields',()=>{
+  const legacy=validAniList.replace('https:', '');
+  assert.equal(safeCard({id:52991,poster:legacy}).poster_url,validAniList);
+  const fromBackup=safeCard({id:52991,poster_url:'https://127.0.0.1/private',shikimori_poster:validShiki});
+  assert.equal(fromBackup.poster_url,validShiki);
+  assert.equal(homePosterSource(fromBackup).preferred,cachedPosterUrl(validShiki));
+  assert.equal(safeCard({id:52991,poster:'javascript:alert(1)'}).poster_url,undefined);
+  assert.deepEqual(safeCard(safeCard({id:52991,poster:legacy})),safeCard({id:52991,poster:legacy}));
+});
 test('only allowlisted public posters are sent to wsrv.nl, other URLs stay direct',()=>{
   for(const url of [validShiki,validOld,validAniList]) {
     assert.equal(validatePosterSource(url),url);
@@ -104,15 +113,19 @@ test('pre-rendered covers use the cache while the first hero loads its native ba
       assert.doesNotMatch(tag,/fetchpriority="high"/);
     } else {
       staticCovers++;
-      assert.equal(attribute(tag,'src'),cachedPosterUrl(direct,360));
+      const shared=tag.includes('data-komi-catalog-poster');
+      assert.equal(attribute(tag,'src'),shared?homePosterSource({poster:direct},{catalog:true}).preferred:cachedPosterUrl(direct,360));
       assert.match(tag,/loading="lazy"/);
     }
-    assert.equal(attribute(tag,hero?'data-komi-onerror':'data-komi-error'),
+    if(tag.includes('data-komi-catalog-poster')) {
+      assert.equal(attribute(tag,'data-komi-error'),'','The shared loader must not race the legacy handler');
+      assert.match(tag,/data-poster-direct="https:\/\//);
+    } else assert.equal(attribute(tag,hero?'data-komi-onerror':'data-komi-error'),
       hero?'komiCardPosterFallback(this)':'poster-error');
   }
   assert.equal(nativeHeroes,1,'Only the first hero should eagerly request the native landscape');
   assert.equal(deferredHeroes,4,'Other carousel slides must defer their resized artwork');
-  assert.equal(staticCovers,13,'The SEO hero and twelve recommendations retain compact CDN covers');
+  assert.equal(staticCovers,13,'The SEO hero and twelve recommendations retain compact cached or native medium covers');
   assert.doesNotMatch(html,/\/api\/poster\?src=/,'Static HTML should not invoke Vercel poster functions');
   assert.ok(html.indexOf('poster-cache-client.js') < html.indexOf('app-main.js'));
 });

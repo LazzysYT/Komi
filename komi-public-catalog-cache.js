@@ -208,9 +208,11 @@
           let items;
           try {
             if (!root.KomiHomeSnapshot) root.importScripts(
-              '/home-release-shelves.js?v=20261207-home-week-calendar',
-              '/home-discovery.js?v=20261207-bounded-home',
-              '/komi-home-snapshot.js?v=20261207-bounded-home'
+              '/anime-description.js?v=20261209-ssr-v4',
+              '/poster-cache-client.js?v=20261209-ssr-v4',
+              '/home-release-shelves.js?v=20261209-ssr-v4',
+              '/home-discovery.js?v=20261209-ssr-v4',
+              '/komi-home-snapshot.js?v=20261209-ssr-v4'
             );
             items=root.KomiHomeSnapshot.sample(cards,root.KomiPlayerCore.titleReleaseYear,root.KomiPlayerCore.titleTypeLabel);
           } catch {}

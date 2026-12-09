@@ -529,7 +529,7 @@ body.komi-media-hub #mainContainer .komi-home-storefront p.komi-hub-description[
 
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-discovery-poster,.komi-home-release-cover):has(> img[data-komi-poster-state="fallback"]) {
   position: relative;
-  background: radial-gradient(ellipse at center, rgba(255,255,255,.04), transparent 76%), #111116;
+  background: #111116;
   border: 1px solid rgba(255,255,255,.08);
 }
 body.komi-media-hub #mainContainer .komi-home-storefront :is(.komi-discovery-poster,.komi-home-release-cover):has(> img[data-komi-poster-state="fallback"])::before {
@@ -552,6 +552,7 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-calendar-not
   display: flex;
   align-items: center;
   gap: 10px;
+  height: 44px;
   min-height: 44px;
   max-height: 48px;
   padding: 7px 12px;
@@ -717,3 +718,12 @@ body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-episode
 @media (max-width:767px) {
   body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] {gap:12px}
 }
+
+/* Empty calendar stays a single line, including an offline retry. */
+body.komi-media-hub #mainContainer .komi-home-calendar-notice .komi-home-schedule-refresh { flex: 0 0 auto; min-height: 0; height: 28px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+
+/* A browser's broken-image alt rendering must never become visible card copy. */
+body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) { background-color: #111116; }
+body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) > img { color: transparent; }
+
+body.komi-media-hub #mainContainer .komi-static-hero-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }

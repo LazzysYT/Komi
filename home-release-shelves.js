@@ -11,7 +11,10 @@
     ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const positive = value => /^[1-9][0-9]{0,4}$/.test(String(value ?? '')) ? Number(value) : null;
   const episodeNumber = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= 99999 ? Number(value) : null;
-  const animeId = anime => /^[1-9][0-9]{0,11}$/.test(String(anime?.id ?? '')) ? String(anime.id) : '';
+  const animeId = anime => {
+    const value = String(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId ?? '');
+    return /^[1-9][0-9]{0,11}$/.test(value) ? value : '';
+  };
   const time = value => {
     if (typeof value !== 'string' || !value.trim()) return NaN;
     return Date.parse(value);
@@ -30,7 +33,13 @@
   }
   function distinct(entries) {
     const ids = new Set();
-    return entries.filter(entry => !ids.has(entry.id) && ids.add(entry.id));
+    return entries.filter(entry => {
+      const alternate = String(entry.anime?.shikimori_id ?? entry.anime?.shikimoriId ?? '');
+      if (ids.has(entry.id) || (alternate && ids.has(alternate))) return false;
+      ids.add(entry.id);
+      if (/^[1-9][0-9]{0,11}$/.test(alternate)) ids.add(alternate);
+      return true;
+    });
   }
   function episodeStill(episode) {
     return [episode?.still, episode?.preview, episode?.thumbnail, episode?.screenshot].find(url =>
@@ -114,9 +123,9 @@
     return '<img class="komi-home-release-poster"' +
       (deferred ? ' data-komi-lazy-src="' + escape(source) + '"'
         : ' src="' + escape(source) + '"') +
-      (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : '') +
+      (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : ' data-komi-poster-state="fallback"') +
       (!directLoad ? ' data-komi-home-poster' : '') +
-      (!directLoad && Array.isArray(compact?.alternates) && compact.alternates.length
+      (Array.isArray(compact?.alternates) && compact.alternates.length
         ? ' data-poster-alternates="' + escape(JSON.stringify(compact.alternates)) + '"' : '') +
       ' width="80" height="120" alt="" loading="lazy" decoding="async" fetchpriority="low"' +
       (typeof compact?.direct === 'string' && /^https:\/\//i.test(compact.direct) ? ' data-poster-direct="' + escape(compact.direct) + '"' : '') +
@@ -239,19 +248,25 @@
       if (daySet.has(day)) weekEntries.push({entry, day});
     }
     // An empty string is an explicit "Все" selection, not the initial state.
-    const choice = context.selectedDay === '' || daySet.has(context.selectedDay) ? context.selectedDay : undefined;
+    const choice = context.selectedDay === '' || weekEntries.some(({day}) => day === context.selectedDay) ? context.selectedDay : undefined;
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
-    if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) {
+    if (!weekEntries.length) {
+      const status = context.scheduleLoading ? 'Загружаем расписание…' :
+        context.scheduleError ? 'Не удалось обновить расписание.' : 'Расписание ближайших серий обновляется автоматически';
+      const retry = context.scheduleLoading || context.scheduleError
+        ? '<button type="button" class="komi-home-all komi-home-schedule-refresh" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
+          (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + ' aria-label="Обновить расписание">Обновить</button>' : '';
       return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice" tabindex="-1"' + choiceAttribute +
         ' aria-labelledby="komiHomeUpcomingTitle"><h2 class="komi-home-calendar-notice-title" id="komiHomeUpcomingTitle">Календарь серий</h2>' +
-        '<p role="status">Расписание ближайших серий обновляется автоматически</p></section>';
+        '<p role="status">' + status + '</p>' + retry + '</section>';
     }
     const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
     const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+    const availableDays = new Set(weekEntries.map(({day}) => day));
     const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
       dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
-        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '">' +
+        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '"' + (availableDays.has(days[index]) ? '' : ' disabled') + '>' +
         escape(weekday.format(date)) + '</button>').join('');
     const entries = [];
     const limit = boundedLimit(context);

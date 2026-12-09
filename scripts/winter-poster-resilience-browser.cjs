@@ -108,11 +108,12 @@ const decode = request => {
     const fallbackStyle=await fallback.evaluate(el=>({
       imageOpacity:getComputedStyle(el).opacity,
       monogram:getComputedStyle(el.parentElement,'::before').content,
-      label:el.alt
+      label:el.getAttribute('aria-label'), alt:el.alt
     }));
     assert.equal(fallbackStyle.imageOpacity,'0','Legacy SVG text must not be painted in the monochrome fallback');
     assert.ok(fallbackStyle.monogram.includes('"K"'),'The settled slot displays the K monogram');
     assert.equal(fallbackStyle.label,'Постер недоступен','The fallback remains accessible');
+    assert.equal(fallbackStyle.alt,'','No visible native broken-image text');
     assert.notEqual(await card('759').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Settled slot retains an opaque backing');
     const slowCdn=lookup('35839','ready');
     await slowCdn.waitFor({timeout:6500});

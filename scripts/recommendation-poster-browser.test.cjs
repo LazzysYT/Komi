@@ -110,7 +110,8 @@ for (const width of [375, 390, 768, 1440]) {
         const image = document.querySelector(selector);
         return image?.dataset.komiPosterState === 'fallback' && image.naturalWidth > 0 && image.getAttribute('src') === '/anime-artwork.svg';
       }, cardSelector(90003), { timeout: 3000 });
-      assert.equal(await failed.getAttribute('alt'), 'Постер недоступен');
+      assert.equal(await failed.getAttribute('alt'), '');
+      assert.equal(await failed.getAttribute('aria-label'), 'Постер недоступен');
       assert.equal(await page.locator('#home-recommendations-rail').getByText('Постер недоступен',{exact:true}).count(),0,
         'fallback label is accessible, not rendered copy');
       assert.deepEqual(requests.filter(hit => hit.id === 90003).map(hit => hit.proxy), [true, false]);

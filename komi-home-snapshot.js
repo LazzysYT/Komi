@@ -4,14 +4,14 @@
  */
 (function (root) {
   'use strict';
-  const KEY = 'komi.public.home.preview.v3';
+  const KEY = 'komi.public.home.preview.v4';
   const TTL = 72 * 60 * 60 * 1000;
   const MAX_ITEMS = 150;
   const cleanText = (value, max = 400) => String(value == null ? '' : value).slice(0, max);
   const safeUrl = value => typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value) ? value.slice(0, 2048) : '';
   const score = a => Number(a?.shikiRating) || 0;
   const updated = a => Date.parse(a?.lastEpisodeAddedAt || '') || 0;
-  const id = a => String(a?.id || '');
+  const id = a => String(a?.id ?? a?.anime_id ?? a?.shikimori_id ?? a?.shikimoriId ?? '');
   const validId = a => /^[1-9][0-9]{0,14}$/.test(id(a));
   const episodeCount = a => Math.max(0, Number(a?.episodeCount) || 0);
   const year = (a, yearFn) => Number(yearFn(a)) || 0;
@@ -21,13 +21,15 @@
   const posterFields = [['poster_url','posterUrl'], ['shikimori_poster','shikimoriPoster'], ['kodik_poster','kodikPoster'], ['cover_url','coverUrl']];
   const normalizePoster = typeof module === 'object' && module.exports
     ? require('./poster-cache-client').normalizeHomePosterUrl
-    : value => root.komiNormalizeHomePosterUrl?.(value) || safeUrl(value);
+    : value => root.komiNormalizeHomePosterUrl ? root.komiNormalizeHomePosterUrl(value) : safeUrl(value);
+  const cleanDescription = typeof module === 'object' && module.exports
+    ? require('./anime-description').clean : value => root.KomiDescription?.clean(value) ?? String(value ?? '').trim();
   function safeCard(a) {
     if (!validId(a)) return null;
     const card = {
-      id: id(a), shikimoriId: Number(a.shikimoriId || a.id),
+      id: id(a), shikimoriId: Number(a.shikimori_id || a.shikimoriId || id(a)),
       title: cleanText(a.title, 240), originalTitle: cleanText(a.originalTitle, 240),
-      poster: safeUrl(a.poster) || normalizePoster(a.poster), banner: safeUrl(a.banner),
+      poster: normalizePoster(a.poster), banner: normalizePoster(a.banner),
       year: cleanText(a.year, 8), type: cleanText(a.type, 24),
       genres: (Array.isArray(a.genres) ? a.genres : []).slice(0, 10).map(g => cleanText(g, 50)),
       shikiRating: Number.isFinite(Number(a.shikiRating)) ? Number(a.shikiRating) : 0,
@@ -37,7 +39,8 @@
       syncStatus: cleanText(a.syncStatus, 24),
       scheduleSource: cleanText(a.scheduleSource, 80),
       komiCardUpdatedAt: cleanText(a.komiCardUpdatedAt, 50),
-      desc: cleanText(a.desc, 850),
+      desc: cleanDescription(a.desc),
+      ...(a.komiFullDescription === true || a.komiDetailsLoaded === true ? {komiFullDescription:true} : {}),
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []
     };
@@ -46,11 +49,15 @@
     const retainedPosters = new Set([card.poster]);
     for (const [key, alias] of posterFields) {
       const candidate = normalizePoster(a[key]) || normalizePoster(a[alias]);
-      if (candidate && !retainedPosters.has(candidate)) {
+      if (candidate && (key === 'poster_url' || !retainedPosters.has(candidate))) {
         retainedPosters.add(candidate);
         card[key] = candidate;
       }
     }
+    // A v4 card with usable artwork always carries the resolved primary URL.
+    // Keep the same priority as homePosterSource and preserve same-title backups.
+    card.poster_url ||= card.shikimori_poster || card.kodik_poster || card.poster || card.cover_url || card.banner;
+    if (!card.poster_url) delete card.poster_url;
     // Same nullish precedence and YYYY-MM prefix as the recommendation
     // comparator. Do not cache a longer or arbitrary upstream string.
     const aired = /^\d{4}-\d{2}/.exec(String(a.airedOn ?? a.aired_on ?? a.airDate ?? ''));
@@ -140,7 +147,7 @@
       const raw = root.localStorage?.getItem(KEY);
       if (!raw || raw.length > 500000) return null;
       const value = JSON.parse(raw);
-      if (value?.version !== 3 || !Number.isFinite(value.savedAt) ||
+      if (value?.version !== 4 || !Number.isFinite(value.savedAt) ||
           value.savedAt > Date.now() || Date.now() - value.savedAt > TTL ||
           !Array.isArray(value.items) || value.items.length < 5 ||
           value.items.length > MAX_ITEMS) return null;
@@ -151,7 +158,7 @@
   function persist(items) {
     if (!Array.isArray(items) || items.length < 5 || items.length > MAX_ITEMS) return;
     try {
-      root.localStorage?.setItem(KEY, JSON.stringify({version:3,savedAt:Date.now(),items}));
+      root.localStorage?.setItem(KEY, JSON.stringify({version:4,savedAt:Date.now(),items}));
     } catch {
       // Quota/private browsing must never interrupt the live catalog.
     }
