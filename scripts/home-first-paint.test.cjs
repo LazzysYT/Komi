@@ -115,7 +115,8 @@ test('home never paints the first catalog batch and keeps SEO first paint withou
     const label=card.match(/aria-label="([^"]+)"/)?.[1];
     const title=card.match(/<strong>([^<]+)<\/strong>/)?.[1];
     assert.ok(title);
-    assert.equal(label,title,"A recommendation is named for its title");
+    const metadata=card.match(/<small>([^<]+)<\/small>/)?.[1];
+    assert.equal(label,[title,metadata].filter(Boolean).join(' · '),"A recommendation exposes its title and separated metadata");
     assert.doesNotMatch(card,/<button\b|data-komi-onclick/);
   }
   assert.equal(destinations.size,12,'Static recommendations must not duplicate the same title');
