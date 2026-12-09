@@ -3,8 +3,8 @@
 // same shell and links; the normal app enhances it with search and filters.
 const fs = require('node:fs');
 const path = require('node:path');
-const {CANONICAL, html, safeImage, plainText, read, send} = require('./_seo');
-const {catalogPosterUrl, posterApiUrl} = require('../poster-cache-client');
+const {CANONICAL, html, plainText, read, send} = require('./_seo');
+const {homePosterSource, posterApiUrl} = require('../poster-cache-client');
 const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
@@ -49,11 +49,12 @@ function metadata(source, indexable) {
 
 function isExternalPoster(source) {
   if (!source.startsWith('https://')) return false;
-  const url = new globalThis.URL(source); // safeImage already parsed and normalized it.
+  const url = new globalThis.URL(source); // homePosterSource already normalized it.
   return url.origin !== CANONICAL && !url.username && !url.password;
 }
 
-function card(row, original, eager, high, interactive) {
+function card(row, source, eager, high, interactive) {
+  const original = source.original || source.direct || source.preferred;
   const data = row.data;
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
   const year = titleReleaseYear(data);
@@ -63,7 +64,7 @@ function card(row, original, eager, high, interactive) {
     announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
-  const preferred = catalogPosterUrl(original);
+  const preferred = source.preferred;
   const hasMediumCover = preferred.startsWith(NATIVE_MEDIUM_COVER) && preferred !== original;
   const image = !interactive ? (hasMediumCover ? original : preferred) : high ? leadPoster(preferred) : preferred;
   const deferred = interactive && !eager && isExternalPoster(image);
@@ -79,7 +80,10 @@ function card(row, original, eager, high, interactive) {
     + '<span class="komi-discovery-poster"><img ' + imageAttribute + '="' + html(image) + '"'
     + ' width="240" height="360" alt="" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" referrerpolicy="no-referrer"'
     + (high ? ' fetchpriority="high"' : '')
-    + (image !== original ? ' data-poster-direct="' + html(original) + '"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
+    + (source.direct || image !== original ? ' data-poster-direct="' + html(source.direct || original) + '"' : '')
+    + (source.original ? ' data-poster-original="' + html(source.original) + '"' : '')
+    + (source.alternates.length ? ' data-poster-alternates="' + html(JSON.stringify(source.alternates)) + '"' : '')
+    + (preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
     + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
     + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
@@ -92,11 +96,11 @@ function catalogMarkup(rows, ordered, checkingDub) {
   // spend it on local placeholders or reach below the initial window for art.
   let issuedHigh = false;
   const cards = rows.map((row, index) => {
-    const original = safeImage(row.data.poster || row.data.banner);
-    const eager = index < EAGER_POSTER_WINDOW && isExternalPoster(original);
+    const source = homePosterSource(row.data, {catalog:true});
+    const eager = index < EAGER_POSTER_WINDOW && isExternalPoster(source.preferred);
     const high = eager && !issuedHigh;
     if (high) issuedHigh = true;
-    return card(row, original, eager, high, ordered);
+    return card(row, source, eager, high, ordered);
   });
   // Use the same toolbar layout as the hydrated controls; the old v5
   // variants add padding and switch the toolbar to flex at tablet widths.
@@ -202,8 +206,8 @@ module.exports = async function catalogPage(req, res) {
     if (!ordered) rows = await firstPage(false);
     if (!rows.length) throw new Error('Catalog returned no public entries');
     const firstCover = ordered && rows.slice(0,EAGER_POSTER_WINDOW)
-      .map(row=>safeImage(row.data.poster || row.data.banner)).find(isExternalPoster);
-    const lead = firstCover ? leadPoster(catalogPosterUrl(firstCover)) : '';
+      .map(row=>homePosterSource(row.data, {catalog:true}).preferred).find(isExternalPoster);
+    const lead = firstCover ? leadPoster(firstCover) : '';
     if (lead) res.setHeader('Link','<'+lead+'>; rel=preload; as=image; fetchpriority=high');
     const page = render(rows, indexable, ordered, false, lead);
     return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
