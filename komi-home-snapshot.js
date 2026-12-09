@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const KEY = 'komi.public.home.preview.v3';
+  const KEY = 'komi.public.home.preview.v4';
   const TTL = 72 * 60 * 60 * 1000;
   const MAX_ITEMS = 150;
   const cleanText = (value, max = 400) => String(value == null ? '' : value).slice(0, max);
@@ -37,7 +37,7 @@
       syncStatus: cleanText(a.syncStatus, 24),
       scheduleSource: cleanText(a.scheduleSource, 80),
       komiCardUpdatedAt: cleanText(a.komiCardUpdatedAt, 50),
-      desc: cleanText(a.desc, 850),
+      desc: (root.KomiDescription?.clean || (value => String(value ?? '').trim()))(a.desc),
       screenshots: (Array.isArray(a.screenshots) ? a.screenshots : []).slice(0, 2).map(safeUrl).filter(Boolean),
       episodes: []
     };
@@ -140,7 +140,7 @@
       const raw = root.localStorage?.getItem(KEY);
       if (!raw || raw.length > 500000) return null;
       const value = JSON.parse(raw);
-      if (value?.version !== 3 || !Number.isFinite(value.savedAt) ||
+      if (value?.version !== 4 || !Number.isFinite(value.savedAt) ||
           value.savedAt > Date.now() || Date.now() - value.savedAt > TTL ||
           !Array.isArray(value.items) || value.items.length < 5 ||
           value.items.length > MAX_ITEMS) return null;
@@ -151,7 +151,7 @@
   function persist(items) {
     if (!Array.isArray(items) || items.length < 5 || items.length > MAX_ITEMS) return;
     try {
-      root.localStorage?.setItem(KEY, JSON.stringify({version:3,savedAt:Date.now(),items}));
+      root.localStorage?.setItem(KEY, JSON.stringify({version:4,savedAt:Date.now(),items}));
     } catch {
       // Quota/private browsing must never interrupt the live catalog.
     }
