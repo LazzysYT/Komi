@@ -1041,15 +1041,50 @@ async function komiLoadCatalogPages() {
             updateNotificationsUI();
         }
 
+        let notificationDisclosureEvents = null;
+
+        function setNotificationsOpen(open, restoreFocus = false) {
+            const dropdown = document.getElementById('notifDropdown');
+            if (!dropdown) return;
+            const trigger = document.getElementById('komiHeaderNotifications');
+            notificationDisclosureEvents?.abort();
+            notificationDisclosureEvents = null;
+            dropdown.hidden = !open;
+            dropdown.classList.toggle('active', open);
+            trigger?.setAttribute('aria-expanded', String(open));
+            if (!open) {
+                if (restoreFocus && !trigger?.hidden) trigger?.focus({ preventScroll: true });
+                return;
+            }
+
+            dropdown.style.removeProperty('display');
+            notificationDisclosureEvents = new AbortController();
+            const { signal } = notificationDisclosureEvents;
+            document.addEventListener('pointerdown', event => {
+                if (!dropdown.contains(event.target) &&
+                    !event.target.closest?.('[data-komi-click="notifications"]')) setNotificationsOpen(false);
+            }, { capture: true, signal });
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                const ownsFocus = dropdown.contains(document.activeElement) || document.activeElement === trigger;
+                if (ownsFocus) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                setNotificationsOpen(false, ownsFocus);
+            }, { capture: true, signal });
+        }
+
         function toggleNotifications() {
             const dropdown = document.getElementById('notifDropdown');
-            if (!currentUser?.authUserId || dropdown.hidden) {
-                dropdown.classList.remove('active');
+            if (!dropdown) return;
+            if (!currentUser?.authUserId) {
+                setNotificationsOpen(false);
                 openAuthModal('login');
                 return;
             }
-            const expanded = dropdown.classList.toggle('active');
-            document.getElementById('komiHeaderNotifications')?.setAttribute('aria-expanded', String(expanded));
+            const expanded = dropdown.hidden;
+            setNotificationsOpen(expanded);
             if (!expanded) return;
             loadProtectedFriends().catch(error => console.warn('Список друзей:', error.message));
             loadAccountNotifications().catch(() => komiStatusFeedback('Не удалось загрузить уведомления. Откройте список ещё раз.'));
@@ -2268,10 +2303,11 @@ async function komiLoadCatalogPages() {
                 komiSyncTopAvatar(headerAccount, currentUser?.authUserId || '', authenticated ? avatar : '');
                 document.querySelector('#komiProfileMenuLink > span').textContent = authenticated ? 'Открыть профиль' : 'Войти';
             }
-            for (const control of document.querySelectorAll('#komiFriendsMyTab, #notifDropdown')) {
-                control.hidden = !authenticated;
-                if (authenticated) control.style.removeProperty('display');
-                else control.style.setProperty('display','none','important');
+            const friendsMyTab = document.getElementById('komiFriendsMyTab');
+            if (friendsMyTab) {
+                friendsMyTab.hidden = !authenticated;
+                if (authenticated) friendsMyTab.style.removeProperty('display');
+                else friendsMyTab.style.setProperty('display', 'none', 'important');
             }
             const headerNotifications = document.getElementById('komiHeaderNotifications');
             if (headerNotifications) {
@@ -2280,7 +2316,7 @@ async function komiLoadCatalogPages() {
                     String(authenticated && document.getElementById('notifDropdown')?.classList.contains('active')));
             }
             if (!authenticated) {
-                document.getElementById('notifDropdown')?.classList.remove('active');
+                if (!document.getElementById('notifDropdown')?.hidden) setNotificationsOpen(false);
                 if (komiFriendsTab === 'friends') {
                     komiFriendsTab = 'all';
                 }
@@ -2413,8 +2449,7 @@ async function komiLoadCatalogPages() {
             komiResumePreview = [];
             notificationRequest++;
             accountNotifications = { owner: null, rows: [], count: 0 };
-            document.getElementById("notifDropdown")?.classList.remove("active");
-            document.getElementById("komiHeaderNotifications")?.setAttribute("aria-expanded", "false");
+            setNotificationsOpen(false);
             delete userAnimeStatuses[user.username];
             delete userFavorites[user.username];
             delete userCustomFolders[user.username];
@@ -5846,6 +5881,12 @@ async function komiLoadCatalogPages() {
             const regForm = document.getElementById('registerFormContainer');
             const registerAudio = document.getElementById('komiRegisterAudio');
             if (registerAudio) registerAudio.hidden = mode === 'login';
+            // The main stylesheet can still be loading when the dialog opens.
+            // Keep the inactive heading and switch link out of the a11y tree.
+            const visibleMode = mode === 'login' ? 'login' : 'register';
+            for (const node of document.querySelectorAll('#authModal [data-komi-auth-mode]')) {
+                node.hidden = node.dataset.komiAuthMode !== visibleMode;
+            }
 
             if (mode === 'login') {
                 loginBtn.classList.add('active');

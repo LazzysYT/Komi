@@ -45,7 +45,7 @@
   const products = window.KomiShopCatalog?.items || [];
   let storeCategory = 'all';
   const state = {
-    client:null, userId:'', displayName:'Пользователь Komi', avatarUrl:'',
+    client:null, userId:'', displayName:'Пользователь Komi', avatarUrls:[],
     entitled:false, entitlementChecked:false, accountLoading:true, saved:{style:0,nick_theme:0,status_emoji:'',music_theme:0},
     draft:{style:0,nick_theme:0,status_emoji:'',music_theme:0},
     wallet:null, equipped:{frame_id:null,title_id:null,banner_id:null,overlay_id:null,showcase_id:null,card_id:null,icon_id:null,shape_id:null,plate_id:null,mascot_id:null,xp_id:null,name_id:null},
@@ -59,10 +59,10 @@
     if (node) node.textContent = value || '';
   }
   function safeHttpsUrl(value) {
-    if (!value || typeof value !== 'string') return '';
+    if (typeof value !== 'string' || !value || value.length > 2048) return '';
     try {
       const parsed = new URL(value);
-      return parsed.protocol === 'https:' ? parsed.href : '';
+      return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : '';
     } catch { return ''; }
   }
   function normalizedPrefs(input) {
@@ -85,14 +85,43 @@
     const key=type+'_id';
     return state.wallet?.[key] || state.equipped[key] || null;
   }
-  function setImage(imgId, fallbackId, url) {
-    const img = $(imgId), fallback = $(fallbackId);
+  const avatarPaints = new WeakMap();
+  function paintAvatar(img, fallback, urls) {
     if (!img || !fallback) return;
-    const src = safeHttpsUrl(url);
-    if (!src) { img.onload = null; img.onerror = null; img.removeAttribute('src'); img.hidden = true; fallback.hidden = false; return; }
-    img.onload = () => { if (img.src === src) { img.hidden = false; fallback.hidden = true; } };
-    img.onerror = () => { img.hidden = true; fallback.hidden = false; };
-    img.src = src;
+    const paint = {};
+    const serial = state.serial;
+    avatarPaints.set(img,paint);
+    const current = () => avatarPaints.get(img) === paint && serial === state.serial;
+    const tryImage = index => {
+      const src = urls[index];
+      img.hidden = true;
+      fallback.hidden = false;
+      img.onload = img.onerror = null;
+      if (!src) { img.removeAttribute('src'); return; }
+      img.onload = () => {
+        if (!current() || img.src !== src) return;
+        img.hidden = false;
+        fallback.hidden = true;
+      };
+      img.onerror = () => {
+        if (current() && img.src === src) tryImage(index+1);
+      };
+      img.src = src;
+    };
+    tryImage(0);
+  }
+  function paintProfileAvatars() {
+    for (const area of ['preview','comment'])
+      paintAvatar($(area+'-avatar'),$(area+'-avatar-fallback'),state.avatarUrls);
+  }
+  function paintStoreAvatar(top) {
+    const fallback=document.createElement('span');
+    fallback.textContent=Array.from(state.displayName.trim())[0]?.toUpperCase()||'K';
+    if (!state.avatarUrls.length) { top.textContent=fallback.textContent; return; }
+    const img=document.createElement('img');
+    img.alt='';
+    top.append(img,fallback);
+    paintAvatar(img,fallback,state.avatarUrls);
   }
   function applyName(node, gradient) {
     node.classList.toggle('gradient-text',Boolean(gradient));
@@ -402,12 +431,7 @@
       const top=document.createElement('div');
       if (product.type==='frame') {
         top.className='store-icon '+product.frameClass+(product.animatedShop?' komi-store-'+product.frameClass:'');
-        if (state.avatarUrl) {
-          const img=document.createElement('img');
-          img.src=state.avatarUrl;img.alt='';
-          img.onerror=()=>{img.remove();top.textContent=state.displayName.slice(0,1)||'K';};
-          top.append(img);
-        } else top.textContent=state.displayName.slice(0,1)||'K';
+        paintStoreAvatar(top);
       } else if (product.type==='banner') {
         top.className='store-banner-swatch '+product.bannerClass;
         top.textContent='KOMI ANIME';
@@ -439,7 +463,7 @@
         else if(product.type==='name')top.textContent=state.displayName||'Komi';
         else if(product.type==='plate')top.textContent='Пример комментария';
         else if(product.type==='shape'){
-          if(state.avatarUrl){const img=document.createElement('img');img.alt='';img.src=state.avatarUrl;top.append(img);}else top.textContent='K';
+          paintStoreAvatar(top);
         }
       } else {top.className='store-title-chip';top.textContent=window.KomiShopCatalog?.titleText?.(product)||product.title;top.dataset.komiTitleId=product.id;}
       const heading=document.createElement('h3');heading.textContent=product.label;
@@ -563,10 +587,9 @@
     stopAudio();
     state.accountLoading=true;
     state.entitlementChecked=false;
-    state.userId='';state.entitled=false;state.wallet=null;state.avatarUrl='';
+    state.userId='';state.entitled=false;state.wallet=null;state.avatarUrls=[];
     state.displayName='Пользователь Komi';
-    setImage('preview-avatar','preview-avatar-fallback','');
-    setImage('comment-avatar','comment-avatar-fallback','');
+    paintProfileAvatars();
     state.saved=normalizedPrefs(null);state.draft={...state.saved};
     state.equipped={frame_id:null,title_id:null,banner_id:null,overlay_id:null,showcase_id:null,card_id:null,icon_id:null,shape_id:null,plate_id:null,mascot_id:null,xp_id:null,name_id:null};
     state.trial={frame:null,title:null,banner:null,overlay:null,showcase:null,card:null,icon:null,shape:null,plate:null,mascot:null,xp:null,name:null};
@@ -616,9 +639,8 @@
       const path=val(4)?.avatar_path;
       const premiumAvatar=state.entitled && path
         ? state.client.storage.from('avatars').getPublicUrl(path).data?.publicUrl : '';
-      state.avatarUrl=safeHttpsUrl(premiumAvatar)||safeHttpsUrl(profile?.avatar_url);
-      setImage('preview-avatar','preview-avatar-fallback',state.avatarUrl);
-      setImage('comment-avatar','comment-avatar-fallback',state.avatarUrl);
+      state.avatarUrls=[...new Set([premiumAvatar,profile?.avatar_url].map(safeHttpsUrl).filter(Boolean))];
+      paintProfileAvatars();
       if (state.userId) {
         try {
           const wallet=assertResponse(await state.client.rpc('komi_premium_store',{p_action:'read',p_item:null}));
