@@ -48,7 +48,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path 
     const client={
       from:table=>({select:()=>({limit:async()=>({data:table==='komi_premium_badges'?window.badges:table==='komi_premium_media'?window.mediaRows:[]})})}),
       storage:{from:bucket=>({getPublicUrl:path=>({data:{publicUrl:cdn+bucket+'/'+path}})})},
-      auth:{onAuthStateChange(){}}
+      auth:{getSession:async()=>({data:{session:{user:{id:'fixture-owner'}}}}),onAuthStateChange(){}}
     };
     window.KomiProfileUI.refreshFriends(Object.keys(window.userProfiles));
     window.KomiPremium.setClient(client);

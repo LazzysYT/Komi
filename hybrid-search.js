@@ -121,7 +121,11 @@
   // Supabase profile SELECT policies already filter hidden profiles and require
   // authentication. Never query auth.users or legacy localStorage accounts here.
   const PAGE_SIZE=20;
-  const isTechnicalHandle=value=>/^google_[a-f0-9]{32}$/i.test(String(value||''));
+  const isTechnicalHandle=value=>/^google(?:_[a-f0-9]*)?$/i.test(String(value||'').trim());
+  function profileNickname(profile){
+    const value=String(profile.display_name||'').trim();
+    return isTechnicalHandle(value)?'':value;
+  }
 
   function profileButton(profile,onProfile){
     const button=document.createElement('button');
@@ -130,14 +134,20 @@
     const img=document.createElement('img');
     img.alt='';
     img.loading='lazy';
-    const avatar=String(profile.avatar_url||'');
+    img.decoding='async';
+    img.referrerPolicy='no-referrer';
+    const fallback='/anime-artwork.svg';
+    let avatar=fallback;
     try{
-      const url=new URL(avatar);
-      img.src=url.protocol==='https:'&&!url.username&&!url.password?url.href:'/anime-artwork.svg';
-    }catch{img.src='/anime-artwork.svg'}
+      const url=new URL(String(profile.avatar_url||''));
+      if(url.protocol==='https:'&&!url.username&&!url.password)avatar=url.href;
+    }catch{/* no usable avatar */}
+    // Keep the existing result and geometry even if the valid source gives 404.
+    if(avatar!==fallback)img.addEventListener('error',()=>{img.src=fallback;},{once:true});
+    img.src=avatar;
     const details=document.createElement('span');
     const name=document.createElement('strong');
-    const nickname=String(profile.display_name||'').trim();
+    const nickname=profileNickname(profile);
     const handle=String(profile.username||'');
     name.textContent=(nickname||(!isTechnicalHandle(handle)?handle:'Участник Komi')).slice(0,60);
     const small=document.createElement('small');
@@ -152,7 +162,7 @@
     return button;
   }
   function profileRank(profile,needle){
-    const name=String(profile.display_name||'').toLocaleLowerCase();
+    const name=profileNickname(profile).toLocaleLowerCase();
     const handle=isTechnicalHandle(profile.username)?'':String(profile.username||'').toLocaleLowerCase();
     if(name===needle)return 0;
     if(handle===needle)return 1;
@@ -210,7 +220,7 @@
           if(byName.error||byHandle.error)throw byName.error||byHandle.error;
           mayHaveMore=(byName.data||[]).length>pageLimit||(byHandle.data||[]).length>pageLimit;
           const matches=new Map();
-          for(const profile of byName.data||[])if(profile?.username)matches.set(profile.username,profile);
+          for(const profile of byName.data||[])if(profile?.username&&profileNickname(profile))matches.set(profile.username,profile);
           for(const profile of byHandle.data||[]){
             if(!profile?.username)continue;
             // A generated Google UUID is not a nickname: "67" must not match
@@ -220,7 +230,7 @@
           }
           rows=[...matches.values()].sort((a,b)=>
             profileRank(a,raw.toLocaleLowerCase())-profileRank(b,raw.toLocaleLowerCase())||
-            String(a.display_name||a.username).localeCompare(String(b.display_name||b.username),'ru'));
+            (profileNickname(a)||a.username).localeCompare(profileNickname(b)||b.username,'ru'));
         }
         if(request!==epoch||mode!=='users'||!dropdown.isConnected)return;
         const results=rows.filter(x=>x&&typeof x.username==='string').slice(0,pageLimit);

@@ -120,3 +120,32 @@ test('anonymous users cannot browse and UI loads a separate monochrome styleshee
   assert.match(css,/komi-search-user-result/);
   assert.match(css,/aria-pressed="true"/);
 });
+
+test('broken avatar falls back without replacing the profile result',async()=>{
+  const account={username:'alice',display_name:'Алиса',avatar_url:'https://images.example.org/unavailable.webp'};
+  const t=setup({display_name:[account]});
+  const selected=[];
+  t.api.showUsers({dropdown:t.dropdown,query:'@Али',client:t.client,user:{authUserId:'account-a'},onProfile:id=>selected.push(id)});
+  await t.settle();
+  const card=t.dropdown.children.find(x=>x.className==='komi-search-user-result');
+  const [avatar]=card.children;
+  assert.equal(avatar.src,account.avatar_url);
+  avatar.listeners.error();
+  assert.equal(avatar.src,'/anime-artwork.svg');
+  card.listeners.click();
+  assert.deepEqual(selected,['alice']);
+});
+
+test('a Google internal account identifier is not shown or searchable as a saved nickname',async()=>{
+  const account={username:google,display_name:' '+google+' ',avatar_url:''};
+  const t=setup({display_name:[account],username:[account],recent:[account]});
+  const args={dropdown:t.dropdown,client:t.client,user:{authUserId:'account-a'},onProfile(){}};
+  t.api.showUsers({...args,query:''});
+  await t.settle();
+  const card=t.dropdown.children.find(x=>x.className==='komi-search-user-result');
+  assert.ok(card);
+  assert.equal(card.children[1].children[0].textContent,'Участник Komi');
+  t.api.showUsers({...args,query:'@1234'});
+  await t.settle();
+  assert.equal(t.dropdown.children.filter(x=>x.className==='komi-search-user-result').length,0);
+});

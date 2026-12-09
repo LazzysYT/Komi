@@ -13,6 +13,17 @@
         #komiFriendsBackdrop:not(.open),
         #komiSearchPanel:not([open]),
         .komi-hub-tools-menu:not([open]) > .komi-hub-tools-panel { display: none !important; }
+        /* Keep non-home direct entries on their own heading while the app loads. */
+        #komiInnerEntry > section { display: none; }
+        html:not([data-komi-inner-entry]) #komiInnerEntry { display: none; }
+        html[data-komi-inner-entry] #mainContainer:has(> #komiInnerEntry) > :not(#komiInnerEntry) { display: none !important; }
+        html[data-komi-inner-entry="partners"] #komiInnerEntry > [data-entry="partners"],
+        html[data-komi-inner-entry="collection"] #komiInnerEntry > [data-entry="collection"],
+        html[data-komi-inner-entry="packs"] #komiInnerEntry > [data-entry="packs"] { display: block; }
+        #komiInnerEntry { box-sizing: border-box; width: min(100% - 28px, 1150px); margin: 18px auto; padding: var(--obs-header-height, 70px) 0 40px; color: #fafafa; }
+        #komiInnerEntry > section { min-height: 160px; padding: clamp(20px, 4vw, 44px); border: 1px solid #ffffff14; border-radius: 24px; background: #111116; }
+        #komiInnerEntry h1 { margin: 0; font: 800 clamp(26px, 4vw, 42px)/1.12 system-ui, sans-serif; }
+        #komiInnerEntry p { margin-top: 12px; color: #aaaab2; }
         /* Resolve the legacy fragment before deferred layout can move its target.
            Its local margin replaces, rather than stacks with, root scroll padding. */
         html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] { scroll-padding-top: 0; }
@@ -153,7 +164,7 @@
     @supports(content-visibility:auto){.komi-home-discovery>.komi-home-shelf:not(.komi-home-continue),.komi-home-discovery>.komi-feature-section,.komi-home-discovery>.komi-home-browse-footer{content-visibility:auto;contain-intrinsic-size:auto 340px}}
     @media(max-width:767px){@supports(content-visibility:auto){.komi-home-discovery>.komi-home-shelf:not(.komi-home-continue),.komi-home-discovery>.komi-feature-section{contain-intrinsic-size:auto 300px}}}
     </style>
-    <script src="/komi-home-boot.js?v=20261209-v4-local-cleanup"></script>
+    <script src="/komi-home-boot.js?v=20261209-inner-entry"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
     <script src="/premium-entry.js?v=20261121"></script>
     <script src="/shop-first-paint.js?v=20261207-shop-styled-hydration"></script>
@@ -179,7 +190,7 @@
     <link rel="stylesheet" href="/komi-party-menu.css?v=20261205-party-chat-recovery">
     <link rel="stylesheet" href="/komi-browse.css?v=20261208-compact-catalog">
     <link rel="stylesheet" href="/home-cinema.css?v=20261208-integrated-ux-hit-target-ssr-sync-v4">
-    <link rel="stylesheet" href="/komi-journey.css?v=20261206-catalog-search">
+    <link rel="stylesheet" href="/komi-journey.css?v=20261209-notifications-disclosure">
     <link rel="stylesheet" href="/komi-collect-motion.css?v=20261207-monochrome-editorial-interactions">
     <link rel="stylesheet" href="/komi-mobile.css?v=20261208-masthead-fit">
     <link rel="stylesheet" href="/friends-obsidian.css?v=20261208-integrated-ux">
@@ -333,6 +344,11 @@
 <button type="button" data-komi-click="profile" data-komi-tab="profile" aria-label="Профиль"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#user"/></svg><span>Профиль</span></button></nav>
         </header>
         <main id="mainContainer">
+            <div id="komiInnerEntry">
+                <section data-entry="partners"><h1>Партнёры Komi Anime</h1><p role="status">Загружаем страницу…</p></section>
+                <section data-entry="collection"><h1>Коллекции и паки</h1><p role="status">Загружаем коллекции…</p></section>
+                <section data-entry="packs"><h1>Паки</h1><p role="status">Загружаем паки…</p></section>
+            </div>
             <!-- komi-profile-first-paint -->
             <section id="komiProfileFirstPaint" class="komi-profile-studio komi-profile-guest" aria-labelledby="komi-profile-guest-title"><div class="komi-profile-guest-emblem" aria-hidden="true">K</div><span class="komi-profile-guest-label">ЛИЧНЫЙ ПРОФИЛЬ</span><h1 id="komi-profile-guest-title">Твой уголок в KomiAnime</h1><p>Войди, чтобы открыть свои списки, историю просмотра, друзей и достижения.</p><div class="komi-profile-guest-actions"><button type="button" data-profile-guest-login disabled>Войти в профиль</button><a href="/catalog">Открыть каталог</a></div></section>
             <!-- /komi-profile-first-paint -->
@@ -440,7 +456,7 @@
             </button>
             <div class="komi-auth-intro">
                 <img class="komi-auth-brand" src="/icon.svg" alt="" width="76" height="76" aria-hidden="true">
-                <h2 id="komiAuthTitle"><span class="komi-auth-login-title">Вход в Komi</span><span class="komi-auth-register-title">Регистрация в Komi</span></h2>
+                <h2 id="komiAuthTitle"><span class="komi-auth-login-title" data-komi-auth-mode="login">Вход в Komi</span><span class="komi-auth-register-title" data-komi-auth-mode="register" hidden>Регистрация в Komi</span></h2>
                 <p id="komiAuthIntroText">Войди, чтобы сохранять историю просмотра и списки.</p>
             </div>
             <div class="form-group komi-auth-field komi-auth-audio" id="komiRegisterAudio" hidden>
@@ -488,8 +504,8 @@
             </form>
 
             <div class="komi-auth-footer">
-                <div class="komi-auth-footer-register">Нет аккаунта? <button type="button" class="season-tab-btn" id="tabRegisterBtn" data-komi-click="auth-register">Зарегистрироваться</button></div>
-                <div class="komi-auth-footer-login">Уже есть аккаунт? <button type="button" class="season-tab-btn active" id="tabLoginBtn" data-komi-click="auth-login">Войти</button></div>
+                <div class="komi-auth-footer-register" data-komi-auth-mode="login">Нет аккаунта? <button type="button" class="season-tab-btn" id="tabRegisterBtn" data-komi-click="auth-register">Зарегистрироваться</button></div>
+                <div class="komi-auth-footer-login" data-komi-auth-mode="register" hidden>Уже есть аккаунт? <button type="button" class="season-tab-btn active" id="tabLoginBtn" data-komi-click="auth-login">Войти</button></div>
             </div>
         </div>
     </div>
@@ -556,11 +572,11 @@
     <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile-20261207-shop-effects-on-demand"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
     <script defer src="./home-hover-preview.js?v=20261206-home-hover"></script>
-    <script defer src="./app-main.js?v=20261209-ssr-hydration-sync-v4-cleanup-profile-porcelain-bento-stable-guest-font-wallet-ready-shop-price-paint-collection-porcelain-touch-showcase-filter-integrated-ux"></script>
+    <script defer src="./app-main.js?v=20261209-auth-notifications-ssr-hydration-sync-v4-cleanup-profile-porcelain-bento-stable-guest-font-wallet-ready-shop-price-paint-collection-porcelain-touch-showcase-filter-integrated-ux"></script>
     <script defer src="./catalog-quick-actions.js?v=20261208-home-hero-card-mono"></script>
     <script defer src="./hero-hd-art.js?v=20261205-editorial-cleanup"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
-    <script defer src="./hybrid-search.js?v=20261206-catalog-search"></script>
+    <script defer src="./hybrid-search.js?v=20261209-profile-search-fallback"></script>
     <script defer src="./komi-comments.js?v=20261209-profile-display-avatar"></script>
     <script defer src="./static-ui-events.js?v=20261205-obsidian"></script>
     <script defer src="./accessibility.js?v=20261206-catalog-sheet"></script>

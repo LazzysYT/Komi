@@ -89,6 +89,8 @@ jobs:
             scripts/profile-overview-browser.cjs \
             scripts/saved-card-hydration-browser.cjs \
             scripts/auth-oauth-browser.cjs \
+            scripts/auth-mode-first-paint-browser.cjs \
+            scripts/notifications-disclosure-browser.cjs \
             scripts/search-suggestions-browser.cjs \
             scripts/search-shortcut-browser.cjs \
             scripts/cloud-folders-browser.cjs \

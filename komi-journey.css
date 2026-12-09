@@ -801,7 +801,7 @@ body.komi-media-hub .komi-hub-overlay > .komi-top-account { grid-area: 1 / 3; }
 body.komi-media-hub .komi-top-account #notifDropdown.active {
   position: absolute !important;
   inset: calc(100% + 7px) var(--journey-inset) auto auto !important;
-  width: min(360px, calc(100% - 2 * var(--journey-inset))) !important;
+  width: min(360px, calc(100vw - 2 * var(--journey-inset))) !important;
 }
 body.komi-media-hub #komiQuickAccess[open] {
   inset: 68px var(--journey-inset) auto auto;

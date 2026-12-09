@@ -100,6 +100,14 @@
 (() => {
   'use strict';
   if (typeof document === 'undefined') return;
+  // The shared HTML contains home shelves. A direct entry elsewhere must
+  // never paint or announce them while the main app is still downloading.
+  const entryPath = location.pathname.replace(/\/$/, '');
+  const entryRoute = /^(?:|\/index\.html)$/.test(entryPath) ? location.hash.toLowerCase().slice(1) : entryPath.slice(1);
+  if (entryRoute === 'partners' || entryRoute === 'collection' || entryRoute === 'packs') {
+    document.documentElement.dataset.komiInnerEntry = entryRoute;
+  }
+
   if (location.pathname === '/profile' && !location.search && !location.hash) {
     try {
       // A stored Supabase session is only a presentation hint. The normal
