@@ -24,7 +24,7 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
   const head=[...read('index.html').matchAll(/<link rel="stylesheet" href="\/([^"?]+)\?[^"]+"(?! media="print")[^>]*>/g)]
     .map(([,name])=>'<link rel="stylesheet" href="/'+name+'">').join('');
   const fixture='<section class="komi-home-storefront"><div class="komi-discovery-poster" style="width:105px;aspect-ratio:2/3">'+
-    '<img src="/anime-artwork.svg" alt="Постер недоступен" data-komi-poster-state="fallback"></div></section>';
+    '<img src="/anime-artwork.svg" alt="" aria-label="Постер недоступен" data-komi-poster-state="fallback"></div></section>';
   const body='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head+
     '<body class="komi-media-hub"><main id="mainContainer">'+home+fixture+'</main></body></html>';
   const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
@@ -60,7 +60,9 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
         imageOpacity:getComputedStyle(e.firstElementChild).opacity,background:getComputedStyle(e).backgroundColor}));
       assert.match(styles.content,/K/);
       assert.equal(styles.imageOpacity,'0'); assert.equal(styles.background,'rgb(17, 17, 22)');
-      assert.equal(await poster.locator('img').getAttribute('alt'),'Постер недоступен');
+      assert.equal(await poster.locator('img').getAttribute('alt'),'');
+      assert.equal(await poster.locator('img').getAttribute('aria-label'),'Постер недоступен');
+      assert.equal((await poster.textContent()).trim(),'');
       const overflow=await page.evaluate(()=>({vw:innerWidth,sw:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('#mainContainer *')].map(el=>[el.tagName,typeof el.className==='string'?el.className:'',Math.round(el.getBoundingClientRect().right)]).filter(([, ,r])=>r>innerWidth+2).slice(0,9)}));
       assert.ok(overflow.sw<=width+1, JSON.stringify(overflow));
       await page.close();
