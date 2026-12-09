@@ -795,9 +795,6 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta > span
   border-color: rgba(255,255,255,.08) !important;
   white-space: normal;
 }
-body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot.active .komi-hero-track {
-  background: rgba(255,255,255,.28);
-}
 @media (hover: hover) and (pointer: fine) {
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hub-play:hover {
     box-shadow: 0 0 24px rgba(255,255,255,.16) !important;

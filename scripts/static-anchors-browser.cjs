@@ -84,10 +84,17 @@ const root=path.join(__dirname,'..');
    const socials=page.locator('nav[aria-label="Социальные сети Komi Anime"] a');
    assert.equal(await socials.count(),2);
    for(const link of await socials.all())assert.equal(await link.locator('svg path').count(),1);
-   await storefront.locator('[data-komi-mood-genre="Экшен"]').click();
+   await storefront.locator('.komi-mood-card[data-komi-mood-genre="Экшен"]').click();
    assert.equal(new URL(page.url()).pathname,'/catalog');
    assert.equal(new URL(page.url()).searchParams.get('genre'),'Экшен',
      'The chosen genre survives native navigation with JavaScript disabled');
+   await page.goto(base,{waitUntil:'domcontentloaded'});
+   const genres=storefront.locator('#komiHomeFilters details');
+   await genres.locator('summary').click();
+   await genres.locator('a[data-komi-mood-genre="Экшен"]').click();
+   assert.equal(new URL(page.url()).pathname,'/catalog');
+   assert.equal(new URL(page.url()).searchParams.get('genre'),'Экшен',
+     'The compact genre disclosure also works without JavaScript');
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.locator('.komi-static-storefront footer .komi-home-catalog-link').click();
    assert.equal(new URL(page.url()).pathname,'/catalog');
