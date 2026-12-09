@@ -176,14 +176,24 @@
         const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' :
           /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() :
           /^(?:film|movie|фильм)$/i.test(format) ? 'Фильм' : format;
+        const announced = !playable && root.KomiPlayerCore?.announcedRelease(anime, year);
+        const rawStatus = String(anime.status ?? anime.airingStatus ?? anime.anime_status ?? '').trim();
+        const status = announced ? 'Анонс' : /^(ongoing|releasing|currently[ _-]airing|онгоинг|выходит)$/i.test(rawStatus)
+          ? 'Выходит' : /^(released|finished(?:[ _-]airing)?|completed|заверш[её]н|вышел)$/i.test(rawStatus) ? 'Вышел' : '';
+        const episodes = count(anime);
+        const ageValue = [anime.ageRating, anime.age_rating, anime.contentRating]
+          .find(value => value != null && String(value).trim());
+        const age = String(ageValue ?? anime.rating ?? '').trim()
+          .match(ageValue == null ? /^(0|6|12|16|18)\+$/ : /^(0|6|12|16|18)\+?$/)?.[1];
         const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '',
-          [year, !playable && root.KomiPlayerCore?.announcedRelease(anime, year) ? 'Анонс' : code]
-            .filter(Boolean).join(' · ')].filter(Boolean).map(escape);
+          [year, code, status, !announced && episodes > 0 && code !== 'Фильм' ? episodes + ' сер.' : '']
+            .filter(Boolean).join(' · '), age ? age + '+' : ''].filter(Boolean).map(escape);
         const route = '/anime/' + animeId;
         const active = i === index;
         return '<article class="' + (wide ? 'hero-slide komi-hd-wide' : 'hero-slide komi-hd-poster') +
           (active ? ' active' : '') + '"' +
           ' data-komi-anime-id="' + escape(malId) + '"' +
+          (animeId ? ' data-komi-hero-title-id="' + animeId + '"' : '') +
           (banner ? ' data-komi-hero-banner="' + escape(banner) + '"' : '') +
           (daily ? ' data-komi-daily-art="true"' : '') +
           (still ? ' data-komi-hero-still="' + escape(still) + '"' : '') +
@@ -205,6 +215,8 @@
             '<button type="button" class="komi-card-quick-toggle" data-komi-quick-open aria-expanded="false" aria-label="В список: ' + escape(anime.title) + '">' + plus + '</button></div>' : '') +
           '</div></div></article>';
       }).join('') + '</div>' +
+      '<div class="komi-home-hero-aside"><div id="komiHomePublicParty" class="komi-home-public-party" hidden></div>' +
+      '<div id="komiHomeHeroResume" hidden></div></div>' +
       '<div class="komi-hub-carousel-controls" aria-label="Управление слайдером">' +
       (slideCount > 1 ? '<div class="komi-hero-pagination"><span class="komi-hero-counter" data-komi-hero-counter aria-hidden="true">' +
         String(index + 1).padStart(2, '0') + ' / ' + String(slideCount).padStart(2, '0') + '</span>' +
@@ -266,9 +278,32 @@
     return (number > 0 ? episodes.find(item => root.KomiPlayerCore.episodeNumber(item) === number) : null) ||
       episodes.find(item => item.slots.includes(index));
   }
+  const heroResumeMarkup = new WeakMap();
+  function syncHeroResume(hero, item) {
+    const slot = hero?.querySelector('#komiHomeHeroResume');
+    if (!slot) return;
+    const anime = item?.anime, progress = item?.p;
+    const animeId = id(anime);
+    let markup = '';
+    if (animeId && canReturn(progress)) {
+      const episode = resumeEpisode(anime, progress);
+      const number = root.KomiPlayerCore?.episodeNumber(episode) || Number(progress.episodeNumber) || Number(progress.index) + 1;
+      const photo = [anime.poster, anime.banner].find(url => typeof url === 'string' && /^(?:https:\/\/|\/[^/])/i.test(url));
+      const pct = progress.duration > 0 ? Math.max(0, Math.min(100, Math.round(100 * progress.time / progress.duration))) : 0;
+      markup = '<button type="button" class="komi-home-hero-resume" data-komi-onclick="resumeKomiAnime(\'' + animeId + '\')">' +
+        '<img src="' + escape(photo || '/anime-artwork.svg') + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-komi-onerror="komiCardPosterFallback(this)">' +
+        '<span class="komi-home-hero-resume-copy"><small>Продолжить просмотр</small><strong>' + escape(anime.title) +
+        '</strong><span>Серия ' + number + '</span><progress aria-label="Прогресс просмотра" max="100" value="' + pct + '"></progress></span>' +
+        homeIcon('play') + '</button>';
+    }
+    if (heroResumeMarkup.get(slot) === markup) return;
+    heroResumeMarkup.set(slot,markup);
+    slot.hidden = !markup;
+    slot.innerHTML = markup;
+  }
   function renderResume(context, history = false) {
     if (!history && !context.currentUser?.authUserId) return '';
-    const items = recentProgress(context, context.animeList || [], history);
+    const items = !history && context.resumeItems || recentProgress(context, context.animeList || [], history);
     if (!items.length) return '';
     const cards = items.map(({anime,p}) => {
       const episode = resumeEpisode(anime, p);
@@ -355,16 +390,53 @@
   // Once visible, keep public shelves for this visit. The fresh section can
   // fill from the complete catalog if a warm preview had no recent episodes.
   let publicShelf = null, retainedRecent = null;
+  const homeCollections = [['all','Все аниме'],['recent','Свежие серии'],['short','На один вечер'],
+    ['movies','Фильмы'],['best','Высокая оценка']];
   function quickFilters(context, animeList) {
     const genres = typeof context.genres === 'function' ? context.genres() : genreShelf(animeList);
-    const categories = (context.quickCollections || []).filter(([key]) => key !== 'evening12').map(([key, label]) =>
+    const categories = (context.quickCollections || homeCollections).filter(([key]) => key !== 'evening12').map(([key, label]) =>
       '<button type="button" class="komi-home-filter-pill" aria-pressed="' + (key === 'all') + '" ' +
       collectionAction(key) + '>' + escape(label) + '</button>').join('');
-    return '<section class="komi-home-genres-section komi-feature-section" aria-labelledby="komiHomeFiltersTitle">' +
+    return '<section class="komi-home-genres-section komi-feature-section" id="komiHomeFilters" aria-labelledby="komiHomeFiltersTitle">' +
+      '<div class="komi-home-filter-bar"><div class="komi-home-filter-scroll">' +
       '<div class="komi-home-heading"><h2 id="komiHomeFiltersTitle">Что посмотреть сегодня</h2></div>' +
-      (categories ? '<div class="komi-home-filter-row" role="group" aria-label="Подборки каталога">' + categories + '</div>' : '') +
-      genres + '</section>';
+      (categories ? '<div class="komi-home-filter-row" role="group" aria-label="Подборки каталога">' + categories + '</div>' : '') + '</div>' +
+      (genres ? '<details class="komi-home-genre-menu"><summary aria-controls="komiHomeGenreOptions">' +
+      'Жанры <span data-komi-home-genre-count hidden aria-label="Выбран 1 жанр">1</span></summary>' +
+      '<div class="komi-home-genre-options" id="komiHomeGenreOptions">' + genres +
+      '<button type="button" class="komi-home-genre-reset" data-komi-home-genre-reset disabled>Сбросить жанр</button>' +
+      '</div></details>' : '') + '</div></section>';
   }
+  function syncGenreSelection(container, genre) {
+    const menu = container?.querySelector('.komi-home-genre-menu');
+    if (!menu || menu.komiActiveGenre === genre) return;
+    menu.komiActiveGenre = genre;
+    let selected = false;
+    for (const link of menu.querySelectorAll('a[data-komi-mood-genre]')) {
+      if (link.dataset.komiMoodGenre === genre) {
+        link.setAttribute('aria-current','true');
+        selected = true;
+      } else link.removeAttribute('aria-current');
+    }
+    menu.querySelector('[data-komi-home-genre-count]').hidden = !selected;
+    menu.querySelector('[data-komi-home-genre-reset]').disabled = !selected;
+  }
+  // Let the native disclosure handle activation and keyboard tab order. These
+  // listeners add conventional dismiss behavior without affecting native links.
+  root.document?.addEventListener?.('click', event => {
+    const menu = root.document.querySelector('.komi-home-genre-menu[open]');
+    if (menu && !menu.contains(event.target)) menu.open = false;
+  });
+  root.document?.addEventListener?.('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    const menu = root.document.querySelector('.komi-home-genre-menu[open]');
+    if (!menu) return;
+    menu.open = false;
+    if (menu.contains(event.target)) {
+      event.preventDefault();
+      menu.querySelector('summary')?.focus({preventScroll:true});
+    }
+  });
   function render(context) {
     const source = Array.isArray(context.animeList) ? context.animeList : [];
     const animeList = source.filter(Boolean);
@@ -440,7 +512,6 @@
     return '<div class="komi-home-discovery komi-home-storefront">' +
       '<h1 class="komi-a11y-text">KomiAnime — смотреть аниме онлайн</h1>' +
       hero(lineup, context) +
-      '<div id="komiHomePublicParty" class="komi-home-public-party" hidden></div>' +
       (cachedPublicHome.filters ??= quickFilters(context, animeList)) +
       recentShelf +
       (winter ? shelf('Зимняя подборка', winterPicks.length + ' аниме для длинных зимних вечеров', winterPicks, null,
@@ -589,7 +660,14 @@
       // Only these explicitly public sections may survive an auth transition.
       // Everything private, including future sections, is excluded by default.
       if (ownerChanged && !node.matches('.komi-home-winter, .komi-home-popular, .komi-home-current-year, .komi-home-genres-section, .komi-home-updated, .komi-home-upcoming, .komi-home-browse-footer')) continue;
-      const html = sectionMarkup.get(node);
+      // The shared SSR filter bar may already be open when app-main hydrates.
+      // Compare its original closed markup while keeping the live DOM/focus.
+      let html = sectionMarkup.get(node);
+      if (!html && node.id === 'komiHomeFilters') {
+        const closed = node.cloneNode(true);
+        closed.querySelector('details')?.removeAttribute('open');
+        html = closed.outerHTML;
+      }
       if (!html) continue;
       if (!available.has(html)) available.set(html,[]);
       available.get(html).push(node);
@@ -757,5 +835,5 @@
       if (root.location.hash === '#' + winterShelfId) container.querySelector('#' + winterShelfId)?.scrollIntoView();
     }
   }
-  root.KomiHomeDiscovery = {publicFeedCandidates,render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,setWinterRouteActive,recentProgress,renderResume,resumeEpisode,unfinished};
+  root.KomiHomeDiscovery = {publicFeedCandidates,render,patch,beforeFreshShelf,adoptBootHero,retainSection,afterRender,observeViewport,setWinterRouteActive,recentProgress,renderResume,resumeEpisode,unfinished,syncGenreSelection,syncHeroResume};
 })(globalThis);

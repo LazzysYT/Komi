@@ -767,3 +767,73 @@ body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button):is(:
     padding-inline: 9px;
   }
 }
+
+/* Private desktop overlays: out of flow so late session/room data cannot
+   shift the Hero or its shelves. Empty mounts occupy no visible space. */
+.komi-home-hero-aside { display: none; }
+#komiHomeHeroResume[hidden],
+#komiHomePublicParty:not([hidden]) + #komiHomeHeroResume { display: none !important; }
+@media (min-width: 1024px) {
+  #heroSlider .komi-home-hero-aside {
+    display: block;
+    position: absolute;
+    z-index: 5;
+    inset-inline-end: var(--home-inset, 36px);
+    inset-block-end: calc(var(--komi-hero-controls-bottom, 19px) + 54px);
+    width: min(30%, 302px);
+  }
+  #heroSlider :is(.komi-home-public-party, .komi-home-hero-resume) {
+    box-sizing: border-box;
+    min-height: 72px;
+    width: 100%;
+    margin: 0;
+    padding: 9px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 14px;
+    background: rgba(17, 17, 22, .78);
+    color: #fafafa;
+    backdrop-filter: blur(14px);
+  }
+  #heroSlider .komi-home-public-party { gap: 8px; padding-inline: 12px; }
+  #heroSlider .komi-home-public-party-copy > strong { font-size: .78rem; line-height: 1.22; }
+  #heroSlider .komi-home-public-party-join { min-height: 36px; padding-inline: 8px; white-space: nowrap; font-size: .75rem; }
+  #heroSlider .komi-home-hero-resume {
+    display: grid;
+    grid-template-columns: 36px minmax(0,1fr) 16px;
+    align-items: center;
+    gap: 10px;
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+  }
+  #heroSlider .komi-home-hero-resume > img {
+    width: 36px;
+    height: 52px;
+    object-fit: cover;
+    border-radius: 5px;
+    background: #111116;
+  }
+  #heroSlider .komi-home-hero-resume > svg { width: 16px; height: 16px; }
+  #heroSlider .komi-home-hero-resume-copy { display: grid; gap: 2px; }
+  #heroSlider .komi-home-hero-resume-copy small,
+  #heroSlider .komi-home-hero-resume-copy > span { font-size: .72rem; color: #ceced4; }
+  #heroSlider .komi-home-hero-resume-copy strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .82rem;
+  }
+  #heroSlider .komi-home-hero-resume-copy progress {
+    appearance: none;
+    width: 100%;
+    height: 2px;
+    border: 0;
+    margin-top: 3px;
+    background: rgba(255,255,255,.18);
+    color: #fafafa;
+    accent-color: #fafafa;
+  }
+  #heroSlider .komi-home-hero-resume-copy progress::-webkit-progress-bar { background: rgba(255,255,255,.18); }
+  #heroSlider .komi-home-hero-resume-copy progress::-webkit-progress-value { background: #fafafa; }
+  #heroSlider .komi-home-hero-resume-copy progress::-moz-progress-bar { background: #fafafa; }
+}

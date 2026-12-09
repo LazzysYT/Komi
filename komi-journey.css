@@ -530,7 +530,7 @@ body.komi-media-hub .komi-quick-dialog .komi-hub-tools-panel > :is(.komi-quick-h
 
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero,.komi-seo-spotlight)) {
   padding-inline: 0 !important;
-  --home-feature-height: clamp(490px, 64svh, 690px);
+  --home-feature-height: clamp(480px, calc(94svh - 198px), 820px);
   --home-inset: max(clamp(14px, 1.25vw, 24px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 body.komi-media-hub #mainContainer .komi-home-hero {
@@ -545,7 +545,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider {
   margin-inline: 0 !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide {
-  padding-block: 36px 105px !important;
+  padding-block: 30px 105px !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide:is(.komi-hd-wide,.komi-hd-softwide) > .komi-hub-hero-art {
   width: 100% !important;
@@ -595,7 +595,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-c
   body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero,.komi-seo-spotlight)) {
     --home-feature-height: clamp(390px, 55svh, 460px);
   }
-  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide { padding-block: 12px 64px !important; }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide { padding-block: 18px 64px !important; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-content { width: 100%; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text { font-size: clamp(24px, 7vw, 38px) !important; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide:is(.komi-hd-wide,.komi-hd-poster) > .komi-hub-hero-art {

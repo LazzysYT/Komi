@@ -67,6 +67,24 @@ const UID='00000000-0000-4000-8000-000000000001';
     'Saved episode 6','Saved episode 5','Saved episode 4',
     'Saved episode 3','Saved episode 2','Saved episode 1'
   ]);
+  const widget=page.locator('#komiHomeHeroResume');
+  assert.equal(await widget.isVisible(),false,'No private Hero card on mobile');
+  await page.evaluate(()=>{window.fixtureActiveHeroImage=document.querySelector('#heroSlider .hero-slide.active img');});
+  await page.setViewportSize({width:1440,height:900});
+  await widget.getByText('Saved episode 6').waitFor();
+  assert.equal(await widget.locator('progress').getAttribute('value'),'24');
+  assert.equal(await widget.getByRole('button').getAttribute('data-komi-onclick'),"resumeKomiAnime('6')");
+  assert.equal(await page.evaluate(()=>window.fixtureActiveHeroImage === document.querySelector('#heroSlider .hero-slide.active img')),
+    true,'Revealing the Hero widget must not replace the active image');
+  const position=await widget.evaluate(node=>({
+    bottom:node.getBoundingClientRect().bottom,
+    controls:document.querySelector('#heroSlider .komi-hub-carousel-controls').getBoundingClientRect().top
+  }));
+  assert.ok(position.bottom<position.controls,JSON.stringify(position));
+  await page.locator('#komiHomePublicParty').evaluate(node=>{node.hidden=false;});
+  assert.equal(await widget.isVisible(),false,'An open room takes precedence over the resume card');
+  await page.locator('#komiHomePublicParty').evaluate(node=>{node.hidden=true;});
+  assert.equal(await widget.isVisible(),true,'The resume card returns when the room disappears');
   await page.evaluate(uid=>{
     komiHomeCatalogReady=false;
     komiHomePreviewCatalog=animeList.slice(0,2);
@@ -79,6 +97,7 @@ const UID='00000000-0000-4000-8000-000000000001';
   assert.deepEqual(await readProgress(),baseline,
     'Partial public catalog must not remove, insert or reorder saved progress');
   assert.equal(await shelf.locator('.komi-journey-resume-card').count(),6,'Warm owner cache retains all its progress cards');
+  assert.equal(await widget.getByText('Saved episode 6').isVisible(),true,'Warm same-owner card survives hydration');
   await page.evaluate(()=>{
     currentUser={username:'fixtureOther',authUserId:'00000000-0000-4000-8000-000000000002'};
     komiResumePreview=window.KomiResumeCache.read(currentUser.authUserId);
@@ -87,6 +106,7 @@ const UID='00000000-0000-4000-8000-000000000001';
   });
   assert.deepEqual(await readProgress(),[],'Other account must not inherit saved progress');
   assert.equal(await shelf.count(),0,'Changing accounts must not restore the home rail');
+  assert.equal(await widget.isVisible(),false,'Do not show account A on account B');
   assert.equal(errors.length,0,'Page errors: '+errors.join(';'));
   console.log('PASS owner-only resume survives hydration below the first 375px viewport');
  } finally{await context.close();await browser.close();}

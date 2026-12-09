@@ -12,14 +12,14 @@ test('homepage uses only the minimal Watch Party endpoint, also when it is missi
     const browser=await chromium.launch({headless:true,
         executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
     try {
-        const page=await browser.newPage({viewport:{width:390,height:830},hasTouch:true});
+        const page=await browser.newPage({viewport:{width:1440,height:900}});
         const requests=[];
         let fail=false;
         await page.route(origin+'/**',async route=>{
             const request=route.request();
             const url=new URL(request.url());
-            if (url.pathname==='/') return route.fulfill({contentType:'text/html',
-                body:'<!doctype html><main id="mainContainer"><div class="komi-home-discovery"><div id="komiHomePublicParty" hidden></div></div></main>'});
+            if (url.pathname==='/') return route.fulfill({contentType:'text/html; charset=utf-8',
+                body:'<!doctype html><main id="mainContainer"><div class="komi-home-discovery"><div id="heroSlider"><div class="hero-slide active" data-komi-hero-title-id="7" aria-label="Фрирен 2"></div><div id="komiHomePublicParty" hidden></div></div></div></main>'});
             if (!url.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({status:404});
             requests.push({pathname:url.pathname,method:request.method(),body:request.postDataJSON()});
             if (url.pathname!==endpoint || fail) {

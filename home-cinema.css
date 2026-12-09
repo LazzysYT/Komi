@@ -688,11 +688,29 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot .komi-h
   }
 }
 
-/* Category navigation and genre links are intentionally different surfaces.
-   Scroll only inside the row on narrow screens; never expand the page. */
+/* One filter row on both SSR and hydrated home. The disclosure stays outside
+   the scrolling strip, so it never moves off screen or clips its panel. */
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-genres-section {
+  content-visibility:visible; contain-intrinsic-size:none;
+}
+.komi-home-filter-bar {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:12px; border-bottom:1px solid rgba(255,255,255,.08); position:relative;
+}
+.komi-home-filter-bar:has(.komi-home-genre-menu[open]) { z-index:6; }
+.komi-home-filter-scroll {
+  display:flex; gap:clamp(12px,2vw,28px); align-items:center; min-width:0;
+  overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+}
+.komi-home-filter-scroll::-webkit-scrollbar { display:none; }
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-filter-scroll .komi-home-heading {
+  flex:none; margin:0; white-space:nowrap;
+}
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-filter-scroll .komi-home-heading h2 {
+  margin:0; font-size:clamp(19px,2.05vw,29px);
+}
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] {
-  flex-wrap:nowrap; overflow-x:auto; max-width:100%; min-width:0; gap:16px;
-  border-bottom:1px solid rgba(255,255,255,.08); scrollbar-width:thin;
+  flex:none; flex-wrap:nowrap; gap:16px;
 }
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] .komi-home-filter-pill {
   flex:none; white-space:nowrap; padding:8px 2px; min-height:44px;
@@ -701,11 +719,44 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-r
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] .komi-home-filter-pill[aria-pressed="true"] {
   border-bottom-color:#fff; color:#fff; background:transparent; font-weight:650;
 }
+body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-filter-scroll .komi-home-filter-pill:focus-visible {
+  outline-offset:-3px;
+}
+.komi-home-genre-menu > summary {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:6px;
+  min-width:7rem; min-height:44px; margin:0 0 2px; padding:4px 10px;
+  border:1px solid rgba(255,255,255,.08); border-radius:10px;
+  background:#111116; color:#f4f4f6; cursor:pointer;
+  list-style:none; font:650 13px/1.2 Inter,system-ui,sans-serif; white-space:nowrap;
+}
+.komi-home-genre-menu > summary::-webkit-details-marker { display:none; }
+.komi-home-genre-menu > summary::after {
+  content:""; width:7px; height:7px; border:solid currentColor; border-width:0 1px 1px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+.komi-home-genre-menu[open] > summary::after { transform:translateY(2px) rotate(225deg); }
+.komi-home-genre-menu > summary:is(:hover,:focus-visible) { border-color:rgba(255,255,255,.35); }
+.komi-home-genre-menu > summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.komi-home-genre-menu [data-komi-home-genre-count]:not([hidden]) {
+  display:inline-grid; place-items:center; width:18px; height:18px;
+  border-radius:999px; background:#f4f4f6; color:#09090d; font-size:11px;
+}
+.komi-home-genre-options {
+  position:absolute; inset-block-start:calc(100% + 6px); inset-inline-end:0;
+  width:min(100%,22rem); max-height:min(50svh,22rem); overflow:auto;
+  box-sizing:border-box; padding:12px; border:1px solid rgba(255,255,255,.08);
+  border-radius:14px; background:#111116; box-shadow:0 12px 32px rgba(0,0,0,.38);
+}
+.komi-home-genre-options .komi-home-genre-reset {
+  min-height:40px; padding:0 5px; margin-top:5px; border:0; background:none;
+  color:#f4f4f6; font:600 12px/1.3 Inter,system-ui,sans-serif; cursor:pointer;
+}
+.komi-home-genre-options .komi-home-genre-reset:disabled { opacity:.48; cursor:default; }
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill {
   min-height:40px; padding:4px 10px; font-size:12px; color:rgba(255,255,255,.55);
   background:#111116; border-color:rgba(255,255,255,.08);
 }
-body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill:is(:hover,:focus-visible,[aria-current="page"],[aria-pressed="true"]) {
+body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill:is(:hover,:focus-visible,[aria-current],[aria-pressed="true"]) {
   color:#fff; background:rgba(255,255,255,.1);
 }
 body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-copy strong {
@@ -717,6 +768,9 @@ body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-episode
 }
 @media (max-width:767px) {
   body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Подборки каталога"] {gap:12px}
+  .komi-home-filter-bar { gap:8px; }
+  body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-filter-scroll .komi-home-heading h2 { font-size:17px; }
+  .komi-home-genre-menu > summary { min-width:5.5rem; padding-inline:7px; margin-block-end:0; }
 }
 
 /* Empty calendar stays a single line, including an offline retry. */
@@ -727,3 +781,71 @@ body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release
 body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) > img { color: transparent; }
 
 body.komi-media-hub #mainContainer .komi-static-hero-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+
+/* Stable, shared first-screen styling for the SSR and live Hero. */
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta { margin: 0 0 10px; }
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta > span {
+  min-height: 22px;
+  padding: 3px 8px !important;
+  border-color: rgba(255,255,255,.08) !important;
+  white-space: normal;
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot.active .komi-hero-track {
+  background: rgba(255,255,255,.28);
+}
+@media (hover: hover) and (pointer: fine) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hub-play:hover {
+    box-shadow: 0 0 24px rgba(255,255,255,.16) !important;
+  }
+}
+body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons :is(.komi-hub-info,.komi-hero-party,.komi-card-quick-toggle) {
+  background: rgba(17,17,22,.72) !important;
+  border: 1px solid rgba(255,255,255,.1) !important;
+}
+@media (min-width: 1024px) {
+  body.komi-media-hub #mainContainer .komi-home-hero + .komi-home-genres-section {
+    margin-block-start: clamp(-16px, calc(8.9svh - 96px), 0px) !important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-genres-section + .komi-home-updated {
+    margin-block-start: -4px !important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide > .komi-hub-hero-art {
+    object-position: 70% 25% !important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide::before {
+    background:
+      linear-gradient(90deg, #09090d 4%, rgba(9,9,13,.92) 24%, rgba(9,9,13,.5) 44%, transparent 72%),
+      linear-gradient(0deg, #09090d 0%, rgba(9,9,13,.7) 14%, transparent 49%) !important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons :is(.komi-hub-info,.komi-hero-party,.komi-card-quick-toggle) {
+    backdrop-filter: blur(10px);
+  }
+}
+.komi-top-social { display: flex; align-items: center; gap: 2px; }
+@media (min-width: 768px) {
+  body.komi-media-hub #komiMasthead .komi-top-account .komi-top-control:not([hidden]) {
+    box-sizing: border-box;
+    min-height: 36px !important;
+    height: 36px !important;
+  }
+  body.komi-media-hub #komiMasthead .komi-top-social {
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    border-radius: 999px;
+    box-sizing: border-box;
+    height: 36px;
+    padding-inline: 2px;
+  }
+  body.komi-media-hub #komiMasthead .komi-top-social:not(:has(> .komi-top-control:not([hidden]))) { display: none; }
+  body.komi-media-hub #komiMasthead .komi-top-social .komi-top-control:not([hidden]) {
+    border-color: transparent !important;
+  }
+}
+@media (max-width: 767px) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta { margin: 0 0 3px; }
+  .komi-top-social { display: contents; }
+}

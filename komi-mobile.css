@@ -856,7 +856,7 @@ body.komi-media-hub #mainContainer #heroSlider .hero-meta > span {
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
   color: #fafafa;
-  font-size: clamp(36px,4.65vw,64px) !important;
+  font-size: clamp(1.85rem, 3.2vw, 3rem) !important;
   font-weight: 760;
   letter-spacing: -.05em;
   line-height: 1.015;
@@ -1158,5 +1158,11 @@ body .komi-episode-status-card .komi-card-quick-menu button:focus-visible {
   body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is(a,button),
   body > .komi-standalone-header .komi-journey-nav > a {
     font-size:clamp(11px,1vw,13px);gap:4px;
+  }
+}
+
+@media (max-width: 767px) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
+    font-size: clamp(1.55rem, 7.5vw, 1.85rem) !important;
   }
 }

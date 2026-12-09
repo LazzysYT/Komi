@@ -356,11 +356,24 @@ async function checkNotifications(page) {
    const moodUrl=new URL(await actionMood.getAttribute('href'),page.url());
    assert.equal(moodUrl.pathname,'/catalog');
    assert.equal(moodUrl.searchParams.get('genre'),'Экшен');
+   await page.locator('.komi-home-genre-menu > summary').click();
    await actionMood.focus();
    await actionMood.press('Enter');
    await page.waitForFunction(()=>currentView==='catalog' && catalogFilterGenre==='Экшен');
    assert.equal(await page.locator('#komiCatalogGrid .komi-catalog-card').count(),1,
      'Selecting a mood must filter using the existing catalog records');
+   await page.evaluate(()=>navigate('home'));
+   const genreSummary=page.locator('.komi-home-genre-menu > summary');
+   await genreSummary.locator('[data-komi-home-genre-count]').waitFor({state:'visible'});
+   assert.equal(await actionMood.getAttribute('aria-current'),'true','Home must reflect the active catalog genre');
+   await genreSummary.click();
+   await page.getByRole('button',{name:'Сбросить жанр'}).click();
+   assert.ok(await genreSummary.evaluate(node=>node===document.activeElement),'Reset returns keyboard focus to the disclosure');
+   assert.equal(await genreSummary.locator('[data-komi-home-genre-count]').isVisible(),false);
+   assert.equal(await page.evaluate(()=>catalogFilterGenre),'Все');
+   await genreSummary.click();
+   await actionMood.press('Enter');
+   await page.waitForFunction(()=>currentView==='catalog' && catalogFilterGenre==='Экшен');
    assert.equal(new URL(page.url()).searchParams.get('genre'),'Экшен',
      'Mood filter must persist in the catalog URL');
    const genreChip=page.locator('#catalog [data-komi-chip-genre="Экшен"]');
