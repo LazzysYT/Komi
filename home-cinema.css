@@ -721,3 +721,7 @@ body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-episode
 
 /* Empty calendar stays a single line, including an offline retry. */
 body.komi-media-hub #mainContainer .komi-home-calendar-notice .komi-home-schedule-refresh { flex: 0 0 auto; min-height: 0; height: 28px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+
+/* A browser's broken-image alt rendering must never become visible card copy. */
+body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) { background-color: #111116; }
+body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release-cover) > img { color: transparent; }
