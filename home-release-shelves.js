@@ -114,7 +114,7 @@
     return '<img class="komi-home-release-poster"' +
       (deferred ? ' data-komi-lazy-src="' + escape(source) + '"'
         : ' src="' + escape(source) + '"') +
-      (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : '') +
+      (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : ' data-komi-poster-state="fallback"') +
       (!directLoad ? ' data-komi-home-poster' : '') +
       (Array.isArray(compact?.alternates) && compact.alternates.length
         ? ' data-poster-alternates="' + escape(JSON.stringify(compact.alternates)) + '"' : '') +
