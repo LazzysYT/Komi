@@ -111,8 +111,9 @@
       !deferred && img.complete && img.naturalWidth > 0 && (!home || img.currentSrc === img.src) ? 'ready' : 'loading';
     // The monogram is drawn by CSS; do not put explanatory text in the
     // visible copy or overwrite meaningful decorative/alternative content.
-    if (fallback && !img.alt) img.alt = unavailablePosterLabel;
-    else if (!fallback && img.alt === unavailablePosterLabel) img.alt = '';
+    if (img.alt === unavailablePosterLabel) img.alt = '';
+    if (fallback && !img.alt) img.setAttribute('aria-label', unavailablePosterLabel);
+    else if (img.getAttribute('aria-label') === unavailablePosterLabel) img.removeAttribute('aria-label');
   }
 
   function mountPosterImages(document) {
