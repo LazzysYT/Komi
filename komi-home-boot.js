@@ -43,7 +43,11 @@
     return order.slice(index).concat(order.slice(0,index)).map(id=>{
       const baseline = seed.find(item=>String(item.id)===id);
       const item = live.get(id);
-      return item ? {...baseline,...item,desc:item.desc || baseline?.desc || ''} : baseline;
+      if (!item) return baseline;
+      const full = item.komiDetailsLoaded === true || item.komiFullDescription === true;
+      const seedFull = baseline?.komiFullDescription === true;
+      const desc = full ? item.desc : seedFull ? baseline.desc : item.desc || baseline?.desc || '';
+      return {...baseline,...item,desc,komiFullDescription:full || seedFull};
     }).filter(Boolean);
   }
   const loads = new WeakMap(), decoded = new WeakSet();
