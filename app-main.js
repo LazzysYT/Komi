@@ -351,8 +351,13 @@ function komiHomeHeroMayPaint(markup, container) {
 }
 // Preserve the original SSR homepage if someone navigates away and back
 // while the full catalog is still loading.
-const komiSeoFirstPaintMarkup = /^\/(?:index\.html)?$/.test(location.pathname)
-    ? (document.getElementById('mainContainer')?.innerHTML || '') : '';
+const komiSeoFirstPaintMarkup = (() => {
+    if (!/^\/(?:index\.html)?$/.test(location.pathname)) return '';
+    const main = document.getElementById('mainContainer');
+    // An already-adopted storefront is live DOM, not the SEO fallback.
+    // Avoid serializing it at startup only to discard the result later.
+    return main?.querySelector('.komi-seo-card') ? main.innerHTML : '';
+})();
 let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
 let komiSeoTitleLookup = null;
