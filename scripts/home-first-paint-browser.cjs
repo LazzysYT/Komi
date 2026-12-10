@@ -27,6 +27,19 @@ const make=(id,year,score)=>({
   const context=await browser.newContext({viewport:{width,height:800},reducedMotion:'reduce'});
   const page=await context.newPage();
   const coverRequests=[];
+  // Snapshot the parsed shell immediately before the head bootstrap's
+  // interactive handler can adopt it. Leaving a node connected avoids a
+  // second style/paint pass and keeps its existing links in place.
+  await page.addInitScript(()=>{
+    document.addEventListener('readystatechange',()=>{
+      if(document.readyState!=='interactive')return;
+      const root=document.querySelector('#mainContainer > .komi-static-storefront');
+      window.komiTestFirstShell={root,filters:root?.querySelector('#komiHomeFilters'),
+        shelf:root?.querySelector('#home-recommendations'),
+        hero:document.querySelector('template.komi-boot-real-hero')?.content.firstElementChild};
+    });
+  });
+
   // Block unrelated external work (calendar, ads, fonts) in this fixture.
   // Use the production SDK file locally when the runner cannot reach jsDelivr.
   await page.route('https://**/*',route=>route.abort());
@@ -154,7 +167,11 @@ const make=(id,year,score)=>({
       const image=preview.querySelector('.hero-slide.active .komi-hub-hero-art');
       const watch=preview.querySelector('.hero-slide.active .komi-hub-play') || preview.querySelector('.hero-slide.active .komi-hub-info');
       const buttons=[...preview.querySelectorAll('.komi-home-hero button')];
-      return {appStarted:typeof window.render==='function',readyState:document.readyState,
+      const parsed=window.komiTestFirstShell;
+      const retainedShell=parsed?.root===preview&&parsed.filters?.isConnected&&
+        parsed.filters.parentElement===preview&&parsed.shelf?.isConnected&&
+        parsed.shelf.parentElement===preview&&parsed.hero===preview.querySelector('.komi-home-hero');
+      return {retainedShell,appStarted:typeof window.render==='function',readyState:document.readyState,
         id:first?.id,src:first?.src,ready:first?.ready,
         hasPromise:typeof first?.promise?.then==='function',sameImage:first?.image===image,
         decoded:!!image?.complete&&image.naturalWidth>=2,
@@ -162,6 +179,7 @@ const make=(id,year,score)=>({
           watch.getAttribute('aria-disabled')!=='true'&&!watch.hasAttribute('disabled'),
         buttons:buttons.length,allDisabled:buttons.every(button=>button.disabled)};
     });
+    assert.equal(state.retainedShell,true,label+': the bootstrap must adopt the original shell, shelves and hero');
     assert.equal(state.appStarted,false,label+': the preview must render before app-main executes');
     assert.equal(state.readyState,'interactive',label+': the held deferred app must still block DOMContentLoaded');
     assert.equal(state.id,dailyLead);
