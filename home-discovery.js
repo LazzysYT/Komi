@@ -715,7 +715,7 @@
   }
   // Explicit viewport loading avoids Chromium's large native lazy-image
   // lookahead competing with the hero for mobile bandwidth.
-  let viewportObserver = null;
+  let viewportObserver = null, shelfObserver = null;
   const pendingViewport = new Set();
   let winterRouteActive = true;
   function isWinterNode(node) { return Boolean(node?.closest?.('#'+winterShelfId)); }
@@ -805,21 +805,31 @@
   function forgetViewport(node) {
     pendingViewport.delete(node);
     viewportObserver?.unobserve(node);
+    shelfObserver?.unobserve(node);
   }
   function observeViewport(container) {
     for (const node of pendingViewport) if (!node.isConnected) forgetViewport(node);
     if (typeof IntersectionObserver === 'function' && !viewportObserver) {
-      viewportObserver=new IntersectionObserver(entries=>{
+      const onVisible = entries => {
         for (const entry of entries) {
           if (!entry.target.isConnected) {forgetViewport(entry.target);continue;}
           if (entry.isIntersecting) {forgetViewport(entry.target);activate(entry.target);}
         }
-      },{rootMargin:'200px 100px'});
+      };
+      // Keep poster lookahead for already mounted cards, but do not expand a
+      // whole offscreen template rail just because it is within that margin.
+      // Otherwise the shorter mobile Hero can pull an extra full set of cards
+      // into the initial style/layout work while only fresh episodes are visible.
+      viewportObserver=new IntersectionObserver(onVisible,{rootMargin:'200px 100px'});
+      shelfObserver=new IntersectionObserver(onVisible);
     }
     for (const node of container.querySelectorAll('.komi-home-rail-pending:not([data-komi-public-placeholder]),img[data-komi-lazy-src]')) {
       if (pendingViewport.has(node) || (!winterRouteActive && isWinterNode(node))) continue;
       if (!viewportObserver) activate(node);
-      else {pendingViewport.add(node);viewportObserver.observe(node);}
+      else {
+        pendingViewport.add(node);
+        (node.matches('.komi-home-rail-pending') ? shelfObserver : viewportObserver).observe(node);
+      }
     }
   }
   if (typeof root.addEventListener === 'function') root.addEventListener('beforeprint',()=>{
