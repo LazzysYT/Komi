@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Content-Security-Policy':csp,'Cache-Control':'no-store'});
  fs.createReadStream(file).pipe(res);
 });
-const rows=Array.from({length:48},(_,i)=>({shikimori_id:900001+i,updated_at:'2026-11-20T00:00:00Z',data:{title:'QA Test '+(i+1),originalTitle:'QA Test '+(i+1),poster:'https://qa-media.invalid/poster.svg',year:'2026',type:'Сериал',genres:['Экшен'],shikiRating:8,episodeCount:2,desc:'Synthetic QA fixture'}}));
+const rows=Array.from({length:48},(_,i)=>({shikimori_id:900001+i,updated_at:'2026-11-20T00:00:00Z',data:{title:'QA Test '+(i+1),originalTitle:'QA Test '+(i+1),poster:'https://qa-media.invalid/poster.svg',year:'2026',type:'Сериал',genres:['Экшен'],shikiRating:8,episodeCount:2,syncStatus:'synced',desc:'Synthetic QA fixture'}}));
 const episodes=[1,2].map(number=>({number,season:1,title:'Fixture '+number,preview:'https://qa-media.invalid/frame'+number+'.svg',duration:18,sources:{'Тест A':'https://qa-media.invalid/a.mp4','Тест B':'https://qa-media.invalid/b.mp4'}}));
 const json=(route,body)=>route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-expose-headers':'content-range'},body:JSON.stringify(body)});
 async function installFixtures(context,origin){
@@ -124,7 +124,7 @@ async function run(){
       await page.locator('#authModal.active').waitFor();
       assert.equal(await status.getAttribute('aria-expanded'),'false','A guest sees sign-in, not a private status menu');
       await page.locator('#authModal.active .komi-auth-close').click();
-      assert.equal(await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).isVisible(),false);
+      assert.equal(await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).isVisible(),true);
       await card.locator('a.komi-discovery-card').tap();
       await page.waitForURL(origin+'/anime/900001');
       assert.equal(await page.getByRole('heading',{name:'Карточка тестового аниме'}).isVisible(),true);
