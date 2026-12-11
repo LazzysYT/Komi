@@ -105,7 +105,11 @@ const baseUrl = 'https://komi-masthead.test';
       await drawer.getByRole('button',{name:'Закрыть',exact:true}).click();
       assert.equal(await friends.getAttribute('aria-expanded'),'false');
       assert.ok(await friends.evaluate(e=>e===document.activeElement));
-      await (width<768 ? balance : shop).click();
+      if (width<768) await balance.click();
+      else {
+        await trigger.click();
+        await dialog.getByRole('link',{name:'Магазин AniCoin',exact:true}).click();
+      }
       await page.waitForURL('**/shop');
       assert.equal(await header.evaluate(e=>getComputedStyle(e).position),'fixed');
       console.log(`PASS ${width}×${height}: navigation, modal, anonymous and signed-in layout`);
