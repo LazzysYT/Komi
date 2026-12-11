@@ -84,7 +84,10 @@ test('home title and episode cards do not underline their names, retaining click
       assert.equal(await title.locator('strong').textContent(), 'Монолог фармацевта 3');
       assert.equal(await title.locator('small').textContent(), '2026 · Сериал · 9 сер.');
       assert.equal(await title.getAttribute('href'), '/anime/45211');
-      assert.equal(await episode.getAttribute('href'), '/anime/45211?episode=9#player');
+      assert.equal(await episode.getAttribute('href'), '/anime/45211');
+      const episodeWatch = page.locator('.komi-home-updated .komi-release-watch');
+      assert.equal(await episodeWatch.getAttribute('href'), '/anime/45211?episode=9#player');
+      assert.equal(await episodeWatch.isVisible(), false);
       for (const card of [title, episode]) {
         await card.hover();
         assert.equal(await card.evaluate(node => node.matches(':hover')), true);
@@ -94,6 +97,11 @@ test('home title and episode cards do not underline their names, retaining click
         await card.focus();
         assert.equal(await card.evaluate(node => node.matches(':focus-visible') &&
           getComputedStyle(node).outlineStyle !== 'none'), true);
+        if (card === episode) {
+          assert.equal(await episodeWatch.isVisible(), true);
+          await page.keyboard.press('Tab');
+          assert.equal(await episodeWatch.evaluate(link => link === document.activeElement), true);
+        }
       }
       const all = page.getByRole('link', { name: 'Все обновления' });
       await all.hover();
