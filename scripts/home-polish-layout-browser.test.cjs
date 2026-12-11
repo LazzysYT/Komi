@@ -45,6 +45,11 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
         max:3*parseFloat(s.lineHeight)+2,height:p.getBoundingClientRect().height,scroll:p.scrollHeight,overflow:s.overflow};});
       assert.equal(m.clamp,'3',String(width)); assert.equal(m.overflow,'hidden');
       assert.ok(m.height<=m.max&&m.scroll>m.height, JSON.stringify({width,m}));
+      const controls=await page.locator('#heroSlider .hero-slide.active .komi-hub-info').evaluateAll(nodes=>
+        nodes.map(node=>({blur:getComputedStyle(node).backdropFilter,background:getComputedStyle(node).backgroundColor})));
+      assert.ok(controls.length>0);
+      assert.ok(controls.every(({blur,background})=>width<768 ? blur==='none' && background==='rgba(17, 17, 22, 0.82)' : blur.includes('blur(')),
+        JSON.stringify({width,controls}));
       const tabs=page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       assert.equal(await tabs.count(),5);
       const tab=await tabs.first().evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));

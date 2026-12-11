@@ -846,3 +846,16 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons :is
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta { margin: 0 0 3px; }
   .komi-top-social { display: contents; }
 }
+
+/* Mobile keeps the same layout and hit targets, but avoids sampling the
+   moving artwork behind each secondary control. Badges are already flat. */
+@media (max-width: 767px) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider :is(.hero-buttons .komi-hub-info, .hero-buttons button.komi-hub-list, .komi-hub-carousel-controls .hero-slider-arrow, .komi-hub-carousel-controls .komi-hero-pause) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(17, 17, 22, .82) !important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider :is(.hero-buttons .komi-hub-info, .hero-buttons button.komi-hub-list, .komi-hub-carousel-controls .hero-slider-arrow, .komi-hub-carousel-controls .komi-hero-pause):is(:hover,:focus-visible) {
+    background: rgba(48, 48, 53, .9) !important;
+  }
+}

@@ -180,3 +180,41 @@ test('initial slide remains stable and inactive slides do not request HD artwork
  assert.equal(result.requests.length,0);
  assert.equal(result.slides[0].img.src,'https://shikimori.io/cover.jpg');
 });
+
+test('shelf mutations do not resync Hero and unchanged controls are not rewritten',()=>{
+  let callback, scans=0, attributeWrites=0;
+  const attrs=new Map();
+  const button={hidden:false,disabled:false,title:'',
+    setAttribute(key,value){attributeWrites++;attrs.set(key,value);},getAttribute:key=>attrs.get(key),
+    querySelectorAll:()=>[]};
+  const slideChild={};
+  const makeSlider=()=>({dataset:{},isConnected:true,contains:target=>target===slideChild,
+    querySelectorAll:selector=>selector==='.hero-slide'?[{},{}]:[button]});
+  let slider=makeSlider();
+  const container={};
+  const document={hidden:false,addEventListener(){},querySelectorAll(){scans++;return [];},
+    getElementById(id){return id==='mainContainer'?container:id==='heroSlider'?slider:null;}};
+  const window={};
+  vm.runInNewContext(source,{window,document,Date,MutationObserver:class{
+    constructor(fn){callback=fn;}
+    observe(target,options){assert.equal(target,container);assert.equal(options.subtree,true);}
+  },setTimeout:()=>1,clearTimeout(){}});
+  window.KomiHeroArt.syncVideos();
+  assert.equal(attributeWrites,2);
+  let previousScans=scans;
+  callback([{target:{}}]);
+  assert.equal(scans,previousScans,'Calendar and poster updates outside Hero do not scan slides');
+  callback([{target:slideChild}]);
+  assert.ok(scans>previousScans,'Child mutations inside Hero are still handled');
+  assert.equal(attributeWrites,2,'Unchanged aria attributes are not rewritten');
+  previousScans=scans;
+  slider.isConnected=false;
+  slider=makeSlider();
+  callback([{target:container}]);
+  assert.ok(scans>previousScans,'Replacing the carousel still adopts the new one');
+  previousScans=scans;
+  slider.isConnected=false;
+  slider=null;
+  callback([{target:container}]);
+  assert.ok(scans>previousScans,'Navigating away still cleans up removed carousel state');
+});

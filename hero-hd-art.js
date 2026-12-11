@@ -173,12 +173,14 @@
     // Hover and focus briefly hold the timer. On the home carousel the
     // button represents the explicit preference and stays stable on approach.
     const buttonPaused = isStillSlider(slider) ? restricted || state.userPaused : paused;
+    const pressed = String(buttonPaused);
+    const label = buttonPaused ? 'Продолжить слайдер' : 'Приостановить слайдер';
     for (const button of slider.querySelectorAll('[data-komi-hero-toggle]')) {
-      button.hidden = !hasMotion;
-      button.disabled = restricted;
-      button.setAttribute('aria-pressed',String(buttonPaused));
-      button.setAttribute('aria-label',buttonPaused ? 'Продолжить слайдер' : 'Приостановить слайдер');
-      button.title = buttonPaused ? 'Продолжить слайдер' : 'Приостановить слайдер';
+      if (Boolean(button.hidden) === hasMotion) button.hidden = !hasMotion;
+      if (Boolean(button.disabled) !== restricted) button.disabled = restricted;
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed',pressed);
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label',label);
+      if (button.title !== label) button.title = label;
       for (const icon of button.querySelectorAll('[data-komi-hero-pause-icon]')) icon.toggleAttribute('hidden',buttonPaused);
       for (const icon of button.querySelectorAll('[data-komi-hero-play-icon]')) icon.toggleAttribute('hidden',!buttonPaused);
     }
@@ -648,8 +650,18 @@
   root.KomiHeroArt = {scan,selectedSlide,syncVideos,isPaused,invalidateMetadata};
   const container = document.getElementById('mainContainer');
   if (container) {
-    new MutationObserver(() => { syncVideos(); scheduleScan(); }).observe(container,{childList:true,subtree:true});
-    mountSlider(document.getElementById('heroSlider'));
+    let observedSlider = document.getElementById('heroSlider');
+    new MutationObserver(records => {
+      const nextSlider = document.getElementById('heroSlider');
+      // Poster, calendar and shelf updates outside the carousel cannot
+      // change its controls. Still handle insertion, navigation and removal.
+      if (nextSlider === observedSlider &&
+          (!nextSlider || !records.some(record => nextSlider.contains(record.target)))) return;
+      observedSlider = nextSlider;
+      syncVideos();
+      scheduleScan();
+    }).observe(container,{childList:true,subtree:true});
+    mountSlider(observedSlider);
     scheduleScan();
   }
   // The player is outside mainContainer; opening it leaves the hero mounted
