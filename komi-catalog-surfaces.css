@@ -580,7 +580,7 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
     backdrop-filter: none;
     transition: opacity 180ms ease;
   }
-  body.komi-media-hub #mainContainer .komi-poster-card:not(:hover,:focus-within) [data-komi-poster-status] .komi-card-quick-toggle:not([data-komi-status-kind]):not([aria-expanded="true"]) {
+  body.komi-media-hub #mainContainer :is(.komi-poster-card,.komi-episode-status-card):not(:hover,:focus-within) [data-komi-poster-status] .komi-card-quick-toggle:not([data-komi-status-kind]):not([aria-expanded="true"]) {
     opacity: 0;
   }
 }
@@ -597,6 +597,24 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
     inset: auto;
   }
   body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay { display: none; }
+  body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay:not(:empty) {
+    position: static;
+    display: flex;
+    visibility: visible;
+    opacity: 1;
+    background: none;
+    padding: 0;
+    margin-inline-end: auto;
+  }
+  body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay .komi-catalog-watch {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    background: #111116;
+    color: #fafafa;
+    border-radius: 8px;
+  }
 }
 @media (prefers-reduced-motion:reduce) {
   body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-poster img {

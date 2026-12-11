@@ -20,14 +20,15 @@ function staticCard(anime, core) {
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
   const source = homePosterSource(anime,{catalog:true});
   const missingPoster = source.preferred === '/anime-artwork.svg';
-  return '<article class="komi-editorial-card komi-poster-card" data-komi-anime-id="'+id+'" data-komi-card-watch="link">'+
+  return '<article class="komi-editorial-card komi-poster-card" data-komi-anime-id="'+id+'"'+
+    (core.catalogListingWatchable(anime,id) ? ' data-komi-card-watch="link"' : '')+'>'+
     '<div class="komi-poster-card-body"><a class="komi-discovery-card komi-seo-card" href="/anime/'+id+
     '" aria-label="'+[name,metadata].filter(Boolean).join(' · ')+'"><span class="komi-discovery-poster">'+
-    '<img src="'+escape(source.preferred)+'" width="240" height="360" alt="'+(missingPoster ? 'Постер недоступен' : '')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-komi-catalog-poster'+
+    '<img src="'+escape(source.preferred)+'" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-komi-catalog-poster'+
     (source.direct ? ' data-poster-direct="'+escape(source.direct)+'"' : '')+
     (source.original ? ' data-poster-original="'+escape(source.original)+'"' : '')+
     (source.alternates.length ? ' data-poster-alternates="'+escape(JSON.stringify(source.alternates))+'"' : '')+
-    (missingPoster ? ' data-komi-poster-state="fallback"' : '')+'>'+
+    (missingPoster ? ' data-komi-poster-state="fallback" aria-label="Постер недоступен"' : '')+'>'+
     (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ '+rating+'</span>' : '')+
     '</span><span class="komi-discovery-copy"><strong>'+name+'</strong> <small>'+metadata+'</small></span></a>'+
     '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div></article>';

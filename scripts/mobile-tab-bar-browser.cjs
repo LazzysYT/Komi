@@ -36,7 +36,7 @@ async function assertCanonicalRoute(page,pathname,view){
       })));
       assert.deepEqual(geometry.map(item=>item.label),width<768
         ? ['Главная','Каталог','Watch Party','Списки','Профиль']
-        : ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
+        : ['Главная','Каталог','Мои списки','Watch Party']);
       for(const [index,item] of geometry.entries()){
         assert.ok(item.box.width>=44&&item.box.height>=40&&item.box.left>=0&&item.box.right<=width+1,JSON.stringify(item));
         assert.ok(item.scrollWidth<=item.textWidth+1,JSON.stringify(item));

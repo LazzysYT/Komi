@@ -23,13 +23,7 @@
     const value = String(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId ?? '');
     return /^[1-9][0-9]{0,14}$/.test(value) ? value : '';
   }
-  function claimShelfTitle(seen, anime, route = id(anime)) {
-    const alternate = String(anime?.shikimori_id ?? anime?.shikimoriId ?? '');
-    if (!route || seen.has(route) || (alternate && seen.has(alternate))) return false;
-    seen.add(route);
-    if (/^[1-9][0-9]{0,14}$/.test(alternate)) seen.add(alternate);
-    return true;
-  }
+  const shelfId = anime => root.KomiHomeReleases?.canonicalId(anime) || id(anime);
   function collectionAction(kind) {
     return 'data-komi-onclick="openKomiCollection(\'' + kind + '\')"';
   }
@@ -342,17 +336,21 @@
   function popularTitles(animeList, now, excluded, limit = 12) {
     const currentYear = new Date(now).getFullYear(), best = [];
     const compare = (a,b) => b.current - a.current || b.season - a.season || b.score - a.score;
-    const seen = new Set(excluded);
     for (const anime of animeList) {
-      const animeId = id(anime), rating = score(anime);
-      if (!(Number.isFinite(rating) && rating > 0 && rating <= 10) || !claimShelfTitle(seen,anime,animeId)) continue;
+      const key = shelfId(anime), rating = score(anime);
+      if (!key || excluded?.has(key) || !(Number.isFinite(rating) && rating > 0 && rating <= 10)) continue;
       const aired = releaseDate(anime);
       const year = releaseYear(anime, aired);
       const current = Number(year === currentYear);
       const season = current && Number(aired?.[1]) === year && Number(aired?.[2]) >= 1 && Number(aired?.[2]) <= 12
         ? Math.ceil(Number(aired[2])/3) : 0;
-      const candidate = {anime,score:rating,current,season};
+      const candidate = {anime,key,score:rating,current,season};
       if (best.length === limit && !(compare(candidate,best[limit - 1]) < 0)) continue;
+      const duplicate = best.findIndex(item => item.key === key);
+      if (duplicate >= 0) {
+        if (compare(candidate,best[duplicate]) >= 0) continue;
+        best.splice(duplicate,1);
+      }
       let at = best.length;
       while (at > 0 && compare(candidate,best[at-1]) < 0) at--;
       best.splice(at,0,candidate);
@@ -370,8 +368,8 @@
       const current = ranked.filter(anime => releaseYear(anime) === year);
       if (current.length > 1) yearTiles.push(...current.slice(-Math.max(1, Math.floor(current.length / 3))));
     }
-    const yearIds = new Set(yearTiles.map(id));
-    return {recommendations:ranked.filter(anime => !yearIds.has(id(anime))), yearTiles};
+    const yearIds = new Set(yearTiles.map(shelfId));
+    return {recommendations:ranked.filter(anime => !yearIds.has(shelfId(anime))), yearTiles};
   }
 
   // Exact candidates for a public home feed. Keep eight extra ranked
@@ -473,28 +471,23 @@
     const recent = context.freezePublic ? retainedRecent : (cachedPublicHome.recent ??= makeRecent());
     // Use the very entries we rendered (not a separate guess at the visible
     // cards). All fresh IDs are excluded so scrolling can't reveal duplicates.
-    const recentIds = new Set();
-    if (recent?.markup) for (const entry of recent.entries) claimShelfTitle(recentIds,entry.anime,String(entry.id));
+    const recentIds = new Set(recent?.entries.map(entry => shelfId(entry.anime)));
     const makePublicShelves = () => {
       const now = Number.isFinite(context.now) ? context.now : Date.now();
       const year = new Date(now).getFullYear();
       const tiles = popularTitles(animeList, now, recentIds);
       const {recommendations,yearTiles} = partitionPublicShelves(tiles, year);
-      const claimed = new Set(recentIds);
-      const unique = list => list.filter(anime => claimShelfTitle(claimed,anime));
-      const uniqueRecommendations = unique(recommendations);
-      const uniqueYearTiles = unique(yearTiles);
       const renderCard = anime => context.renderCard(anime, {variant:'discovery'});
-      const markup = shelf('Новинки и продолжения', '', uniqueRecommendations, context.staticPublic ? null : 'all',
+      const yearLink = '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>';
+      const yearShelf = shelf('Аниме ' + year, '', yearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
+        yearLink + (context.staticPublic ? '' : railControls('home-current-year-rail', 'Прокрутка аниме по году')), context.staticPublic === true);
+      const markup = shelf('Новинки и продолжения', '', recommendations, context.staticPublic ? null : 'all',
         renderCard, 'komi-home-popular', 'home-recommendations',
         context.staticPublic ? '<a class="komi-home-all" href="/catalog">Смотреть все</a>' :
           railControls('home-recommendations-rail', 'Прокрутка рекомендаций'), context.staticPublic === true) +
-        shelf('Аниме ' + year, '', uniqueYearTiles, null, renderCard, 'komi-home-current-year', 'home-current-year',
-          '<a class="komi-home-all" href="/catalog?year=' + year + '">Смотреть все</a>' +
-          (context.staticPublic ? '' : railControls('home-current-year-rail', 'Прокрутка аниме по году')), context.staticPublic === true);
-      const ids = new Set();
-      for (const anime of [...uniqueRecommendations,...uniqueYearTiles]) claimShelfTitle(ids,anime);
-      return {markup,ids:[...ids]};
+        (yearShelf || '<section id="home-current-year" class="komi-home-current-year komi-feature-section">' +
+          '<a class="komi-home-all" href="/catalog?year=' + year + '">Аниме ' + year + '</a></section>');
+      return {markup,ids:tiles.map(shelfId)};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
     if (context.freezePublic && context.publicReady && (!publicShelf || publicShelf.ids.some(id=>recentIds.has(id)))) {
@@ -840,10 +833,7 @@
   let initialWinterLink = root.location?.hash === '#' + winterShelfId;
   function afterRender(container, loadReleaseStill) {
     const recentRail = container.querySelector('#home-recent-rail');
-    if (recentRail) {
-      mountRail(recentRail);
-      root.KomiHomeReleases?.mountRecentArtwork(recentRail, loadReleaseStill);
-    }
+    if (recentRail) mountRail(recentRail);
     const resumeRail = container.querySelector('.komi-journey-resume-grid');
     if (resumeRail) root.KomiHomeReleases?.mountRecentArtwork(resumeRail, loadReleaseStill);
     observeViewport(container);

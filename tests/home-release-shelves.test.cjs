@@ -65,17 +65,18 @@ test('an ambiguous number is passed to the player for explicit season selection'
     '/anime/42?season=2&episode=8#player');
   assert.deepEqual(selectRecent([card({episodes,lastEpisodeSeason:3})]), []);
 });
-test('recent cards only use the image from the exact playable season and episode', () => {
+test('recent cards retain the poster and link the action to the exact playable season and episode', () => {
   const episodes = [
     {season:1,number:8,preview:'https://media.test/s1.jpg',sources:{Source:'https://media.test/s1.m3u8'}},
     {season:2,number:8,preview:'javascript:alert(1)',thumbnail:'https://media.test/s2.jpg',sources:{Source:'https://media.test/s2.m3u8'}}
   ];
   const context = {core, now, artwork:()=>'https://media.test/portrait.jpg'};
   const withSeason = releases.renderRecent({...context,animeList:[card({episodes,lastEpisodeSeason:2})]});
-  assert.match(withSeason,/data-komi-release-art="https:\/\/media.test\/s2.jpg"/);
+  assert.equal(selectRecent([card({episodes,lastEpisodeSeason:2})])[0].still, 'https://media.test/s2.jpg');
+  assert.match(withSeason,/class="komi-home-release-card" href="\/anime\/42"/);
   assert.match(withSeason,/href="\/anime\/42\?season=2&amp;episode=8#player"/);
   assert.match(withSeason,/data-komi-lazy-src="https:\/\/media.test\/portrait.jpg"/);
-  assert.doesNotMatch(withSeason,/Смотреть серию|s1\.jpg|javascript:/);
+  assert.doesNotMatch(withSeason,/s[12]\.jpg|javascript:/);
   assert.equal(selectRecent([card({episodes})])[0].still, '');
 });
 
@@ -193,7 +194,7 @@ test('release dates match the previous Russian labels and follow timezone change
       const entries = upcoming ? releases.selectUpcoming(context.animeList,context).filter(entry=>entry.date<end.getTime())
         : releases.selectRecent(context.animeList,context);
       const html = upcoming ? fixture.api.renderUpcoming({...context,selectedDay:''}) : fixture.api.renderRecent(context);
-      const actual = [...html.matchAll(/<time datetime="([^"]+)">([^<]+)<\/time>/g)]
+      const actual = [...html.matchAll(/<time(?: class="komi-a11y-text")? datetime="([^"]+)">([^<]+)<\/time>/g)]
         .map(match=>({datetime:match[1],label:match[2]}));
       const expected = entries.map(entry=>{
         const date = new Date(entry.date);
@@ -378,11 +379,11 @@ test('the home calendar falls forward when a selected day has no confirmed dates
  assert.equal(releases.selectUpcoming(animeList,{now}).length,1,'Dedicated calendar keeps future dates');
 });
 
-test('fresh episode actions use the title ID without nesting controls in the episode link', () => {
+test('fresh episode cards have sibling title and playback links and preserve the list status ID', () => {
   const item = card({id:'54321',title:'Аниме <>&',lastEpisodeSeason:2});
   const html = releases.renderRecent({core,now,animeList:[item]});
-  assert.match(html,/<li class="[^"]*komi-episode-status-card" data-komi-anime-id="54321"><a class="komi-home-release-card" href="\/anime\/54321\?season=2&amp;episode=8#player"/);
-  assert.match(html,/<\/a><div class="komi-release-actions"><div data-komi-card-panel><\/div><\/div><\/li>/);
+  assert.match(html,/<li class="[^"]*komi-episode-status-card" data-komi-anime-id="54321"><a class="komi-home-release-card" href="\/anime\/54321"/);
+  assert.match(html,/<\/a><div class="komi-release-actions"><div data-komi-card-panel><a class="komi-release-watch" href="\/anime\/54321\?season=2&amp;episode=8#player"/);
   assert.match(html,/<strong>Аниме &lt;&gt;&amp;<\/strong>/);
   assert.doesNotMatch(html,/data-komi-status-kind|data-komi-quick-open|data-komi-quick-status/);
 });

@@ -24,7 +24,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    assert.equal(await nav.count(),1);
    const controls=nav.locator(':scope > :is(a,button)');
    assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label'))),
-    width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin']);
+    width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party']);
    assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
    assert.deepEqual(await p.locator('#komiMasthead').evaluate(el=>{
     const css=getComputedStyle(el,'::before');return [css.backgroundColor,css.borderBottomColor,css.backdropFilter];

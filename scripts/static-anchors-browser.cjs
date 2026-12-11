@@ -10,7 +10,7 @@ const root=path.join(__dirname,'..');
 
 (async()=>{
  const fallback=staticCard({id:101,title:'Тест без обложки',year:2026},core);
- assert.match(fallback,/<img[^>]*src="\/anime-artwork\.svg"[^>]*alt="Постер недоступен"[^>]*data-komi-poster-state="fallback"/);
+ assert.match(fallback,/<img[^>]*src="\/anime-artwork\.svg"[^>]*alt=""[^>]*data-komi-poster-state="fallback" aria-label="Постер недоступен"/);
  assert.doesNotMatch(fallback.replace(/<[^>]+>/g,''),/Постер недоступен/);
  const browser=await chromium.launch({headless:true});
  try {

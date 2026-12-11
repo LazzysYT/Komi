@@ -1071,10 +1071,8 @@ body .komi-editorial-card.komi-episode-status-card {
 body .komi-episode-status-card:has(.komi-card-quick.is-open) { z-index: 4; }
 body.komi-media-hub #mainContainer .komi-home-updated .komi-episode-status-card > .komi-home-release-card {
   color: #fafafa !important;
-  border-color: rgb(255 255 255 / .12) !important;
-}
-body.komi-media-hub #mainContainer .komi-home-updated .komi-episode-status-card > .komi-home-release-card:not(.komi-home-release-has-still) {
-  background: #050505 !important;
+  border-color: rgba(255,255,255,.08) !important;
+  background: #111116 !important;
 }
 body .komi-episode-status-card .komi-home-release-copy strong { color: #fafafa; }
 body .komi-episode-status-card .komi-home-release-copy :is(.komi-home-release-episode,time) { color: #bcbcbc; }
@@ -1092,6 +1090,25 @@ body .komi-episode-status-card [data-komi-card-panel] {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+}
+body .komi-episode-status-card .komi-release-watch {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 8px;
+  background: #111116;
+  color: #fafafa;
+  pointer-events: auto;
+}
+.komi-release-watch svg { width: 17px; height: 17px; }
+body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-meta {
+  font-size: 12px;
+  color: #bcbcbc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 body .komi-episode-status-card [data-komi-card-panel] > .komi-card-quick { position: relative; }
 body .komi-episode-status-card [data-komi-card-panel] > .komi-card-quick-toggle,
@@ -1136,22 +1153,17 @@ body .komi-episode-status-card .komi-card-quick-menu button:focus-visible {
   }
 }
 @media (hover: none), (pointer: coarse) {
-  html.komi-quick-actions-ready body .komi-editorial-card.komi-episode-status-card > .komi-card-touch-actions {
-    inset: 5px 5px auto auto;
-  }
-  body .komi-episode-status-card.komi-actions-open [data-komi-card-panel]:not(:empty) {
+  body .komi-episode-status-card [data-komi-card-panel]:not(:empty) {
+    inset: 8px auto auto 8px;
     visibility: visible;
     opacity: 1;
-    pointer-events: auto;
-  }
-  body .komi-episode-status-card :is(.komi-card-pinned-status, [data-komi-card-panel] .komi-card-quick) > .komi-card-quick-menu {
-    width: min(190px, calc(100cqw - 96px));
   }
 }
 
-/* Keep the full shop label readable in the existing desktop masthead. */
+body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+}
 @media (min-width:991px) {
-  body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav,
   body > .komi-standalone-header .komi-journey-nav {
     grid-template-columns:minmax(0,.95fr) minmax(0,.95fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);
   }

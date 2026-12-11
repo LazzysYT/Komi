@@ -106,7 +106,8 @@ test('fresh episodes sort by episode timestamp; recommendations and the year par
  const list=[
   item('31','Higher rating, older update',{shikiRating:9.8,lastEpisodeAddedAt:at(5),lastEpisodeNumber:4}),
   item('32','Latest episode',{shikiRating:8,last_episode_at:at(1),last_episode_number:5,last_episode_season:2}),
-  item('3200','Duplicate alias',{shikimori_id:'32',shikiRating:10,airedOn:'2026-12-02'}),
+  item('3200','Duplicate alias',{shikimori_id:' 00032 ',shikiRating:10,airedOn:'2026-12-02',
+    lastEpisodeAddedAt:at(2),lastEpisodeNumber:4}),
   item('32','Older duplicate',{shikiRating:10,lastEpisodeAddedAt:at(6),lastEpisodeNumber:4}),
   item('33','Metadata edit is not a release',{shikiRating:9.7,updated_at:at(0),lastEpisodeNumber:6,airedOn:'2026-12-01'}),
   item('34','Within-quarter lower rating',{shikiRating:8.1,aired_on:'2026-12-02'}),
@@ -126,6 +127,17 @@ test('fresh episodes sort by episode timestamp; recommendations and the year par
  const shelfIds=html=>[...html.matchAll(/data-test-title="(\d+)"/g)].map(m=>m[1]);
  assert.deepEqual(shelfIds(recommendations),['33','35','34','36','38']);
  assert.deepEqual(shelfIds(year),['37']);
+ assert.doesNotMatch(freshShelf + recommendations + year,/Duplicate alias|data-test-title="3200"/);
+ const staticMarkup=home({winter:false}).render(input(list,{now,staticPublic:true,
+  renderCard:a=>'<article data-test-title="'+a.id+'"></article>'}));
+ assert.deepEqual(shelfIds(staticMarkup),shelfIds(markup));
+});
+
+test('the year link survives when the only current-year title was already shown as a fresh episode',()=>{
+ const list=[fresh,item('104','Previous year',{year:'2025'})];
+ const markup=home({winter:false}).render(input(list));
+ assert.match(markup,/id="home-current-year"[^>]*><a [^>]*href="\/catalog\?year=2026">Аниме 2026<\/a>/);
+ assert.equal([...markup.matchAll(/<strong>Свежий тайтл<\/strong>/g)].length,1);
 });
 
 test('home calendar defaults to the nearest nonempty local day and preserves explicit All',()=>{

@@ -69,9 +69,9 @@
     } catch { return ''; }
   }
   function homePosterSource(anime, {catalog = false} = {}) {
-    const urls = [...new Set([anime?.poster_url, anime?.posterUrl,
+    const urls = [...new Set([anime?.poster_url, anime?.posterUrl, anime?.poster,
       anime?.shikimori_poster, anime?.shikimoriPoster, anime?.kodik_poster,
-      anime?.kodikPoster, anime?.poster, anime?.cover_url, anime?.coverUrl,
+      anime?.kodikPoster, anime?.cover_url, anime?.coverUrl,
       anime?.banner].map(normalizeHomePosterUrl).filter(Boolean))];
     const source = urls.shift();
     if (!source) return {preferred:catalogPosterPlaceholder, direct:'', original:'', alternates:[]};
