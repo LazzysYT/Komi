@@ -80,6 +80,9 @@ test('schedule opens directly, filters by local day and retains known dates afte
       const shell = page.locator('.komi-schedule');
       const airings = shell.locator('[data-schedule-airings]');
       await airings.getByRole('link', {name:/Вечерний эфир/}).waitFor({timeout:10000});
+      assert.equal(await airings.getByRole('link').count(), 1);
+      assert.equal(await shell.getByRole('button', {name:/1 декабря/}).getAttribute('aria-pressed'), 'true');
+      await shell.getByRole('button', {name:'Все дни'}).click();
       assert.equal(await airings.getByRole('link').count(), 2);
       assert.match(await airings.getByRole('link', {name:/После полуночи/}).innerText(), /00:30/);
       const secondPoster = airings.getByRole('link',{name:/После полуночи/}).locator('img');

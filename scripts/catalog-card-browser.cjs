@@ -18,6 +18,7 @@ Object.assign(rows[1].data,{
 });
 Object.assign(rows[0].data,{englishTitle:'A Film for Verification',originalTitle:'検証映画',age_rating:'PG-13',status:'released'});
 Object.assign(rows[1].data,{ageRating:'pg_13',releaseStatus:'ongoing'});
+Object.assign(rows.at(-1).data,{episodeCount:0,syncStatus:'pending'});
 const sdk=`
   window.catalogTables=[];
   const rows=${JSON.stringify(rows)};
@@ -158,7 +159,22 @@ const style=node=>{
    assert.equal(await menu.isVisible(),true);
    await page.keyboard.press('Escape');
    assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
-   if (!touch) {
+   if (touch) {
+     await watch.waitFor();
+     assert.equal(await first.locator('a.komi-discovery-card').locator('button,a').count(),0);
+     if (await watch.getAttribute('href')) {
+       assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
+     } else {
+       await watch.tap();
+       assert.equal(await page.evaluate(()=>window.__watchedCard),'4001');
+     }
+   } else {
+     await page.mouse.move(0,0);
+     await page.keyboard.press('Tab');
+     await first.locator('a.komi-discovery-card').focus();
+     await watch.waitFor();
+     await page.keyboard.press('Tab');
+     assert.equal(await watch.evaluate(link=>link===document.activeElement),true);
      // The photo's edge is outside the centered play/detail controls even
      // when keyboard focus has already revealed the overlay.
      await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
@@ -173,6 +189,11 @@ const style=node=>{
    await first.evaluate(n=>{n.dataset.testInitial='kept'});
    await page.getByRole('button',{name:/Показать ещё/}).click();
    assert.equal(await list.count(),touch?48:55);
+   if(touch) await page.getByRole('button',{name:/Показать ещё/}).click();
+   const unplayable=list.filter({has:page.locator('a[href="/anime/4055"]')});
+   assert.equal(await unplayable.count(),1);
+   if(!touch) await unplayable.hover();
+   assert.equal(await unplayable.locator('.komi-catalog-watch').count(),0);
    assert.equal(await list.first().getAttribute('data-test-initial'),'kept');
    // Presets and history are real client filters, not decorative controls.
    if(width===375||width===1440){
@@ -328,6 +349,11 @@ const style=node=>{
    if(process.env.KOMI_CAPTURE) await page.screenshot({path:process.env.KOMI_CAPTURE+'-search-'+width+'.png'});
    await page.keyboard.press('Enter');
    await page.waitForURL(base+'/anime/4001');
+   if(touch) {
+     await page.goto(base+'/catalog',{waitUntil:'domcontentloaded'});
+     await first.locator('a.komi-discovery-card').tap({position:{x:12,y:56}});
+     await page.waitForURL(base+'/anime/4001');
+   }
    assert.deepEqual(errors,[]);
    await page.close();
    console.log('PASS SSR, guest isolation, filter URLs, status sync, Ctrl+K and overflow at '+width+'px');

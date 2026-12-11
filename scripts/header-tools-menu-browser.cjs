@@ -33,7 +33,8 @@ const html=read('index.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').
     assert.equal(await panel.locator('#adminPanelBtn,#addAnimeBtn').count(),0);
     assert.equal(await page.locator('header #komiHeaderAniCoin').isVisible(),false);
     assert.equal(await panel.locator('a[href="/collection"]:visible').count(),1);
-    assert.equal(await panel.locator('a[href="/shop"],[data-komi-click="watch-party"]').count(),0);
+    assert.equal(await panel.getByRole('link',{name:'Магазин AniCoin',exact:true}).count(),1);
+    assert.equal(await panel.locator('[data-komi-click="watch-party"]').count(),0);
     assert.equal(await panel.locator('[data-komi-click="friends-all-open"]').count(),0);
     await page.keyboard.press('Escape');
     await page.locator('#komiTopFriends').click();

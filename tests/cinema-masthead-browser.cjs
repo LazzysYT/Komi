@@ -30,9 +30,9 @@ const baseUrl = 'https://komi-masthead.test';
       const trigger = header.locator('#komiJourneyAccount');
       assert.equal(await page.locator('.komi-mobile-bar,.komi-side-nav').count(),0);
       assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'fixed');
-      assert.equal(await shop.isVisible(),width>=768);
+      assert.equal(await shop.count(),0);
       const primary = nav;
-      const names = width<768 ? ['Главная','Каталог','Watch Party','Списки','Профиль'] : ['Главная','Каталог','Мои списки','Watch Party','Магазин AniCoin'];
+      const names = width<768 ? ['Главная','Каталог','Watch Party','Списки','Профиль'] : ['Главная','Каталог','Мои списки','Watch Party'];
       for(const name of names)
         assert.ok(await primary.getByRole(name==='Watch Party'||name==='Профиль'?'button':'link',{name,exact:true}).isVisible(),`missing ${name} at ${width}`);
       assert.equal(await header.locator('#komiHeaderNotifications,#komiHeaderAniCoin').filter({visible:true}).count(),0);
@@ -46,9 +46,11 @@ const baseUrl = 'https://komi-masthead.test';
       await page.keyboard.press('Enter');
       const dialog = page.locator('#komiQuickAccess[open]');
       assert.ok(await dialog.evaluate(e => e.matches(':modal')));
+      assert.ok(await dialog.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible());
       assert.ok(await dialog.getByRole('link',{name:'Календарь серий',exact:true}).isVisible());
       await page.keyboard.press('Escape');
       await dialog.waitFor({state:'hidden'});
+      assert.equal(await header.getByRole('link',{name:'Магазин AniCoin',exact:true}).count(),0);
       assert.ok(await trigger.evaluate(e => e === document.activeElement));
       const inspect = () => page.evaluate(() => {
         const h = document.querySelector('.komi-hub-overlay');
@@ -103,7 +105,11 @@ const baseUrl = 'https://komi-masthead.test';
       await drawer.getByRole('button',{name:'Закрыть',exact:true}).click();
       assert.equal(await friends.getAttribute('aria-expanded'),'false');
       assert.ok(await friends.evaluate(e=>e===document.activeElement));
-      await (width<768 ? balance : shop).click();
+      if (width<768) await balance.click();
+      else {
+        await trigger.click();
+        await dialog.getByRole('link',{name:'Магазин AniCoin',exact:true}).click();
+      }
       await page.waitForURL('**/shop');
       assert.equal(await header.evaluate(e=>getComputedStyle(e).position),'fixed');
       console.log(`PASS ${width}×${height}: navigation, modal, anonymous and signed-in layout`);

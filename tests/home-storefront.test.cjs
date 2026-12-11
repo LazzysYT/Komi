@@ -131,7 +131,7 @@ test('bounded recommendations rank the current season, then rating, without mixi
  f.context.catalogRevision++;
  f.context.scheduleReady=true;
  const html=f.render();
- assert.match(html,/id="home-recent-rail"[\s\S]*?<a class="komi-home-release-card" href="\/anime\/2\?/);
+ assert.match(html,/id="home-recent-rail"[\s\S]*?<a class="komi-release-watch" href="\/anime\/2\?/);
  assert.deepEqual(recommendationIds(html),['1','4']);
  assert.deepEqual(recommendationIds(f.render()),['1','4']);
  assert.equal(rows[1].lastEpisodeAddedAt,undefined);

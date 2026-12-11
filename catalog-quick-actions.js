@@ -177,8 +177,14 @@
         if (restoreFocus) toggle.focus({preventScroll:true});
     }
     function refreshStatusCards(root = document.getElementById('mainContainer')) {
-        if (root?.matches?.(cardSelector)) syncCardStatus(root);
-        root?.querySelectorAll?.(cardSelector).forEach(syncCardStatus);
+        if (root?.matches?.(cardSelector)) refreshCard(root);
+        root?.querySelectorAll?.(cardSelector).forEach(refreshCard);
+    }
+    function refreshCard(card) {
+        syncCardStatus(card);
+        const panel = card.querySelector('[data-komi-card-panel]');
+        if ((!desktop.matches && card.matches('.komi-poster-card:not([data-komi-saved-card])')) ||
+            panel?.hasAttribute('data-komi-controls-mounted')) ensureCardActions(card);
     }
     let refreshPending = false;
     window.KomiCardStatus = {
@@ -234,21 +240,28 @@
     const cardRoot = document.getElementById('mainContainer');
     if (cardRoot) {
         new MutationObserver(records => {
-            for (const record of records) for (const node of record.addedNodes)
-                if (node.nodeType === 1) refreshStatusCards(node);
-        }).observe(cardRoot,{childList:true,subtree:true});
+            for (const record of records) {
+                if (record.type === 'attributes' && record.target.matches(cardSelector)) refreshCard(record.target);
+                for (const node of record.addedNodes)
+                    if (node.nodeType === 1) refreshStatusCards(node);
+            }
+        }).observe(cardRoot,{childList:true,subtree:true,attributes:true,attributeFilter:['data-komi-card-watch']});
     }
+    desktop.addEventListener('change', () => refreshStatusCards(cardRoot));
     refreshStatusCards(cardRoot);
     function ensureCardActions(card) {
         const panel = card?.querySelector('[data-komi-card-panel]');
-        if (!panel || panel.dataset.komiControlsMounted === 'true') return;
+        const mode = card?.dataset.komiCardWatch || '';
+        if (!panel || panel.dataset.komiControlsMounted === mode) return;
         const id = card.dataset.komiAnimeId;
         if (!/^[1-9][0-9]{0,14}$/.test(id)) return;
-        panel.dataset.komiControlsMounted = 'true';
+        const previous = panel.querySelector(':scope > .komi-catalog-watch');
+        const restoreFocus = previous && document.activeElement === previous;
+        previous?.remove();
+        panel.dataset.komiControlsMounted = mode;
         const name = cardTitle(card);
         const modern = card.classList.contains('komi-poster-card');
         if (!modern) syncCardStatus(card);
-        const mode = card.dataset.komiCardWatch;
         if (mode === 'inline' || mode === 'link') {
             const watch = mode === 'link' ? document.createElement('a') : button('komi-catalog-watch');
             watch.className = 'komi-catalog-watch';
@@ -259,6 +272,9 @@
             label.textContent = 'Смотреть';
             watch.append(icon('M8 5v14l11-7z',true),label);
             panel.prepend(watch);
+            if (restoreFocus) watch.focus({preventScroll:true});
+        } else if (restoreFocus) {
+            card.querySelector('.komi-discovery-card')?.focus({preventScroll:true});
         }
         if (modern) {
             // The full poster/title link already opens details. Keep a single

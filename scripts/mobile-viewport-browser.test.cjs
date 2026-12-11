@@ -218,7 +218,8 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       const link=card.locator('a.komi-discovery-card');
       const titleUrl=await link.getAttribute('href');
       assert.match(titleUrl,/^\/anime\/\d+/);
-      assert.equal(await card.locator('.komi-poster-overlay').evaluate(el=>getComputedStyle(el).opacity),'0');
+      assert.equal(await card.getByRole('button',{name:/^Смотреть:/}).isVisible(),true);
+      assert.equal(await link.locator('button,a').count(),0);
       const badge=card.locator('[data-komi-quick-open]');
       assert.equal((await badge.boundingBox()).width,32);
       await badge.tap();

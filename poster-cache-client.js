@@ -69,10 +69,11 @@
     } catch { return ''; }
   }
   function homePosterSource(anime, {catalog = false} = {}) {
-    const urls = [...new Set([anime?.poster_url, anime?.posterUrl,
+    const sources = new Set([anime?.poster_url, anime?.posterUrl, anime?.poster,
       anime?.shikimori_poster, anime?.shikimoriPoster, anime?.kodik_poster,
-      anime?.kodikPoster, anime?.poster, anime?.cover_url, anime?.coverUrl,
-      anime?.banner].map(normalizeHomePosterUrl).filter(Boolean))];
+      anime?.kodikPoster, anime?.cover_url, anime?.coverUrl,
+      anime?.banner]);
+    const urls = [...new Set([...sources].map(normalizeHomePosterUrl).filter(Boolean))];
     const source = urls.shift();
     if (!source) return {preferred:catalogPosterPlaceholder, direct:'', original:'', alternates:[]};
     const preview = /^https:\/\/shikimori\.(?:one|io)\/system\/animes\/original\/[0-9]+\.jpg(?:\?[0-9]+)?$/i.test(source);
@@ -121,7 +122,7 @@
 
   function mountPosterImages(document) {
     function sync(img) {
-      if (!img.isConnected || !img.matches?.(posterSelector) || catalogPosterStates.get(img)?.cancelled) return;
+      if (img.localName !== 'img' || !img.isConnected || !img.matches(posterSelector) || catalogPosterStates.get(img)?.cancelled) return;
       const src = img.getAttribute('src');
       if (src && src !== catalogPosterPlaceholder && img.complete && img.naturalWidth === 0 &&
           !img.hasAttribute('data-komi-lazy-src') && !img.hasAttribute('data-komi-home-poster') &&
@@ -129,10 +130,6 @@
         img.src = catalogPosterPlaceholder;
       }
       PosterImage(img);
-    }
-    function mount(node) {
-      sync(node);
-      node.querySelectorAll?.(posterSelector).forEach(sync);
     }
     document.addEventListener('load', event => {
       sync(event.target);
@@ -165,7 +162,7 @@
         while (ancestor && !added.has(ancestor)) ancestor = ancestor.parentElement;
         if (ancestor) continue;
         if (node.localName === 'img') candidates.add(node);
-        else if (node.firstElementChild) node.querySelectorAll(posterSelector).forEach(img => candidates.add(img));
+        else if (node.firstElementChild) node.querySelectorAll('img').forEach(img => candidates.add(img));
       }
       for (const candidate of candidates) sync(candidate);
     }).observe(document.body, {subtree:true, childList:true, attributes:true,
@@ -185,7 +182,7 @@
       winterPageFrozen=false;
       for (const race of winterPosterRaces.values()) race.resume();
     });
-    mount(document.body);
+    document.body.querySelectorAll('img').forEach(sync);
   }
   const winterPosterRaces = new Map();
   const winterPosterBackups = new Set();

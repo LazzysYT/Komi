@@ -41,8 +41,8 @@
       genres: (Array.isArray(a.genres) ? a.genres : []).slice(0, 10).map(g => cleanText(g, 50)),
       shikiRating: Number.isFinite(Number(a.shikiRating)) ? Number(a.shikiRating) : 0,
       episodeCount: episodeCount(a),
-      lastEpisodeAddedAt: cleanText(a.lastEpisodeAddedAt, 50),
-      nextEpisodeAt: cleanText(a.nextEpisodeAt, 50),
+      lastEpisodeAddedAt: cleanText(a.lastEpisodeAddedAt || a.last_episode_at, 50),
+      nextEpisodeAt: cleanText(a.nextEpisodeAt || a.next_episode_at, 50),
       syncStatus: cleanText(a.syncStatus, 24),
       scheduleSource: cleanText(a.scheduleSource, 80),
       komiCardUpdatedAt: cleanText(a.komiCardUpdatedAt, 50),
@@ -63,7 +63,7 @@
     }
     // A v4 card with usable artwork always carries the resolved primary URL.
     // Keep the same priority as homePosterSource and preserve same-title backups.
-    card.poster_url ||= card.shikimori_poster || card.kodik_poster || card.poster || card.cover_url || card.banner;
+    card.poster_url ||= card.poster || card.shikimori_poster || card.kodik_poster || card.cover_url || card.banner;
     if (!card.poster_url) delete card.poster_url;
     // Same nullish precedence and YYYY-MM prefix as the recommendation
     // comparator. Do not cache a longer or arbitrary upstream string.
@@ -73,7 +73,7 @@
       for (const key of countFields) card[key]=a[key];
     if (a.komiCvhSourceChecked === true) card.komiCvhSourceChecked = true;
     for (const key of releaseNumberFields) {
-      const value = a[key];
+      const value = a[key] ?? a[key.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase())];
       if ((typeof value === 'number' || typeof value === 'string') &&
           /^[1-9][0-9]{0,4}$/.test(String(value))) card[key] = Number(value);
     }

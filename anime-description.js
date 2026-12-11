@@ -20,7 +20,7 @@
       .replace(/<(?:br|hr)\b[^>]*>|<\/(?:p|div|li|section|article|h[1-6])\s*>/gi,' ')
       .replace(/<[^>]*>/g,'')
       // Paired references carry their visible label between the tags.
-      .replace(/\[(character|anime|manga|person|user)(?:=\d+)?\]([\s\S]*?)\[\/\1\]/gi,(_tag,_kind,label)=>label)
+      .replace(/\[(character|anime|manga|person|user)(?:=\d+(?:[ \t]+[^\]\r\n]+)?)?\]((?:(?!\[(?:character|anime|manga|person|user)\b)[\s\S])*?)\[\/\1\]/gi,(_tag,_kind,label)=>label)
       // Shikimori also supplies self-contained references. Preserve only the
       // supplied label; a bare numeric ID has no name we can truthfully infer.
       .replace(/\[(?:character|anime|manga|person|user)=\d+(?:[ \t]+([^\]\r\n]+))?\]/gi,(_tag,label)=>label || '')

@@ -11,10 +11,12 @@
     ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const positive = value => /^[1-9][0-9]{0,4}$/.test(String(value ?? '')) ? Number(value) : null;
   const episodeNumber = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 && Number(value) <= 99999 ? Number(value) : null;
-  const animeId = anime => {
-    const value = String(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId ?? '');
-    return /^[1-9][0-9]{0,11}$/.test(value) ? value : '';
+  const normalizeId = value => {
+    const digits = String(value ?? '').trim().replace(/^0+/, '');
+    return /^[1-9][0-9]{0,14}$/.test(digits) ? digits : '';
   };
+  const animeId = anime => normalizeId(anime?.id ?? anime?.anime_id ?? anime?.shikimori_id ?? anime?.shikimoriId);
+  const canonicalId = anime => normalizeId(anime?.shikimori_id) || normalizeId(anime?.shikimoriId) || animeId(anime);
   const time = value => {
     if (typeof value !== 'string' || !value.trim()) return NaN;
     return Date.parse(value);
@@ -34,10 +36,9 @@
   function distinct(entries) {
     const ids = new Set();
     return entries.filter(entry => {
-      const alternate = String(entry.anime?.shikimori_id ?? entry.anime?.shikimoriId ?? '');
-      if (ids.has(entry.id) || (alternate && ids.has(alternate))) return false;
-      ids.add(entry.id);
-      if (/^[1-9][0-9]{0,11}$/.test(alternate)) ids.add(alternate);
+      const key = canonicalId(entry.anime);
+      if (ids.has(key)) return false;
+      ids.add(key);
       return true;
     });
   }
@@ -97,7 +98,7 @@
       const id = animeId(anime);
       if (!id) continue;
       const stored = time(anime.nextEpisodeAt || anime.next_episode_at || anime.nextEpisodeDate);
-      const live = options.schedule?.get?.(Number(anime.shikimoriId || id));
+      const live = options.schedule?.get?.(Number(canonicalId(anime)));
       // A fresh result from the existing schedule loader takes precedence over
       // older catalogue metadata. Never manufacture a weekly repeat.
       const liveDate = Number(live?.at);
@@ -157,15 +158,22 @@
     const dayFormat = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'});
     return '<ul class="komi-home-release-rail" id="home-recent-rail">' + entries.map(entry => {
       const date = new Date(entry.date);
-      const episode = (entry.season ? 'Сезон ' + entry.season + ' · ' : '') + 'Серия ' + entry.number;
+      const anime = entry.anime;
+      const core = context.core || root.KomiPlayerCore;
+      const type = context.type?.(anime) || core?.titleTypeLabel(anime);
+      const counts = core?.episodeInventory(anime, entry.id);
+      const metadata = [context.year?.(anime) || core?.titleReleaseYear(anime), type,
+        counts && core.episodeCardLabel(counts, type === 'Фильм')].filter(Boolean).join(' · ');
+      const label = 'Смотреть: ' + anime.title + ' · Серия ' + entry.number;
       return '<li class="komi-editorial-card komi-motion-card komi-episode-status-card" data-komi-anime-id="' + entry.id + '">' +
-        '<a class="komi-home-release-card" href="' + escape(entry.href) + '" data-komi-anime-id="' + entry.id + '"' +
-        ' data-komi-release-art="' + escape(entry.still) + '">' +
+        '<a class="komi-home-release-card" href="/anime/' + entry.id + '" data-komi-anime-id="' + entry.id + '">' +
         '<span class="komi-home-release-cover">' + image(entry.anime, context) + '</span>' +
         '<span class="komi-home-release-copy"><strong>' + escape(entry.anime.title) + '</strong>' +
-        '<span class="komi-home-release-episode">' + escape([context.year?.(entry.anime), context.type?.(entry.anime), episode].filter(Boolean).join(' · ')) + '</span>' +
-        '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
-        '<div class="komi-release-actions"><div data-komi-card-panel></div></div></li>';
+        '<span class="komi-home-release-episode">Серия ' + entry.number + '</span>' +
+        (metadata ? '<small class="komi-home-release-meta">' + escape(metadata) + '</small>' : '') +
+        '<time class="komi-a11y-text" datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
+        '<div class="komi-release-actions"><div data-komi-card-panel><a class="komi-release-watch" href="' + escape(entry.href) +
+        '" aria-label="' + escape(label) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></a></div></div></li>';
     }).join('') + '</ul>';
   }
 
@@ -351,7 +359,7 @@
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const zoneLabel = shell.querySelector('[data-schedule-time-zone]');
       if (timeZone && zoneLabel) zoneLabel.textContent = ' (' + timeZone + ')';
-      state = {days, refresh, selected:'', week:'', status:shell.querySelector('[data-schedule-status]'),
+      state = {days, refresh, selected:null, week:'', status:shell.querySelector('[data-schedule-status]'),
         airings:shell.querySelector('[data-schedule-airings]'), recent:shell.querySelector('[data-schedule-recent]'),
         nearest:shell.querySelector('[data-schedule-nearest]')};
       days.addEventListener('click', event => {
@@ -373,7 +381,7 @@
     const context = state.context;
     const dates = scheduleDays(currentTime(context));
     const keys = dates.map(localDayKey);
-    if (state.selected && !keys.includes(state.selected)) state.selected = '';
+    if (state.selected && !keys.includes(state.selected)) state.selected = null;
     if (state.week !== keys[0]) {
       state.week = keys[0];
       const label = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
@@ -399,11 +407,13 @@
         if (restoreFocus) state.days.querySelector('[data-day="' + state.selected + '"]')?.focus({preventScroll:true});
       }
     }
+    const selected = state.selected ?? keys.find(key => availableDays.has(key)) ?? '';
+    state.days.hidden = !busy && !keys.some(key => availableDays.has(key));
     for (const button of state.days.querySelectorAll('button'))
-      button.setAttribute('aria-pressed', String(button.dataset.day === state.selected));
+      button.setAttribute('aria-pressed', String(button.dataset.day === selected));
     const airings = upcoming.filter(entry => {
       const key = dayOf(entry);
-      return state.selected ? key === state.selected : keys.includes(key);
+      return selected ? key === selected : keys.includes(key);
     });
     const recent = selectRecent(context.animeList, context);
     const message = context.catalogFailed ? 'Каталог загружен не полностью. Нажмите «Обновить», чтобы повторить.' :
@@ -428,7 +438,7 @@
       root.komiObserveCatalogPosters?.(node);
     }
   }
-  const api = {selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule, mountRecentArtwork, episodeStill};
+  const api = {canonicalId, selectRecent, selectUpcoming, renderRecent, renderUpcoming, updateUpcoming, renderScheduleShell, mountSchedule, mountRecentArtwork, episodeStill};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.KomiHomeReleases = api;
 })(globalThis);

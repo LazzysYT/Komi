@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, plainText, read, send} = require('./_seo');
 const {homePosterSource, posterApiUrl} = require('../poster-cache-client');
-const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, announcedRelease} = require('../player-core');
+const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, catalogListingWatchable, announcedRelease} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
@@ -71,7 +71,7 @@ function card(row, source, eager, high, interactive) {
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
   const metadata = [year, type, episodeText].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
-  const watchReady = data.syncStatus === 'synced' && inventory.mainCount + inventory.extraCount > 0;
+  const watchReady = catalogListingWatchable(data,row.shikimori_id);
   return '<article class="komi-catalog-card' + (interactive ? ' komi-motion-card' : '') +
     ' komi-editorial-card komi-poster-card" data-komi-anime-id="' + row.shikimori_id + '"' +
     (interactive && watchReady ? ' data-komi-card-watch="link"' : '') +

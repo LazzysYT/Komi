@@ -4482,12 +4482,18 @@ async function komiLoadCatalogPages() {
                 ['', 'Смотрю', 'В планах', 'Просмотрено', 'Отложено', 'Брошено'].map(status =>
                     '<option value="'+status+'"'+(profileStatus===status?' selected':'')+'>'+(status||'Без статуса')+'</option>'
                 ).join('')+'</select></label>';
-            const hideWatch=(KomiPlayerCore.isQuarantinedCvhAnime(id) || KomiPlayerCore.announcedRelease(anime,year)) && !komiCatalogPlayable(anime);
-            const savedPlay = !hideWatch && (profileStatus !== null || libraryStatus !== null) ?
+            const savedCard = profileStatus !== null || libraryStatus !== null;
+            const quarantined = KomiPlayerCore.isQuarantinedCvhAnime(id);
+            const watchable = savedCard
+                ? ((!quarantined && !KomiPlayerCore.announcedRelease(anime,year)) || komiCatalogPlayable(anime))
+                : (anime.komiDetailsLoaded || quarantined ? komiCatalogPlayable(anime)
+                    : KomiPlayerCore.catalogListingWatchable(anime,id));
+            const savedPlay = watchable && savedCard ?
                 '<button class="komi-saved-card-play" type="button" data-komi-card-play="' + id + '" aria-label="Смотреть: ' + name + '">' +
                 '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Смотреть</button>' : '';
             return '<article class="komi-catalog-card komi-motion-card komi-editorial-card komi-poster-card" data-komi-anime-id="' + id +
-                '"' + (onHome ? ' data-komi-home-card' : '') + (hideWatch ? '' : ' data-komi-card-watch="inline"') +
+                '"' + (onHome ? ' data-komi-home-card' : '') + (savedCard ? ' data-komi-saved-card' : '') +
+                (watchable ? ' data-komi-card-watch="inline"' : '') +
                 (libraryStatus !== null ? ' data-library-search="'+escapeFriendHtml(komiNormalizeCatalogSearch([anime.title,anime.originalTitle,anime.englishTitle,anime.english].filter(Boolean).join(' ')))+'"' : '') +
                 '><div class="komi-poster-card-body">' + link +
                 '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div>'+savedPlay+statusControl+

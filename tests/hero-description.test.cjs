@@ -16,6 +16,9 @@ test('paired and self-contained Shikimori references keep their supplied labels 
   assert.equal(description.clean('В эпицентре оказывается [character=5 ичиго-куросаки]. Ему предстоит бой.'),
     'В эпицентре оказывается ичиго-куросаки. Ему предстоит бой.');
   assert.equal(description.clean('Имя [character=5]'), 'Имя', 'a numeric ID never invents a name');
+  assert.equal(description.synopsis('60636',
+    '[character=68537 яхве] встретил [character=5 ичиго-куросаки]ичиго-куросаки[/character] .'),
+    'Яхве встретил Ичиго Куросаки.');
 });
 
 test('plain text removes incomplete tags and URLs, decodes entities, and never returns executable markup', () => {

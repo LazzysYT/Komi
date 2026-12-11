@@ -43,6 +43,10 @@ test('production discovers the same entry early and still executes it behind the
   assert.ok(hint.index<html.indexOf('<style id="komi-initial-visibility"'));
   assert.ok(html.indexOf('<script src="'+hint[1]+'"></script>')>html.indexOf('<style id="komi-watch-entry-visibility"'));
   assert.equal(html.match(/data-komi-startup-preload/g)?.length,1);
+  for (const module of ['komi-collection','komi-shop-v3']) {
+    assert.ok(html.includes('data-komi-catalog-module="'+module+'" data-src="/'+module+'.js?v='));
+    assert.ok(!html.includes('src="./'+module+'.js?v='));
+  }
   const renderCatalog=fs.readFileSync(path.join(sourceRoot,'api/catalog.js'),'utf8');
   assert.match(renderCatalog,/data-komi-startup-preload/,'catalog defers the shared entry without prioritizing it over posters');
 });

@@ -56,9 +56,9 @@ function rewriteStartup(html){
     if(at<targets[0].start)
       built=built.slice(0,at)+'\n    <link rel="preload" as="script" href="'+entryUrl+'" fetchpriority="high" data-komi-startup-preload>'+built.slice(at);
   }
-  // The collections renderer is used on request. Direct and SPA entry
-  // both share the same route loader as the watch/catalog entry points.
-  return built.replace(/<script defer src="\.\/(komi-collection)(\.js[^"\s]*)"><\/script>/,
+  // Load storefront modules when their routes are opened. The same loader
+  // already owns these modules on direct catalog entries.
+  return built.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
     '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
 }
 
