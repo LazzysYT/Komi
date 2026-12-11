@@ -48,7 +48,9 @@ async function assertCanonicalRoute(page,pathname,view){
       await menu.waitFor({state:'hidden'});
       assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
       await trigger.click();
-      assert.equal(await menu.locator('a[href="/shop"]:visible').count(),width<768?1:0);
+      const shop = menu.getByRole('link',{name:'Магазин AniCoin',exact:true});
+      assert.equal(await shop.count(),1);
+      assert.equal(await shop.getAttribute('href'),'/shop');
       assert.equal(await menu.locator('[data-komi-click="watch-party"]:visible').count(),0);
       await menu.locator('#komiProfileMenuLink').click();
       await page.locator('#authModal.active').waitFor();
