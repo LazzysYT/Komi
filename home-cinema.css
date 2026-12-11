@@ -859,3 +859,13 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons :is
     background: rgba(48, 48, 53, .9) !important;
   }
 }
+
+/* All cinema slides are absolutely positioned inside the reserved frame.
+   Do not lay out four never-shown texts/images during the mobile first paint.
+   A neighbor participating in a swipe and previously shown slides remain
+   eligible for layout so existing cross-fades and drag previews are intact. */
+@media (max-width: 767px) {
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider[data-komi-still-only] .hero-slide[aria-hidden="true"]:not(.active):not([data-komi-hero-visited]):not([data-komi-swipe-neighbor]) {
+    content-visibility: hidden;
+  }
+}

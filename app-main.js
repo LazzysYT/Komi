@@ -3180,6 +3180,9 @@ async function komiLoadCatalogPages() {
             currentSlideIndex = ((currentSlideIndex % slides.length) + slides.length) % slides.length;
             slides.forEach((slide, idx) => {
                 const active = idx === currentSlideIndex;
+                // Keep both sides of a real transition eligible for layout;
+                // untouched inactive slides need no initial layout on mobile.
+                if (active || slide.classList.contains('active')) slide.dataset.komiHeroVisited = '';
                 slide.classList.toggle('active', active);
                 if (!active) slide.classList.remove('komi-hero-enter');
                 slide.setAttribute('aria-hidden', String(!active));
