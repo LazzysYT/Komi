@@ -356,73 +356,8 @@
   #watchModal .komi-comments-actions {padding-left:0;}
 }
 @media (prefers-reduced-motion:reduce) {
-  #watchModal .komi-watch-quick-actions *, .anime-card .komi-card-hover-ui {transition:none!important;animation:none!important;}
+  #watchModal .komi-watch-quick-actions * {transition:none!important;animation:none!important;}
 }
-
-/* Two useful hover actions; preserve the entire card's touch-to-open behavior. */
-.anime-card .anime-poster-box {position:relative;isolation:isolate;overflow:hidden;}
-.anime-card .komi-card-hover-ui {
-  position:absolute;
-  inset:0;
-  z-index:4;
-  opacity:0;
-  visibility:hidden;
-  transform:translateY(5px);
-  transition:opacity .2s ease,transform .2s ease,visibility .2s ease;
-  pointer-events:none;
-  background:linear-gradient(180deg,rgba(9,9,13,.24) 5%,rgba(9,9,13,.1) 32%,rgba(9,9,13,.85) 100%);
-}
-.anime-card:is(:hover,:focus-within) .komi-card-hover-ui {opacity:1;visibility:visible;transform:translateY(0);}
-.anime-card .komi-card-hover-play {
-  position:absolute;
-  top:45%;left:50%;
-  display:grid;place-items:center;
-  width:56px;height:56px;
-  margin:-28px 0 0 -28px;
-  border-radius:50%;
-  color:#fff;
-  font-size:25px;
-  background:rgba(25,28,36,.78);
-  border:1px solid rgba(255,255,255,.22);
-  backdrop-filter:blur(12px);
-  transition:transform .2s ease;
-}
-.anime-card:hover .komi-card-hover-play {transform:scale(1.08);}
-.anime-card .komi-card-hover-actions {
-  position:absolute;
-  bottom:12px;left:10px;right:10px;
-  display:flex;flex-direction:column;gap:8px;
-}
-.anime-card .komi-card-hover-actions button {
-  display:flex;align-items:center;justify-content:center;
-  width:100%;min-height:38px;
-  padding:9px 10px;
-  pointer-events:auto;
-  cursor:pointer;
-  border:1px solid rgba(255,255,255,.10);
-  border-radius:999px;
-  background:rgba(25,28,36,.85);
-  color:#fff;
-  font:700 12px/1.2 Manrope,Inter,sans-serif;
-  backdrop-filter:blur(12px);
-  transition:background .2s ease,transform .2s ease;
-}
-.anime-card .komi-card-hover-actions button:hover {transform:translateY(-1px);background:#303443;}
-.anime-card .komi-card-hover-actions .komi-card-watch-now {background:#FF454F;border-color:#FF454F;}
-.anime-card .komi-card-hover-actions .komi-card-watch-now:hover {background:#E93643;}
-.anime-card .komi-card-quick {z-index:7!important;}
-.anime-card .anime-rating-badge {
-  z-index:6!important;
-  color:#fff!important;
-  background:rgba(15,17,23,.8)!important;
-  backdrop-filter:blur(8px);
-}
-.anime-card .anime-rating-badge::first-letter {color:#FFD34E;}
-@media (hover:none), (pointer:coarse) {
-  .anime-card .komi-card-hover-ui {display:none!important;}
-  .anime-card:focus-within .komi-card-hover-ui {display:none!important;}
-}
-
 
 /* Final watch-page polish: fix all six exposed details without replacing handlers. */
 
@@ -803,11 +738,6 @@
 
 /* Preserve one-tap access to mobile episode/source sheets after compact layout. */
 @media(max-width:767px){#watchModal .komi-watch-quick-actions>.komi-mobile-watch-actions{display:flex!important;flex:1 0 100%!important;min-width:0;width:100%!important;gap:8px!important}#watchModal .komi-watch-quick-actions>.komi-mobile-watch-actions>button{flex:1 1 0;min-width:0;justify-content:center;padding-inline:10px!important}}
-
-/* Reserve shelf geometry until the real cards approach the viewport. */
-.komi-home-rail-pending{min-height:280px;background:none;}
-.komi-home-rail-pending::before{content:'';display:block;flex:1;min-width:0;min-height:240px;border-radius:16px;background:#141417;}
-@media(max-width:767px){.komi-home-rail-pending{min-height:245px}.komi-home-rail-pending::before{min-height:220px}}
 
 /* Use the dedicated episodes sheet on phones, with one desktop toggle. */
 @media(max-width:767px){#watchModal .komi-watch-quick-actions:has(.komi-mobile-watch-actions)>.komi-episodes-toggle{display:none!important}}
@@ -2357,7 +2287,6 @@ body:has(#mainAppLayoutContainer > #watchModal.komi-watch-page.active) .komi-win
     width: 44px !important;
     padding: 0 !important;
   }
-  #watchModal.komi-watch-page #watchModalContent .komi-two-row-actions > .komi-compact-list > summary::after,
 }
 @media(max-width:767px) {
   #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 > .komi-watch-sidebar {

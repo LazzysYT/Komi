@@ -230,8 +230,8 @@
     !new URLSearchParams(location.search).has('panel');
   // These sheets style profile/shop surfaces, not the storefront. Keep
   // their bytes warm but out of the first cascade until the same intent that
-  // releases the full base sheet. Motion and visible home/watch CSS stay live.
-  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display','comment-design'];
+  // releases the full base sheet. Motion and public card CSS stay live.
+  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display','comment-design','watch'];
   const homeBaseEvents = ['pointerdown', 'keydown', 'click', 'popstate', 'hashchange'];
   function applyBaseStyle(link) {
     link.media = 'all';
