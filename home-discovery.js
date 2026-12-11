@@ -644,7 +644,7 @@
     }
     const ownerChanged = current?.dataset.komiHomeOwner !== owner;
     const prepared = Array.from(next.children).flatMap(node => {
-      if (!ownerChanged && retainedHero?.parentElement === current && node.matches('.komi-home-hero')) {
+      if (!ownerChanged && retainedHero?.parentNode === current && node.matches('.komi-home-hero')) {
         return [{node:retainedHero,retained:true}];
       }
       if (current && node.querySelector('[data-komi-public-placeholder]')) {
