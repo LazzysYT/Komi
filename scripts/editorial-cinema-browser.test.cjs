@@ -41,7 +41,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
    window.setAnimeStatus=(animeId,status)=>{window.chosen={animeId,status};};
   },sample);
   const nav=p.getByRole('navigation',{name:'Основная навигация'});
-  a.equal(await nav.locator(':scope > :is(a,button) > svg').count(),5);
+  a.equal(await nav.locator(':scope > :is(a,button) > svg').count(),hasTouch ? 5 : 4);
   const navBox=await nav.boundingBox();
   if(hasTouch){ a.ok(navBox.y>800,JSON.stringify(navBox)); a.ok(navBox.y+navBox.height>=929); }
   else a.ok(navBox.y<100);
@@ -115,14 +115,17 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   a.equal(await card.locator('[data-komi-quick-status]').count(),0);
   await p.mouse.move(1,1);
   await card.scrollIntoViewIfNeeded();
-  a.equal(await panel.evaluate(el=>Number(getComputedStyle(el).opacity)),0);
+  a.equal(await panel.evaluate(el=>Number(getComputedStyle(el).opacity)),hasTouch ? 1 : 0);
   if(!hasTouch){
    await card.locator('a.komi-discovery-card').hover();
    await panel.getByRole('button',{name:/Смотреть/}).waitFor();
    a.equal(await panel.getByRole('link',{name:/Подробнее/}).count(),0);
    a.equal(await card.locator('a.komi-discovery-card').getAttribute('href'),'/anime/990001');
    await toggle.press('Enter');
-  }else await toggle.tap();
+  }else {
+   a.ok(await panel.getByRole('button',{name:/Смотреть/}).isVisible());
+   await toggle.tap();
+  }
   a.deepEqual(await card.locator('[data-komi-quick-status]').allTextContents(),['Смотрю','В планах','Просмотрено']);
   await card.getByRole('button',{name:'Смотрю',exact:true}).click();
   a.equal(await card.locator('[data-komi-quick-status]').count(),0);
@@ -280,7 +283,10 @@ test('fresh episode and title cards share list status without taking over playba
    const link=fresh.locator('a.komi-home-release-card');
    const ordinary=p.locator('.komi-home-winter .komi-editorial-card[data-komi-anime-id="'+id+'"]');
    await link.waitFor();
-   a.equal(await link.getAttribute('href'),'/anime/'+id+'?season=2&episode=8#player');
+   a.equal(await link.getAttribute('href'),'/anime/'+id);
+   const watch=fresh.locator('a.komi-release-watch');
+   a.equal(await watch.getAttribute('href'),'/anime/'+id+'?season=2&episode=8#player');
+   a.equal(await watch.getAttribute('aria-label'),'Смотреть: '+title+' · Серия 8');
    const recommended=p.locator('.komi-home-popular');
    await recommended.scrollIntoViewIfNeeded();
    await recommended.locator('.komi-editorial-card').first().waitFor();
@@ -311,8 +317,14 @@ test('fresh episode and title cards share list status without taking over playba
    await Promise.all([fresh,ordinary].map(el=>el.locator('[data-komi-status-kind]').waitFor({state:'detached'})));
    a.deepEqual(await p.evaluate(()=>window.freshStatusCalls),[[id,'Смотрю'],[id,'']]);
    a.equal(p.url(),before);
-   const hit=link.locator('.komi-home-release-copy strong');
-   await (hasTouch?hit.tap():hit.click());
+   if(hasTouch) await watch.tap();
+   else {
+    await link.focus();
+    a.ok(await watch.isVisible(),'Focusing the title reveals the episode action');
+    await p.keyboard.press('Tab');
+    a.ok(await watch.evaluate(el=>el===document.activeElement),'Tab reaches the episode action immediately after the title');
+    await p.keyboard.press('Enter');
+   }
    await p.waitForURL(target);
    console.log('PASS shared Fresh/Title status and exact episode navigation at '+width+'px');
    await p.close();
