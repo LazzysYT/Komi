@@ -41,11 +41,20 @@ function rewriteStartup(html){
     if(visible.slice(targets[i-1].end,targets[i].start).trim())
       throw Error('Startup bundle: only comments and whitespace may separate the startup scripts');
   }
-  const entryTag='<script src="/'+ENTRY_FILE+'?v='+targets[0].version+'"></script>';
+  const entryUrl='/'+ENTRY_FILE+'?v='+targets[0].version;
+  const entryTag='<script src="'+entryUrl+'"></script>';
   let built=html;
   for(let i=targets.length-1;i>=0;i--){
     const {start,end}=targets[i];
     built=built.slice(0,start)+(i===0?entryTag:'')+built.slice(end);
+  }
+  // Let the browser discover the same entry before the substantial inline
+  // route styles. Execution stays at its guarded original parser position.
+  const viewport=/<meta\s+name="viewport"\s+content="[^"]*"\s*>/i.exec(head[0]);
+  if(viewport){
+    const at=head.index+viewport.index+viewport[0].length;
+    if(at<targets[0].start)
+      built=built.slice(0,at)+'\n    <link rel="preload" as="script" href="'+entryUrl+'" fetchpriority="high" data-komi-startup-preload>'+built.slice(at);
   }
   // The collections renderer is used on request. Direct and SPA entry
   // both share the same route loader as the watch/catalog entry points.
