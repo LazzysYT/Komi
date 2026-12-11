@@ -9,7 +9,7 @@ try { ({chromium}=require('playwright')); } catch {}
 
 const origin = 'https://komianime.online';
 const root = path.resolve(__dirname,'..');
-const art = '/assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiS.webp';
+const art = '/assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiSv2.webp';
 const host = 'cdcc511a-e4a0-4fe1-8707-a81ad6bcaa72';
 const registry = [5114,61967,61316,61469,59903,56885,21,11061,16498,41467].map((id,index)=>({
   id:String(id),shikimoriId:id,title:'Приключения Komi '+(index+1),year:2026,type:'Сериал',shikiRating:8.1,
@@ -160,7 +160,12 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       const hero=page.locator('#heroSlider');
       await hero.waitFor();
       assert.ok(await hero.locator('.hero-slide').count()>1);
-      assert.ok(Math.abs((await hero.boundingBox()).height-820*.62)<2);
+      const beforeSize=await hero.boundingBox();
+      assert.ok(Math.abs(beforeSize.height-820*.62)<2);
+      const initiallyHidden=hero.locator('.hero-slide[aria-hidden="true"]:not([data-komi-hero-visited])');
+      assert.ok(await initiallyHidden.count());
+      assert.ok((await initiallyHidden.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).contentVisibility))).every(v=>v==='hidden'));
+
       const rail=page.locator('.komi-home-rail').first();
       assert.equal(await rail.evaluate(el=>getComputedStyle(el).scrollSnapType),'x mandatory');
       const active=()=>hero.locator('.hero-slide.active').getAttribute('aria-label');
@@ -170,6 +175,11 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
         if(width!==414)assert.match(await hero.locator('[data-komi-swipe-front]').evaluate(el=>el.style.transform),/translate3d\(-/);
       });
       assert.notEqual(await active(),before,'one horizontal drag advances exactly one slide');
+      const nowActive=hero.locator('.hero-slide.active');
+      assert.equal(await nowActive.getAttribute('data-komi-hero-visited'),'');
+      assert.equal(await nowActive.evaluate(el=>getComputedStyle(el).contentVisibility),'visible');
+      assert.ok(Math.abs((await hero.boundingBox()).height-beforeSize.height)<1);
+
       const selected=await active();
       await swipe(page,'y',-102);
       assert.equal(await active(),selected,'vertical movement scrolls the page');

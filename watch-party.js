@@ -1333,6 +1333,7 @@ function selectHomePublicPartyRooms(rooms, now = Date.now()) {
 function initHomePublicPartyWidget() {
     const main = document.getElementById('mainContainer');
     if (!main) return;
+    const desktop = window.matchMedia?.('(min-width: 1024px)');
     const refreshDelay = 30000;
     let home = null, mounted = null, owner = null, rows = [], rendered = null;
     let pending = null, timer = null, expiryTimer = null, inactive = false;
@@ -1341,7 +1342,7 @@ function initHomePublicPartyWidget() {
     const homeChanges = new MutationObserver(syncHome);
 
     function getOwner() {
-        if (inactive || document.hidden || currentView !== 'home' || !_supabase ||
+        if (inactive || document.hidden || desktop?.matches === false || currentView !== 'home' || !_supabase ||
             !['/','/index.html'].includes(location.pathname)) return '';
         const query = new URLSearchParams(location.search);
         if (query.has('anime') || query.has('party')) return '';
@@ -1383,7 +1384,7 @@ function initHomePublicPartyWidget() {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'komi-home-public-party-join';
-        button.textContent = 'Войти';
+        button.textContent = 'Войти в комнату';
         button.setAttribute('aria-label','Войти в открытую комнату: ' + title);
         const cardOwner = owner;
         button.addEventListener('click', async () => {
@@ -1408,14 +1409,11 @@ function initHomePublicPartyWidget() {
 
     function updateCard() {
         const now = Date.now();
-        for (const room of rows) {
-            if (room.touched <= now - 120000) continue;
-            const title = animeList.find(item => String(item?.id) === room.animeId)?.title;
-            if (typeof title !== 'string' || !title.trim()) continue;
-            setRoom(room,title);
-            return;
-        }
-        setRoom(null);
+        const slide = home?.querySelector('#heroSlider .hero-slide.active[data-komi-hero-title-id]');
+        const activeId = slide?.dataset.komiHeroTitleId;
+        const title = slide?.getAttribute('aria-label')?.trim();
+        const room = activeId && title ? rows.find(row => row.animeId === activeId && row.touched > now - 120000) : null;
+        setRoom(room, room ? title : undefined);
     }
 
     function schedule(delay) {
@@ -1457,7 +1455,7 @@ function initHomePublicPartyWidget() {
             if (home) homeChanges.observe(home,{childList:true,attributes:true,attributeFilter:['data-komi-home-owner']});
         }
         const nextOwner = getOwner();
-        const nextMount = home?.querySelector(':scope > #komiHomePublicParty') || null;
+        const nextMount = home?.querySelector('#heroSlider #komiHomePublicParty') || null;
         if (nextOwner !== owner || nextMount !== mounted) {
             setRoom(null);
             clearTimeout(timer);
@@ -1488,6 +1486,8 @@ function initHomePublicPartyWidget() {
     });
     window.addEventListener('popstate',syncHome);
     window.addEventListener('hashchange',syncHome);
+    window.addEventListener('komi:hero-slide-change',syncHome);
+    desktop?.addEventListener?.('change',syncHome);
     document.addEventListener('visibilitychange',syncHome);
     syncHome();
 }

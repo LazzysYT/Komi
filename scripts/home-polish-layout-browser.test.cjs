@@ -45,6 +45,11 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
         max:3*parseFloat(s.lineHeight)+2,height:p.getBoundingClientRect().height,scroll:p.scrollHeight,overflow:s.overflow};});
       assert.equal(m.clamp,'3',String(width)); assert.equal(m.overflow,'hidden');
       assert.ok(m.height<=m.max&&m.scroll>m.height, JSON.stringify({width,m}));
+      const controls=await page.locator('#heroSlider .hero-slide.active .komi-hub-info').evaluateAll(nodes=>
+        nodes.map(node=>({blur:getComputedStyle(node).backdropFilter,background:getComputedStyle(node).backgroundColor})));
+      assert.ok(controls.length>0);
+      assert.ok(controls.every(({blur,background})=>width<768 ? blur==='none' && background==='rgba(17, 17, 22, 0.82)' : blur.includes('blur(')),
+        JSON.stringify({width,controls}));
       const tabs=page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       assert.equal(await tabs.count(),5);
       const tab=await tabs.first().evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));
@@ -68,4 +73,30 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
       await page.close();
     }
   } finally { await browser.close(); }
+});
+
+test('an offscreen shelf stays inert until it enters the viewport', {skip:!chromium,timeout:15000}, async()=>{
+  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:823}});
+    await page.setContent('<style>body{margin:0}.spacer{height:900px}.komi-home-rail-pending{min-height:280px}</style>'+
+      '<main><div class="spacer"></div><div id="winter-picks"><div class="komi-home-rail-pending" aria-busy="true">'+
+      '<template data-komi-lazy-shelf><article data-card>Готовая карточка</article></template></div></div></main>');
+    await page.addScriptTag({path:path.join(root,'home-discovery.js')});
+    const start=await page.evaluate(async()=>{
+      const main=document.querySelector('main');
+      const shelf=main.querySelector('.komi-home-rail-pending');
+      const initial=await new Promise(resolve=>{
+        const observer=new IntersectionObserver(entries=>{observer.disconnect();resolve(entries[0].isIntersecting);});
+        observer.observe(shelf);
+        window.KomiHomeDiscovery.observeViewport(main);
+      });
+      return {initial,top:shelf.getBoundingClientRect().top,mounted:!!shelf.querySelector('[data-card]')};
+    });
+    assert.deepEqual(start,{initial:false,top:900,mounted:false});
+    await page.evaluate(()=>scrollTo(0,150));
+    await page.locator('[data-card]').waitFor({state:'visible'});
+    assert.equal(await page.locator('.komi-home-rail-pending').count(),0);
+    assert.equal(await page.locator('[aria-busy]').count(),0);
+  } finally {await browser.close();}
 });

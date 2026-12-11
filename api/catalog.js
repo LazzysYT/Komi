@@ -134,6 +134,8 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
   let page = metadata(shell(), indexable);
   // The catalog already contains its public first screen. Let it paint while
   // the shared home/shop bootstrap and interactive application are loading.
+  // Catalog gives the SSR covers priority and defers all shared entry scripts.
+  page = page.replace(/<link\b[^>]*\bdata-komi-startup-preload(?=[\s>])[^>]*>/g,'');
   page = page.replace(/<script src="(\/(?:komi-home-entry|komi-home-boot|premium-entry|shop-first-paint)\.js[^"]*)"\s*><\/script>/g,
     '<script defer src="$1"></script>');
   if (page.includes(' data-komi-first-paint>')) {

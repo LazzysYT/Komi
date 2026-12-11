@@ -47,14 +47,20 @@ function createWidgetFixture() {
     const home = new FakeElement();
     let mounted = new FakeElement();
     let hasHome = true;
+    const desktop = new EventTarget();
+    desktop.matches = true;
+    const slide = new FakeElement();
+    slide.dataset.komiHeroTitleId = '7';
+    slide.getAttribute = name => name === 'aria-label' ? 'Название из каталога' : null;
     main.querySelector = () => hasHome ? home : null;
-    home.querySelector = () => mounted;
+    home.querySelector = selector => selector.includes('hero-slide') ? slide : mounted;
     home.dataset.komiHomeOwner = '';
     const document = new EventTarget();
     document.readyState = 'interactive';
     document.createElement = () => new FakeElement();
     document.getElementById = id => id === 'mainContainer' ? main : null;
     const window = new EventTarget();
+    window.matchMedia = () => desktop;
     const timers = new Map();
     let timerCount = 0, clock = stamp;
     const requests = [];
@@ -92,6 +98,14 @@ function createWidgetFixture() {
             fn();
         },
         advance(ms){clock += ms;},
+        select(id) {
+            slide.dataset.komiHeroTitleId = id;
+            window.dispatchEvent(new Event('komi:hero-slide-change'));
+        },
+        mobile(isMobile) {
+            desktop.matches = !isMobile;
+            desktop.dispatchEvent(new Event('change'));
+        },
         auth(uid) {
             context.currentUser = uid ? {authUserId:uid} : null;
             home.dataset.komiHomeOwner = uid || '';
@@ -128,9 +142,29 @@ test('no first-paint or guest RPC; after auth only a public title and join actio
     assert.equal(fixture.mounted.hidden,false);
     const [copy,button] = fixture.mounted.children;
     assert.deepEqual(copy.children.map(node=>node.textContent),['Открытая комната Watch Party','Название из каталога']);
-    assert.equal(button.textContent,'Войти');
+    assert.equal(button.textContent,'Войти в комнату');
     button.dispatchEvent(new Event('click'));
     assert.equal(fixture.joins[0][0],openId);
+});
+
+test('room follows only the active Hero title and resizing mobile removes it without another request',async () => {
+    const fixture = createWidgetFixture();
+    fixture.window.dispatchEvent(new Event('load'));
+    fixture.mobile(true);
+    fixture.auth('account');
+    assert.equal(fixture.requests.length,0);
+    assert.equal(fixture.timers.size,0);
+    fixture.mobile(false);
+    fixture.runTimer(2500);
+    fixture.requests[0]([room({anime_id:'3'})]);
+    await drain();
+    assert.equal(fixture.mounted.hidden,true,'do not advertise a different title');
+    fixture.select('3');
+    assert.equal(fixture.mounted.hidden,false);
+    assert.equal(fixture.requests.length,1,'changing slides uses the same authorized response');
+    fixture.mobile(true);
+    assert.equal(fixture.mounted.hidden,true);
+    assert.equal(fixture.timers.size,0);
 });
 
 test('a late list response cannot survive an account change, navigation, or publish an invite',async () => {

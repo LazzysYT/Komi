@@ -4,7 +4,7 @@ let chromium;try{({chromium}=require('playwright'));}catch{}
 const root=path.resolve(__dirname,'..'),origin='https://komianime.online';
 const tinyVideo=Buffer.from(fs.readFileSync(path.join(__dirname,'player-ux-browser.cjs'),'utf8')
  .match(/body:Buffer\.from\('([A-Za-z0-9+/=]+)','base64'\)/)[1],'base64');
-const wide='assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiS.webp';
+const wide='assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiSv2.webp';
 const layout=node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,w:r.width,h:r.height};};
 test('cinema room stacks title, video and playback strip; extras and iframe recovery stay reachable',{skip:!chromium,timeout:45000},async()=>{
  const b=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});

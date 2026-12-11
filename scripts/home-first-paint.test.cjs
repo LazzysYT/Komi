@@ -123,7 +123,8 @@ test('home never paints the first catalog batch and keeps SEO first paint withou
   assert.match(html,/src="\.\/komi-home-snapshot\.js(?:\?v=[\w.-]+)?"/);
   assert.match(app,/if \(currentView !== 'home'\) render\(\)/);
   assert.match(app,/if \(!komiHomeCatalogReady && !komiHomePreviewCatalog\)/);
-  assert.match(app,/animeList: komiHomeCatalogReady \? animeList : komiHomePreviewCatalog/);
+  assert.match(app,/const homeAnimeList = komiHomeCatalogReady \? animeList : komiHomePreviewCatalog/);
+  assert.match(app,/animeList:homeAnimeList/);
   assert.match(app,/komiLastHomeMarkup === homeMarkup/);
   assert.match(app,/area\.dataset\.komiHeaderKey === headerKey/);
 });

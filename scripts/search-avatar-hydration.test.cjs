@@ -51,7 +51,8 @@ test('home re-render preserves already loaded hero only for the same owner and s
   assert.match(app,/const previousOwner = previousHero\?\.dataset\.komiOwner/);
   assert.match(app,/previousOwner === heroOwner/);
   assert.match(app,/previousRender\.signature === signature/);
-  assert.match(app,/homeMarkup\.replace\(heroMarkup, \(\) => previousRender\.markup\)/);
+  assert.match(app,/retainedHero:retainHero \? previousHero : null/);
+  assert.match(app,/retainPublic:true, beforeFresh, preparedHome/);
   assert.doesNotMatch(app,/nextHero\.replaceWith\(previousHero\)/);
   assert.match(css,/\.komi-media-hub \.komi-home-hero \.hero-slide\.active\s*\{\s*animation: none !important;/);
 });

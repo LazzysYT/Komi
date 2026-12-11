@@ -76,7 +76,7 @@ jobs:
           node <<'NODE'
           const fs=require('node:fs');
           const out=['## Lighthouse '+process.env.DEVICE,'','Local candidate tests the release configuration using minification, gzip and one live public feed response fetched before Lighthouse. This isolates browser performance; Vercel latency and headers require a separate protected-preview audit.','', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |','| --- | ---: | ---: | ---: | ---: |'];
-          let candidateScore;
+          let candidateScore,candidateCls;
           for(const name of ['production','candidate']){
             const r=JSON.parse(fs.readFileSync('lighthouse-results/'+name+'.json','utf8'));
             if(r.runtimeError || !Number.isFinite(r.categories?.performance?.score)) throw Error(name+': no valid performance result');
@@ -89,6 +89,7 @@ jobs:
               if(feed.length!==1 || feed[0].statusCode!==200 || requests.some(item=>item.url?.includes('/rest/v1/komi_catalog_cards?')))
                 throw Error('Expected one bounded feed response and no full catalog requests on initial home');
               candidateScore=score;
+              candidateCls=a['cumulative-layout-shift'].numericValue;
               console.log('Largest potential savings (ms):', Object.values(a).filter(x=>Number.isFinite(x.details?.overallSavingsMs)&&x.details.overallSavingsMs>0).sort((x,y)=>y.details.overallSavingsMs-x.details.overallSavingsMs).slice(0,8).map(x=>({id:x.id,ms:Math.round(x.details.overallSavingsMs)})));
               console.log('Largest network resources:', (a['network-requests']?.details?.items||[]).filter(x=>Number.isFinite(x.transferSize)).sort((x,y)=>y.transferSize-x.transferSize).slice(0,8).map(x=>({url:String(x.url).split('?')[0],bytes:x.transferSize})));
             }
@@ -104,11 +105,11 @@ jobs:
               if(name==='candidate-catalog')catalogScore=score;
             }
           }
-          out.push('', 'Target: 90+ (candidate home and mobile catalog). Local scores are not verified production scores.');
+          out.push('', 'Target: 90+ (candidate home and mobile catalog), mobile home CLS ≤ 0.05. Local scores are not verified production scores.');
           const report=out.join('\n')+'\n';
           console.log(report);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
-          if(candidateScore<90 || (process.env.DEVICE==='mobile' && !(catalogScore>=90))) process.exitCode=1;
+          if(candidateScore<90 || (process.env.DEVICE==='mobile' && (!(catalogScore>=90) || !(candidateCls<=.05)))) process.exitCode=1;
           NODE
       - name: Save performance reports
         if: always()

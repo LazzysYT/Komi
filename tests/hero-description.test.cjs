@@ -60,7 +60,7 @@ test('the actual first-paint seed renders five full cleaned synopses and separat
     assert.ok(expected.length > 600,'the full seed synopsis replaces the old 600-character excerpt');
     assert.match(expected,/[.!?…]$/);
     assert.doesNotMatch(text,/\[(?:\/?character|\/?c)| \./);
-    assert.match(slide,/<div class="hero-meta"><span>★ \d+\.\d{2}<\/span> <span>2026 · (?:TV|ONA)<\/span><\/div>/);
+    assert.match(slide,/<div class="hero-meta"><span>★ \d+\.\d{2}<\/span> <span>2026 · (?:TV|ONA)(?: · (?:Анонс|Выходит|Вышел))?(?: · [1-9]\d* сер\.)?<\/span>(?: <span>(?:0|6|12|16|18)\+<\/span>)?<\/div>/);
   });
   assert.doesNotMatch(hero,/data-komi-promo=/);
   assert.match(hero,/class="hero-dot active" aria-label="Показать слайд 1"/);
@@ -71,7 +71,7 @@ test('hero content is escaped once after cleaning, and missing metadata adds no 
   // Isolate the renderer's optional metadata from featured-selection rules.
   scope.KomiHomeSnapshot = {featured:items=>items};
   const html = scope.KomiHomeDiscovery.render({animeList:[{id:'1',title:'Title',year:'',shikiRating:9,
-    poster:'https://example.org/1.jpg',desc:'[b]Tom &amp; Jerry[/b] «История».',episodeCount:1}],
+    poster:'https://example.org/1.jpg',desc:'[b]Tom &amp; Jerry[/b] «История».',episodeCount:0}],
     currentUser:null,currentSlideIndex:0,year:()=>'',type:()=>'',artwork:a=>a.poster,renderCard:()=>'',genres:()=>''});
   assert.match(html,/<p class="komi-hub-description line-clamp-3">Tom &amp; Jerry «История»\.<\/p>/);
   assert.match(html,/<div class="hero-meta"><span>★ 9\.00<\/span><\/div>/);

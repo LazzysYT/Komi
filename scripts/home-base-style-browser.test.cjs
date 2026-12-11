@@ -31,9 +31,10 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
       const styles=()=>page.evaluate(()=>Object.fromEntries(
         ['shop','cosmetics','editions','profile','display','motion','watch'].map(key=>
           [key,document.querySelector('link[data-komi-deferred-style="'+key+'"]')?.media])));
-      assert.deepEqual(await styles(),{shop:'print',cosmetics:'print',editions:'print',profile:'print',display:'print',motion:'all',watch:'all'});
+      assert.deepEqual(await styles(),{shop:'print',cosmetics:'print',editions:'print',profile:'print',display:'print',motion:'all',watch:'print'});
       const home=page.locator('.komi-home-hero');
       await home.waitFor();
+      assert.equal(await page.locator('link[href^="/komi-watch-shared-cards.css"]').evaluate(link=>!!link.sheet),true);
       const box=await home.boundingBox();
       assert.ok(box.width>320 && box.height>230);
       const button=page.locator('#komiJourneyAccount');

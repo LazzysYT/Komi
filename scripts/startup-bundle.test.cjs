@@ -35,6 +35,18 @@ test('build preparation replaces only the three ordered head requests and inheri
   assert.equal(JSON.stringify(context.order),'["boot","premium","shop"]');
 });
 
+test('production discovers the same entry early and still executes it behind the inline guards',()=>{
+  const html=prepareStartup(sourceRoot).html;
+  const hint=/<link rel="preload" as="script" href="([^"]+)" fetchpriority="high" data-komi-startup-preload>/.exec(html);
+  assert.ok(hint);
+  assert.ok(hint.index>html.indexOf('<meta name="viewport"'));
+  assert.ok(hint.index<html.indexOf('<style id="komi-initial-visibility"'));
+  assert.ok(html.indexOf('<script src="'+hint[1]+'"></script>')>html.indexOf('<style id="komi-watch-entry-visibility"'));
+  assert.equal(html.match(/data-komi-startup-preload/g)?.length,1);
+  const renderCatalog=fs.readFileSync(path.join(sourceRoot,'api/catalog.js'),'utf8');
+  assert.match(renderCatalog,/data-komi-startup-preload/,'catalog defers the shared entry without prioritizing it over posters');
+});
+
 test('the builder rejects missing, duplicate, reordered or changed execution boundaries',()=>{
   const cases=[
     [fixture.replace(tags[1],''),/exactly one premium-entry/],

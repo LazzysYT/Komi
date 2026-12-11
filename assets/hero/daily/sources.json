@@ -9,7 +9,12 @@
       "width": 1280,
       "height": 720,
       "bytes": 32608,
-      "sha256": "f94db2f6557a42932e662eb61af996917fb894e5561589020dc2c3cd6d3f0003"
+      "sha256": "f94db2f6557a42932e662eb61af996917fb894e5561589020dc2c3cd6d3f0003",
+      "optimized": {
+        "file": "61316-f7StpjhGI5xdIecti2jQkQY38ovv2.webp",
+        "bytes": 19108,
+        "sha256": "9c2478ef3f889efcd25fc022c678ba851681712b05938610f257e2492c11b0a5"
+      }
     },
     {
       "anime_id": "61469",
@@ -19,7 +24,12 @@
       "width": 1280,
       "height": 720,
       "bytes": 79044,
-      "sha256": "91c29474ea545059306cab2ff9845de4ef3ff77badfc8fd408f914cecdaba325"
+      "sha256": "91c29474ea545059306cab2ff9845de4ef3ff77badfc8fd408f914cecdaba325",
+      "optimized": {
+        "file": "61469-nVjUqzoZXDGXajjged1ZhUpj1jrv2.webp",
+        "bytes": 46102,
+        "sha256": "db5ceb87dd65c61aa2ee0980befaeb63be95c743222d451811dcb54bd27c79f4"
+      }
     },
     {
       "anime_id": "61967",
@@ -29,7 +39,12 @@
       "width": 1280,
       "height": 720,
       "bytes": 79186,
-      "sha256": "b3b09263fd1b231e3b5df9a59656ab61a243a0acc0642ec7ac0dec2b3184503f"
+      "sha256": "b3b09263fd1b231e3b5df9a59656ab61a243a0acc0642ec7ac0dec2b3184503f",
+      "optimized": {
+        "file": "61967-pn7ZN5POA455AqIVejsL4YiKxiSv2.webp",
+        "bytes": 46074,
+        "sha256": "7b324816ed1153064867e92734add9c88488082d9661bb7b4d76d3971275f2d4"
+      }
     },
     {
       "anime_id": "60636",
@@ -39,7 +54,12 @@
       "width": 1280,
       "height": 720,
       "bytes": 60014,
-      "sha256": "7e1a854b4846830ff88c79b2fedb6637aa7a8c3ad2824b76826657f7bc11f403"
+      "sha256": "7e1a854b4846830ff88c79b2fedb6637aa7a8c3ad2824b76826657f7bc11f403",
+      "optimized": {
+        "file": "60636-pShnxXXD1CrHyLbbTu8nAaLczHPv2.webp",
+        "bytes": 34578,
+        "sha256": "1cdb085bfcc81545aea08d56fcac90c21f6c538b733bf90f619f815704ead153"
+      }
     },
     {
       "anime_id": "59978",
@@ -49,7 +69,13 @@
       "width": 1280,
       "height": 720,
       "bytes": 65116,
-      "sha256": "b7ad35c63a58db90947c38f0e586fa0a80466d9cd777907189bcc49ecc667447"
+      "sha256": "b7ad35c63a58db90947c38f0e586fa0a80466d9cd777907189bcc49ecc667447",
+      "optimized": {
+        "file": "59978-a47oBhPll8SzPJaef1VzG0Yft91v2.webp",
+        "bytes": 31102,
+        "sha256": "285dd7c0a037167c4fe8a81b527bfcd25bacdeb52e3c53634c830b0ea6cbb65e"
+      }
     }
-  ]
+  ],
+  "optimization": "Versioned 1280x720 WebP derivatives of the original cached bytes (quality 72); the originals remain available to older clients."
 }

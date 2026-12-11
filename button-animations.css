@@ -363,6 +363,7 @@ body.komi-media-hub .komi-icon-rail :is(.komi-side-button,.komi-side-logo):not(:
   :is(.komi-journey-nav, .komi-layout-navigation-links, .komi-bottom-nav) > :is(a, button),
   .komi-masthead-start > :is(.komi-journey-brand, .komi-top-control),
   .komi-top-account > .komi-top-control,
+  .komi-top-account > .komi-top-social > .komi-top-control,
   .komi-layout-navigation-heading > button,
   .komi-hub-tools-panel > .komi-tools-row
 ) {
@@ -375,6 +376,7 @@ body.komi-media-hub .komi-icon-rail :is(.komi-side-button,.komi-side-logo):not(:
   :is(.komi-journey-nav, .komi-layout-navigation-links, .komi-bottom-nav) > :is(a, button),
   .komi-masthead-start > :is(.komi-journey-brand, .komi-top-control),
   .komi-top-account > .komi-top-control,
+  .komi-top-account > .komi-top-social > .komi-top-control,
   .komi-layout-navigation-heading > button,
   .komi-hub-tools-panel > .komi-tools-row
 ):not(:is(:disabled,[aria-disabled="true"],[inert],[aria-busy="true"])) {

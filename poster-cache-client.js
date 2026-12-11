@@ -107,13 +107,16 @@
     if (!src && !deferred) img.src = catalogPosterPlaceholder;
     const home = img.hasAttribute('data-komi-home-poster');
     const fallback = (!src || src === catalogPosterPlaceholder) && !deferred;
-    img.dataset.komiPosterState = fallback ? 'fallback' :
+    const state = fallback ? 'fallback' :
       !deferred && img.complete && img.naturalWidth > 0 && (!home || img.currentSrc === img.src) ? 'ready' : 'loading';
+    if (img.dataset.komiPosterState !== state) img.dataset.komiPosterState = state;
     // The monogram is drawn by CSS; do not put explanatory text in the
     // visible copy or overwrite meaningful decorative/alternative content.
     if (img.alt === unavailablePosterLabel) img.alt = '';
-    if (fallback && !img.alt) img.setAttribute('aria-label', unavailablePosterLabel);
-    else if (img.getAttribute('aria-label') === unavailablePosterLabel) img.removeAttribute('aria-label');
+    const label = img.getAttribute('aria-label');
+    if (fallback && !img.alt) {
+      if (label !== unavailablePosterLabel) img.setAttribute('aria-label', unavailablePosterLabel);
+    } else if (label === unavailablePosterLabel) img.removeAttribute('aria-label');
   }
 
   function mountPosterImages(document) {
@@ -143,10 +146,28 @@
       if (winterPosterRaces.size && records.some(record=>record.removedNodes.length)) {
         for (const [img,race] of winterPosterRaces) if (!img.isConnected) race.cancel();
       }
+      // Hydration can both insert a rail and update image attributes within
+      // it in the same batch. Scan each connected subtree and sync each
+      // candidate once, using the final DOM rather than intermediate states.
+      const added = new Set();
+      const candidates = new Set();
       for (const record of records) {
-        if (record.type === 'attributes') sync(record.target);
-        else record.addedNodes.forEach(mount);
+        if (record.type === 'attributes') {
+          if (record.target.localName === 'img') candidates.add(record.target);
+        } else {
+          for (const node of record.addedNodes) {
+            if (node.nodeType === 1 && node.isConnected) added.add(node);
+          }
+        }
       }
+      for (const node of added) {
+        let ancestor = node.parentElement;
+        while (ancestor && !added.has(ancestor)) ancestor = ancestor.parentElement;
+        if (ancestor) continue;
+        if (node.localName === 'img') candidates.add(node);
+        else if (node.firstElementChild) node.querySelectorAll(posterSelector).forEach(img => candidates.add(img));
+      }
+      for (const candidate of candidates) sync(candidate);
     }).observe(document.body, {subtree:true, childList:true, attributes:true,
       attributeFilter:['src', 'data-komi-lazy-src']});
     document.addEventListener('visibilitychange', () => {

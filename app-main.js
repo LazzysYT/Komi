@@ -351,8 +351,13 @@ function komiHomeHeroMayPaint(markup, container) {
 }
 // Preserve the original SSR homepage if someone navigates away and back
 // while the full catalog is still loading.
-const komiSeoFirstPaintMarkup = /^\/(?:index\.html)?$/.test(location.pathname)
-    ? (document.getElementById('mainContainer')?.innerHTML || '') : '';
+const komiSeoFirstPaintMarkup = (() => {
+    if (!/^\/(?:index\.html)?$/.test(location.pathname)) return '';
+    const main = document.getElementById('mainContainer');
+    // An already-adopted storefront is live DOM, not the SEO fallback.
+    // Avoid serializing it at startup only to discard the result later.
+    return main?.querySelector('.komi-seo-card') ? main.innerHTML : '';
+})();
 let komiSeoDeepLinkOpened = false;
 let komiSeoLookupId = '';
 let komiSeoTitleLookup = null;
@@ -1488,6 +1493,17 @@ async function komiLoadCatalogPages() {
             komiSmoothToCatalog();
         }
         document.addEventListener('click', event => {
+            const homeReset = event.target.closest?.('[data-komi-home-genre-reset]');
+            if (homeReset && currentView === 'home') {
+                catalogFilterGenre = 'Все';
+                const menu = homeReset.closest('.komi-home-genre-menu');
+                if (menu) {
+                    menu.open = false;
+                    menu.querySelector('summary')?.focus({preventScroll:true});
+                }
+                window.KomiHomeDiscovery?.syncGenreSelection?.(document.getElementById('mainContainer'),catalogFilterGenre);
+                return;
+            }
             const mood = event.target.closest?.('[data-komi-mood-genre]');
             if (mood) {
                 if (mood.tagName === 'A') {
@@ -2513,6 +2529,26 @@ async function komiLoadCatalogPages() {
                 (currentView === 'catalog' && catalogSearchQuery.trim() ? 'Ищем по всему каталогу…' : 'Загружаем каталог аниме…') + '</p></section>';
         }
 
+        const komiHeroWidgetDesktop = window.matchMedia?.('(min-width: 1024px)');
+        function komiHomeResumeContext() {
+            return {currentUser,progress:komiEpisodeProgress,
+                resumeReady:Boolean(currentUser?.authUserId &&
+                    komiHomeCatalogReady && komiResumeReadyUid === currentUser.authUserId),
+                resumePreview:komiResumePreview};
+        }
+        function komiHomeResumeItems(context, items) {
+            return context.currentUser?.authUserId
+                ? window.KomiHomeDiscovery.recentProgress(context,items || []) : [];
+        }
+        komiHeroWidgetDesktop?.addEventListener?.('change',() => {
+            if (currentView !== 'home' || !window.KomiHomeDiscovery) return;
+            const hero = document.querySelector('#mainContainer .komi-home-hero');
+            if (!hero) return;
+            const item = komiHeroWidgetDesktop.matches && currentUser?.authUserId
+                ? komiHomeResumeItems(komiHomeResumeContext(),
+                    komiHomeCatalogReady ? animeList : komiHomePreviewCatalog)[0] : null;
+            window.KomiHomeDiscovery.syncHeroResume?.(hero,item);
+        });
         function render() {
             // Cancel obsolete winter art before deferred route CSS/modules
             // can leave the previous shelf mounted for another frame.
@@ -2584,6 +2620,9 @@ async function komiLoadCatalogPages() {
                 if (window.KomiHomeDiscovery) {
                     const previousHero = container.querySelector('.komi-home-hero');
                     const previousOwner = previousHero?.dataset.komiOwner || '';
+                    const heroOwner = currentUser?.authUserId || '';
+                    if (previousOwner !== heroOwner)
+                        window.KomiHomeDiscovery.syncHeroResume?.(previousHero,null);
                     // Compare render inputs, not the live DOM: artwork and descriptions
                     // are enriched asynchronously, and carousel selection is local state.
                     const heroSignature = hero => JSON.stringify([...hero.querySelectorAll('.hero-slide')].map(slide => [
@@ -2598,8 +2637,11 @@ async function komiLoadCatalogPages() {
                         slide.querySelector('.komi-hub-info')?.getAttribute('href') || '',
                         slide.querySelector('.komi-hero-list')?.dataset.komiQuickSelected || ''
                     ]));
+                    const homeAnimeList = komiHomeCatalogReady ? animeList : komiHomePreviewCatalog;
+                    const resumeContext = komiHomeResumeContext();
+                    const resumeItems = komiHomeResumeItems(resumeContext,homeAnimeList);
                     const homeMarkup = window.KomiHomeDiscovery.render({
-                        animeList: komiHomeCatalogReady ? animeList : komiHomePreviewCatalog,
+                        animeList:homeAnimeList,
                         catalogRevision: komiCatalogRevision,
                         freezePublic:true,
                         publicReady:komiHomeHasSavedPreview || komiHomeCatalogReady || catalogInitialLoadFailed,
@@ -2607,12 +2649,9 @@ async function komiLoadCatalogPages() {
                         scheduleReady:komiHomeCatalogReady || Boolean(komiHomeFeed),
                         scheduleAnimeList:!komiHomeCatalogReady ? komiHomeFeed?.calendar : null,
                         catalogFailed:catalogInitialLoadFailed,
-                        currentUser, progress:komiEpisodeProgress,
+                        ...resumeContext, resumeItems,
                         guestProgress:komiSessionResolved || !_supabase ? komiGuestProgress : null,
                         statuses: currentUser?.authUserId ? (userAnimeStatuses[currentUser.username] || {}) : {},
-                        resumeReady: Boolean(currentUser?.authUserId &&
-                            komiHomeCatalogReady && komiResumeReadyUid === currentUser.authUserId),
-                        resumePreview:komiResumePreview,
                         currentSlideIndex, renderCard, year:komiAnimeYear, playable:komiCatalogPlayable,
                         type:komiCatalogType, artwork:animeArtwork,
                         posterSource:anime => window.komiHomePosterSource?.(anime) || komiCardPosterSource(anime.poster || anime.banner),
@@ -2626,42 +2665,52 @@ async function komiLoadCatalogPages() {
                     });
                     // Repeated session/folder/notification refreshes must not destroy
                     // loaded images, carousel focus or the user's scroll position.
-                    if (komiLastHomeMarkup === homeMarkup &&
-                        container.querySelector('.komi-home-discovery')) return;
+                    if (komiLastHomeMarkup === homeMarkup && home) {
+                        // An account with no saved state may have exactly the same
+                        // markup as the guest. Hand off the widget owner without
+                        // replacing the already decoded public Hero artwork.
+                        if (home.dataset.komiHomeOwner !== heroOwner) {
+                            home.dataset.komiHomeOwner = heroOwner;
+                            if (previousHero) previousHero.dataset.komiOwner = heroOwner;
+                            window.KomiHomeDiscovery.syncHeroResume?.(previousHero,
+                                komiHeroWidgetDesktop?.matches ? resumeItems[0] : null);
+                        }
+                        return;
+                    }
                     if (!komiHomeHeroMayPaint(homeMarkup, container)) return;
                     komiStartupHomeCommitted = true;
                     komiLastHomeMarkup = homeMarkup;
-                    const heroOwner = currentUser?.authUserId || '';
-                    const heroMarkup = homeMarkup.match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)?.[0] || '';
                     const template = document.createElement('template');
-                    template.innerHTML = heroMarkup;
-                    const renderedHero = template.content.firstElementChild;
+                    template.innerHTML = homeMarkup;
+                    const preparedHome = template.content.firstElementChild;
+                    const renderedHero = preparedHome?.querySelector(':scope > .komi-home-hero');
                     const signature = renderedHero ? heroSignature(renderedHero) : '';
                     const beforeFresh = window.KomiHomeDiscovery.beforeFreshShelf?.(container, homeMarkup, initialHomeScrollY);
                     const bootHeroWasPending = Boolean(container.querySelector(':scope > [data-komi-boot-preview]'));
                     const adoptedBootHero = previousHero?.komiHomeHeroRender?.signature !== signature &&
-                        window.KomiHomeDiscovery.adoptBootHero?.(container, renderedHero, heroMarkup, heroOwner);
+                        window.KomiHomeDiscovery.adoptBootHero?.(container, renderedHero, heroOwner);
                     if (adoptedBootHero && previousHero)
-                        previousHero.komiHomeHeroRender = {signature, markup:heroMarkup};
+                        previousHero.komiHomeHeroRender = {signature};
                     const previousRender = previousHero?.komiHomeHeroRender;
                     const retainHero = Boolean(window.KomiHomeDiscovery.patch && previousRender &&
                         (adoptedBootHero || previousOwner === heroOwner) && signature && previousRender.signature === signature);
-                    // Keep the original section input so patch() reuses its mounted node.
-                    // Replacing then reinserting the image still causes a late LCP and
-                    // restarts media. Public card hydration also omits full descriptions;
-                    // it must not discard text already loaded by the hero metadata layer.
-                    const patchMarkup = retainHero
-                        ? homeMarkup.replace(heroMarkup, () => previousRender.markup) : homeMarkup;
+                    // Pass the inert tree through instead of parsing the page twice.
+                    // Reuse the live Hero, including its decoded image and enriched text.
                     if (window.KomiHomeDiscovery.patch)
-                        window.KomiHomeDiscovery.patch(container, patchMarkup, heroOwner, {retainPublic:true, beforeFresh});
+                        window.KomiHomeDiscovery.patch(container, homeMarkup, heroOwner, {
+                            retainPublic:true, beforeFresh, preparedHome,
+                            retainedHero:retainHero ? previousHero : null
+                        });
                     else container.innerHTML = homeMarkup;
                     const nextHero = container.querySelector('.komi-home-hero');
                     if (nextHero) {
                         nextHero.dataset.komiOwner = heroOwner;
                         nextHero.komiHomeHeroRender = retainHero && nextHero === previousHero
-                            ? previousRender : {signature, markup:heroMarkup};
+                            ? previousRender : {signature};
+                        window.KomiHomeDiscovery.syncHeroResume?.(nextHero,komiHeroWidgetDesktop?.matches ? resumeItems[0] : null);
                     }
                     window.KomiHomeDiscovery.afterRender(container, komiLoadHomeReleaseStill);
+                    window.KomiHomeDiscovery.syncGenreSelection?.(container,catalogFilterGenre);
                     window.KomiHomeHoverPreview?.setItems(komiHomeCatalogReady ? animeList : komiHomePreviewCatalog);
                     if (!nextHero || nextHero !== previousHero || (adoptedBootHero && bootHeroWasPending)) startHeroAutoSlide();
                     return;
@@ -3081,7 +3130,7 @@ async function komiLoadCatalogPages() {
                       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 const connection = navigator.connection;
                 // The meter uses the browser's animation clock and pauses under the same conditions as autoplay.
-                if (paused || document.readyState !== 'complete' || !komiHomeCatalogReady ||
+                if (paused || document.readyState !== 'complete' || (!komiHomeCatalogReady && !komiHomeFeed) ||
                     connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '') ||
                     (image && !image.complete) || state.pending !== null || slider.dataset?.komiSwipe) {
                     if (progress?.playState === 'running') progress.pause();
@@ -3131,6 +3180,9 @@ async function komiLoadCatalogPages() {
             currentSlideIndex = ((currentSlideIndex % slides.length) + slides.length) % slides.length;
             slides.forEach((slide, idx) => {
                 const active = idx === currentSlideIndex;
+                // Keep both sides of a real transition eligible for layout;
+                // untouched inactive slides need no initial layout on mobile.
+                if (active || slide.classList.contains('active')) slide.dataset.komiHeroVisited = '';
                 slide.classList.toggle('active', active);
                 if (!active) slide.classList.remove('komi-hero-enter');
                 slide.setAttribute('aria-hidden', String(!active));
@@ -3156,6 +3208,7 @@ async function komiLoadCatalogPages() {
             });
             const counter = slider.querySelector('[data-komi-hero-counter]');
             if (counter) counter.textContent = String(currentSlideIndex + 1).padStart(2,'0') + ' / ' + String(slides.length).padStart(2,'0');
+            window.dispatchEvent(new Event('komi:hero-slide-change'));
         }
         window.addEventListener('komi:motion-preference',startHeroAutoSlide);
 

@@ -35,7 +35,7 @@ function staticCard(anime, core) {
 function buildHomeShell() {
   const scope = {URL, Date}; scope.window = scope;
   vm.createContext(scope);
-  for (const file of ['anime-description.js','poster-cache-client.js','player-core.js','komi-home-snapshot.js','komi-home-seed.js','home-release-shelves.js','home-discovery.js'])
+  for (const file of ['anime-description.js','poster-cache-client.js','player-core.js','komi-home-snapshot.js','komi-home-seed.js','komi-genre-moods.js','home-release-shelves.js','home-discovery.js'])
     vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),scope,{filename:file});
   const markup = scope.KomiHomeDiscovery.render({
     animeList:scope.KomiHomeSeed, currentUser:null, currentSlideIndex:0,
@@ -51,10 +51,15 @@ function buildHomeShell() {
     // are selected by the shared hero renderer and remain native/high priority.
     artwork:a=>cachedPosterUrl(String(a.banner || a.poster || '/anime-artwork.svg')
       .replace(/(https:\/\/shikimori\.(?:io|one)\/system\/animes\/)preview(\/[1-9]\d*\.jpe?g(?:\?\d+)?)/i,'$1original$2'),768),
-    renderCard:a=>staticCard(a,scope.KomiPlayerCore), genres:()=>''
+    renderCard:a=>staticCard(a,scope.KomiPlayerCore), genres:()=>scope.KomiGenreMoods.pills()
   });
   const hero = markup.match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)?.[0];
   if (!hero) throw new Error('Rendered first-paint hero missing');
+  if ((hero.match(/fetchpriority="high"/g) || []).length !== 1 ||
+      !hero.includes('class="komi-hub-description line-clamp-3"') ||
+      !hero.includes('class="komi-hero-meter"')) {
+    throw new Error('First-paint Hero must reserve the same description and carousel geometry with one priority image');
+  }
   const dailyIds = require('../komi-home-boot.js').lineup(scope.KomiHomeSeed).map(item=>String(item.id));
   const templateIds = [...hero.matchAll(/data-komi-anime-id="([0-9]+)"/g)].map(match=>match[1]);
   if (dailyIds.length !== 5 || templateIds.length !== 5 ||
@@ -65,14 +70,15 @@ function buildHomeShell() {
   if (!marker.test(html)) throw new Error('Dormant hero template marker missing');
   let next = html.replace(marker, (_match,start,end)=>start+hero+end);
   const section = id => markup.match(new RegExp('<section\\b[^>]*\\bid="'+id+'"[^>]*>[\\s\\S]*?<\\/section>'))?.[0] || '';
-  const recent = '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiStaticRecentTitle"><div class="komi-home-heading"><h2 id="komiStaticRecentTitle">Свежие серии</h2><a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated">Все обновления</a></div></section>';
+  const recent = scope.KomiHomeReleases.renderRecent({reserveRecent:true});
+  const filters = section('komiHomeFilters');
   const recommendations = section('home-recommendations');
   const currentYear = section('home-current-year');
   const calendar = section('komiHomeUpcoming');
-  if (!recommendations || !currentYear || !calendar) throw Error('Missing generated public storefront section');
+  if (!filters || !recommendations || !currentYear || !calendar) throw Error('Missing generated public storefront section');
   const ids = [recommendations,currentYear].flatMap(part=>[...part.matchAll(/data-komi-anime-id="([0-9]+)"/g)].map(m=>m[1]));
   if (new Set(ids).size !== ids.length) throw Error('Duplicate anime in static shelves');
-  const staticMarkup = [recent,recommendations,currentYear,calendar].join('\n            ');
+  const staticMarkup = [filters,recent,recommendations,currentYear,calendar].join('\n            ');
   const staticMarker = /(<!-- komi-static-public-shelves -->)[\s\S]*?(<!-- \/komi-static-public-shelves -->)/;
   if (staticMarker.test(next)) next = next.replace(staticMarker,(_m,start,end)=>start+'\n            '+staticMarkup+'\n            '+end);
   else {

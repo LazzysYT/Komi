@@ -35,7 +35,7 @@
   const first = startupLead(); // Fixed for the lifetime of this page.
   function artwork(id) {
     const key = stills[id];
-    return Object.prototype.hasOwnProperty.call(stills,id) ? '/assets/hero/daily/' + id + '-' + key + '.webp' : '';
+    return Object.prototype.hasOwnProperty.call(stills,id) ? '/assets/hero/daily/' + id + '-' + key + 'v2.webp' : '';
   }
   function lineup(catalog, seed = []) {
     const live = new Map(catalog.filter(item=>order.includes(String(item?.id))).map(item=>[String(item.id),item]));
@@ -230,8 +230,8 @@
     !new URLSearchParams(location.search).has('panel');
   // These sheets style profile/shop surfaces, not the storefront. Keep
   // their bytes warm but out of the first cascade until the same intent that
-  // releases the full base sheet. Motion and visible home/watch CSS stay live.
-  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display'];
+  // releases the full base sheet. Motion and public card CSS stay live.
+  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display','comment-design','watch'];
   const homeBaseEvents = ['pointerdown', 'keydown', 'click', 'popstate', 'hashchange'];
   function applyBaseStyle(link) {
     link.media = 'all';
@@ -294,14 +294,19 @@
       if(living) living.media='all';
     }
   };
-  const styleObserver=new MutationObserver(()=>{
+  // Only direct inner entries need to promote print styles as the head
+  // parser inserts them. On a storefront entry this observer did repeated
+  // selector work for every head change but never applied a stylesheet.
+  const entryNeedsStyles = /^\/(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.pathname) ||
+    /^#(?:catalog|schedule|shop|partners|profile|collection|packs)$/.test(location.hash.toLowerCase());
+  const styleObserver=entryNeedsStyles ? new MutationObserver(()=>{
     ensureShopStyle();
     if(document.querySelector('link[data-komi-deferred-style="shop"]')&&
        document.querySelector('link[data-komi-deferred-style="profile"]')&&
        document.querySelector('link[data-komi-deferred-style="cosmetics"]')&&
        document.querySelector('link[data-komi-deferred-style="living"]'))styleObserver.disconnect();
-  });
-  styleObserver.observe(document.head,{childList:true});
+  }) : null;
+  styleObserver?.observe(document.head,{childList:true});
   window.addEventListener('popstate',ensureShopStyle);
   window.addEventListener('hashchange',ensureShopStyle);
   document.addEventListener('DOMContentLoaded',()=>{
@@ -311,7 +316,7 @@
     for (const link of document.querySelectorAll?.('link[data-komi-deferred-style="catalog"]') || []) {
       if (link.sheet && !link.dataset.komiCatalogHref) link.media = 'all';
     }
-    styleObserver.disconnect();
+    styleObserver?.disconnect();
   },{once:true});
   const incomingAnime = canonicalWatch || new URLSearchParams(location.search).get('anime');
   const isWatchHandoff = canonicalWatch ? location.pathname === '/anime/' + canonicalWatch :
@@ -451,20 +456,25 @@
     const main = document.getElementById('mainContainer');
     if (!main || main.querySelector('.komi-home-discovery')) return;
     const template = main.querySelector('template.komi-boot-real-hero');
-    const hero = template?.content?.firstElementChild?.cloneNode(true);
+    // The template belongs to this initial document only. Adopt it once
+    // rather than cloning five complete slides before the first frame.
+    const hero = template?.content?.firstElementChild;
     const wrapper = hero?.querySelector('.hero-slides-wrapper');
     if (!wrapper) return;
     const slides = [...wrapper.querySelectorAll('.hero-slide[data-komi-anime-id]')];
     const lineup = daily.lineup(slides.map(slide => ({id:slide.dataset.komiAnimeId,slide})));
     if (lineup.length !== 5 || lineup[0].id !== firstImage.id) return;
-    let activeSlide = null;
-    for (const [index,item] of lineup.entries()) {
-      const slide = item.slide, active = index === 0;
+    const entries = lineup.map(({id,slide}) => {
       const image = slide.querySelector('.komi-hub-hero-art');
       const link = slide.querySelector('.komi-hub-play') || slide.querySelector('.komi-hub-info');
-      const href = link?.getAttribute('href'), route = '/anime/' + item.id;
-      if (!image || (href !== route && href !== route + '#player')) return;
-      const src = daily.artwork(item.id);
+      const href = link?.getAttribute('href'), route = '/anime/' + id;
+      return {slide,image,valid:image && (href === route || href === route + '#player'),src:daily.artwork(id)};
+    });
+    // Validate before changing the actual template, not just a throw-away copy.
+    if (entries.some(entry => !entry.valid)) return;
+    let activeSlide = null;
+    for (const [index,{slide,image,src}] of entries.entries()) {
+      const active = index === 0;
       slide.classList.toggle('active',active);
       slide.classList.remove('komi-hd-poster','komi-hd-softwide');
       slide.classList.add('komi-hd-wide');
@@ -494,37 +504,40 @@
     wrapper.replaceChildren(...lineup.map(item => item.slide));
     for (const button of hero.querySelectorAll('button')) button.disabled = true;
     // Native title links work before the carousel controllers start.
-    const home = document.createElement('div');
+    const storefront = main.querySelector(':scope > .komi-static-storefront');
+    const home = storefront || document.createElement('div');
     home.className = 'komi-home-discovery komi-home-storefront';
     home.dataset.komiBootPreview = '';
     home.dataset.komiHomeOwner = '';
     const heading = document.createElement('h1');
     heading.className = 'komi-a11y-text';
     heading.textContent = 'KomiAnime — смотреть аниме онлайн';
-    home.append(heading, hero);
-    // Adopt the prepared template into the live document before inserting its
-    // decoded image, so that image never moves into an inert template document.
-    activeSlide.prepend(firstImage.image);
-    // This handoff must not discard the public shelf cards while the app
-    // and the v4 snapshot are still loading. Move the already parsed nodes.
-    const storefront = main.querySelector('.komi-static-storefront');
-    if (storefront) for (const selector of [
-      '.komi-home-genres-section','.komi-home-updated','#home-recommendations',
-      '#home-current-year','#komiHomeUpcoming'
-    ]) {
-      const shelf = storefront.querySelector(selector);
-      if (shelf) home.append(shelf);
+    // Keep the existing public shelves and footer connected during handoff:
+    // reparenting them invalidates their styles and can restart poster work.
+    if (storefront) {
+      const shelves = [
+        '#komiHomeFilters','.komi-home-updated','#home-recommendations',
+        '#home-current-year','#komiHomeUpcoming','.komi-home-browse-footer'
+      ].join(',');
+      for (const child of [...storefront.children]) {
+        if (!child.matches(shelves)) child.remove();
+      }
+    } else {
+      main.append(home);
+      const footer = document.createElement('footer');
+      footer.className = 'komi-home-browse-footer';
+      const catalog = document.createElement('a');
+      catalog.className = 'komi-home-catalog-link';
+      catalog.setAttribute('href','/catalog');
+      catalog.textContent = 'Весь каталог';
+      footer.append(catalog);
+      home.append(footer);
     }
-    const footer = document.createElement('footer');
-    footer.className = 'komi-home-browse-footer';
-    const catalog = document.createElement('a');
-    catalog.className = 'komi-home-catalog-link';
-    catalog.setAttribute('href','/catalog');
-    catalog.textContent = 'Весь каталог';
-    footer.append(catalog);
-    home.append(footer);
+    home.prepend(heading, hero);
+    // The live document owns the slide before it receives the decoded image.
+    activeSlide.prepend(firstImage.image);
     daily.preview = hero;
-    main.replaceChildren(home);
+    for (const child of [...main.children]) if (child !== home) child.remove();
     finish();
   }
 

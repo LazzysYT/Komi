@@ -7,17 +7,16 @@ fs.mkdirSync(output, { recursive: true });
 function measureHomeGenres() {
   const section = document.querySelector('.komi-home-discovery .komi-home-genres-section');
   const moods = section?.querySelector('.komi-home-filter-row[aria-label="Жанры"]');
+  const bar = section?.querySelector('.komi-home-filter-bar');
+  const trigger = section?.querySelector('.komi-home-genre-menu > summary');
+  const popup = section?.querySelector('.komi-home-genre-options');
   const cards = [...(moods?.querySelectorAll('.komi-home-filter-pill') || [])];
-  if (!moods || cards.length !== 8) return { ok:false, cards:cards.length };
-  const sectionBox = section.getBoundingClientRect();
+  if (!moods || !bar || !trigger || !popup || cards.length !== 8) return { ok:false, cards:cards.length };
+  const barBox = bar.getBoundingClientRect(), popupBox = popup.getBoundingClientRect(), triggerBox = trigger.getBoundingClientRect();
   const moodsBox = moods.getBoundingClientRect();
   const boxes = cards.map(card => card.getBoundingClientRect());
-  const style = getComputedStyle(section);
-  const px = name => parseFloat(style.getPropertyValue(name)) || 0;
-  const left = sectionBox.left + px('border-left-width') + px('padding-left');
-  const right = sectionBox.right - px('border-right-width') - px('padding-right');
-  const alignedEdges = Math.abs(moodsBox.left - left) <= 2 && Math.abs(moodsBox.right - right) <= 2;
-  const pillsFit = boxes.every(box => box.left >= left - 2 && box.right <= right + 2 && box.height >= 40);
+  const alignedEdges = popupBox.left >= barBox.left - 2 && Math.abs(popupBox.right - triggerBox.right) <= 2;
+  const pillsFit = boxes.every(box => box.left >= moodsBox.left - 2 && box.right <= moodsBox.right + 2 && box.height >= 40);
   const routeLinks = cards.every(card => card.tagName==='A' && new URL(card.href).pathname==='/catalog' &&
     new URL(card.href).searchParams.get('genre')===card.dataset.komiMoodGenre);
   const noCatalogControls = !document.querySelector('.komi-home-storefront .komi-catalog-tools, #komiCatalogGrid');
@@ -61,7 +60,8 @@ function measureCatalogLayout() {
       response = await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 45000 });
       // Loading text is not evidence that the catalogue loaded successfully.
       await page.waitForFunction(() => typeof catalogInitialLoadComplete !== 'undefined' && catalogInitialLoadComplete, null, {timeout:45000});
-      await page.waitForSelector('.komi-home-discovery .komi-home-genres-section a.komi-home-filter-pill', {timeout:45000});
+      const genreDisclosure = page.locator('.komi-home-discovery .komi-home-genre-menu > summary');
+      await genreDisclosure.waitFor({timeout:45000});
       await page.locator('.komi-home-discovery .komi-home-popular').waitFor({state:'attached',timeout:45000});
       const state = await page.evaluate(() => ({
         title: document.title,
@@ -73,13 +73,15 @@ function measureCatalogLayout() {
         loginForm: !!document.querySelector('#loginFormContainer'),
         registrationForm: !!document.querySelector('#registerFormContainer'),
       }));
-      await page.locator('.komi-home-discovery .komi-home-genres-section').scrollIntoViewIfNeeded();
+      await genreDisclosure.click();
       const genreLayout = await page.evaluate(measureHomeGenres);
+      await page.keyboard.press('Escape');
+      if (await page.locator('.komi-home-genre-menu[open]').count()) throw new Error('Escape did not close the home genre panel');
       await page.evaluate(() => navigate('catalog'));
       await page.waitForSelector('#komiCatalogGrid .komi-catalog-card');
       const catalogLayout = await page.evaluate(measureCatalogLayout);
       await page.evaluate(() => navigate('home'));
-      await page.waitForSelector('.komi-home-discovery .komi-home-genres-section a.komi-home-filter-pill');
+      await genreDisclosure.waitFor();
       const result = { width, status: response?.status(), ...state, genreLayout, catalogLayout, errors };
       results.push(result);
       // Exercise the real auth UI without creating test users or sending credentials.
