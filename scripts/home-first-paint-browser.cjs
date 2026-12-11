@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
 const curatedIds=['61316','61469','61967','60636','59978'];
 const dailyLead=curatedIds[0];
-const dailyArtworkPath='/assets/hero/daily/61316-f7StpjhGI5xdIecti2jQkQY38ov.webp';
+const dailyArtworkPath='/assets/hero/daily/61316-f7StpjhGI5xdIecti2jQkQY38ovv2.webp';
 const dailyArtwork=new URL(dailyArtworkPath,base).href;
 const seed={};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../komi-home-seed.js'),'utf8'),seed);

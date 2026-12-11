@@ -35,7 +35,7 @@
   const first = startupLead(); // Fixed for the lifetime of this page.
   function artwork(id) {
     const key = stills[id];
-    return Object.prototype.hasOwnProperty.call(stills,id) ? '/assets/hero/daily/' + id + '-' + key + '.webp' : '';
+    return Object.prototype.hasOwnProperty.call(stills,id) ? '/assets/hero/daily/' + id + '-' + key + 'v2.webp' : '';
   }
   function lineup(catalog, seed = []) {
     const live = new Map(catalog.filter(item=>order.includes(String(item?.id))).map(item=>[String(item.id),item]));

@@ -19,6 +19,23 @@ test('curated art stays paired with the same ID during catalogue hydration',()=>
  assert.ok(normalized.every(item=>fs.existsSync(path.join(__dirname,'..',artwork(item.id)))));
  assert.equal(artwork('brand-loop'),'');
 });
+test('daily preload selects smaller versioned stills without changing immutable originals',()=>{
+ const {createHash}=require('node:crypto');
+ const directory=path.join(__dirname,'../assets/hero/daily');
+ const {images}=require('../assets/hero/daily/sources.json');
+ const sha256=data=>createHash('sha256').update(data).digest('hex');
+ assert.equal(images.length,5);
+ for(const {anime_id,file,sha256:originalHash,optimized} of images){
+  const original=fs.readFileSync(path.join(directory,file)),compact=fs.readFileSync(path.join(directory,optimized.file));
+  assert.equal(artwork(anime_id),'/assets/hero/daily/'+optimized.file);
+  assert.notEqual(optimized.file,file);
+  assert.equal(sha256(original),originalHash);
+  assert.equal(sha256(compact),optimized.sha256);
+  assert.equal(compact.length,optimized.bytes);
+  assert.ok(compact.length<original.length*0.65);
+  assert.equal(compact.toString('ascii',8,12),'WEBP');
+ }
+});
 test('placeholder never becomes transition-ready and an actual image is decoded once',async()=>{
  const image={complete:true,naturalWidth:300,currentSrc:'/anime-artwork.svg',dataset:{},getAttribute(){return this.currentSrc;},addEventListener(){},removeEventListener(){}};
  const slide={querySelector:()=>image};

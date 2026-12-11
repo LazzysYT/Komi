@@ -9,7 +9,7 @@ try { ({chromium}=require('playwright')); } catch {}
 
 const origin = 'https://komianime.online';
 const root = path.resolve(__dirname,'..');
-const art = '/assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiS.webp';
+const art = '/assets/hero/daily/61967-pn7ZN5POA455AqIVejsL4YiKxiSv2.webp';
 const host = 'cdcc511a-e4a0-4fe1-8707-a81ad6bcaa72';
 const registry = [5114,61967,61316,61469,59903,56885,21,11061,16498,41467].map((id,index)=>({
   id:String(id),shikimoriId:id,title:'Приключения Komi '+(index+1),year:2026,type:'Сериал',shikiRating:8.1,

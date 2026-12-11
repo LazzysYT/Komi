@@ -6,7 +6,7 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname,'..');
 const origin = 'https://komi-editorial.test';
-const image='/assets/hero/daily/61316-f7StpjhGI5xdIecti2jQkQY38ov.webp';
+const image='/assets/hero/daily/61316-f7StpjhGI5xdIecti2jQkQY38ovv2.webp';
 const sample=[
  {id:'990001',shikimoriId:990001,title:'Белый свет над городом',poster:origin+image,year:'2026',type:'tv',shikiRating:9.07,episodeCount:8,syncStatus:'synced',genres:['Экшен']},
  {id:'990002',shikimoriId:990002,title:'Без обложки',poster:'',year:'2026',type:'tv',shikiRating:8.32,episodeCount:2,syncStatus:'synced',genres:['Драма']}
