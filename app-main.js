@@ -2680,34 +2680,33 @@ async function komiLoadCatalogPages() {
                     if (!komiHomeHeroMayPaint(homeMarkup, container)) return;
                     komiStartupHomeCommitted = true;
                     komiLastHomeMarkup = homeMarkup;
-                    const heroMarkup = homeMarkup.match(/<section class="komi-home-hero"[\s\S]*?<\/section>/)?.[0] || '';
                     const template = document.createElement('template');
-                    template.innerHTML = heroMarkup;
-                    const renderedHero = template.content.firstElementChild;
+                    template.innerHTML = homeMarkup;
+                    const preparedHome = template.content.firstElementChild;
+                    const renderedHero = preparedHome?.querySelector(':scope > .komi-home-hero');
                     const signature = renderedHero ? heroSignature(renderedHero) : '';
                     const beforeFresh = window.KomiHomeDiscovery.beforeFreshShelf?.(container, homeMarkup, initialHomeScrollY);
                     const bootHeroWasPending = Boolean(container.querySelector(':scope > [data-komi-boot-preview]'));
                     const adoptedBootHero = previousHero?.komiHomeHeroRender?.signature !== signature &&
-                        window.KomiHomeDiscovery.adoptBootHero?.(container, renderedHero, heroMarkup, heroOwner);
+                        window.KomiHomeDiscovery.adoptBootHero?.(container, renderedHero, heroOwner);
                     if (adoptedBootHero && previousHero)
-                        previousHero.komiHomeHeroRender = {signature, markup:heroMarkup};
+                        previousHero.komiHomeHeroRender = {signature};
                     const previousRender = previousHero?.komiHomeHeroRender;
                     const retainHero = Boolean(window.KomiHomeDiscovery.patch && previousRender &&
                         (adoptedBootHero || previousOwner === heroOwner) && signature && previousRender.signature === signature);
-                    // Keep the original section input so patch() reuses its mounted node.
-                    // Replacing then reinserting the image still causes a late LCP and
-                    // restarts media. Public card hydration also omits full descriptions;
-                    // it must not discard text already loaded by the hero metadata layer.
-                    const patchMarkup = retainHero
-                        ? homeMarkup.replace(heroMarkup, () => previousRender.markup) : homeMarkup;
+                    // Pass the inert tree through instead of parsing the page twice.
+                    // Reuse the live Hero, including its decoded image and enriched text.
                     if (window.KomiHomeDiscovery.patch)
-                        window.KomiHomeDiscovery.patch(container, patchMarkup, heroOwner, {retainPublic:true, beforeFresh});
+                        window.KomiHomeDiscovery.patch(container, homeMarkup, heroOwner, {
+                            retainPublic:true, beforeFresh, preparedHome,
+                            retainedHero:retainHero ? previousHero : null
+                        });
                     else container.innerHTML = homeMarkup;
                     const nextHero = container.querySelector('.komi-home-hero');
                     if (nextHero) {
                         nextHero.dataset.komiOwner = heroOwner;
                         nextHero.komiHomeHeroRender = retainHero && nextHero === previousHero
-                            ? previousRender : {signature, markup:heroMarkup};
+                            ? previousRender : {signature};
                         window.KomiHomeDiscovery.syncHeroResume?.(nextHero,komiHeroWidgetDesktop?.matches ? resumeItems[0] : null);
                     }
                     window.KomiHomeDiscovery.afterRender(container, komiLoadHomeReleaseStill);

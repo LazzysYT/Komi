@@ -31,6 +31,13 @@ const make=(id,year,score)=>({
   // interactive handler can adopt it. Leaving a node connected avoids a
   // second style/paint pass and keeps its existing links in place.
   await page.addInitScript(()=>{
+    const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    window.komiStandaloneHeroParses = 0;
+    Object.defineProperty(Element.prototype, 'innerHTML', {...html, set(value) {
+      if (this.localName === 'template' && /^<section class="komi-home-hero"/.test(String(value)))
+        window.komiStandaloneHeroParses++;
+      html.set.call(this, value);
+    }});
     document.addEventListener('readystatechange',()=>{
       if(document.readyState!=='interactive')return;
       const root=document.querySelector('#mainContainer > .komi-static-storefront');
@@ -459,6 +466,8 @@ const make=(id,year,score)=>({
     // Exercise the pre-app anchor itself after the retention assertions. A
     // deterministic local destination proves native navigation without opening
     // a live provider or relying on an SPA handler that is deliberately held.
+    assert.equal(await page.evaluate(()=>window.komiStandaloneHeroParses),0,
+      'Home hydration must not parse a second standalone Hero template');
     const watchPath='/anime/'+dailyLead;
     await page.route(url=>url.pathname===watchPath,route=>route.fulfill({
       status:200,contentType:'text/html',body:'<!doctype html><title>Native watch fixture</title><h1>Native watch navigation</h1>'

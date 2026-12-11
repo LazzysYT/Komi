@@ -527,7 +527,7 @@
   // Keep equal sections mounted through catalog/session refreshes. Parsing into
   // a template is inert; images and observers only start for genuinely new DOM.
   const sectionMarkup = new WeakMap();
-  function adoptBootHero(container, renderedHero, markup, owner) {
+  function adoptBootHero(container, renderedHero, owner) {
     const current = container.querySelector(':scope > .komi-home-discovery');
     const existing = current?.querySelector('.komi-home-hero');
     const daily = root.KomiHeroDaily;
@@ -569,7 +569,7 @@
       if (ready) slide.classList.add('komi-art-ready');
       const content = slide.querySelector('.komi-home-hero-content');
       const nextContent = next.querySelector('.komi-home-hero-content');
-      if (content && nextContent) content.replaceWith(nextContent);
+      if (content && nextContent && !content.isEqualNode(nextContent)) content.replaceWith(nextContent);
       const nextImage = next.querySelector('.komi-hub-hero-art');
       if (image && nextImage) {
         const imageSource = node => node.dataset.komiHeroDeferredSrc || node.getAttribute('src');
@@ -630,16 +630,23 @@
       if (Math.abs(shift) >= 1) anchor.view.scrollBy({top:shift,behavior:'instant'});
     };
   }
-  function patch(container, markup, owner, {retainPublic = false, beforeFresh} = {}) {
-    const template = document.createElement('template');
-    template.innerHTML = markup;
-    const next = template.content.firstElementChild;
+  function patch(container, markup, owner, {retainPublic = false, beforeFresh, preparedHome, retainedHero} = {}) {
+    let next = preparedHome;
+    if (!next) {
+      const template = document.createElement('template');
+      template.innerHTML = markup;
+      next = template.content.firstElementChild;
+    }
     const current = container.querySelector(':scope > .komi-home-discovery');
     if (!next || !next.classList.contains('komi-home-discovery')) {
       container.innerHTML = markup;
       return;
     }
+    const ownerChanged = current?.dataset.komiHomeOwner !== owner;
     const prepared = Array.from(next.children).flatMap(node => {
+      if (!ownerChanged && retainedHero?.parentElement === current && node.matches('.komi-home-hero')) {
+        return [{node:retainedHero,retained:true}];
+      }
       if (current && node.querySelector('[data-komi-public-placeholder]')) {
         const shelves = [...current.children].filter(section =>
           section.matches('#home-recommendations, #home-current-year') && section.querySelector('a.komi-seo-card'));
@@ -647,7 +654,6 @@
       }
       return [{node,html:node.outerHTML}];
     });
-    const ownerChanged = current?.dataset.komiHomeOwner !== owner;
     if (!current || (ownerChanged && !retainPublic)) {
       next.dataset.komiHomeOwner = owner;
       for (const item of prepared) sectionMarkup.set(item.node,item.html);
@@ -673,6 +679,7 @@
       available.get(html).push(node);
     }
     const desired = prepared.map(item => {
+      if (item.retained) return item.node;
       const existing = available.get(item.html)?.shift();
       const node = existing || item.node;
       sectionMarkup.set(node,item.html);
