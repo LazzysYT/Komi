@@ -107,16 +107,16 @@ test('home title and episode cards do not underline their names, retaining click
       await all.hover();
       assert.equal(await all.evaluate(decoration), 'underline');
       const article = page.locator('[data-komi-home-card]');
-      const watch = article.getByRole('button', { name: 'Смотреть: Монолог фармацевта 3' });
+      const watch = article.getByRole('button', { name: 'Смотреть: Монолог фармацевта 3', includeHidden: true });
+      const overlay = article.locator('.komi-poster-overlay');
+      const opacity = () => overlay.evaluate(el=>getComputedStyle(el).opacity);
       const add = article.getByRole('button', { name: 'Войти, чтобы добавить в список: Монолог фармацевта 3' });
-      assert.equal(await watch.isVisible(), false);
+      assert.equal(await opacity(), '0');
       await title.hover();
-      assert.equal(await watch.isVisible(), true);
+      assert.equal(await opacity(), '0');
       assert.equal(await article.locator('.komi-poster-overlay > *').count(), 1, 'only one watch action is mounted');
       assert.equal(await article.locator('.komi-poster-details').count(), 0);
       assert.equal(await article.getByRole('link').count(), 1, 'the title link is not repeated in the overlay');
-      await watch.click();
-      assert.equal(await page.evaluate(() => window.watchRequest), '45211');
       await add.click();
       assert.equal(await page.evaluate(() => window.authPrompt[0]), 'login');
       assert.equal(page.url(), origin + '/');
@@ -125,7 +125,11 @@ test('home title and episode cards do not underline their names, retaining click
       await page.keyboard.press('Tab');
       await title.focus();
       assert.equal(await title.evaluate(node => node.matches(':focus-visible')), true);
-      assert.equal(await watch.isVisible(), true);
+      assert.equal(await opacity(), '1');
+      await page.keyboard.press('Tab');
+      assert.equal(await watch.evaluate(el => el === document.activeElement), true, await page.evaluate(() => document.activeElement.outerHTML.slice(0,200)));
+      await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(() => window.watchRequest), '45211');
       await title.press('Enter');
       await page.waitForURL(origin + '/anime/45211');
     } finally { await browser.close(); }

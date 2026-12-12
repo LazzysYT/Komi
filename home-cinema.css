@@ -587,10 +587,6 @@ body.komi-media-hub #mainContainer .komi-home-calendar-notice p {
 
 /* The card link remains tappable; controls are siblings, not nested in it. */
 @media (hover: hover) and (pointer: fine) {
-  body.komi-media-hub #mainContainer .komi-home-storefront [data-komi-home-card]:is(:hover,:has(:focus-visible)) .komi-poster-overlay {
-    visibility: visible;
-    opacity: 1;
-  }
   body.komi-media-hub #mainContainer .komi-home-storefront [data-komi-home-card]:not(:hover,:has(:focus-visible)) [data-komi-poster-status]:not([data-komi-quick-selected]:not([data-komi-quick-selected=""])) .komi-card-quick-toggle:not([aria-expanded="true"]) {
     opacity: 0;
     pointer-events: none;

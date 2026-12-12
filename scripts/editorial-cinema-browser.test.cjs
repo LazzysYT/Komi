@@ -115,15 +115,15 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   a.equal(await card.locator('[data-komi-quick-status]').count(),0);
   await p.mouse.move(1,1);
   await card.scrollIntoViewIfNeeded();
-  a.equal(await panel.evaluate(el=>Number(getComputedStyle(el).opacity)),hasTouch ? 1 : 0);
+  a.equal(await panel.evaluate(el=>Number(getComputedStyle(el).opacity)),0);
   if(!hasTouch){
    await card.locator('a.komi-discovery-card').hover();
-   await panel.getByRole('button',{name:/Смотреть/}).waitFor();
+   a.equal(await panel.evaluate(el=>getComputedStyle(el).opacity),'0');
    a.equal(await panel.getByRole('link',{name:/Подробнее/}).count(),0);
    a.equal(await card.locator('a.komi-discovery-card').getAttribute('href'),'/anime/990001');
    await toggle.press('Enter');
   }else {
-   a.ok(await panel.getByRole('button',{name:/Смотреть/}).isVisible());
+   a.equal(await panel.evaluate(el=>getComputedStyle(el).opacity),'0');
    await toggle.tap();
   }
   a.deepEqual(await card.locator('[data-komi-quick-status]').allTextContents(),['Смотрю','В планах','Просмотрено']);

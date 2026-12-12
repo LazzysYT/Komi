@@ -60,3 +60,40 @@ test('manual and automatic slide updates remain scoped to heroSlider', () => {
   assert.match(body, /!Number\.isInteger\(index\)/);
   assert.doesNotMatch(body, /document\.querySelectorAll\('\.hero-slide'\)/);
 });
+
+test('one low-priority next banner can warm while the catalog is pending without starting autoplay', () => {
+  const fn = main.slice(main.indexOf('        function startHeroAutoSlide()'),
+    main.indexOf('        function changeSlide('));
+  const image = {complete:true}, slides = [{id:'first'},{id:'next'},{id:'third'}];
+  const progress = {playState:'idle',pause(){this.playState='paused';},play(){this.playState='running';}};
+  const slider = {isConnected:true,dataset:{},querySelectorAll:()=>slides,
+    querySelector:selector=>selector.includes('hero-meter')?{animate:()=>progress}:image};
+  const state = {pending:null,failed:new Set()};
+  const warm = [], transitions = [];
+  let clock=0,tick;
+  const scope = {
+    slideInterval:null,currentSlideIndex:0,komiHomeCatalogReady:false,komiHomeFeed:null,
+    window:{KomiHeroArt:{isPaused:()=>false},KomiHeroDaily:{
+      imageIsReal:img=>img===image,prepare:slide=>warm.push(slide.id)
+    }},
+    navigator:{connection:{saveData:false,effectiveType:'4g'}},
+    document:{readyState:'complete',getElementById:()=>slider},
+    performance:{now:()=>clock},heroTransitionState:()=>state,heroNextIndex:()=>1,
+    requestHeroSlide:(...args)=>transitions.push(args),changeSlide(){},clearInterval(){},
+    setInterval(fn){tick=fn;return 1;}
+  };
+  vm.runInNewContext(fn+'\nstartHeroAutoSlide();',scope);
+  clock=999;tick();
+  assert.deepEqual(warm,[]);
+  clock=1000;scope.navigator.connection.saveData=true;tick();
+  assert.deepEqual(warm,[],'respect data saver');
+  scope.navigator.connection.saveData=false;
+  clock=1100;tick();
+  clock=4200;tick();
+  assert.deepEqual(warm,['next'],'warm only the next slide and only once');
+  assert.equal(progress.playState,'paused','catalog still gates autoplay');
+  assert.deepEqual(transitions,[]);
+  scope.komiHomeFeed={};
+  tick();
+  assert.equal(progress.playState,'running');
+});

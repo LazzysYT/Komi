@@ -71,7 +71,7 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||undefined});
  try {
   assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/name="komi-bounded-home-feed"/,'build this test with KOMI_HOME_FEED_ENABLED=1');
-  for(const mode of ['browse','search','fallback','desktop']){
+  for(const mode of ['browse','search','fallback','fallback-search','desktop']){
    const cx=await browser.newContext({viewport:{width:mode==='desktop'?1440:390,height:844},isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
    const page=await cx.newPage();
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
@@ -88,10 +88,18 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
    });
    await page.route('**/api/home-feed?year=*',route=>{
     requests++;
-    return mode==='fallback'?route.fulfill({status:503}):route.continue();
+    return mode.startsWith('fallback')?route.fulfill({status:503}):route.continue();
    });
    await page.goto(base,{waitUntil:'domcontentloaded'});
-   if(mode==='fallback'){
+   if(mode.startsWith('fallback')){
+    await page.waitForFunction(()=>performance.getEntriesByType('resource').some(entry=>entry.name.includes('/api/home-feed?year=')));
+    await page.waitForTimeout(400);
+    assert.equal(scans,0,'keep the initial banner and storefront ahead of a failed feed');
+    if(mode==='fallback-search'){
+     await page.keyboard.press('Control+k');
+     await page.locator('#searchInput').fill('Маяк в каталоге');
+     await page.locator('#searchDropdown').getByText('Маяк в каталоге',{exact:false}).first().waitFor({state:'visible'});
+    }
     await page.waitForFunction(()=>window.eval('komiCatalogSearchReady'),null,{timeout:12000});
     assert.equal(requests,1);assert.ok(scans>=2);assert.equal(await page.locator('html[data-komi-bounded-home]').count(),0);
    }else{

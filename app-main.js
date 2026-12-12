@@ -3084,7 +3084,7 @@ async function komiLoadCatalogPages() {
             state.progress?.cancel();
             if (window.KomiMobileMotion?.limited()) return;
             const image = slider.querySelector('.hero-slide.active .komi-hub-hero-art');
-            let elapsed = 0, last = performance.now(), warmed = null;
+            let elapsed = 0, last = performance.now(), warmed = null, imageReadyAt = null;
             const duration = 7000;
             const meter = slider.querySelector('.hero-dot.active .komi-hero-meter');
             const progress = state.progress = meter?.animate?.(
@@ -3110,7 +3110,7 @@ async function komiLoadCatalogPages() {
                       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 const connection = navigator.connection;
                 // The meter uses the browser's animation clock and pauses under the same conditions as autoplay.
-                if (paused || document.readyState !== 'complete' || (!komiHomeCatalogReady && !komiHomeFeed) ||
+                if (paused || document.readyState !== 'complete' ||
                     connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '') ||
                     (image && !image.complete) || state.pending !== null || slider.dataset?.komiSwipe) {
                     if (progress?.playState === 'running') progress.pause();
@@ -3121,12 +3121,22 @@ async function komiLoadCatalogPages() {
                     if (progress?.playState === 'running') progress.pause();
                     return;
                 }
+                // Only warm one neighboring banner, at low priority, after
+                // the visible artwork has had a chance to paint. Don't make
+                // a manual slide change depend on home feed/catalog latency.
+                if (window.KomiHeroDaily?.imageIsReal(image)) {
+                    imageReadyAt ??= now;
+                    if (now - imageReadyAt >= 1000 && warmed !== next) {
+                        warmed = next;
+                        void window.KomiHeroDaily.prepare(slides[next]);
+                    }
+                }
+                if (!komiHomeCatalogReady && !komiHomeFeed) {
+                    if (progress?.playState === 'running') progress.pause();
+                    return;
+                }
                 if (progress?.playState === 'paused') progress.play();
                 elapsed = progress ? (Number(progress.currentTime) || 0) : elapsed + delta;
-                if (elapsed >= 1000 && warmed !== next && window.KomiHeroDaily?.imageIsReal(image)) {
-                    warmed = next;
-                    void window.KomiHeroDaily.prepare(slides[next]);
-                }
                 if (elapsed >= duration) {
                     elapsed = 0;
                     void requestHeroSlide(slider,next,false);
@@ -8127,7 +8137,18 @@ async function komiLoadCatalogPages() {
                 komiHomeFeedMode=true;
                 komiStartCatalogFromHomeFeed=start;
                 const controller=new AbortController();
-                timer=setTimeout(()=>{controller.abort();start();},1800);
+                let fallbackScheduled=false;
+                const deferFallback=()=>{
+                    if (started || fallbackScheduled) return;
+                    fallbackScheduled=true;
+                    clearTimeout(timer);
+                    controller.abort();
+                    // Let the SSR/snapshot storefront and its banner paint
+                    // before a failed compact feed fans out into catalogue
+                    // pages. Search/navigation still call start immediately.
+                    timer=setTimeout(start,1800);
+                };
+                timer=setTimeout(deferFallback,1800);
                 void loadKomiHomeFeed(controller.signal).then(feed=>{
                     if (started || currentView!=='home' || currentUser) return;
                     clearTimeout(timer);
@@ -8137,7 +8158,7 @@ async function komiLoadCatalogPages() {
                     komiHomeHasSavedPreview=true;
                     document.documentElement.dataset.komiBoundedHome='ready';
                     render();
-                }).catch(start);
+                }).catch(deferFallback);
                 return;
             }
             if (canonicalWatchEntry) {
