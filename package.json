@@ -4,7 +4,8 @@
   "scripts": {
     "build": "node scripts/build-home-shell.cjs --check && npm run build:streams && node scripts/minify-static.cjs",
     "build:streams": "vite build --config vite.stream-player.config.mjs",
-    "sync:streams": "node scripts/sync-anime-streams.mjs"
+    "sync:streams": "node scripts/sync-anime-streams.js",
+    "sync:backfill": "node scripts/sync-anime-streams.js --backfill --pages=12"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "5.1.4",

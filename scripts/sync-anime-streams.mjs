@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseEnv } from 'node:util';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs, parseEnv } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import cron from 'node-cron';
 import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
@@ -11,6 +12,8 @@ export { buildMultiVoiceHls };
 
 const providerVoice = [{ studio_name: 'AniLibria', lang: 'ru', is_default: true }];
 const manifestContentType = 'application/vnd.apple.mpegurl';
+const retryableStatuses = new Set([408, 429, 500, 502, 503, 504]);
+const defaultBackfillPages = 12;
 const qualityProfiles = [
   { legacy: 'sd', current: 'hls_480', size: '854x480', bandwidth: 1600000 },
   { legacy: 'hd', current: 'hls_720', size: '1280x720', bandwidth: 3200000 },
@@ -79,16 +82,40 @@ function createWorker({diskRequired = false} = {}) {
   return { supabase, cdn, root };
 }
 
-async function getJson(base, route, query = {}) {
-  const url = new URL(route, `${base.replace(/\/+$/, '')}/`);
-  url.search = new URLSearchParams(query).toString();
-  const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
-  if (!response.ok) {
-    const error = new Error(`AniLibria ${url.pathname} responded HTTP ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  return response.json();
+function retryAfterMs(value) {
+  if (!value) return 0;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
+}
+
+export function createProviderReader({ pace = false, request = fetch, wait = sleep } = {}) {
+  let nextDelay = 0;
+  return async (base, route, query = {}) => {
+    const url = new URL(route, `${base.replace(/\/+$/, '')}/`);
+    url.search = new URLSearchParams(query).toString();
+    const attempts = 4;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (nextDelay) await wait(nextDelay);
+      nextDelay = pace ? randomInt(400, 601) : 0;
+      try {
+        const response = await request(url, { signal: AbortSignal.timeout(12_000) });
+        if (response.ok) return await response.json();
+        const error = Object.assign(new Error(`AniLibria ${url.pathname} responded HTTP ${response.status}`), {
+          status: response.status, retryAfter: retryAfterMs(response.headers.get('retry-after')),
+        });
+        await response.body?.cancel();
+        throw error;
+      } catch (error) {
+        const transient = retryableStatuses.has(error.status) ||
+          ['TypeError', 'AbortError', 'TimeoutError'].includes(error.name);
+        if (!transient || attempt + 1 === attempts) throw error;
+        nextDelay = Math.max(nextDelay, error.retryAfter || 0, 750 * 2 ** attempt + randomInt(0, 251));
+        console.warn(`AniLibria ${url.pathname}: ${error.status ?? error.name}, retry in ${Math.ceil(nextDelay)} ms`);
+      }
+    }
+  };
 }
 
 function catalogConfig() {
@@ -172,36 +199,76 @@ async function publish(supabase, episode, voices) {
   return data;
 }
 
-async function legacyUpdates(base, limit) {
+async function legacyUpdates(getJson, base, limit) {
   const result = await getJson(base, 'title/updates', { limit, playlist_type: 'array' });
   const releases = Array.isArray(result) ? result : result?.list;
   if (!Array.isArray(releases)) throw new Error('Unexpected AniLibria v3 update response');
   return releases.map((release) => normalizeRelease(release, true));
 }
 
-async function currentUpdates(base, limit) {
+async function currentUpdates(getJson, base, limit) {
   const result = await getJson(base, 'anime/releases/latest', { limit });
   if (!Array.isArray(result)) throw new Error('Unexpected AniLiberty v1 update response');
-  return result.map((release) => ({
+  return playableReleases(result, getJson, base);
+}
+
+function playableReleases(releases, getJson, base) {
+  return releases.map((release) => ({
     ...normalizeRelease(release, false),
     load: async () => normalizeRelease(await getJson(base, `anime/releases/${release.id}`), false),
   })).filter((release) => release.releaseId);
 }
 
+async function* popularUpdates(getJson, base, pages) {
+  const seen = new Set();
+  for (let page = 1; page <= pages; page++) {
+    const result = await getJson(base, 'anime/catalog/releases', { page, 'f[sorting]': 'RATING_DESC' });
+    if (!Array.isArray(result?.data)) throw new Error(`Unexpected AniLiberty catalog response on page ${page}`);
+    if (!result.data.length) return;
+    for (const release of playableReleases(result.data, getJson, base)) {
+      if (seen.has(release.releaseId)) continue;
+      seen.add(release.releaseId);
+      yield release;
+    }
+    console.info(`AniLiberty backfill: processed page ${page}/${pages}`);
+    if (page >= Number(result.meta?.pagination?.total_pages)) return;
+  }
+}
+
+async function publishProviderEpisode(worker, siteAnime, { number, variants, op_start, op_end }, previous) {
+  if (previous?.source_type === 'self_hosted') return 'protected';
+  const body = makeProviderMaster(variants);
+  const relative = `anilibria/${contentHash(siteAnime.animeId)}/${number}/${contentHash(body)}/master.m3u8`;
+  const master = masterUrl(worker, relative);
+  const previousVoices = previous?.episode_voices ?? [];
+  const [voice] = previousVoices;
+  if (worker.bucket && previous?.source_type === 'anilibria' && previous.master_m3u8_url === master &&
+      previous.op_start === op_start && previous.op_end === op_end && previousVoices.length === 1 &&
+      voice?.studio_name === 'AniLibria' && voice.lang === 'ru' && voice.is_default) {
+    return 'unchanged';
+  }
+  await writeMaster(worker, relative, body);
+  const id = await publish(worker.supabase, {
+    anime_id: siteAnime.animeId, shikimori_id: siteAnime.shikimoriId,
+    episode_number: number, master_m3u8_url: master, op_start, op_end, source_type: 'anilibria',
+  }, providerVoice);
+  return id ? 'published' : 'protected';
+}
+
 let legacyRetired = false;
 
-export async function syncAnimeStreams(worker = createWorker()) {
+export async function syncAnimeStreams(worker = createWorker(), { pages, getJson = createProviderReader({ pace: !!pages }) } = {}) {
   const mode = process.env.ANILIBRIA_API_MODE || 'v1';
   const legacyBase = process.env.ANILIBRIA_API_URL || 'https://api.anilibria.tv/v3/';
   const currentBase = process.env.ANILIBRIA_V1_API_URL || 'https://api.anilibria.app/api/v1/';
   const limit = positiveId(process.env.ANILIBRIA_SYNC_LIMIT || 12);
-  if (!limit || !['auto', 'v3', 'v1'].includes(mode)) throw new Error('Invalid AniLibria source configuration');
+  if (!pages && (!limit || !['auto', 'v3', 'v1'].includes(mode))) throw new Error('Invalid AniLibria source configuration');
   const catalog = catalogConfig();
 
   let releases;
-  if (mode === 'v3' || (mode === 'auto' && !legacyRetired)) {
+  if (!pages && (mode === 'v3' || (mode === 'auto' && !legacyRetired))) {
     try {
-      releases = await legacyUpdates(legacyBase, limit);
+      releases = await legacyUpdates(getJson, legacyBase, limit);
       if (mode === 'auto' && !catalog.provider && !releases.some((release) => release.shikimoriId)) releases = null;
     } catch (error) {
       if (mode === 'v3') throw error;
@@ -209,53 +276,46 @@ export async function syncAnimeStreams(worker = createWorker()) {
       console.warn(`${error.message}. Switching to AniLiberty v1.`);
     }
   }
-  releases ??= await currentUpdates(currentBase, limit);
+  releases ??= pages ? popularUpdates(getJson, currentBase, pages) : await currentUpdates(getJson, currentBase, limit);
   if (worker.bucket) await prepareBucket(worker);
 
   const stats = { matched: 0, published: 0, unchanged: 0, protected: 0 };
-  const errors = [];
-  for (const release of releases) {
+  const errors = new Map();
+  const importedTitles = new Set();
+  const batchSize = pages ? 8 : 1;
+  function recordError(releaseId, error) {
+    if (!errors.has(releaseId)) errors.set(releaseId, []);
+    errors.get(releaseId).push(error);
+    console.error(`AniLibria release ${releaseId}: ${error.message}`);
+  }
+  for await (const release of releases) {
     try {
       const siteAnime = await findAnime(worker.supabase, catalog, release);
-      if (!siteAnime) continue;
-      stats.matched++;
+      if (!siteAnime || (pages && importedTitles.has(siteAnime.animeId))) continue;
       const { episodes } = release.load ? await release.load() : release;
+      if (pages && episodes.length) importedTitles.add(siteAnime.animeId);
+      stats.matched++;
       const {data: current, error} = await worker.supabase.from('anime_episodes')
         .select('episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(studio_name,lang,is_default)')
         .eq('anime_id', siteAnime.animeId);
       if (error) throw new Error(`Cannot read episodes for ${siteAnime.animeId}: ${error.message}`);
       const existing = new Map((current ?? []).map(row => [row.episode_number, row]));
-      for (const { number, variants, op_start, op_end } of episodes) {
-        const previous = existing.get(number);
-        if (previous?.source_type === 'self_hosted' && previous.master_m3u8_url) {
-          stats.protected++;
-          continue;
+      const distinctEpisodes = [...new Map(episodes.map(episode => [episode.number, episode])).values()];
+      for (let start = 0; start < distinctEpisodes.length; start += batchSize) {
+        const batch = distinctEpisodes.slice(start, start + batchSize);
+        const results = await Promise.allSettled(batch.map(episode =>
+          publishProviderEpisode(worker, siteAnime, episode, existing.get(episode.number))));
+        for (const result of results) {
+          if (result.status === 'fulfilled') stats[result.value]++;
+          else recordError(release.releaseId, result.reason);
         }
-        const body = makeProviderMaster(variants);
-        const relative = `anilibria/${contentHash(siteAnime.animeId)}/${number}/${contentHash(body)}/master.m3u8`;
-        const master = masterUrl(worker, relative);
-        const previousVoices = previous?.episode_voices ?? [];
-        const [voice] = previousVoices;
-        if (worker.bucket && previous?.source_type === 'anilibria' && previous.master_m3u8_url === master &&
-            previous.op_start === op_start && previous.op_end === op_end && previousVoices.length === 1 &&
-            voice?.studio_name === 'AniLibria' && voice.lang === 'ru' && voice.is_default) {
-          stats.unchanged++;
-          continue;
-        }
-        await writeMaster(worker, relative, body);
-        const id = await publish(worker.supabase, {
-          anime_id: siteAnime.animeId, shikimori_id: siteAnime.shikimoriId,
-          episode_number: number, master_m3u8_url: master, op_start, op_end, source_type: 'anilibria',
-        }, providerVoice);
-        stats[id ? 'published' : 'protected']++;
       }
     } catch (error) {
-      errors.push(error);
-      console.error(error.message);
+      recordError(release.releaseId, error);
     }
   }
   console.info('AniLibria synchronization', stats);
-  if (errors.length) throw new AggregateError(errors, `Failed to sync ${errors.length} release(s)`);
+  if (errors.size) throw new AggregateError([...errors.values()].flat(), `Failed to sync ${errors.size} release(s)`);
   return stats;
 }
 
@@ -275,16 +335,23 @@ export async function buildAndPublishEpisode(job, worker = createWorker({ diskRe
   return { id: publishedId, master, ...result };
 }
 
-async function main([option, file, ...rest]) {
-  if (option === '--build' && file && !rest.length) {
-    console.info(await buildAndPublishEpisode(JSON.parse(await readFile(file, 'utf8'))));
+async function main(args) {
+  const { values } = parseArgs({ args, options: {
+    once: {type: 'boolean'}, watch: {type: 'boolean'}, build: {type: 'string'},
+    backfill: {type: 'boolean'}, pages: {type: 'string'},
+  } });
+  const selections = [values.once, values.watch, values.build !== undefined, values.backfill];
+  if (selections.filter(Boolean).length > 1 || (values.pages !== undefined && !values.backfill)) {
+    throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build FILE | --backfill [--pages=N]]');
+  }
+  if (values.build !== undefined) {
+    console.info(await buildAndPublishEpisode(JSON.parse(await readFile(values.build, 'utf8'))));
     return;
   }
-  if (file || (option && option !== '--watch' && option !== '--once')) {
-    throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build path-to-job.json]');
-  }
-  if (option !== '--watch') {
-    await syncAnimeStreams();
+  if (!values.watch) {
+    const pages = values.backfill ? positiveId(values.pages ?? defaultBackfillPages) : undefined;
+    if (values.backfill && !pages) throw new Error('--pages must be a positive integer');
+    await syncAnimeStreams(undefined, {pages});
     return;
   }
   const worker = createWorker();
@@ -306,9 +373,11 @@ async function readWorkerEnv() {
   for (const [name, value] of Object.entries(values)) process.env[name] ??= value;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  readWorkerEnv().then(() => main(process.argv.slice(2))).catch((error) => {
+export function runAnimeStreamsCli(args = process.argv.slice(2)) {
+  return readWorkerEnv().then(() => main(args)).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) void runAnimeStreamsCli();
