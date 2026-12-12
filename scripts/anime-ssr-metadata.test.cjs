@@ -20,19 +20,14 @@ test('anime SSR returns unique canonical and social card without client-side rou
   let calls=0;
   global.fetch=async(url,opts)=>{
     calls++;
-    const request = new URL(url);
     assert.ok(opts.headers.apikey,'SSR should use its public catalog read API');
-    if (request.pathname.endsWith('/rpc/stream_title_voices')) {
-      assert.equal(request.searchParams.get('p_anime_id'),'52991');
-      return {ok:true,json:async()=>[{studio_name:'AniLibria'},{studio_name:'Студия <Тест>'}]};
-    }
-    assert.equal(request.searchParams.get('shikimori_id'),'eq.52991');
+    assert.equal(new URL(url).searchParams.get('shikimori_id'),'eq.52991');
     return {ok:true,json:async()=>[{shikimori_id:52991,data:anime}]};
   };
   try{
     const res=mockRes();
     await handler({method:'GET',query:{id:'52991'}},res);
-    assert.equal(calls,2);
+    assert.equal(calls,1);
     assert.equal(res.statusCode,200);
     assert.match(res.headers['content-type'],/text\/html/);
     const html=res.body;
@@ -49,14 +44,30 @@ test('anime SSR returns unique canonical and social card without client-side rou
     assert.match(html,/<meta name="twitter:image" content="https:\/\/komianime\.online\/api\/poster\?src=/);
     assert.match(html,/<script type="application\/ld\+json">/);
     assert.match(html,/<h1>Провожающая в последний путь Фрирен<\/h1>/);
-    assert.match(html,/class="komi-stream-voices"><span>AniLibria<\/span><span>Студия &lt;Тест&gt;<\/span>/);
+    assert.match(html,/id="komiTitleVoices" hidden/);
     assert.ok(!html.includes('PERMISSION_DENIED'));
     const head=mockRes();
     await handler({method:'HEAD',query:{id:'52991'}},head);
     assert.equal(head.statusCode,200);
     assert.equal(head.body,'');
-    assert.equal(calls,3);
+    assert.equal(calls,2);
   }finally{global.fetch=prev;}
+});
+test('title voice badges read the exact upstream title through its public endpoint',async()=>{
+  const prev=global.fetch;
+  global.fetch=async(url,opts)=>{
+    const request = new URL(url);
+    assert.equal(request.pathname,'/rest/v1/rpc/stream_title_voices');
+    assert.equal(request.searchParams.get('p_anime_id'),'52991');
+    assert.ok(opts.headers.apikey);
+    return {ok:true,json:async()=>[{studio_name:'AniLibria'},{studio_name:'Студия <Тест>'}]};
+  };
+  try {
+    const res=mockRes();
+    await handler({method:'GET',query:{id:'52991',voices:'1'}},res);
+    assert.equal(res.statusCode,200);
+    assert.deepEqual(JSON.parse(res.body),['AniLibria','Студия <Тест>']);
+  } finally {global.fetch=prev;}
 });
 test('anime SSR rejects malformed IDs without querying the database',async()=>{
   const prev=global.fetch;

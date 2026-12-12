@@ -23,12 +23,33 @@
   }
   if (openRequestedPlayer()) return;
   window.addEventListener('hashchange', openRequestedPlayer);
+  async function showStreamVoices(section) {
+    if (!section) return;
+    try {
+      const response = await fetch('/anime/' + id + '?voices=1', {signal:AbortSignal.timeout(3000)});
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+      const names = await response.json();
+      if (!Array.isArray(names) || !names.length) return;
+      const list = section.querySelector('dd');
+      const badges = names.map(name => {
+        const badge = document.createElement('span');
+        badge.textContent = name;
+        return badge;
+      });
+      list.classList.add('komi-stream-voices');
+      list.replaceChildren(...badges);
+      section.hidden = false;
+    } catch {
+      // Preserve the title's fallback translation list on network failure.
+    }
+  }
   let mounted = false;
   function mountTitlePage() {
     if (mounted) return;
     mounted = true;
     if (typeof mountKomiSeoRelations === 'function')
       mountKomiSeoRelations(Number(id), document.getElementById('komiSeoRelations'));
+    void showStreamVoices(document.getElementById('komiTitleVoices'));
     document.addEventListener?.('click', event => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       const link = event.target.closest?.('a.action[href$="#player"]');
