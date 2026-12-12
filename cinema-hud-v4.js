@@ -177,7 +177,7 @@
   root.KomiPlayerUX.mount = function mountCinemaHud(settings = {}) {
     cleanup();
     const context = previousMount(settings);
-    if (context) enhance(context, settings);
+    if (context && !context.customControls) enhance(context, settings);
     return context;
   };
 })(globalThis);

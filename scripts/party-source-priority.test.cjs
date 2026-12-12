@@ -4,15 +4,27 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../watch-party.js'),'utf8');
-const start=source.indexOf('function partyOptions(anime) {');
+const start=source.indexOf('function partyOptions(');
 const end=source.indexOf('\nfunction partySignedIn()',start);
 assert.ok(start>=0&&end>start,'Watch Party options function must be present');
-const context=vm.createContext({KomiPlayerCore:require('../player-core')});
+const context=vm.createContext({KomiPlayerCore:require('../player-core'),window:{}});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../komi-stream-player.js'),'utf8'),context);
 vm.runInContext(source.slice(start,end),context);
-function options(episodes) {
-    context.anime={episodes};
-    return vm.runInContext('partyOptions(anime)',context);
+function options(episodes, rows = []) {
+    context.anime={id:42,episodes};
+    context.rows=rows;
+    return vm.runInContext('partyOptions(anime,rows)',context);
 }
+test('Watch Party offers the catalog HLS first and preserves the existing Kodik episode',()=>{
+    const kodik='https://kodikplayer.com/serial/42';
+    const row={anime_id:42,episode_number:1,master_m3u8_url:'https://media.example/player.m3u8'};
+    const result=options([{season:1,number:1,sources:{Kodik:kodik}}],[row]);
+    assert.deepEqual(Array.from(result,x=>x.source),['Komi HLS','Kodik']);
+    assert.equal(result[0].streamEpisode,row);
+    assert.equal(result[1].url,kodik);
+    assert.equal(options([{season:1,number:1,sources:{Kodik:kodik}},
+        {season:2,number:1,sources:{Kodik:kodik}}],[row]).filter(x=>x.streamEpisode).length,0);
+});
 test('Watch Party prefers manageable media over iframe without hiding source variants',()=>{
     const result=options([{season:1,number:1,sources:{
         Embed:'<iframe src="https://example.test/embedded/player"></iframe>',

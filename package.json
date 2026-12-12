@@ -2,10 +2,23 @@
   "name": "komianime",
   "private": true,
   "scripts": {
-    "build": "node scripts/build-home-shell.cjs --check && node scripts/minify-static.cjs"
+    "build": "node scripts/build-home-shell.cjs --check && npm run build:streams && node scripts/minify-static.cjs",
+    "build:streams": "vite build --config vite.stream-player.config.mjs",
+    "sync:streams": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/sync-anime-streams.mjs"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "5.1.4",
     "esbuild": "0.25.12",
-    "postcss": "8.5.6"
+    "postcss": "8.5.6",
+    "vite": "7.3.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "artplayer": "5.4.0",
+    "hls.js": "1.7.5",
+    "jassub": "2.5.38",
+    "node-cron": "4.6.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
