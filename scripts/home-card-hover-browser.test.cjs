@@ -114,7 +114,7 @@ test('home title and episode cards do not underline their names, retaining click
       assert.equal(await opacity(), '0');
       await title.hover();
       assert.equal(await opacity(), '0');
-      assert.equal(await article.locator('.komi-poster-overlay > *').count(), 1, 'only one watch action is mounted');
+      assert.equal(await article.locator('.komi-poster-overlay > *').count(), 0, 'pointer hover does not mount a watch control');
       assert.equal(await article.locator('.komi-poster-details').count(), 0);
       assert.equal(await article.getByRole('link').count(), 1, 'the title link is not repeated in the overlay');
       await add.click();
@@ -126,6 +126,7 @@ test('home title and episode cards do not underline their names, retaining click
       await title.focus();
       assert.equal(await title.evaluate(node => node.matches(':focus-visible')), true);
       assert.equal(await opacity(), '1');
+      assert.equal(await overlay.locator('button').count(),1);
       await page.keyboard.press('Tab');
       assert.equal(await watch.evaluate(el => el === document.activeElement), true, await page.evaluate(() => document.activeElement.outerHTML.slice(0,200)));
       await page.keyboard.press('Enter');

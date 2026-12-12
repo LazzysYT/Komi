@@ -80,6 +80,7 @@
         }
     };
     const cardSelector = '.komi-editorial-card[data-komi-anime-id]';
+    const publicPoster = '.komi-poster-card:not([data-komi-saved-card])';
     document.documentElement.classList.add('komi-quick-actions-ready');
     const desktop = matchMedia('(hover: hover) and (pointer: fine)');
     function button(className) {
@@ -183,8 +184,7 @@
     function refreshCard(card) {
         syncCardStatus(card);
         const panel = card.querySelector('[data-komi-card-panel]');
-        if ((!desktop.matches && card.matches('.komi-poster-card:not([data-komi-saved-card])')) ||
-            panel?.hasAttribute('data-komi-controls-mounted')) ensureCardActions(card);
+        if (panel?.hasAttribute('data-komi-controls-mounted')) ensureCardActions(card);
     }
     let refreshPending = false;
     window.KomiCardStatus = {
@@ -278,7 +278,7 @@
         }
         if (modern) {
             // The full poster/title link already opens details. Keep a single
-            // centered playback action; the list toggle remains its sibling.
+            // keyboard playback action; the list toggle remains its sibling.
             return;
         }
         if (card.querySelector('[data-komi-poster-status]')) return;
@@ -377,12 +377,15 @@
     });
     document.addEventListener('focusin',event => closeMenus(event.target.closest?.('.komi-card-quick')));
     document.addEventListener('pointerover', event => {
-        if (desktop.matches && event.pointerType !== 'touch')
-            ensureCardActions(event.target.closest?.(cardSelector));
+        const card = event.target.closest?.(cardSelector);
+        if (card && !card.matches(publicPoster) && desktop.matches && event.pointerType !== 'touch')
+            ensureCardActions(card);
     });
     document.addEventListener('focusin', event => {
-        if (desktop.matches && event.target.matches?.(':focus-visible'))
-            ensureCardActions(event.target.closest?.(cardSelector));
+        if (!event.target.matches?.(':focus-visible')) return;
+        const card = event.target.closest?.(cardSelector);
+        if (card && (card.matches(publicPoster) ? event.target.matches('.komi-discovery-card') : desktop.matches))
+            ensureCardActions(card);
     });
     document.addEventListener('click', event => {
         const target = event.target.closest?.('[data-komi-card-actions]');

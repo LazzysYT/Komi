@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {isFeatureRule}=require('./build-first-paint.cjs');
+const {isFeatureRule,makeCatalogCritical}=require('./build-first-paint.cjs');
 
 // Exercise the classifier without adding a runtime dependency to the source
 // unit suite. The deployment builder supplies actual PostCSS Rule objects.
@@ -79,4 +79,13 @@ test('keyframe rules are never filtered, including inside nested at-rules',()=>{
   assert.equal(isFeatureRule(rule('.profile-header-card',[],{
     type:'atrule',name:'media',parent:{type:'root'}
   })),true);
+});
+
+test('catalog critical CSS preserves the complete pointer and keyboard poster cascade',()=>{
+  const postcss=require('postcss');
+  const css=require('node:fs').readFileSync(require.resolve('../komi-catalog-surfaces.css'),'utf8');
+  const reduced=makeCatalogCritical(css,postcss);
+  assert.match(reduced,/\.komi-poster-overlay\s*\{[^}]*opacity:\s*0/);
+  assert.match(reduced,/\.komi-poster-card-body:has\(:focus-visible\) \.komi-poster-overlay\s*\{[^}]*opacity:\s*1/);
+  assert.match(reduced,/\.komi-poster-actions \[data-komi-poster-status\]/);
 });
