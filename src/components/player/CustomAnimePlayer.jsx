@@ -58,6 +58,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const mountRef = useRef(null);
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const readAudio = useRef(null);
   const commands = useRef({});
   const suppressed = useRef({});
   const initialized = useRef(false);
@@ -165,6 +166,23 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       });
     }
 
+    readAudio.current = updateAudio;
+
+    function loadNativeHls(video, url) {
+      function discoverAudio() {
+        if (video.audioTracks !== nativeAudio) {
+          nativeAudio = video.audioTracks;
+          for (const event of ['addtrack', 'removetrack', 'change']) {
+            nativeAudio?.addEventListener(event, updateAudio, { signal });
+          }
+        }
+        updateAudio();
+      }
+      video.addEventListener('loadedmetadata', discoverAudio, { signal });
+      discoverAudio();
+      video.src = url;
+    }
+
     const attach = (video) => {
       playerVideo = video;
       videoRef.current = video;
@@ -235,7 +253,13 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       moreVideoAttr: { preload: 'metadata', playsInline: true },
       customType: {
         m3u8(video, url) {
-          if (Hls.isSupported()) {
+          const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
+          const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          const supportsMse = Hls.isSupported();
+          if (nativeHls && (appleMobile || !supportsMse)) {
+            loadNativeHls(video, url);
+          } else if (supportsMse) {
             hls = new Hls({ capLevelToPlayerSize: false });
             hlsRef.current = hls;
             hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -263,12 +287,6 @@ const StreamPlayer = forwardRef(function StreamPlayer({
             });
             hls.loadSource(url);
             hls.attachMedia(video);
-          } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-            video.src = url;
-            nativeAudio = video.audioTracks;
-            for (const event of ['addtrack', 'removetrack', 'change']) {
-              nativeAudio?.addEventListener(event, updateAudio, { signal });
-            }
           } else {
             setFatalError('Этот браузер не поддерживает воспроизведение HLS.');
           }
@@ -287,6 +305,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       initialized.current = false;
       eventHandlers.abort();
       hlsRef.current = null;
+      readAudio.current = null;
       videoRef.current = null;
       hls?.destroy();
       art.destroy(false);
@@ -352,10 +371,14 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     if (hlsRef.current) {
       hlsRef.current.audioTrack = id;
     } else {
-      for (const [index, track] of Array.from(videoRef.current?.audioTracks ?? []).entries()) {
-        track.enabled = index === id;
+      const tracks = Array.from(videoRef.current?.audioTracks ?? []);
+      if (!tracks[id]) return;
+      for (const [index, track] of tracks.entries()) {
+        if (index !== id && track.enabled) track.enabled = false;
       }
+      tracks[id].enabled = true;
     }
+    readAudio.current?.();
   }
 
   function selectQuality(id) {
@@ -417,7 +440,10 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     && opEnd > opStart && opEnd <= duration && time >= opStart && time < opEnd;
   const displayTime = Math.min(time, duration);
   const played = duration ? displayTime / duration * 100 : 0;
-  const singleVoice = episode?.episode_voices?.[0]?.studio_name;
+  const voices = episode?.episode_voices ?? noTracks;
+  const defaultVoice = (voices.find((voice) => voice.is_default) ?? voices[0])?.studio_name;
+  const selectedAudio = audio.tracks.find(({ id }) => id === audio.picked) ?? audio.tracks[0];
+  const studio = selectedAudio?.label ?? defaultVoice;
 
   return <section
     className={`anime-player${webFullscreen ? ' anime-player--web-fullscreen' : ''}`}
@@ -443,7 +469,9 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         {!locked && <IconButton icon={playing ? 'pause' : 'play'} label={playing ? 'Пауза' : 'Воспроизвести'} onClick={togglePlay} />}
         <IconButton icon={muted ? 'mute' : 'volume'} label={muted ? 'Включить звук' : 'Выключить звук'} onClick={toggleMute} />
         <span className="anime-player__time">{timeLabel(displayTime)} <span>/ {timeLabel(duration)}</span></span>
-        <div className="anime-player__spacer" />
+        <div className="anime-player__spacer">
+          {studio && <span className="anime-player__voice" title={studio}>{studio}</span>}
+        </div>
         {onNext && <IconButton icon="next" label="Следующая серия" onClick={() => onNext({ autoplay: playing })} />}
         <button type="button" className="anime-icon-button" aria-label="Настройки"
           aria-expanded={settings} aria-controls={settings ? settingsId : undefined}
@@ -460,10 +488,10 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         onChange={(event) => selectQuality(Number(event.target.value))}>
         {(quality.tracks.length ? quality.tracks : [autoQuality]).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </select></label>
-      {(audio.tracks.length > 0 || singleVoice) && <label>Озвучка
-        <select value={audio.tracks.some(({ id }) => id === audio.picked) ? audio.picked : (audio.tracks[0]?.id ?? -1)}
+      {studio && <label>Озвучка
+        <select value={selectedAudio?.id ?? -1}
           disabled={audio.tracks.length < 2} onChange={(event) => selectAudio(Number(event.target.value))}>
-          {(audio.tracks.length ? audio.tracks : [{ id: -1, label: singleVoice }]).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          {(audio.tracks.length ? audio.tracks : [{ id: -1, label: studio }]).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </select></label>}
       {subtitleTracks.length > 0 && <label>Субтитры<select value={subtitles} onChange={(event) => {
         setSubtitleError('');

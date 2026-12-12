@@ -23,16 +23,16 @@ function normalizeVoices(voices) {
   const defaultIndex = voices.findIndex((voice) => voice.isDefault);
   if (voices.filter((voice) => voice.isDefault).length > 1) throw new Error('Choose one default audio track');
 
-  return voices.map(({ studio, path, lang = 'ru', offsetSeconds = 0 }, index) => {
+  return voices.map(({ studio, path, lang = 'ru', offsetSeconds = 0, offsetMs = offsetSeconds * 1000 }, index) => {
     const name = studio?.trim();
     if (!name || names.has(name.toLowerCase()) || /["\u0000-\u001f\u007f]/u.test(name)) {
       throw new Error('Audio track names must be unique and contain no quotes or control characters');
     }
-    if (!path || !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang) || !Number.isFinite(offsetSeconds)) {
+    if (!path || !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang) || !Number.isSafeInteger(Math.round(offsetMs))) {
       throw new Error(`Invalid audio path, language or offset for ${name}`);
     }
     names.add(name.toLowerCase());
-    return { studio: name, path: resolve(path), lang, isDefault: index === Math.max(0, defaultIndex), offsetSeconds };
+    return { studio: name, path: resolve(path), lang, isDefault: index === Math.max(0, defaultIndex), delayMs: Math.round(offsetMs) };
   });
 }
 
@@ -87,16 +87,16 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
     for (const [index, voice] of renditions.entries()) {
       const audioDir = join(stage, `audio-${index}`);
       await mkdir(audioDir);
-      const filter = ['asetpts=PTS-STARTPTS', 'aresample=48000:async=1:first_pts=0'];
-      if (voice.offsetSeconds > 0) {
-        const delayMs = Math.round(voice.offsetSeconds * 1000);
-        filter.push('aformat=channel_layouts=stereo', `adelay=${delayMs}|${delayMs}`);
-      } else if (voice.offsetSeconds < 0) {
-        filter.push(`atrim=start=${-voice.offsetSeconds}`, 'asetpts=PTS-STARTPTS');
+      const advanced = voice.delayMs < 0;
+      const inputOffset = advanced ? ['-copyts', '-start_at_zero', '-itsoffset', (voice.delayMs / 1000).toFixed(3)] : [];
+      const filter = advanced ? [] : ['asetpts=PTS-STARTPTS'];
+      filter.push('aresample=48000:async=1:first_pts=0');
+      if (voice.delayMs > 0) {
+        filter.push('aformat=channel_layouts=stereo', `adelay=${voice.delayMs}|${voice.delayMs}`);
       }
       filter.push('apad', `atrim=duration=${duration}`);
       await run(ffmpeg, [
-        ...base, '-i', voice.path, '-map', '0:a:0', '-vn', '-af', filter.join(','),
+        ...base, ...inputOffset, '-i', voice.path, '-map', '0:a:0', '-vn', '-af', filter.join(','),
         '-acodec', 'aac', '-b:a', '192k', '-ac', '2', ...hls,
       ], { cwd: audioDir });
       audioBandwidth = Math.max(audioBandwidth, await segmentBandwidth(audioDir));

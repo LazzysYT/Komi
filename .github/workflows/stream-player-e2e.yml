@@ -1,0 +1,49 @@
+name: Stream player E2E
+
+on:
+  pull_request:
+    paths:
+      - 'src/components/player/**'
+      - 'scripts/*multivoice*'
+      - 'scripts/build-multi-voice-hls.mjs'
+      - 'scripts/stream-player-browser.mjs'
+      - 'komi-stream-player.js'
+      - 'watch-party.js'
+      - 'package-lock.json'
+      - '.github/workflows/stream-player-e2e.yml'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Also test the current production player
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: command -v ffmpeg && command -v ffprobe || brew install ffmpeg
+      - run: npx playwright install webkit chromium
+      - run: npm run build
+      - run: node --test scripts/publish-multivoice.test.mjs scripts/sync-anime-streams.test.mjs
+      - run: node scripts/stream-player-browser.mjs chromium
+      - run: node scripts/stream-player-browser.mjs webkit
+        env:
+          KOMI_REQUIRE_NATIVE_HLS: '1'
+      - if: inputs.live
+        run: node scripts/stream-player-browser.mjs webkit
+        env:
+          KOMI_REQUIRE_NATIVE_HLS: '1'
+          KOMI_PLAYER_LIVE_ORIGIN: https://komianime.online

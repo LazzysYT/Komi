@@ -5,21 +5,25 @@
     "build": "node scripts/build-home-shell.cjs --check && npm run build:streams && node scripts/minify-static.cjs",
     "build:streams": "vite build --config vite.stream-player.config.mjs",
     "sync:streams": "node scripts/sync-anime-streams.js",
-    "sync:backfill": "node scripts/sync-anime-streams.js --backfill --pages=12"
+    "sync:backfill": "node scripts/sync-anime-streams.js --backfill --pages=12",
+    "publish:episode": "node scripts/publish-multivoice.js"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "5.1.4",
     "esbuild": "0.25.12",
+    "playwright": "1.65.1",
     "postcss": "8.5.6",
     "vite": "7.3.1"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1037.0",
     "@supabase/supabase-js": "2.105.0",
     "artplayer": "5.4.0",
     "hls.js": "1.7.5",
     "jassub": "2.5.38",
     "node-cron": "4.6.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "ssh2-sftp-client": "12.1.1"
   }
 }
