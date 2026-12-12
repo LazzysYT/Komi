@@ -125,11 +125,11 @@ async function openPage(local, width, user = null) {
     const anime = { id: String(titleId), shikimoriId: titleId, title: 'Тест Komi', genres: [], screenshots: [],
       komiDetailsLoaded: true, episodes: [1, 2].map(number => (
         { season: 1, number, sources: { Kodik: 'https://kodikplayer.com/serial/test-' + number } }
-      )) };
+      )).concat({season:2,number:1,sources:{Kodik:'https://kodikplayer.com/serial/test-second-season'}}) };
     // The live home page refresh can replace animeList after injection.
-    window.openPlayerTestEpisode = (index) => {
+    window.openPlayerTestEpisode = (index, season = 1) => {
       komiDirectWatchTitle = anime;
-      return openWatchModal(anime.id, 1, index);
+      return openWatchModal(anime.id, season, index);
     };
     window.openPlayerTestParty = (state) => {
       animeList = [...animeList.filter(item => String(item.id) !== anime.id), anime];
@@ -138,11 +138,19 @@ async function openPage(local, width, user = null) {
     if (user) currentUser = { authUserId: user === 'host' ? hostId : 'c21c5ac5-b7fd-4951-a4bb-ef28fcdbfe35', username: user };
     _supabase = {
       from(table) {
-        const query = { then: resolve => Promise.resolve({ data: table === 'anime_episodes' ? [stream] : [] }).then(resolve) };
-        for (const method of ['select', 'or', 'not', 'order', 'abortSignal', 'eq', 'in', 'limit', 'maybeSingle']) query[method] = () => query;
+        let related = false;
+        const query = { then: resolve => Promise.resolve({data:table === 'anime_episodes' ?
+          [related ? {...stream,id:'fixture-season-2',anime_id:titleId+1,shikimori_id:titleId+1} : stream] :
+          table === 'stream_season_links' ? [{season_number:1,stream_anime_id:titleId},{season_number:2,stream_anime_id:titleId+1}] : []
+        }).then(resolve) };
+        for (const method of ['select', 'or', 'not', 'order', 'abortSignal', 'eq', 'limit', 'maybeSingle']) query[method] = () => query;
+        query.in = () => { related = true; return query; };
         return query;
       },
-      rpc: (name, payload) => window.testPartyRpc(name, payload),
+      rpc: (name, payload) => {
+        if (name === 'request_anime_stream') window.testQueueRequest = payload;
+        return window.testPartyRpc(name, payload);
+      },
     };
   }, { titleId, hostId, user });
   return page;
@@ -155,6 +163,7 @@ async function testWatchPage(local, width) {
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
     const player = page.locator('#komiNativeStream .anime-player');
     const video = player.locator('video');
+    assert.deepEqual(await page.locator('#komiStreamVoices span').allTextContents(), ['Студийная Банда','Оригинал']);
     const native = await video.evaluate(element => !element.currentSrc.startsWith('blob:') && !!element.audioTracks);
     if (requireNative) assert.ok(native, 'Mobile WebKit must use native HLS with an AudioTrackList');
     await video.evaluate(element => { element.currentTime = 2; });
@@ -189,6 +198,10 @@ async function testWatchPage(local, width) {
     const iframe = page.locator('#watchModalContent .player-wrapper iframe');
     await iframe.waitFor();
     assert.match(await iframe.getAttribute('src'), /kodikplayer\.com\/serial\/test-2/);
+    await page.waitForFunction(id => window.testQueueRequest?.p_shikimori_id === id, titleId);
+    await page.evaluate(() => window.openPlayerTestEpisode(0, 2));
+    await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
+    assert.match(await page.locator('.komi-player-heading').innerText(), /Сезон 2/);
     console.log(`${usingWebKit ? 'WebKit' : 'Chromium'} ${width}px: ${native ? 'native' : 'MSE'} HLS, studio switch, opening, ASS, layout, Kodik`);
   } finally {
     await page.close();

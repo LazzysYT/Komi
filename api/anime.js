@@ -85,6 +85,12 @@ module.exports = async function animePage(req,res) {
     return notFound(req,res);
   }
   try {
+    if (req.query?.voices === '1') {
+      res.setHeader('X-Robots-Tag','noindex');
+      const voices = req.method === 'HEAD' ? [] : await read('rpc/stream_title_voices', {p_anime_id:rawId}, {timeoutMs:2500});
+      const names = voices.map(row => row.studio_name).filter(name => typeof name === 'string' && name.trim());
+      return send(res,200,'application/json; charset=utf-8',req.method === 'HEAD' ? '' : JSON.stringify(names));
+    }
     const rows = await read('anime_catalog', {
       select:'shikimori_id,data,updated_at', shikimori_id:'eq.'+rawId,limit:1
     });
@@ -208,7 +214,8 @@ module.exports = async function animePage(req,res) {
     const desc = html(metaDescription);
     const page = `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09090D"><link rel="stylesheet" href="/komi-theme.css?v=20261205-obsidian">
-<meta name="komi-anime-id" content="${rawId}"><script async src="/anime-watch-bridge.js?v=20261207-watch-entry"></script>
+<meta name="komi-anime-id" content="${rawId}"><script async src="/anime-watch-bridge.js?v=20261213-studio-voices"></script>
+<style>.komi-stream-voices:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}.komi-stream-voices>span{padding:3px 7px;border-radius:5px;background:#111116;color:#f3f3f5;font-size:.75rem;overflow-wrap:anywhere}</style>
 <title>${richTitle}</title><meta name="description" content="${desc}">
 <meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${animeUrl}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
@@ -266,7 +273,7 @@ ${count ? '<a class="action komi-title-party" href="/?watch-party=1&amp;title='+
 </div></div>
 <p class="komi-title-status-feedback" id="komiTitleStatusFeedback" role="status"></p>
 <dl class="komi-title-bento" aria-label="Характеристики аниме">${bento.map(([label,value])=>'<div class="komi-title-bento-cell"><dt>'+html(label)+'</dt><dd>'+html(value || '—')+'</dd></div>').join('')}
-${translations ? '<div class="komi-title-bento-cell"><dt>Озвучка</dt><dd>'+translations+(coverage.size>8?' и ещё '+(coverage.size-8):'')+'</dd></div>' : ''}</dl>
+<div class="komi-title-bento-cell" id="komiTitleVoices"${translations ? '' : ' hidden'}><dt>Озвучка</dt><dd>${translations ? translations+(coverage.size>8?' и ещё '+(coverage.size-8):'') : ''}</dd></div></dl>
 <details id="komiSeoRelations" open><summary>Связанное и хронология</summary><p role="status"></p><ul><li data-komi-current-relation><div class="komi-title-relation-current" aria-current="page"><span class="komi-title-relation-art" aria-hidden="true">K<img src="${html(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span><small>Текущий тайтл${year ? ' · '+html(year) : ''}</small><strong>${html(title)}</strong></span></div></li></ul></details>
 ${seasons.length > 1 ? '<nav class="komi-journey-seasons" aria-label="Сезоны">' + seasons.map(number => {
   const first=playable.find(episode=>episode.season===number);

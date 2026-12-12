@@ -6,6 +6,8 @@
     "build:streams": "vite build --config vite.stream-player.config.mjs",
     "sync:streams": "node scripts/sync-anime-streams.js",
     "sync:backfill": "node scripts/sync-anime-streams.js --backfill --pages=12",
+    "sync:full": "node scripts/sync-anime-streams.js --full-catalog",
+    "sync:dubs": "node scripts/auto-dub-worker.js",
     "publish:episode": "node scripts/publish-multivoice.js"
   },
   "devDependencies": {
@@ -19,6 +21,7 @@
     "@aws-sdk/client-s3": "3.1037.0",
     "@supabase/supabase-js": "2.105.0",
     "artplayer": "5.4.0",
+    "fast-xml-parser": "5.12.1",
     "hls.js": "1.7.5",
     "jassub": "2.5.38",
     "node-cron": "4.6.0",
