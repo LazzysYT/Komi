@@ -152,10 +152,14 @@ const decode = request => {
     await page.evaluate(()=>{
       const container=document.getElementById('mainContainer');
       const home=container.querySelector('.komi-home-discovery');
-      const incoming=home.cloneNode(true);
+      // Match app-main's inert markup preparation. Cloning eager live images
+      // into the active document can itself start requests before hydration.
+      const markup=document.createElement('template');
+      markup.innerHTML=home.outerHTML;
+      const incoming=markup.content.firstElementChild;
       const shelf=incoming.querySelector('#winter-picks');
       const rail=shelf.querySelector('#winter-picks-rail');
-      const template=document.createElement('template');
+      const template=incoming.ownerDocument.createElement('template');
       template.setAttribute('data-komi-lazy-shelf','');
       for (const image of rail.querySelectorAll('img')) {
         image.dataset.komiLazySrc ||= komiCachedPosterUrl(image.dataset.posterDirect);
