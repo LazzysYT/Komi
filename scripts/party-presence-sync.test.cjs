@@ -7,7 +7,7 @@ const path=require('node:path');
 
 test('pending or failed avatar refresh never interrupts guest room sync; a failed room read still pauses',async()=>{
   const source=fs.readFileSync(path.join(__dirname,'../watch-party.js'),'utf8');
-  const poll=source.slice(source.indexOf('    async function poll()'),source.indexOf('    video.onerror'));
+  const poll=source.slice(source.indexOf('    async function poll()'),source.indexOf('    function onMediaReady()'));
   let readFails=false, applied=0, pauses=0, refreshes=0, requests=0, rejectPresence;
   const context={
     isActive:()=>true,sampling:false,host:false,partyHeartbeat:0,performance:{now:()=>20000},
@@ -16,7 +16,7 @@ test('pending or failed avatar refresh never interrupts guest room sync; a faile
     async partyCall(){if(readFails)throw Error('room unavailable');return {};},
     partyPresenceCall(){requests++;return new Promise((_resolve,reject)=>{rejectPresence=reject;});},
     refreshSyncBadge(){refreshes++;},applyState(){applied++;},setTimeout(){},loadedOption:{kind:'video'},
-    video:{pause(){pauses++;}},console:{warn(){}},
+    pauseRoomVideo(){pauses++;},console:{warn(){}},
   };
   const run=vm.runInNewContext(poll+'\npoll',context);
   await run();

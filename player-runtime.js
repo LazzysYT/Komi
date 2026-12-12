@@ -83,9 +83,7 @@ function disposeKomiMedia(video) {
     video.querySelectorAll('source').forEach(source => source.remove());
     video.load();
 }
-function bindKomiPlayer(animeId, season, index, raw, progressIndex = index, playNative = false, completionIndex = progressIndex, episodeNumber = index + 1) {
-    const video = document.getElementById('animeVideoPlayer');
-    if (!video) return;
+function bindKomiWatchTracking(video, animeId, season, progressIndex, completionIndex, episodeNumber) {
     Object.assign(video.dataset, {animeId: String(animeId), season: String(season), episode: String(progressIndex), owner: currentUser?.authUserId || currentUser?.username || '', completionIndex: String(completionIndex), episodeNumber:String(episodeNumber)});
     window.KomiWatchStats?.bind?.(video);
     video.addEventListener('loadedmetadata', () => {
@@ -98,6 +96,11 @@ function bindKomiPlayer(animeId, season, index, raw, progressIndex = index, play
     // The UX layer owns the opt-in 5-second next-episode countdown.
     // Never jump immediately on ended: that bypasses the user's cancel action.
     video.addEventListener('ended', () => saveProgress(animeId, video, true));
+}
+function bindKomiPlayer(animeId, season, index, raw, progressIndex = index, playNative = false, completionIndex = progressIndex, episodeNumber = index + 1) {
+    const video = document.getElementById('animeVideoPlayer');
+    if (!video) return;
+    bindKomiWatchTracking(video, animeId, season, progressIndex, completionIndex, episodeNumber);
     video.komiControls = window.mountKomiPlaybackControls?.(video);
     if (playNative) {
         // Metadata arrives for direct videos and HLS alike, after progress restoration.
