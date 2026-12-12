@@ -7510,7 +7510,7 @@ async function komiLoadCatalogPages() {
                                 <div class="komi-mobile-watch-actions komi-player-support" role="group" aria-label="Управление плеером">
                                     <button type="button" class="komi-mobile-watch-episodes" aria-haspopup="dialog" aria-controls="komiMobileSheet">Серии</button>
                                     ${activePlayer ? '<button type="button" class="komi-mobile-watch-player" aria-haspopup="dialog" aria-controls="komiMobileSheet">Плеер</button><button type="button" class="komi-mobile-watch-source" aria-haspopup="dialog" aria-controls="komiMobileSheet">Перевод</button>' : ''}
-                                    ${activeUrl ? '<button type="button" id="komiPlayerHelp" class="komi-player-help" aria-label="Видео не работает?" aria-controls="komiPlayerRecovery" aria-expanded="false"><span aria-hidden="true">?</span> Видео не работает?</button>' : ''}
+                                    ${activeUrl ? '<button type="button" id="komiPlayerHelp" class="komi-player-help" aria-controls="komiPlayerRecovery" aria-expanded="false"><span aria-hidden="true">?</span> Видео не работает?</button>' : ''}
                                 </div>
                                 ${activePlayer ? `<div class="komi-watch-source" data-watch-split-sources role="group" aria-label="Плеер и перевод">
                                     <div class="komi-watch-source-field">

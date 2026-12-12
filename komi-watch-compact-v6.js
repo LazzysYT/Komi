@@ -110,7 +110,7 @@
     // First row: the same native provider and studio controls on desktop
     // and phones, plus previous/next. Keep the existing touch sheets as
     // alternatives in the More menu and the episode sidebar.
-    const mobileDock = controls.querySelector('.komi-mobile-watch-actions') ||
+    const mobileDock = content.querySelector('.komi-mobile-watch-actions') ||
       create('div','komi-mobile-watch-actions');
     mobileDock.classList.add('komi-player-support','komi-two-row-source');
     const episodes = mobileDock.querySelector('.komi-mobile-watch-episodes');

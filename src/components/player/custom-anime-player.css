@@ -259,22 +259,6 @@
 .anime-player .anime-player__center:focus-visible,
 .anime-player .anime-player__skip:focus-visible { outline-offset: -3px; }
 
-@media (max-width: 767px) {
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7:has(#komiNativeStream) > .komi-player-support {
-    display: flex !important;
-    flex-wrap: wrap;
-  }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7:has(#komiNativeStream)
-    .komi-player-support .komi-episode-navigation {
-    display: flex !important;
-    margin-inline-start: auto;
-  }
-  #watchModal.komi-watch-page #watchModalContent .komi-cinema-v7:has(#komiNativeStream)
-    .komi-player-support > .komi-player-help {
-    font-size: 0 !important;
-  }
-}
-
 @media (max-width: 480px) {
   .anime-player__controls { padding-inline: 5px; }
   .anime-player__time { padding-inline: 1px; font-size: 11px; }
