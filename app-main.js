@@ -312,6 +312,7 @@ const updateKomiHomeScroll = () => { komiHomeScrollY = window.scrollY; };
 window.addEventListener('scroll', updateKomiHomeScroll, {passive:true});
 window.addEventListener('pageshow', event => { if (event.persisted) updateKomiHomeScroll(); });
 let komiStartupHomeCommitted = false;
+let komiInitialPublicRender = null;
 const komiHeroReadyImages = new Set();
 const komiHeroPendingImages = new Set();
 // Keep the complete static/cached homepage visible until its next hero image
@@ -2554,6 +2555,9 @@ async function komiLoadCatalogPages() {
             // can leave the previous shelf mounted for another frame.
             window.KomiHomeDiscovery?.setWinterRouteActive?.(currentView === 'home');
             if (currentView === 'home') {
+                // The decoded server hero and public links already cover this short
+                // window. Account restoration can still paint the account chrome.
+                if (komiInitialPublicRender && !currentUser) { renderHeaderUser(); return; }
                 const watchEntryId = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
                 // The direct player has its own surface and metadata. Do not lay
                 // out a hidden homepage/skeleton on startup or session restore.
@@ -8110,7 +8114,27 @@ async function komiLoadCatalogPages() {
             } catch { /* The ordinary catalog scan can recover an unavailable seed. */ }
         }
         komiMaybeOpenSeoAnime();
-        render();
+        const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+        const useInitialHomeFeed = document.querySelector('meta[name="komi-bounded-home-feed"]')?.content === '1' &&
+            currentView === 'home' && location.pathname==='/' && !location.search && !canonicalWatchEntry &&
+            !currentUser && !Object.keys(komiGuestProgress || {}).length;
+        if (useInitialHomeFeed && komiDirectHomeEntry && komiHomePreviewCatalog &&
+            document.querySelector('#mainContainer :is(template.komi-boot-real-hero,.komi-home-discovery)')) {
+            // Merge the seed and compact-feed renders on fast responses. The
+            // existing boot preview stays mounted; intent and a short deadline
+            // keep slower networks from waiting on the feed for interactivity.
+            const intent = ['pointerdown','keydown','focusin'];
+            let timer;
+            const finish = () => {
+                clearTimeout(timer);
+                for (const event of intent) window.removeEventListener(event,finish,true);
+                komiInitialPublicRender = null;
+                if (currentView === 'home') render();
+            };
+            komiInitialPublicRender = finish;
+            for (const event of intent) window.addEventListener(event,finish,{capture:true,passive:true});
+            timer = setTimeout(finish,220);
+        } else render();
         // Public preview is interactive immediately; give the visible hero a
         // short head start before downloading the full catalog. User input,
         // catalog routes and deep links bypass the wait.
@@ -8129,9 +8153,7 @@ async function komiLoadCatalogPages() {
                 image?.removeEventListener('error',start);
                 resolve(loadDataFromCloud());
             };
-            const canonicalWatchEntry = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
-            if (document.querySelector('meta[name="komi-bounded-home-feed"]')?.content === '1' && currentView==='home' && location.pathname==='/' && !location.search && !canonicalWatchEntry &&
-                !currentUser && !Object.keys(komiGuestProgress || {}).length) {
+            if (useInitialHomeFeed) {
                 // Public-home shelf rows are not a complete search index.
                 // Catalog, title search, roulette and sign-in still use the full catalogue.
                 komiHomeFeedMode=true;
@@ -8157,7 +8179,8 @@ async function komiLoadCatalogPages() {
                     animeList=feed.rows;
                     komiHomeHasSavedPreview=true;
                     document.documentElement.dataset.komiBoundedHome='ready';
-                    render();
+                    if (komiInitialPublicRender) komiInitialPublicRender();
+                    else render();
                 }).catch(deferFallback);
                 return;
             }

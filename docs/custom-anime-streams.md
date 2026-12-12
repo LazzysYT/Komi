@@ -9,9 +9,12 @@ Node.js 20.19 или новее. Воркер читает `.env` и `.env.local
 ```sh
 npm run sync:streams
 npm run sync:streams -- --watch
+npm run sync:backfill
 ```
 
-GitHub Actions запускает одноразовый импорт из `main` каждые 30 минут и по `workflow_dispatch`. Секреты `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` передаются только шагу импорта. Локальный режим `--watch` запускает импорт сразу и затем по `ANILIBRIA_SYNC_CRON`.
+GitHub Actions запускает одноразовый импорт свежих релизов из `main` каждые 30 минут и по `workflow_dispatch`. Секреты `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` передаются только шагу импорта. Локальный режим `--watch` запускает тот же импорт сразу и затем по `ANILIBRIA_SYNC_CRON`.
+
+Для первичного наполнения `npm run sync:backfill` обрабатывает 12 страниц каталога AniLiberty v1 по зрительскому рейтингу. Число страниц можно указать через `npm run sync:streams -- --backfill --pages=3`. Между запросами бэкофилла есть пауза 400–600 мс. При временных сбоях воркер повторяет запросы с увеличивающейся задержкой и учитывает `Retry-After`.
 
 Импорт связывает AniLiberty v1 с `anime_catalog.shikimori_id`, сохраняет границы опенинга и публикует HLS-мастеры в публичный bucket `komi-stream-manifests`. Bucket создаётся при первом запуске и принимает только небольшие HLS-плейлисты. Сами сегменты остаются на CDN провайдера. Воркер пропускает уже опубликованные неизменившиеся эпизоды и сохраняет приоритет собственного потока.
 
