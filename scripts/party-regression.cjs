@@ -14,7 +14,13 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
  try {
   for(const owner of ['host','viewer']) {
    const page=await browser.newPage();pages.push(page);
-   await page.route('https://**/*',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
+   await page.route('https://**/*',route=>{
+    const url=new URL(route.request().url());
+    // Media events are supplied by the fixture below. Leave the fake MP4
+    // request pending so the browser cannot emit a decoder error from JSON.
+    if(url.hostname==='media.test'&&url.pathname.endsWith('.mp4')) return;
+    return route.fulfill({status:200,contentType:'application/json',body:'{}'});
+   });
    await page.exposeFunction('testPartyRpc',async(action,args)=>{
     if(owner==='host'&&holdHostSnapshot&&['read','heartbeat'].includes(action)){
      holdHostSnapshot=false;

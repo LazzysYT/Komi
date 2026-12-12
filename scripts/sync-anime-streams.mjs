@@ -364,7 +364,7 @@ async function main(args) {
   process.once('SIGTERM', () => task.stop());
 }
 
-async function readWorkerEnv() {
+export async function readWorkerEnv() {
   const values = {};
   for (const path of ['.env', '.env.local']) {
     try { Object.assign(values, parseEnv(await readFile(path, 'utf8'))); }
