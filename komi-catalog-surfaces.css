@@ -86,7 +86,7 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy small 
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #71717a;
+  color: #a1a1aa;
 }
 .komi-poster-actions {
   position: absolute;
@@ -548,19 +548,32 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy strong
   min-height: 2.64em;
   max-height: 2.64em;
 }
+/* Playback is an independent control, not a second poster layer.
+   An unplayable card must never acquire a play silhouette or dim its art. */
 body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay {
-  background: linear-gradient(180deg,transparent 8%,rgba(9,9,13,.24) 44%,rgba(9,9,13,.85) 100%);
+  align-content: end;
+  justify-content: end;
+  align-items: end;
+  background: none;
 }
+body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay:empty { display: none; }
 body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-catalog-watch {
   position: relative;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   padding: 0;
-  border-radius: 50%;
-  background: #fff;
+  border: 1px solid rgb(255 255 255 / .22);
+  border-radius: 10px;
+  background: #111116;
+  color: #fafafa;
+}
+body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-catalog-watch:focus-visible {
+  background: #fafafa;
   color: #09090d;
+  outline: 2px solid #fafafa;
+  outline-offset: 2px;
 }
 body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-catalog-watch > span {
   position: absolute;
@@ -571,6 +584,10 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
   white-space: nowrap;
 }
 @media (hover:hover) and (pointer:fine) {
+  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-catalog-watch:hover {
+    background: #fafafa;
+    color: #09090d;
+  }
   body.komi-media-hub #mainContainer .komi-poster-card-body:has(:focus-visible) .komi-discovery-poster img {
     transform: scale(1.03);
   }
@@ -607,13 +624,10 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
     margin-inline-end: auto;
   }
   body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay .komi-catalog-watch {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
-    background: #111116;
-    color: #fafafa;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion:reduce) {

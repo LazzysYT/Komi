@@ -129,6 +129,8 @@ const style=node=>{
    }),'The desktop select must leave room for its full value');
    const quick=first.getByRole('button',{name:/В список:/});
    const watch=first.locator('.komi-catalog-watch');
+   const overlay=first.locator('.komi-poster-overlay');
+   const playAppearance=node=>[getComputedStyle(node).borderRadius,node.getBoundingClientRect().width];
    assert.equal(await first.locator('[data-komi-quick-open]').count(),1);
    assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
    const signIn=first.getByRole('button',{name:/Войти, чтобы добавить в список/});
@@ -161,6 +163,8 @@ const style=node=>{
    assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
    if (touch) {
      await watch.waitFor();
+     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 44]);
+     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
      assert.equal(await first.locator('a.komi-discovery-card').locator('button,a').count(),0);
      if (await watch.getAttribute('href')) {
        assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
@@ -175,8 +179,14 @@ const style=node=>{
      await watch.waitFor();
      await page.keyboard.press('Tab');
      assert.equal(await watch.evaluate(link=>link===document.activeElement),true);
-     // The photo's edge is outside the centered play/detail controls even
-     // when keyboard focus has already revealed the overlay.
+     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 40]);
+     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+     assert.equal(await watch.evaluate(node=>{
+       const b=node.getBoundingClientRect();
+       const art=node.closest('.komi-poster-card').querySelector('.komi-discovery-poster').getBoundingClientRect();
+       return b.right <= art.right && b.bottom <= art.bottom && b.x > art.x + art.width / 2;
+     }),true,'Quick play stays in the poster corner, outside its main click target');
+     // The photo's edge stays clickable while the overlay is visible.
      await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
      await watch.waitFor();
      if (await watch.getAttribute('href')) assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
@@ -194,6 +204,7 @@ const style=node=>{
    assert.equal(await unplayable.count(),1);
    if(!touch) await unplayable.hover();
    assert.equal(await unplayable.locator('.komi-catalog-watch').count(),0);
+   assert.equal(await unplayable.locator('.komi-poster-overlay').isVisible(),false);
    assert.equal(await list.first().getAttribute('data-test-initial'),'kept');
    // Presets and history are real client filters, not decorative controls.
    if(width===375||width===1440){
