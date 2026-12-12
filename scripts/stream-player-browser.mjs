@@ -162,13 +162,18 @@ async function testWatchPage(local, width) {
     await page.waitForFunction(() => Math.abs(document.querySelector('#komiNativeStream video').currentTime - 5) < 0.2);
     await player.getByRole('button', { name: 'Настройки' }).click();
     const voices = player.getByLabel('Озвучка');
-    await voices.selectOption({ index: 1 });
-    const selected = await voices.locator('option:checked').textContent();
-    await page.waitForFunction(label => document.querySelector('.anime-player__voice')?.textContent === label, selected);
-    if (native) {
-      assert.equal(await video.evaluate(element => element.audioTracks[1].enabled && !element.audioTracks[0].enabled), true);
+    await voices.locator('option').nth(1).waitFor({state:'attached'});
+    const initial = Number(await voices.inputValue());
+    for (const track of [initial === 0 ? 1 : 0, initial]) {
+      const [selected] = await voices.selectOption(String(track));
+      const studio = await voices.locator('option:checked').textContent();
+      await page.waitForFunction(label => document.querySelector('.anime-player__voice')?.textContent === label, studio);
+      if (native) {
+        assert.deepEqual(await video.evaluate(element => Array.from(element.audioTracks)
+          .flatMap((audio, index) => audio.enabled ? [String(index)] : [])), [selected]);
+      }
+      assert.ok(Math.abs(await video.evaluate(element => element.currentTime) - 5) < 0.35);
     }
-    assert.ok(Math.abs(await video.evaluate(element => element.currentTime) - 5) < 0.35);
     await player.getByLabel('Субтитры').selectOption('ru');
     await page.waitForFunction(() => Number.parseInt(document.querySelector('canvas.JASSUB')?.style.width, 10) > 0);
     await player.getByRole('button', { name: 'Настройки' }).click();

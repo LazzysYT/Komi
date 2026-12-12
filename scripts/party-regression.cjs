@@ -123,9 +123,12 @@ const output=path.join(__dirname,'../browser-test-results');fs.mkdirSync(output,
   assert.ok(mobile.scrollWidth<=392,'Party should not overflow mobile horizontally');
   await hostPage.screenshot({path:path.join(output,'cinema-party-mobile.png')});
   await hostPage.setViewportSize({width:1280,height:720});
+  const previousViewerReads=viewerReads;
+  await pages[1].waitForFunction(()=>document.querySelector('#partySyncBadge')?.dataset.live==='true');
   await pages[0].evaluate(()=>{const video=document.getElementById('partyVideoElement');video.currentTime=85;video.dispatchEvent(new Event('seeked'));});
   await pages[1].waitForFunction(()=>Math.abs(document.getElementById('partyVideoElement').currentTime-85)<0.2);
   assert.equal(state.position,85);
+  assert.ok(viewerReads>previousViewerReads,'The guest received the seek through a new room read');
   // A host play/pause transition must reach the other browser.
   await pages[0].evaluate(()=>{
     const video=document.getElementById('partyVideoElement');
