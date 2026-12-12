@@ -51,6 +51,9 @@
   padding: 0;
 }
 .komi-media-hub #mainContainer:not(:has(.komi-home-hero, .komi-seo-spotlight)) { padding-top: 68px; }
+/* The shop route has a 46px overlay search row starting 28px below the viewport.
+   Reserve enough room for its full 74px footprint before storefront controls. */
+html[data-komi-shop-route="true"] body.komi-media-hub #mainContainer { padding-top: 84px; }
 .komi-media-hub .komi-side-nav {
   position: fixed !important;
   inset: 0 auto 0 0 !important;
