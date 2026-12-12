@@ -1,5 +1,8 @@
 node_modules/
 browser-test-results/
+dist/
+media/
+_tmp_player/
 premium-audit.json
 
 # Local credentials and deployment metadata

@@ -13,6 +13,7 @@ supabase/.temp/
 *.bak
 premium-audit.json
 browser-test-results/
+media/
 SECURITY.md
 docs/security-rollout.md
 docs/legal-review.md

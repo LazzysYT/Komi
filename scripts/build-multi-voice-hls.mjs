@@ -1,0 +1,124 @@
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+
+const runFile = promisify(execFile);
+const segmentSeconds = 4;
+
+async function run(command, args, options) {
+  try {
+    const { stdout } = await runFile(command, args, {
+      windowsHide: true, maxBuffer: 8 * 1024 * 1024, ...options,
+    });
+    return stdout;
+  } catch (error) {
+    throw new Error(`${command}: ${error.stderr?.trim() || error.message}`, { cause: error });
+  }
+}
+
+function normalizeVoices(voices) {
+  if (!Array.isArray(voices) || !voices.length) throw new Error('At least one audio track is required');
+  const names = new Set();
+  const defaultIndex = voices.findIndex((voice) => voice.isDefault);
+  if (voices.filter((voice) => voice.isDefault).length > 1) throw new Error('Choose one default audio track');
+
+  return voices.map(({ studio, path, lang = 'ru', offsetSeconds = 0 }, index) => {
+    const name = studio?.trim();
+    if (!name || names.has(name.toLowerCase()) || /["\u0000-\u001f\u007f]/u.test(name)) {
+      throw new Error('Audio track names must be unique and contain no quotes or control characters');
+    }
+    if (!path || !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang) || !Number.isFinite(offsetSeconds)) {
+      throw new Error(`Invalid audio path, language or offset for ${name}`);
+    }
+    names.add(name.toLowerCase());
+    return { studio: name, path: resolve(path), lang, isDefault: index === Math.max(0, defaultIndex), offsetSeconds };
+  });
+}
+
+async function segmentBandwidth(directory) {
+  const playlist = await readFile(join(directory, 'index.m3u8'), 'utf8');
+  const segments = [...playlist.matchAll(/^#EXTINF:([\d.]+),[^\r\n]*\r?\n([^#\r\n]+)/gm)];
+  if (!segments.length) throw new Error(`Empty HLS rendition: ${directory}`);
+  const bitrates = await Promise.all(segments.map(async ([, duration, file]) => {
+    const { size } = await stat(join(directory, file.trim()));
+    return Math.ceil(size * 8 / Number(duration));
+  }));
+  return Math.max(...bitrates);
+}
+
+export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
+  const renditions = normalizeVoices(voices);
+  const destination = resolve(outputDir);
+  const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
+  const ffprobe = process.env.FFPROBE_PATH || 'ffprobe';
+  const input = resolve(videoPath);
+  const { streams, format } = JSON.parse(await run(ffprobe, [
+    '-v', 'error', '-select_streams', 'v:0', '-show_streams', '-show_format', '-of', 'json', input,
+  ]));
+  const video = streams[0];
+  const duration = Number(video?.duration ?? video?.tags?.DURATION?.split(':').reduce(
+    (seconds, part) => seconds * 60 + Number(part), 0,
+  ) ?? format.duration);
+  if (video?.codec_name !== 'h264' || !['yuv420p', 'yuvj420p'].includes(video.pix_fmt)
+      || !Number.isFinite(duration) || duration <= 0) {
+    throw new Error('Use a finite H.264 8-bit 4:2:0 video with a valid duration for HLS stream copy');
+  }
+
+  await mkdir(dirname(destination), { recursive: true });
+  const stage = await mkdtemp(join(dirname(destination), `.${basename(destination)}-`));
+  const hls = [
+    '-f', 'hls', '-hls_time', String(segmentSeconds), '-hls_playlist_type', 'vod',
+    '-hls_segment_type', 'fmp4', '-hls_segment_filename', 'segment-%05d.m4s', 'index.m3u8',
+  ];
+  const base = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y'];
+
+  try {
+    const videoDir = join(stage, 'video');
+    await mkdir(videoDir);
+    await run(ffmpeg, [...base, '-i', input, '-map', '0:v:0', '-an', '-c:v', 'copy', ...hls], { cwd: videoDir });
+
+    const init = await readFile(join(videoDir, 'init.mp4'));
+    const avcConfig = init.indexOf('avcC');
+    if (avcConfig < 0 || init[avcConfig + 4] !== 1) throw new Error('Missing H.264 codec configuration');
+    const codec = `avc1.${init.subarray(avcConfig + 5, avcConfig + 8).toString('hex')}`;
+    let audioBandwidth = 0;
+
+    for (const [index, voice] of renditions.entries()) {
+      const audioDir = join(stage, `audio-${index}`);
+      await mkdir(audioDir);
+      const filter = ['asetpts=PTS-STARTPTS', 'aresample=48000:async=1:first_pts=0'];
+      if (voice.offsetSeconds > 0) {
+        const delayMs = Math.round(voice.offsetSeconds * 1000);
+        filter.push('aformat=channel_layouts=stereo', `adelay=${delayMs}|${delayMs}`);
+      } else if (voice.offsetSeconds < 0) {
+        filter.push(`atrim=start=${-voice.offsetSeconds}`, 'asetpts=PTS-STARTPTS');
+      }
+      filter.push('apad', `atrim=duration=${duration}`);
+      await run(ffmpeg, [
+        ...base, '-i', voice.path, '-map', '0:a:0', '-vn', '-af', filter.join(','),
+        '-acodec', 'aac', '-b:a', '192k', '-ac', '2', ...hls,
+      ], { cwd: audioDir });
+      audioBandwidth = Math.max(audioBandwidth, await segmentBandwidth(audioDir));
+    }
+
+    const bandwidth = await segmentBandwidth(videoDir) + audioBandwidth;
+    const mediaLines = renditions.map((voice, index) =>
+      `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="voices",NAME="${voice.studio}",LANGUAGE="${voice.lang}",` +
+      `DEFAULT=${voice.isDefault ? 'YES' : 'NO'},AUTOSELECT=${voice.isDefault ? 'YES' : 'NO'},CHANNELS="2",URI="audio-${index}/index.m3u8"`,
+    );
+    await writeFile(join(stage, 'master.m3u8'), [
+      '#EXTM3U', '#EXT-X-VERSION:7', ...mediaLines,
+      `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},RESOLUTION=${video.width}x${video.height},CODECS="${codec},mp4a.40.2",AUDIO="voices"`,
+      'video/index.m3u8', '',
+    ].join('\n'));
+
+    await rename(stage, destination);
+    return {
+      masterPath: join(destination, 'master.m3u8'),
+      voices: renditions.map(({ studio, lang, isDefault }) => ({ studio_name: studio, lang, is_default: isDefault })),
+    };
+  } finally {
+    await rm(stage, { recursive: true, force: true });
+  }
+}

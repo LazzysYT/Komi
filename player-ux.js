@@ -336,7 +336,7 @@
         if (!modal || !content || !wrapper) return;
         const video = wrapper.querySelector('#animeVideoPlayer');
         const context = {
-            modal, content, video,
+            modal, content, video, customControls:!!settings.customControls,
             animeId: String(settings.animeId || ''),
             filmType: settings.filmType || '',
             userId: settings.userId || '',
@@ -368,19 +368,21 @@
         });
         bar.append(lights);
         if (video) {
-            const skip = makeButton('Пропустить заставку', 'komi-cinema-skip', 'Пропустить заставку по таймкоду серии');
-            skip.hidden = true;
-            skip.addEventListener('click', () => {
-                if (active !== context || !video.isConnected) return;
-                const intro = currentIntro(context);
-                if (!intro) { updateSkip(context); return; }
-                context.skippedOpening = true;
-                video.currentTime = intro.end;
-                showPlaybackStatus(context, 'Заставка пропущена.');
-                updateSkip(context);
-            });
-            context.skip = skip;
-            bar.append(skip);
+            if (!context.customControls) {
+                const skip = makeButton('Пропустить заставку', 'komi-cinema-skip', 'Пропустить заставку по таймкоду серии');
+                skip.hidden = true;
+                skip.addEventListener('click', () => {
+                    if (active !== context || !video.isConnected) return;
+                    const intro = currentIntro(context);
+                    if (!intro) { updateSkip(context); return; }
+                    context.skippedOpening = true;
+                    video.currentTime = intro.end;
+                    showPlaybackStatus(context, 'Заставка пропущена.');
+                    updateSkip(context);
+                });
+                context.skip = skip;
+                bar.append(skip);
+            }
             const autoNext = makeButton('⏭ Автоследующая серия', 'komi-native-autonext',
                 'Переход к следующей серии после завершения встроенного видео');
             autoNext.setAttribute('aria-pressed',String(context.autoNext));
@@ -409,7 +411,9 @@
             const summary = document.createElement('summary');
             summary.textContent = '⌨ Горячие клавиши';
             const explanation = document.createElement('p');
-            explanation.textContent = 'Пробел — пауза, ← / → — 10 сек, ↑ / ↓ — громкость, F — полный экран, M — звук, Shift+N — следующая серия.';
+            explanation.textContent = context.customControls
+                ? 'В плеере: пробел — пауза, ← / → — 5 сек, F — полный экран, M — звук. Shift+N — следующая серия.'
+                : 'Пробел — пауза, ← / → — 10 сек, ↑ / ↓ — громкость, F — полный экран, M — звук, Shift+N — следующая серия.';
             help.append(summary, explanation);
             bar.append(help);
             for (const event of ['loadedmetadata', 'durationchange', 'seeking', 'seeked', 'ended', 'emptied', 'error'])
@@ -528,7 +532,7 @@
             }
             return;
         }
-        if (event.shiftKey || !context.video || !context.video.isConnected) return;
+        if (event.shiftKey || context.customControls || !context.video || !context.video.isConnected) return;
         const video = context.video;
         switch (event.code) {
             case 'Space':

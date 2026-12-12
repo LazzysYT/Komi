@@ -103,7 +103,8 @@ function buildHomeShell() {
     next = next.replace(guestMarker, (_match,start,end)=>start+newline+'            '+guest+newline+'            '+end);
   }
   if (process.argv.includes('--check')) {
-    if (next !== html) throw new Error('First-paint markup is stale: run node scripts/build-home-shell.cjs');
+    if (next.replaceAll('\r\n','\n') !== html.replaceAll('\r\n','\n'))
+      throw new Error('First-paint markup is stale: run node scripts/build-home-shell.cjs');
   } else fs.writeFileSync(file,next);
   console.log('PASS dormant hero template matches public storefront renderer');
 }

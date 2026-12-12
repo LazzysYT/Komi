@@ -5,7 +5,7 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
-const cp=require('node:child_process');
+const {transformSync}=require('esbuild');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const names=['komi.production.css','app-main.js','komi-home-boot.js','komi-ads-loader.js','komi-watch-compact-v6.css','komi-hero-senku.css','komi-icon-rail.css','komi-pill-system.css','home-discovery.js','home-release-shelves.js','komi-home-seed.js','komi-living-profile.css','komi-shop-catalog.js','komi-shop-v3.js','komi-profile-extras-loader.js','komi-profile-extras.js','komi-profile-extras-catalog.js'];
@@ -16,11 +16,11 @@ try {
     const input=path.join(root,name),output=input+'.komi-min.tmp';
     const generated=name===startup.name;
     const original=generated?Buffer.from(startup.source):fs.readFileSync(input);
-    const sourceArgs=generated?['--loader=js','--sourcefile='+name]:[input];
-    const outputArgs=generated?[]:['--outfile='+output];
-    const result=cp.spawnSync('esbuild',[...sourceArgs,'--minify-whitespace','--target=esnext','--charset=utf8','--legal-comments=inline',...outputArgs],{encoding:'utf8',...(generated?{input:original}:{})});
-    if(result.error||result.status!==0){fs.rmSync(output,{force:true});throw result.error||new Error(name+': '+result.stderr);}
-    if(generated)fs.writeFileSync(output,result.stdout);
+    const {code}=transformSync(original.toString('utf8'),{
+      loader:name.endsWith('.css')?'css':'js',sourcefile:name,
+      minifyWhitespace:true,target:'esnext',charset:'utf8',legalComments:'inline'
+    });
+    fs.writeFileSync(output,code);
     pending.push({input,output});
     const minified=fs.readFileSync(output);
     if(name.endsWith('.js'))new vm.Script(minified.toString('utf8'),{filename:name});

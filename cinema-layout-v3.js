@@ -548,7 +548,7 @@
     context.note = note;
     if (note) controls.append(note);
 
-    if (context.video) {
+    if (context.video && !context.customControls) {
       const video = context.video;
       const play = button('','komi-cinema-bigplay','Воспроизвести видео');
       const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');

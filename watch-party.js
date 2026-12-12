@@ -13,13 +13,19 @@ async function partyCall(action, roomId = null, args = {}) {
     return data;
 }
 
-function partyOptions(anime) {
-    const options = (Array.isArray(anime?.episodes) ? anime.episodes : []).flatMap((episode, index) => {
+function partyOptions(anime, streamRows = []) {
+    const catalog = Array.isArray(anime?.episodes) ? anime.episodes : [];
+    const streamCatalog = streamRows.length ? window.KomiStreams.catalogEpisodes(catalog,streamRows,anime.id) : null;
+    const options = (streamCatalog?.episodes || catalog).flatMap((episode, index) => {
+        if (!episode) return [];
+        const season = KomiPlayerCore.episodeSeason(episode);
+        const number = KomiPlayerCore.episodeNumber(episode) || index + 1;
+        const streamEpisode = streamCatalog?.streamFor(episode, season);
         // Some catalog rows still have a plain episode.url rather than sources.
         const named = episode?.sources && typeof episode.sources === 'object' && !Array.isArray(episode.sources)
             ? Object.entries(episode.sources) : [];
         const entries = named.length ? named : [['Основной источник', episode?.url]];
-        return entries.flatMap(([source, rawUrl]) => {
+        const existing = entries.flatMap(([source, rawUrl]) => {
             const {kind, url} = KomiPlayerCore.source(rawUrl);
             if (!url) return [];
             // Legacy imports contain a fake "Kodik (Ожидает ссылки)" source
@@ -34,6 +40,12 @@ function partyOptions(anime) {
                 label: `Сезон ${Number(episode.season) || 1} · Серия ${Number(episode.number) || index + 1} · ${source} · ${synchronized ? 'Полная синхронизация' : 'Без общей паузы'}`
             }];
         });
+        if (streamEpisode) {
+            const source = window.KomiStreams.sourceName;
+            existing.unshift({episode:index, season, number, source, url:streamEpisode.master_m3u8_url, streamEpisode,
+                synchronized:true, kind:'video', label:`Сезон ${season} · Серия ${number} · ${source} · Полная синхронизация`});
+        }
+        return existing;
     });
     // Prefer controllable HTML5/HLS playback in each episode, but keep all
     // existing iframe sources available instead of silently removing series.
@@ -332,9 +344,12 @@ async function createWatchPartyFromAnime(animeId, name = '', privateRoom = false
     try { await ensureKomiAnimeDetails(selectedAnime); }
     catch (error) { alert('Не удалось загрузить серии: ' + error.message); return; }
     if (generation !== partyGeneration) return;
-    const options = partyOptions(selectedAnime);
+    const streamRows = window.KomiStreams ? await window.KomiStreams.read(_supabase,selectedAnime) : [];
+    if (generation !== partyGeneration) return;
+    const options = partyOptions(selectedAnime,streamRows);
     const episodeOptions = episodeIndex === null ? options : options.filter(item => item.episode === episodeIndex);
-    const initial = episodeOptions.find(item => item.source === source) || episodeOptions[0];
+    const initial = episodeOptions.find(item => item.source === source) ||
+        (source !== window.KomiStreams?.sourceName ? episodeOptions[0] : null);
     if (!initial) {
         alert('У этого аниме пока нет доступных источников для совместного просмотра.');
         return;
@@ -445,6 +460,7 @@ async function enterParty(room) {
         }
     }
     if (!isActive()) return;
+    const streamRowsRequest = window.KomiStreams?.read(_supabase,anime);
     let initialMembers=[];
     try { initialMembers=await partyPresenceCall(room.id); }
     catch(error){
@@ -454,7 +470,9 @@ async function enterParty(room) {
         return;
     }
     if (!isActive()) return;
-    const options = partyOptions(anime);
+    const streamRows = await streamRowsRequest || [];
+    if (!isActive()) return;
+    const options = partyOptions(anime,streamRows);
 
     partyPanel(`
         <div class="komi-party-shell">
@@ -479,7 +497,7 @@ async function enterParty(room) {
             </div>
             <div class="komi-party-room-layout">
                 <section class="komi-party-screen-panel" aria-label="Видеоплеер совместного просмотра">
-                    <div class="komi-party-video-frame" id="partyPlayerFrame"><div class="komi-party-reactions-overlay" id="partyReactionsOverlay" aria-hidden="true"></div><video id="partyVideoElement" style="width:100%;height:100%" playsinline preload="metadata" ${host ? 'controls' : ''}></video><iframe id="partyEmbedElement" title="Внешний видеоплеер" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay;fullscreen;picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:none"></iframe></div>
+                    <div class="komi-party-video-frame" id="partyPlayerFrame"><div class="komi-party-reactions-overlay" id="partyReactionsOverlay" aria-hidden="true"></div><div id="komiPartyStream" hidden></div><video id="partyVideoElement" style="width:100%;height:100%" playsinline preload="metadata" ${host ? 'controls' : ''}></video><iframe id="partyEmbedElement" title="Внешний видеоплеер" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay;fullscreen;picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:none"></iframe></div>
                     <p id="partyStatus" role="status"></p>
                     <p id="partySyncMode" class="komi-party-sync-notice" role="status" aria-live="polite"></p>
                     <div class="komi-party-source-panel">
@@ -526,7 +544,27 @@ async function enterParty(room) {
             </div>
         </div>
     `, true);
-    const video = document.getElementById('partyVideoElement');
+    const fallbackVideo = document.getElementById('partyVideoElement');
+    const streamSurface = document.getElementById('komiPartyStream');
+    let video = fallbackVideo;
+    let streamPlayer = null;
+    const roomTime = () => streamPlayer?.getCurrentTime() ?? video.currentTime;
+    const pauseRoomVideo = () => streamPlayer ? streamPlayer.pause({silent:true}) : video.pause();
+    const seekRoomVideo = (time) => {
+        if (streamPlayer) streamPlayer.seekTo(time,{silent:true});
+        else video.currentTime = time;
+    };
+    async function playRoomVideo() {
+        if (streamPlayer) return (await streamPlayer.play({silent:true})) === true;
+        try { await video.play(); return true; }
+        catch { return false; }
+    }
+    function clearRoomStream() {
+        window.KomiStreams?.unmount(streamSurface);
+        streamSurface.hidden = true;
+        streamPlayer = null;
+        video = fallbackVideo;
+    }
     const embed = document.getElementById('partyEmbedElement');
     const status = document.getElementById('partyStatus');
     const syncMode = document.getElementById('partySyncMode');
@@ -1024,7 +1062,8 @@ async function enterParty(room) {
             status.textContent = 'Этот источник отсутствует в вашем каталоге.';
             loadedOption = null;
             mediaReady = mediaFailed = false;
-            disposeKomiMedia(video);
+            clearRoomStream();
+            disposeKomiMedia(fallbackVideo);
             embed.removeAttribute('src');
             syncMode.dataset.mode = 'missing';
             refreshSyncBadge();
@@ -1036,15 +1075,34 @@ async function enterParty(room) {
             loadedOption = option;
             mediaReady = mediaFailed = false;
             const external = option.kind === 'iframe';
-            video.pause();
-            video.style.display = external ? 'none' : 'block';
+            clearRoomStream();
+            disposeKomiMedia(fallbackVideo);
+            fallbackVideo.style.display = external || option.streamEpisode ? 'none' : 'block';
             embed.style.display = external ? 'block' : 'none';
             if (external) {
-                disposeKomiMedia(video);
                 embed.src = option.url;
             } else {
                 embed.removeAttribute('src');
-                attachKomiMedia(video, option.url, () => markMediaError(option));
+                if (option.streamEpisode) {
+                    const streams = window.KomiStreams;
+                    void streams.load().then(module => {
+                        if (!isActive() || loadedOption !== option) return;
+                        if (!module.hasSource(option.streamEpisode)) throw Error('Invalid stream source');
+                        streamSurface.hidden = false;
+                        streamPlayer = streams.mount(module,streamSurface,{
+                            episode:option.streamEpisode, title:'Видеоплеер Watch Party',
+                            locked:!host, lockSpeed:true,
+                            onPlay:publishRoomVideo, onPause:publishRoomVideo, onSeek:publishRoomVideo,
+                            onVideo(target) { video = target; bindRoomVideo(target,true); },
+                            onError:() => markMediaError(option)
+                        });
+                    }).catch(() => {
+                        if (!isActive() || loadedOption !== option) return;
+                        clearRoomStream();
+                        fallbackVideo.style.display = 'block';
+                        attachKomiMedia(fallbackVideo, option.url, () => markMediaError(option));
+                    });
+                } else attachKomiMedia(fallbackVideo, option.url, () => markMediaError(option));
             }
             if (external) switchingSource = false;
         }
@@ -1055,18 +1113,20 @@ async function enterParty(room) {
             return;
         }
         setRoomControls(option);
-        if (host || video.readyState < 1) return;
+        if (host || !mediaReady || video.readyState < 1) return;
         const elapsed = state.playing ? Math.max(0, Date.parse(state.server_now) - Date.parse(state.changed_at) + performance.now() - sampleAt) / 1000 : 0;
         const desired = Math.min(video.duration || Infinity, Number(state.position) + elapsed);
         // Ignore network jitter during playback; correct only meaningful drift.
         // Paused rooms use a slightly tighter bound for repeatable seeks.
-        if (Number.isFinite(desired) && Math.abs(video.currentTime - desired) > (state.playing ? 1.75 : 0.5))
-            video.currentTime = desired;
+        if (Number.isFinite(desired) && Math.abs(roomTime() - desired) > (state.playing ? 1.75 : 0.5))
+            seekRoomVideo(desired);
         if (!state.playing) {
-            video.pause();
+            pauseRoomVideo();
             unlock.hidden = true;
         } else if (video.paused) {
-            video.play().then(() => { unlock.hidden = true; }).catch(() => { unlock.hidden = false; });
+            void playRoomVideo().then(played => {
+                if (isActive() && loadedOption === option) unlock.hidden = played;
+            });
         }
     }
 
@@ -1095,7 +1155,7 @@ async function enterParty(room) {
             if(navigator.onLine===false) return;
             const heartbeat = host && (!partyHeartbeat || performance.now() - partyHeartbeat > 15000);
             if (heartbeat && loadedOption?.kind === 'video' && !switchingSource && video.readyState >= 1) {
-                publish(loadedOption, video.currentTime, !video.paused && !video.ended && video.readyState >= 3);
+                publish(loadedOption, roomTime(), !video.paused && !video.ended && video.readyState >= 3);
                 await partyWrites;
             }
             const requestAt = performance.now();
@@ -1134,14 +1194,13 @@ async function enterParty(room) {
             roomOnline = false;
             refreshSyncBadge();
             status.textContent = 'Связь с комнатой: ' + error.message;
-            if (!host && loadedOption?.kind !== 'iframe') video.pause();
+            if (!host && loadedOption?.kind !== 'iframe') pauseRoomVideo();
         } finally {
             sampling = false;
             if (isActive()) partyTimer = setTimeout(poll, host ? 3000 : 900);
         }
     }
 
-    video.onerror = () => markMediaError(loadedOption);
     function onMediaReady() {
         if (!isActive() || loadedOption?.kind !== 'video' || video.readyState < 1) return false;
         mediaReady = true;
@@ -1150,6 +1209,27 @@ async function enterParty(room) {
         refreshSyncBadge();
         return true;
     }
+    function publishRoomVideo(event) {
+        if (!host || !isActive() || switchingSource || loadedOption?.kind !== 'video' || video.readyState < 1) return;
+        publish(loadedOption,roomTime(),!video.paused && !video.ended && event !== 'waiting' && video.readyState >= 3);
+    }
+    function bindRoomVideo(target, custom = false) {
+        target.onerror = () => { if (target === video) markMediaError(loadedOption); };
+        target.onloadedmetadata = () => {
+            if (target !== video || !onMediaReady()) return;
+            if (!host) { applyState(latestState); return; }
+            const initialPosition = Math.min(Number(latestState.position) || 0, video.duration || Infinity);
+            if (initialPosition > 0) seekRoomVideo(initialPosition);
+            publish(loadedOption,initialPosition,false);
+        };
+        if (host) {
+            const events = custom ? ['playing','waiting','ended'] : ['playing','pause','seeked','waiting','ended'];
+            for (const event of events) target.addEventListener(event, () => {
+                if (target === video) publishRoomVideo(event);
+            });
+        }
+    }
+    bindRoomVideo(fallbackVideo);
     if (host) {
         const episodes = new Map();
         for (const option of options) if (!episodes.has(option.episode)) episodes.set(option.episode,option);
@@ -1165,18 +1245,6 @@ async function enterParty(room) {
             chooseOption(next.find(option=>option.source===loadedOption?.source)||next[0]);
         };
         dubbing.onchange = () => chooseOption(selectedOption());
-        for (const event of ['playing', 'pause', 'seeked', 'waiting', 'ended']) {
-            video.addEventListener(event, () => {
-                if (!isActive() || switchingSource || loadedOption?.kind !== 'video' || video.readyState < 1) return;
-                publish(loadedOption, video.currentTime, !video.paused && !video.ended && event !== 'waiting' && video.readyState >= 3);
-            });
-        }
-        video.onloadedmetadata = () => {
-            if (onMediaReady()) {
-                if (latestState.position > 0) video.currentTime = Math.min(latestState.position, video.duration || Infinity);
-                publish(loadedOption, video.currentTime, false);
-            }
-        };
         const friendList = document.getElementById('partyFriendsList');
         if (friendList && currentUser?.authUserId) {
             // Only confirmed Supabase friendships; legacy local friend names are not trusted.
@@ -1257,7 +1325,6 @@ async function enterParty(room) {
             } catch (error) { status.textContent = error.message; }
         };
     } else {
-        video.onloadedmetadata = () => { if (onMediaReady()) applyState(partyRoom); };
         unlock.onclick = () => { if (isActive()) applyState(partyRoom); };
     }
     applyState(room);
@@ -1278,11 +1345,12 @@ async function enterParty(room) {
         if (!isActive()) return;
         roomOnline = false;
         refreshSyncBadge();
-        if (!host && loadedOption?.kind !== 'iframe') video.pause();
+        if (!host && loadedOption?.kind !== 'iframe') pauseRoomVideo();
     };
     window.addEventListener('online', reconnect);
     window.addEventListener('offline', markOffline);
     partyConnectionCleanup = () => {
+        clearRoomStream();
         window.removeEventListener('online', reconnect);
         window.removeEventListener('offline', markOffline);
         partyConnectionCleanup = null;
