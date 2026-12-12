@@ -9,6 +9,8 @@ try { ({chromium} = require('playwright')); } catch {}
 
 const site = 'https://komianime.online';
 const root = path.resolve(__dirname, '..');
+const supabaseSdk = process.env.KOMI_TEST_SUPABASE_SDK ||
+  path.join(root,'node_modules','@supabase','supabase-js','dist','umd','supabase.js');
 const now = new Date('2026-12-01T18:00:00Z');
 const firstAiring = Date.parse('2026-12-01T20:30:00Z');
 const secondAiring = Date.parse('2026-12-01T22:30:00Z');
@@ -40,10 +42,11 @@ test('schedule opens directly, filters by local day and retains known dates afte
       lastEpisodeNumber:7, lastEpisodeSeason:2, lastEpisodeAddedAt:'2026-12-01T15:00:00Z'}}
   ];
   try {
-    for (const width of [375,768,1440]) {
+    for (const width of [320,375,768,1440]) {
       const page = await browser.newPage({viewport:{width,height:900}, timezoneId:'Europe/Kyiv'});
       await page.clock.setFixedTime(now);
       let requests = 0;
+      let emptyResponse = false;
       const posterRequests = [];
       await page.route('**/*', async route => {
         const url = new URL(route.request().url());
@@ -58,7 +61,7 @@ test('schedule opens directly, filters by local day and retains known dates afte
         if (url.hostname === 'graphql.anilist.co') {
           ++requests;
           if (requests === 2) return route.fulfill({status:503});
-          const entries = [[41,firstAiring,9],[42,secondAiring,5]].map(([id, at, episode]) =>
+          const entries = (emptyResponse ? [] : [[41,firstAiring,9],[42,secondAiring,5]]).map(([id, at, episode]) =>
             ({airingAt:at / 1000, episode, media:{idMal:id, isAdult:false}}));
           return route.fulfill({json:{data:{Page:{pageInfo:{hasNextPage:false}, airingSchedules:entries}}}});
         }
@@ -67,8 +70,7 @@ test('schedule opens directly, filters by local day and retains known dates afte
           return route.fulfill({json:first ? catalog : []});
         }
         if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/@supabase/supabase-js@')) {
-          const sdk = process.env.KOMI_TEST_SUPABASE_SDK;
-          return sdk ? route.fulfill({path:sdk, contentType:'application/javascript'}) : route.continue();
+          return route.fulfill({path:supabaseSdk, contentType:'application/javascript'});
         }
         if (url.origin !== site) return route.abort();
         if (url.pathname === '/schedule') return route.fulfill({body:response('GET').body, contentType:'text/html'});
@@ -150,14 +152,15 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.equal(await fresh.getAttribute('data-komi-lazy-src'),null);
       await page.goBack();
       await shell.getByRole('heading', {name:'Календарь серий'}).waitFor();
+      emptyResponse=true;
+      const emptyRefresh=page.waitForResponse(reply=>new URL(reply.url()).hostname==='graphql.anilist.co' && reply.ok());
+      await shell.getByRole('button',{name:'Обновить'}).click();
+      await emptyRefresh;
+      await airings.getByRole('link').first().waitFor({state:'hidden'});
       await page.locator('.komi-journey-brand').click();
       await page.waitForURL(site + '/');
       // A week with no dates includes neither an empty filter bar nor the
-      // large retry panel. Exercise the actual home renderer and loaded CSS.
-      await page.evaluate(() => {
-        const storefront=document.querySelector('.komi-home-storefront');
-        window.KomiHomeReleases.updateUpcoming(storefront,{animeList:[]});
-      });
+      // large retry panel after a successful empty upstream response.
       const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
       await notice.getByRole('status').filter({hasText:'Расписание ближайших серий обновляется автоматически'}).waitFor();
       assert.equal(await notice.getByRole('button').count(),0);

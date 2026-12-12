@@ -78,6 +78,7 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
     const body = [];
     for await (const chunk of request) body.push(chunk);
     if (request.method === 'PUT') {
+      assert.equal(request.headers['x-amz-security-token'],'test-session');
       requests.push(request.url);
       uploads.set(request.url, { body: Buffer.concat(body), type: request.headers['content-type'] });
       response.end();
@@ -96,7 +97,7 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
   const address = `http://127.0.0.1:${server.address().port}`;
   const env = {
     MEDIA_S3_BUCKET: 'test', MEDIA_S3_ENDPOINT: address, MEDIA_S3_ACCESS_KEY: 'test-access',
-    MEDIA_S3_SECRET_KEY: 'test-secret', MEDIA_CDN_PUBLIC_URL: 'https://media.example/cdn/',
+    MEDIA_S3_SECRET_KEY: 'test-secret', MEDIA_S3_SESSION_TOKEN: 'test-session', MEDIA_CDN_PUBLIC_URL: 'https://media.example/cdn/',
     SUPABASE_URL: address, SUPABASE_SERVICE_ROLE_KEY: 'test-service-role',
   };
   const job = { videoPath, voices, subtitles: [{ label: 'Русские', path: subPath }],

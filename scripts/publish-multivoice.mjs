@@ -106,6 +106,7 @@ function objectStorage(env) {
     credentials: {
       accessKeyId: required(env, 'MEDIA_S3_ACCESS_KEY'),
       secretAccessKey: required(env, 'MEDIA_S3_SECRET_KEY'),
+      sessionToken: env.MEDIA_S3_SESSION_TOKEN?.trim() || undefined,
     },
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
@@ -135,16 +136,16 @@ function objectStorage(env) {
 }
 
 function sftpStorage(env) {
-  const remoteRoot = required(env, 'MEDIA_SFTP_REMOTE_ROOT');
+  const remoteRoot = env.MEDIA_SFTP_REMOTE_DIR?.trim() || required(env, 'MEDIA_SFTP_REMOTE_ROOT');
   const fingerprint = required(env, 'MEDIA_SFTP_HOST_FINGERPRINT').replace(/^SHA256:/, '').replace(/=+$/, '');
   if (!posix.isAbsolute(remoteRoot) || !/^[A-Za-z0-9+/]{43}$/.test(fingerprint)) {
     throw new Error('Set an absolute MEDIA_SFTP_REMOTE_ROOT and the SSH server SHA256 fingerprint');
   }
-  const keyFile = env.MEDIA_SFTP_PRIVATE_KEY_PATH?.trim();
+  const keyFile = env.MEDIA_SFTP_KEY_PATH?.trim() || env.MEDIA_SFTP_PRIVATE_KEY_PATH?.trim();
   const credentials = {
     host: required(env, 'MEDIA_SFTP_HOST'),
     port: integer(env.MEDIA_SFTP_PORT || '22', 'MEDIA_SFTP_PORT', { min: 1, max: 65535 }),
-    username: required(env, 'MEDIA_SFTP_USERNAME'),
+    username: env.MEDIA_SFTP_USER?.trim() || required(env, 'MEDIA_SFTP_USERNAME'),
     hostVerifier: key => createHash('sha256').update(key).digest('base64').replace(/=+$/, '') === fingerprint,
   };
   if (!keyFile) credentials.password = required(env, 'MEDIA_SFTP_PASSWORD');
