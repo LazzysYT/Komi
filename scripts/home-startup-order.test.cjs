@@ -18,6 +18,7 @@ function fixture({route='home',ready=false,withImage=false,seeded=false,directTi
   const context={
     window:Object.assign(events,{KomiHeroDaily:{firstImage:{ready,promise}}}),
     document:{querySelector:selector=>selector.includes('komi-watch-entry-id')?(seededWatch||targetedWatch?{content:'52991'}:null):image},currentView:route,
+    useInitialHomeFeed:false,canonicalWatchEntry:seededWatch||targetedWatch?'52991':null,
     komiHomePreviewCatalog:[{id:'61316'}],komiRouteView:()=>route,
     komiCatalogFirstCards:seeded?[{id:'61316'}]:null,komiHomeCatalogReady:false,
     komiCatalogIsDefaultBrowse:()=>true,komiStartCatalogFromSeed:null,
