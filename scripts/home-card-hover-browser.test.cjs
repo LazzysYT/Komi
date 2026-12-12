@@ -85,6 +85,11 @@ test('home title and episode cards do not underline their names, retaining click
       assert.equal(await title.locator('small').textContent(), '2026 · Сериал · 9 сер.');
       assert.equal(await title.getAttribute('href'), '/anime/45211');
       assert.equal(await episode.getAttribute('href'), '/anime/45211');
+      const article = page.locator('[data-komi-home-card]');
+      const overlay = article.locator('.komi-poster-overlay');
+      assert.equal(await overlay.locator('button').count(),0,'initial poster does not mount Play');
+      await title.hover();
+      assert.equal(await overlay.locator('button').count(),0,'pointer hover does not mount Play');
       const episodeWatch = page.locator('.komi-home-updated .komi-release-watch');
       assert.equal(await episodeWatch.getAttribute('href'), '/anime/45211?episode=9#player');
       assert.equal(await episodeWatch.isVisible(), false);
@@ -106,15 +111,12 @@ test('home title and episode cards do not underline their names, retaining click
       const all = page.getByRole('link', { name: 'Все обновления' });
       await all.hover();
       assert.equal(await all.evaluate(decoration), 'underline');
-      const article = page.locator('[data-komi-home-card]');
       const watch = article.getByRole('button', { name: 'Смотреть: Монолог фармацевта 3', includeHidden: true });
-      const overlay = article.locator('.komi-poster-overlay');
       const opacity = () => overlay.evaluate(el=>getComputedStyle(el).opacity);
       const add = article.getByRole('button', { name: 'Войти, чтобы добавить в список: Монолог фармацевта 3' });
       assert.equal(await opacity(), '0');
       await title.hover();
       assert.equal(await opacity(), '0');
-      assert.equal(await article.locator('.komi-poster-overlay > *').count(), 0, 'pointer hover does not mount a watch control');
       assert.equal(await article.locator('.komi-poster-details').count(), 0);
       assert.equal(await article.getByRole('link').count(), 1, 'the title link is not repeated in the overlay');
       await add.click();
