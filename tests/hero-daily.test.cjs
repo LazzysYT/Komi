@@ -295,3 +295,19 @@ test('cosmetics promote on shop/profile and homepage intent while home motion ac
  f.scope.komiActivateHomeBaseStyles();
  assert.equal(cosmetics.media,'all','Warm off-route sheets apply with the full base on intent');
 });
+
+test('profile cosmetics wait on guest home and activate for a verified account',()=>{
+ for (const authenticatedFirst of [false,true]) {
+  const f=bootFixture();
+  const living = new BootNode('link',{'data-komi-deferred-style':'living'});
+  living.media='print'; f.head.append(living);
+  if (authenticatedFirst) f.scope.komiActivateVerifiedAvatarStyle();
+  f.stylesheetLoaded(living);
+  assert.equal(living.media,authenticatedFirst?'all':'print');
+  if (!authenticatedFirst) {
+   living.sheet={};
+   f.scope.komiActivateVerifiedAvatarStyle();
+   assert.equal(living.media,'all');
+  }
+ }
+});

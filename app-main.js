@@ -2314,6 +2314,7 @@ async function komiLoadCatalogPages() {
             window.KomiComments?.refreshAuth?.();
             const area = document.getElementById('userHeaderArea');
             const authenticated = Boolean(currentUser?.authUserId);
+            if (authenticated) window.komiActivateVerifiedAvatarStyle?.();
             const avatar = currentUser ? komiResolveAccountAvatar() : '';
             const headerAccount = document.getElementById('komiJourneyAccount');
             if (headerAccount) {
