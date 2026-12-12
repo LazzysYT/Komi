@@ -156,7 +156,7 @@ test('unknown metrics stay unavailable while verified zero stays numeric and acc
 
 test('opening another profile clears private folder and search state while reopening the same one preserves it',()=>{
   const app=read('app-main.js');
-  const start=app.indexOf('function openProfile(username) {');
+  const start=app.indexOf('function komiPublicProfileRoute(handle) {');
   const end=app.indexOf('async function komiCopyProfileLink()',start);
   assert.ok(start>0&&end>start);
   const routes=[];

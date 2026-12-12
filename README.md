@@ -4,6 +4,8 @@
 
 Установите зависимости через `npm ci` и добавьте FFmpeg и FFprobe в `PATH`. Заполните серверный `.env` по образцу `.env.example`. Для S3, R2, B2 или MinIO укажите `MEDIA_S3_*` и публичный HTTPS-адрес `MEDIA_CDN_PUBLIC_URL`. Для B2 и MinIO задайте регион бакета. Для SFTP выберите `MEDIA_UPLOAD_TRANSPORT=sftp`, заполните `MEDIA_SFTP_*` и укажите публичный HTTPS-адрес корня, соответствующего `MEDIA_SFTP_REMOTE_ROOT`.
 
+Для S3-совместимого Supabase Storage с авторизацией по сессионному токену укажите серверный JWT в `MEDIA_S3_SESSION_TOKEN`. Бакет должен принимать плейлисты, MP4, сегменты HLS и текстовые ASS-файлы.
+
 ```bash
 npm run publish:episode -- --shikimori-id 12345 --anime-id 12345 --episode 1 --video "episode.mp4" --voice "Студийная Банда:band.mkv:0" --voice "Оригинал:original.mkv:-250" --sub "Русские:episode.ass" --op-start 5 --op-end 88
 ```

@@ -2181,6 +2181,10 @@ async function komiLoadCatalogPages() {
             if (openingCatalog) window.scrollTo({top:0,behavior:'instant'});
         }
 
+        function komiPublicProfileRoute(handle) {
+            return '/profile?profile=' + encodeURIComponent(handle);
+        }
+
         function openProfile(username) {
             globalThis.komiProfilePreviewOwner=null;
             const handle = String(username || currentUser?.username || '').trim();
@@ -2198,7 +2202,7 @@ async function komiLoadCatalogPages() {
             currentView = 'profile';
             document.documentElement.dataset.komiShopRoute = 'false';
             const isOwn = currentUser?.username === handle;
-            const route = isOwn ? '/profile' : '/profile?profile=' + encodeURIComponent(handle);
+            const route = isOwn ? '/profile' : komiPublicProfileRoute(handle);
             if (location.pathname + location.search + location.hash !== route) history.pushState(null, '', route);
             profileTargetUser = handle;
             render(); // header updates inside render()
@@ -2210,8 +2214,7 @@ async function komiLoadCatalogPages() {
                 komiStatusFeedback('Не удалось подготовить ссылку на профиль.');
                 return;
             }
-            const link = new URL('/profile', location.origin);
-            link.searchParams.set('profile', handle);
+            const link = new URL(komiPublicProfileRoute(handle), location.origin);
             try {
                 if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
                 await navigator.clipboard.writeText(link.href);
