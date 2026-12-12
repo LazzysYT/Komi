@@ -74,9 +74,28 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
 
   const uploads = new Map();
   const requests = [];
+  let listed = 0;
+  let leases = 0;
   const server = createServer(async (request, response) => {
     const body = [];
     for await (const chunk of request) body.push(chunk);
+    if (request.method === 'GET' && new URL(request.url,'http://localhost').searchParams.get('list-type') === '2') {
+      listed++;
+      response.setHeader('content-type','application/xml');
+      response.end('<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>existing.m4s</Key><Size>42</Size></Contents></ListBucketResult>');
+      return;
+    }
+    if (request.method === 'POST' && /\/rpc\/(acquire|release)_media_upload_slot$/.test(request.url)) {
+      const {p_bucket,p_lease_id} = JSON.parse(Buffer.concat(body));
+      assert.equal(p_bucket,'test');
+      assert.match(p_lease_id,/^[a-f0-9-]{36}$/);
+      const acquire = request.url.includes('acquire');
+      leases += acquire ? 1 : -1;
+      assert.equal(leases,acquire ? 1 : 0);
+      response.setHeader('content-type','application/json');
+      response.end(acquire ? 'true' : 'null');
+      return;
+    }
     if (request.method === 'PUT') {
       assert.equal(request.headers['x-amz-security-token'],'test-session');
       requests.push(request.url);
@@ -98,6 +117,7 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
   const env = {
     MEDIA_S3_BUCKET: 'test', MEDIA_S3_ENDPOINT: address, MEDIA_S3_ACCESS_KEY: 'test-access',
     MEDIA_S3_SECRET_KEY: 'test-secret', MEDIA_S3_SESSION_TOKEN: 'test-session', MEDIA_CDN_PUBLIC_URL: 'https://media.example/cdn/',
+    MEDIA_MAX_STORAGE_GB:'0.001',
     SUPABASE_URL: address, SUPABASE_SERVICE_ROLE_KEY: 'test-service-role',
   };
   const job = { videoPath, voices, subtitles: [{ label: 'Русские', path: subPath }],
@@ -112,4 +132,10 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
   assert.equal(requests.at(-1).p_episode.master_m3u8_url, published.master);
   assert.equal(requests.at(-1).p_voices.length, 3);
   assert.equal(requests.at(-1).p_subtitles[0].label, 'Русские');
+  const files = uploads.size;
+  await assert.rejects(publishEpisode(job, {...env,MEDIA_MAX_STORAGE_GB:'0.0000001'}),
+    /would exceed MEDIA_MAX_STORAGE_GB/);
+  assert.equal(uploads.size,files);
+  assert.equal(listed,2);
+  assert.equal(leases,0);
 });
