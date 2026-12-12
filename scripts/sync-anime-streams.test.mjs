@@ -18,6 +18,7 @@ function fixtureWorker() {
         } }) };
       },
       async rpc(name, {p_episode, p_voices}) {
+        if (name === 'stream_catalog_metadata') return {data:[]};
         assert.equal(name, 'publish_anime_episode');
         const key = `${p_episode.anime_id}/${p_episode.episode_number}`;
         assert.notEqual(rows.get(key)?.source_type, 'self_hosted');
@@ -43,6 +44,25 @@ function fixtureWorker() {
 const release = (id, shikimoriId) => ({ id, shikimori: {id: shikimoriId} });
 const episode = (ordinal) => ({
   ordinal, hls_720: `https://source.example/${ordinal}.m3u8`, opening: {start: 5, stop: 27},
+});
+
+test('full catalog visits every page without the backfill ranking and skips distribution-blocked releases', async () => {
+  const {worker} = fixtureWorker();
+  const requests = [];
+  const getJson = async (_base, route, query) => {
+    if (route === 'anime/catalog/releases') {
+      assert.deepEqual(query,{page:query.page});
+      requests.push(query.page);
+      return {data:[{...release(11,501),is_blocked_by_copyrights:true},release(20 + query.page,502 + query.page)],
+        meta:{pagination:{total_pages:3}}};
+    }
+    requests.push(route);
+    assert.notEqual(route,'anime/releases/11');
+    return {episodes:[episode(1)]};
+  };
+  const summary = await syncAnimeStreams(worker,{getJson,fullCatalog:true});
+  assert.equal(summary.published,3);
+  assert.deepEqual(requests,[1,'anime/releases/21',2,'anime/releases/22',3,'anime/releases/23']);
 });
 
 test('the default run only reads the recent release window and its episode details', async () => {

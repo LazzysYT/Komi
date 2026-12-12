@@ -7,6 +7,7 @@ import { parseArgs, parseEnv } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import cron from 'node-cron';
 import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
+import { exactMetadataMatch, providerMetadata, readCatalogMetadata, reconcileSeasonLinks } from './stream-season-match.mjs';
 
 export { buildMultiVoiceHls };
 
@@ -90,7 +91,7 @@ function retryAfterMs(value) {
   return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
 }
 
-export function createProviderReader({ pace = false, request = fetch, wait = sleep } = {}) {
+export function createProviderReader({ pace = false, interval, request = fetch, wait = sleep } = {}) {
   let nextDelay = 0;
   return async (base, route, query = {}) => {
     const url = new URL(route, `${base.replace(/\/+$/, '')}/`);
@@ -98,7 +99,7 @@ export function createProviderReader({ pace = false, request = fetch, wait = sle
     const attempts = 4;
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (nextDelay) await wait(nextDelay);
-      nextDelay = pace ? randomInt(400, 601) : 0;
+      nextDelay = interval ?? (pace ? randomInt(400, 601) : 0);
       try {
         const response = await request(url, { signal: AbortSignal.timeout(12_000) });
         if (response.ok) return await response.json();
@@ -108,7 +109,7 @@ export function createProviderReader({ pace = false, request = fetch, wait = sle
         await response.body?.cancel();
         throw error;
       } catch (error) {
-        const transient = retryableStatuses.has(error.status) ||
+        const transient = retryableStatuses.has(error.status) || (error.status >= 500 && error.status <= 599) ||
           ['TypeError', 'AbortError', 'TimeoutError'].includes(error.name);
         if (!transient || attempt + 1 === attempts) throw error;
         nextDelay = Math.max(nextDelay, error.retryAfter || 0, 750 * 2 ** attempt + randomInt(0, 251));
@@ -213,25 +214,29 @@ async function currentUpdates(getJson, base, limit) {
 }
 
 function playableReleases(releases, getJson, base) {
-  return releases.map((release) => ({
+  return releases.filter(release => !release.is_blocked_by_copyrights && !release.is_blocked_by_geo).map((release) => ({
     ...normalizeRelease(release, false),
+    metadata: release,
     load: async () => normalizeRelease(await getJson(base, `anime/releases/${release.id}`), false),
   })).filter((release) => release.releaseId);
 }
 
-async function* popularUpdates(getJson, base, pages) {
+async function* popularUpdates(getJson, base, pages, fullCatalog) {
   const seen = new Set();
   for (let page = 1; page <= pages; page++) {
-    const result = await getJson(base, 'anime/catalog/releases', { page, 'f[sorting]': 'RATING_DESC' });
+    const result = await getJson(base, 'anime/catalog/releases', fullCatalog ? {page} : { page, 'f[sorting]': 'RATING_DESC' });
     if (!Array.isArray(result?.data)) throw new Error(`Unexpected AniLiberty catalog response on page ${page}`);
     if (!result.data.length) return;
+    const total = Number(result.meta?.pagination?.total_pages);
+    if (fullCatalog && (!Number.isSafeInteger(total) || total < page))
+      throw new Error(`Missing AniLiberty pagination metadata on page ${page}`);
     for (const release of playableReleases(result.data, getJson, base)) {
       if (seen.has(release.releaseId)) continue;
       seen.add(release.releaseId);
       yield release;
     }
-    console.info(`AniLiberty backfill: processed page ${page}/${pages}`);
-    if (page >= Number(result.meta?.pagination?.total_pages)) return;
+    console.info(`AniLiberty ${fullCatalog ? 'catalog' : 'backfill'}: processed page ${page}/${Math.min(total || pages, pages)}`);
+    if (page >= total) return;
   }
 }
 
@@ -257,16 +262,20 @@ async function publishProviderEpisode(worker, siteAnime, { number, variants, op_
 
 let legacyRetired = false;
 
-export async function syncAnimeStreams(worker = createWorker(), { pages, getJson = createProviderReader({ pace: !!pages }) } = {}) {
+export async function syncAnimeStreams(worker = createWorker(), {
+  pages, fullCatalog = false, reconcileOnly = false,
+  getJson = createProviderReader({ pace: !!pages, interval: fullCatalog ? 400 : undefined }),
+} = {}) {
   const mode = process.env.ANILIBRIA_API_MODE || 'v1';
   const legacyBase = process.env.ANILIBRIA_API_URL || 'https://api.anilibria.tv/v3/';
   const currentBase = process.env.ANILIBRIA_V1_API_URL || 'https://api.anilibria.app/api/v1/';
   const limit = positiveId(process.env.ANILIBRIA_SYNC_LIMIT || 12);
-  if (!pages && (!limit || !['auto', 'v3', 'v1'].includes(mode))) throw new Error('Invalid AniLibria source configuration');
+  const catalogPass = fullCatalog || Boolean(pages);
+  if (!catalogPass && (!limit || !['auto', 'v3', 'v1'].includes(mode))) throw new Error('Invalid AniLibria source configuration');
   const catalog = catalogConfig();
 
   let releases;
-  if (!pages && (mode === 'v3' || (mode === 'auto' && !legacyRetired))) {
+  if (!catalogPass && (mode === 'v3' || (mode === 'auto' && !legacyRetired))) {
     try {
       releases = await legacyUpdates(getJson, legacyBase, limit);
       if (mode === 'auto' && !catalog.provider && !releases.some((release) => release.shikimoriId)) releases = null;
@@ -276,13 +285,16 @@ export async function syncAnimeStreams(worker = createWorker(), { pages, getJson
       console.warn(`${error.message}. Switching to AniLiberty v1.`);
     }
   }
-  releases ??= pages ? popularUpdates(getJson, currentBase, pages) : await currentUpdates(getJson, currentBase, limit);
+  releases ??= catalogPass ? popularUpdates(getJson, currentBase, fullCatalog ? Infinity : pages, fullCatalog)
+    : await currentUpdates(getJson, currentBase, limit);
   if (worker.bucket) await prepareBucket(worker);
+  const seasonCatalog = fullCatalog && !process.env.ANIME_CATALOG_TABLE ? await readCatalogMetadata(worker.supabase) : [];
+  const seasonMetadata = [];
 
   const stats = { matched: 0, published: 0, unchanged: 0, protected: 0 };
   const errors = new Map();
   const importedTitles = new Set();
-  const batchSize = pages ? 8 : 1;
+  const batchSize = fullCatalog ? 20 : pages ? 8 : 1;
   function recordError(releaseId, error) {
     if (!errors.has(releaseId)) errors.set(releaseId, []);
     errors.get(releaseId).push(error);
@@ -290,10 +302,16 @@ export async function syncAnimeStreams(worker = createWorker(), { pages, getJson
   }
   for await (const release of releases) {
     try {
-      const siteAnime = await findAnime(worker.supabase, catalog, release);
-      if (!siteAnime || (pages && importedTitles.has(siteAnime.animeId))) continue;
+      if (release.metadata && seasonCatalog.length) seasonMetadata.push(providerMetadata(release.metadata));
+      if (reconcileOnly && release.shikimoriId) continue;
+      let siteAnime = await findAnime(worker.supabase, catalog, release);
+      if (!siteAnime && !release.shikimoriId && seasonCatalog.length && release.metadata) {
+        const match = exactMetadataMatch(release.metadata,seasonCatalog);
+        if (match) siteAnime = {animeId:String(match.anime_id),shikimoriId:Number(match.anime_id)};
+      }
+      if (!siteAnime || (catalogPass && importedTitles.has(siteAnime.animeId))) continue;
       const { episodes } = release.load ? await release.load() : release;
-      if (pages && episodes.length) importedTitles.add(siteAnime.animeId);
+      if (catalogPass && episodes.length) importedTitles.add(siteAnime.animeId);
       stats.matched++;
       const {data: current, error} = await worker.supabase.from('anime_episodes')
         .select('episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(studio_name,lang,is_default)')
@@ -313,6 +331,11 @@ export async function syncAnimeStreams(worker = createWorker(), { pages, getJson
     } catch (error) {
       recordError(release.releaseId, error);
     }
+  }
+  if (seasonCatalog.length) {
+    const {data,error}=await worker.supabase.rpc('stream_available_anime_ids');
+    if (error) throw new Error(`Read titles with streams: ${error.message}`);
+    await reconcileSeasonLinks(worker.supabase,seasonCatalog,seasonMetadata,new Set(data.map(Number)));
   }
   console.info('AniLibria synchronization', stats);
   if (errors.size) throw new AggregateError([...errors.values()].flat(), `Failed to sync ${errors.size} release(s)`);
@@ -338,11 +361,11 @@ export async function buildAndPublishEpisode(job, worker = createWorker({ diskRe
 async function main(args) {
   const { values } = parseArgs({ args, options: {
     once: {type: 'boolean'}, watch: {type: 'boolean'}, build: {type: 'string'},
-    backfill: {type: 'boolean'}, pages: {type: 'string'},
+    backfill: {type: 'boolean'}, 'full-catalog': {type: 'boolean'}, 'reconcile-seasons': {type: 'boolean'}, pages: {type: 'string'},
   } });
-  const selections = [values.once, values.watch, values.build !== undefined, values.backfill];
+  const selections = [values.once, values.watch, values.build !== undefined, values.backfill, values['full-catalog'],values['reconcile-seasons']];
   if (selections.filter(Boolean).length > 1 || (values.pages !== undefined && !values.backfill)) {
-    throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build FILE | --backfill [--pages=N]]');
+    throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build FILE | --backfill [--pages=N] | --full-catalog]');
   }
   if (values.build !== undefined) {
     console.info(await buildAndPublishEpisode(JSON.parse(await readFile(values.build, 'utf8'))));
@@ -351,11 +374,11 @@ async function main(args) {
   if (!values.watch) {
     const pages = values.backfill ? positiveId(values.pages ?? defaultBackfillPages) : undefined;
     if (values.backfill && !pages) throw new Error('--pages must be a positive integer');
-    await syncAnimeStreams(undefined, {pages});
+    await syncAnimeStreams(undefined, {pages,fullCatalog:values['full-catalog'] || values['reconcile-seasons'],reconcileOnly:values['reconcile-seasons']});
     return;
   }
   const worker = createWorker();
-  const schedule = process.env.ANILIBRIA_SYNC_CRON || '*/15 * * * *';
+  const schedule = process.env.ANILIBRIA_SYNC_CRON || '*/30 * * * *';
   if (!cron.validate(schedule)) throw new Error('Invalid ANILIBRIA_SYNC_CRON');
   const run = () => syncAnimeStreams(worker).catch((error) => console.error(error.message));
   await run();

@@ -3,7 +3,13 @@ name: Sync anime streams
 on:
   schedule:
     - cron: '*/30 * * * *'
+    - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      full_catalog:
+        description: Import the complete catalog and reconcile seasons
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,7 +22,7 @@ jobs:
   import:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -27,8 +33,34 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Import episodes
-        run: npm run sync:streams
+        run: |
+          if [ "$FULL_CATALOG" = "true" ]; then
+            npm run sync:full
+          else
+            npm run sync:streams
+          fi
         env:
+          FULL_CATALOG: ${{ github.event.schedule == '17 3 * * *' || inputs.full_catalog == true }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Publish queued dubs
+        if: github.event.schedule == '17 3 * * *' || inputs.full_catalog == true
+        run: |
+          if [ -n "$MEDIA_DUB_FEEDS" ] && ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          npm run sync:dubs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MEDIA_DUB_FEEDS: ${{ secrets.MEDIA_DUB_FEEDS }}
+          MEDIA_CDN_PUBLIC_URL: ${{ vars.MEDIA_CDN_PUBLIC_URL }}
+          MEDIA_MAX_STORAGE_GB: ${{ vars.MEDIA_MAX_STORAGE_GB }}
+          MEDIA_S3_BUCKET: komi-self-hosted
+          MEDIA_S3_ENDPOINT: ${{ secrets.MEDIA_S3_ENDPOINT }}
+          MEDIA_S3_REGION: ${{ vars.MEDIA_S3_REGION }}
+          MEDIA_S3_ACCESS_KEY: ${{ secrets.MEDIA_S3_ACCESS_KEY }}
+          MEDIA_S3_SECRET_KEY: ${{ secrets.MEDIA_S3_SECRET_KEY }}
+          MEDIA_S3_SESSION_TOKEN: ${{ secrets.MEDIA_S3_SESSION_TOKEN }}
