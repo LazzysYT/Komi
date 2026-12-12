@@ -3124,11 +3124,11 @@ async function komiLoadCatalogPages() {
                 // Only warm one neighboring banner, at low priority, after
                 // the visible artwork has had a chance to paint. Don't make
                 // a manual slide change depend on home feed/catalog latency.
-                if (window.KomiHeroDaily?.imageIsReal(image)) {
+                if (window.KomiHeroDaily?.imageIsReal?.(image)) {
                     imageReadyAt ??= now;
                     if (now - imageReadyAt >= 1000 && warmed !== next) {
                         warmed = next;
-                        void window.KomiHeroDaily.prepare(slides[next]);
+                        void window.KomiHeroDaily.prepare?.(slides[next]);
                     }
                 }
                 if (!komiHomeCatalogReady && !komiHomeFeed) {
