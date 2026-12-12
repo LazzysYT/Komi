@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node scripts/build-home-shell.cjs --check && npm run build:streams && node scripts/minify-static.cjs",
     "build:streams": "vite build --config vite.stream-player.config.mjs",
-    "sync:streams": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/sync-anime-streams.mjs"
+    "sync:streams": "node scripts/sync-anime-streams.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "5.1.4",
@@ -13,7 +13,7 @@
     "vite": "7.3.1"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.120.0",
+    "@supabase/supabase-js": "2.105.0",
     "artplayer": "5.4.0",
     "hls.js": "1.7.5",
     "jassub": "2.5.38",

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseEnv } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import cron from 'node-cron';
 import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
@@ -9,6 +10,7 @@ import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
 export { buildMultiVoiceHls };
 
 const providerVoice = [{ studio_name: 'AniLibria', lang: 'ru', is_default: true }];
+const manifestContentType = 'application/vnd.apple.mpegurl';
 const qualityProfiles = [
   { legacy: 'sd', current: 'hls_480', size: '854x480', bandwidth: 1600000 },
   { legacy: 'hd', current: 'hls_720', size: '1280x720', bandwidth: 3200000 },
@@ -63,10 +65,13 @@ function required(name) {
   return value;
 }
 
-function createWorker() {
+function createWorker({diskRequired = false} = {}) {
   const supabase = createClient(required('SUPABASE_URL'), required('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+  if (!diskRequired && !process.env.VITE_MEDIA_CDN_URL?.trim() && !process.env.MEDIA_OUTPUT_ROOT?.trim()) {
+    return { supabase, bucket: process.env.SUPABASE_STREAMS_BUCKET?.trim() || 'komi-stream-manifests' };
+  }
   const cdn = httpUrl(required('VITE_MEDIA_CDN_URL'));
   if (!cdn || cdn.search || cdn.hash) throw new Error('VITE_MEDIA_CDN_URL must be an HTTP(S) base URL');
   cdn.pathname = `${cdn.pathname.replace(/\/+$/, '')}/`;
@@ -119,8 +124,37 @@ function contentHash(value) {
   return createHash('sha256').update(value).digest('hex').slice(0, 24);
 }
 
-async function writeMaster(worker, animeId, episode, body) {
-  const relative = `anilibria/${contentHash(animeId)}/${episode}/${contentHash(body)}/master.m3u8`;
+async function prepareBucket(worker) {
+  const storage = worker.supabase.storage;
+  let {data, error} = await storage.getBucket(worker.bucket);
+  if (error && (Number(error.statusCode ?? error.status) === 404 || /bucket not found/i.test(error.message))) {
+    const result = await storage.createBucket(worker.bucket, {
+      public: true, allowedMimeTypes: [manifestContentType], fileSizeLimit: 16384,
+    });
+    if (result.error && !/already exists/i.test(result.error.message))
+      throw new Error(`Cannot create the stream manifest bucket: ${result.error.message}`);
+    ({data, error} = await storage.getBucket(worker.bucket));
+  }
+  if (error) throw new Error(`Cannot access the stream manifest bucket: ${error.message}`);
+  if (data?.public !== true) throw new Error('The stream manifest bucket must have public downloads enabled');
+}
+
+function masterUrl(worker, relative) {
+  if (worker.bucket) return worker.supabase.storage.from(worker.bucket).getPublicUrl(relative).data.publicUrl;
+  return new URL(relative, worker.cdn).href;
+}
+
+async function writeMaster(worker, relative, body) {
+  if (worker.bucket) {
+    const {error} = await worker.supabase.storage.from(worker.bucket).upload(relative, Buffer.from(body), {
+      contentType: manifestContentType, cacheControl: '31536000', upsert: false,
+    });
+    if (error && Number(error.statusCode ?? error.status) !== 409 && error.error !== 'Duplicate' &&
+        !/resource already exists/i.test(error.message)) {
+      throw new Error(`Cannot publish the stream manifest: ${error.message}`);
+    }
+    return;
+  }
   const path = resolve(worker.root, relative);
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${randomUUID()}.tmp`;
@@ -130,7 +164,6 @@ async function writeMaster(worker, animeId, episode, body) {
   } finally {
     await rm(temporary, { force: true });
   }
-  return new URL(relative, worker.cdn).href;
 }
 
 async function publish(supabase, episode, voices) {
@@ -160,7 +193,7 @@ let legacyRetired = false;
 export async function syncAnimeStreams(worker = createWorker()) {
   const mode = process.env.ANILIBRIA_API_MODE || 'v1';
   const legacyBase = process.env.ANILIBRIA_API_URL || 'https://api.anilibria.tv/v3/';
-  const currentBase = process.env.ANILIBRIA_V1_API_URL || 'https://aniliberty.top/api/v1/';
+  const currentBase = process.env.ANILIBRIA_V1_API_URL || 'https://api.anilibria.app/api/v1/';
   const limit = positiveId(process.env.ANILIBRIA_SYNC_LIMIT || 12);
   if (!limit || !['auto', 'v3', 'v1'].includes(mode)) throw new Error('Invalid AniLibria source configuration');
   const catalog = catalogConfig();
@@ -177,8 +210,9 @@ export async function syncAnimeStreams(worker = createWorker()) {
     }
   }
   releases ??= await currentUpdates(currentBase, limit);
+  if (worker.bucket) await prepareBucket(worker);
 
-  const stats = { matched: 0, published: 0, protected: 0 };
+  const stats = { matched: 0, published: 0, unchanged: 0, protected: 0 };
   const errors = [];
   for (const release of releases) {
     try {
@@ -186,8 +220,29 @@ export async function syncAnimeStreams(worker = createWorker()) {
       if (!siteAnime) continue;
       stats.matched++;
       const { episodes } = release.load ? await release.load() : release;
+      const {data: current, error} = await worker.supabase.from('anime_episodes')
+        .select('episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(studio_name,lang,is_default)')
+        .eq('anime_id', siteAnime.animeId);
+      if (error) throw new Error(`Cannot read episodes for ${siteAnime.animeId}: ${error.message}`);
+      const existing = new Map((current ?? []).map(row => [row.episode_number, row]));
       for (const { number, variants, op_start, op_end } of episodes) {
-        const master = await writeMaster(worker, siteAnime.animeId, number, makeProviderMaster(variants));
+        const previous = existing.get(number);
+        if (previous?.source_type === 'self_hosted' && previous.master_m3u8_url) {
+          stats.protected++;
+          continue;
+        }
+        const body = makeProviderMaster(variants);
+        const relative = `anilibria/${contentHash(siteAnime.animeId)}/${number}/${contentHash(body)}/master.m3u8`;
+        const master = masterUrl(worker, relative);
+        const previousVoices = previous?.episode_voices ?? [];
+        const [voice] = previousVoices;
+        if (worker.bucket && previous?.source_type === 'anilibria' && previous.master_m3u8_url === master &&
+            previous.op_start === op_start && previous.op_end === op_end && previousVoices.length === 1 &&
+            voice?.studio_name === 'AniLibria' && voice.lang === 'ru' && voice.is_default) {
+          stats.unchanged++;
+          continue;
+        }
+        await writeMaster(worker, relative, body);
         const id = await publish(worker.supabase, {
           anime_id: siteAnime.animeId, shikimori_id: siteAnime.shikimoriId,
           episode_number: number, master_m3u8_url: master, op_start, op_end, source_type: 'anilibria',
@@ -204,7 +259,7 @@ export async function syncAnimeStreams(worker = createWorker()) {
   return stats;
 }
 
-export async function buildAndPublishEpisode(job, worker = createWorker()) {
+export async function buildAndPublishEpisode(job, worker = createWorker({ diskRequired: true })) {
   const { animeId, shikimoriId, episodeNumber, videoPath, voices, opening } = job;
   const number = positiveId(episodeNumber);
   const id = positiveId(animeId);
@@ -226,7 +281,7 @@ async function main([option, file, ...rest]) {
     return;
   }
   if (file || (option && option !== '--watch' && option !== '--once')) {
-    throw new Error('Usage: npm run sync -- [--once | --watch | --build path-to-job.json]');
+    throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build path-to-job.json]');
   }
   if (option !== '--watch') {
     await syncAnimeStreams();
@@ -242,8 +297,17 @@ async function main([option, file, ...rest]) {
   process.once('SIGTERM', () => task.stop());
 }
 
+async function readWorkerEnv() {
+  const values = {};
+  for (const path of ['.env', '.env.local']) {
+    try { Object.assign(values, parseEnv(await readFile(path, 'utf8'))); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  for (const [name, value] of Object.entries(values)) process.env[name] ??= value;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv.slice(2)).catch((error) => {
+  readWorkerEnv().then(() => main(process.argv.slice(2))).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   });
