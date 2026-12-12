@@ -328,7 +328,8 @@
   }
 
   function catalogPosterSource(img) {
-    return catalogPosterStates.get(img)?.preferred || img.dataset.komiPosterSrc || img.getAttribute('src');
+    return catalogPosterStates.get(img)?.preferred || img.dataset.komiPosterSrc ||
+      img.dataset.komiLazySrc || img.getAttribute('src');
   }
 
   // A visible poster keeps the shared resized cache as its first chance.
@@ -595,18 +596,24 @@
       validatePosterSource(after) === after && before === posterApiUrl(after);
   }
 
-  function retainCatalogPosters(oldGrid, newGrid) {
+  function retainCatalogPosters(oldGrid, newGrid, {preserveArtwork = false} = {}) {
     if (!oldGrid || !newGrid) return;
-    const selector = ':scope > [data-komi-anime-id]';
-    const previous = new Map([...oldGrid.querySelectorAll(selector)].map(card =>
+    const cards = grid => [...grid.children].filter(card => card.hasAttribute('data-komi-anime-id'));
+    const previous = new Map(cards(oldGrid).map(card =>
       [card.dataset.komiAnimeId, card.querySelector('.komi-discovery-poster img')]));
-    for (const card of newGrid.querySelectorAll(selector)) {
+    for (const card of cards(newGrid)) {
       const current = previous.get(card.dataset.komiAnimeId);
       const incoming = card.querySelector('.komi-discovery-poster img');
       if (!current || !incoming || !sameCatalogPosterSource(current, incoming) ||
           current.dataset.posterDirect !== incoming.dataset.posterDirect ||
           current.dataset.posterOriginal !== incoming.dataset.posterOriginal ||
           current.dataset.posterAlternates !== incoming.dataset.posterAlternates) continue;
+      // The winter shelf uses a template with a placeholder src. Reuse the live
+      // image and its race without restoring the template's lazy source.
+      if (preserveArtwork) {
+        incoming.replaceWith(current);
+        continue;
+      }
       // Preserve loaded/in-flight artwork but hydrate the current semantics.
       for (const attr of [...current.attributes]) {
         if (attr.name !== 'src' && !incoming.hasAttribute(attr.name) &&

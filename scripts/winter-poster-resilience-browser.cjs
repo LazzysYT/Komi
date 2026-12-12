@@ -148,10 +148,34 @@ const decode = request => {
       assert.ok(hits[1].at-hits[0].at>=2250 && hits[1].at-hits[0].at<4700,'Direct request respects the cold-start delay, even when CDN already failed');
       assert.deepEqual(await image.evaluate(el=>[el.fetchPriority,el.decoding]),['low','async']);
     }
+    const beforeHydration=requested.filter(hit=>hit.id==='34798').length;
+    await page.evaluate(()=>{
+      const container=document.getElementById('mainContainer');
+      const home=container.querySelector('.komi-home-discovery');
+      const incoming=home.cloneNode(true);
+      const shelf=incoming.querySelector('#winter-picks');
+      const rail=shelf.querySelector('#winter-picks-rail');
+      const template=document.createElement('template');
+      template.setAttribute('data-komi-lazy-shelf','');
+      for (const image of rail.querySelectorAll('img')) {
+        image.dataset.komiLazySrc ||= komiCachedPosterUrl(image.dataset.posterDirect);
+        image.setAttribute('src','/anime-artwork.svg');
+      }
+      template.content.append(...rail.children);
+      rail.replaceChildren(template);
+      rail.classList.add('komi-home-rail-pending');
+      rail.setAttribute('aria-busy','true');
+      shelf.querySelector('.komi-home-subtitle').textContent='Обновлённая подборка';
+      KomiHomeDiscovery.patch(container,incoming.outerHTML,home.dataset.komiHomeOwner,{preparedHome:incoming,retainPublic:true});
+      KomiHomeDiscovery.afterRender(container);
+    });
+    assert.equal(await page.locator('#winter-picks .komi-home-subtitle').textContent(),'Обновлённая подборка');
+    assert.equal(await directWinner.evaluate(el=>el===window.winterDirectWinner),true,'A shelf refresh retains its decoded poster node');
     assert.ok(!requested.some(x=>x.id==='35838'),'Far rail artwork remains deferred');
     assert.ok(await card('35838').locator('img').getAttribute('data-komi-lazy-src'));
     await page.locator('#winter-picks-rail').evaluate(rail=>rail.scrollLeft=rail.scrollWidth);
     await lookup('35838','ready').waitFor({timeout:6500});
+    assert.equal(requested.filter(hit=>hit.id==='34798').length,beforeHydration,'A shelf refresh never refetches its retained artwork');
     assert.ok(requested.some(x=>x.id==='35838'&&x.source==='cdn'));
     console.log('PASS 390px: resolved source stays stable through late load/error; timeout preserves 2:3 geometry and deferred rail.');
     await page.close();
@@ -161,6 +185,12 @@ const decode = request => {
       const journey=[];
       await routePage.addInitScript(mockVisibility=>{
         Date.now=() => Date.parse('2026-12-15T12:00:00Z');
+        const pushState=history.pushState;
+        history.pushState=function(...args) {
+          const result=pushState.apply(this,args);
+          if(location.pathname==='/catalog') window.winterDepartedAt=performance.timeOrigin+performance.now();
+          return result;
+        };
         if (mockVisibility) {
           let current='visible';
           Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>current});
@@ -179,7 +209,7 @@ const decode = request => {
         if(new URL(route.request().url()).origin===base) return route.continue();
         const hit=decode(route.request());
         if(!winterIds.includes(hit.id)) return route.abort();
-        journey.push(hit);
+        journey.push({...hit,url:route.request().url(),started:route.request().timing().startTime});
         hung.add(route);
       });
       const requestFor=(source)=>routePage.waitForRequest(request=>decode(request).id==='34798' && decode(request).source===source,{timeout:8000});
@@ -196,13 +226,15 @@ const decode = request => {
           window.abandonedWinterBackup=window.winterImageAttempts.find(img=>img.src.startsWith('https://shikimori.io/') && img.src.includes('/animes/34798/'));
         });
       }
-      const earlierRequests=journey.length;
       await routePage.locator('.komi-bottom-nav a[data-komi-route="catalog"]').click();
       await routePage.waitForURL('**/catalog');
+      const departedAt=await routePage.evaluate(()=>window.winterDepartedAt);
+      assert.ok(Number.isFinite(departedAt));
       await routePage.waitForFunction(()=>!window.abandonedWinterPoster.isConnected && !window.abandonedWinterPoster.hasAttribute('src'));
       if(checkVisibility) assert.equal(await routePage.evaluate(()=>window.abandonedWinterBackup?.getAttribute('src')),null,'Navigation aborts an in-flight backup');
       await routePage.waitForTimeout(2750);
-      assert.equal(journey.length,earlierRequests,'Departing the shelf stops future CDN/origin attempts');
+      assert.deepEqual(journey.filter(hit=>hit.started>=departedAt),[],'Departing the shelf stops future CDN/origin attempts');
+      assert.equal(new Set(journey.map(hit=>hit.url)).size,journey.length,'An active rail requests each rendition URL only once');
       await routePage.goBack();
       await routePage.waitForFunction(()=>document.querySelector('#winter-picks [data-komi-anime-id="34798"] img')!==null);
       assert.ok(await routePage.evaluate(()=>document.querySelector('#winter-picks [data-komi-anime-id="34798"] img')!==window.abandonedWinterPoster),'Back mounts independent new artwork');

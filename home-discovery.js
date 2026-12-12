@@ -671,10 +671,23 @@
       if (!available.has(html)) available.set(html,[]);
       available.get(html).push(node);
     }
+    let winterRailRestore;
     const desired = prepared.map(item => {
       if (item.retained) return item.node;
       const existing = available.get(item.html)?.shift();
       const node = existing || item.node;
+      if (!existing && node.id === winterShelfId && root.komiRetainCatalogPosters) {
+        const before = current.querySelector('#' + winterRailId);
+        const rail = node.querySelector('#' + winterRailId);
+        const template = rail?.querySelector('template[data-komi-lazy-shelf]');
+        if (before && !before.classList.contains('komi-home-rail-pending') && template) {
+          root.komiRetainCatalogPosters(before, template.content, {preserveArtwork:true});
+          rail.replaceChildren(template.content);
+          rail.classList.remove('komi-home-rail-pending');
+          rail.removeAttribute('aria-busy');
+          winterRailRestore = {rail, scrollLeft:before.scrollLeft};
+        }
+      }
       sectionMarkup.set(node,item.html);
       return node;
     });
@@ -697,6 +710,11 @@
     for (const node of [...current.children]) {
       if (keep.has(node)) continue;
       node.remove();
+    }
+    if (winterRailRestore) {
+      const {rail, scrollLeft} = winterRailRestore;
+      rail.scrollLeft = scrollLeft;
+      mountRail(rail);
     }
     keepViewport?.();
   }
