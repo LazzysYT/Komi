@@ -11,7 +11,7 @@ import {checkMediaStorage,publishEpisode,storageLimitBytes} from './publish-mult
 import {readWorkerEnv} from './sync-anime-streams.mjs';
 import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,inspectDubMedia} from './dub-release-search.mjs';
 import {findRutorDubs} from './dub-rutor-search.mjs';
-import {extractRussianAss,fitHlsVideo,japaneseAudio,matchingDubAudio,mediaDuration,originalStudio,russianSubtitle,validRussianAss} from './dub-media.mjs';
+import {alignedRussianSubtitle,extractRussianAss,fitHlsVideo,japaneseAudio,matchingDubAudio,mediaDuration,originalStudio,russianSubtitle,validRussianAss} from './dub-media.mjs';
 
 const parser = new XMLParser({ignoreAttributes:false, removeNSPrefix:true, processEntities:false, parseTagValue:false});
 const list = value => value == null ? [] : Array.isArray(value) ? value : [value];
@@ -150,12 +150,13 @@ async function publishEdition(supabase, edition, env) {
       try {
         const path = await fetchMedia(voice,'audio-'+downloads.size);
         const voiceInfo = await inspectDubMedia(path);
+        const subtitle = alignedRussianSubtitle(voiceInfo,videoDuration,voice.offsetMs);
+        if (subtitle && !embedded.some(source=>source.path===path)) embedded.push({path,track:subtitle});
         const audioIndex = matchingDubAudio(voiceInfo,voice,videoDuration);
         const key = path + ':' + audioIndex;
         if (audioIndex===null || usedTracks.has(key)) throw new DubSourceMismatch('Studio or duration could not be verified');
         usedTracks.add(key);
         voices.push({studio:voice.studio,path,offsetMs:voice.offsetMs,audioIndex,lang:'ru'});
-        if (!voice.offsetMs) embedded.push({path,track:russianSubtitle(voiceInfo)});
       } catch (error) {
         if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
         console.warn(`Dub candidate ${edition.animeId}/${edition.episode}, ${voice.studio}: ${error.message}`);

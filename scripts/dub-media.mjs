@@ -38,6 +38,13 @@ export function matchingDubAudio(info,voice,videoDuration) {
   return mismatch ? null : index;
 }
 
+export function alignedRussianSubtitle(info,videoDuration,offsetMs) {
+  const video = info.streams.find(stream=>stream.codec_type==='video');
+  if (offsetMs || Math.abs(mediaDuration(video,info)-videoDuration)>5 ||
+      !Number.isFinite(mediaDuration(video,info))) return null;
+  return russianSubtitle(info);
+}
+
 async function ffmpeg(args,timeout) {
   try {
     await exec(process.env.FFMPEG_PATH || 'ffmpeg',['-hide_banner','-loglevel','error','-nostdin',...args],

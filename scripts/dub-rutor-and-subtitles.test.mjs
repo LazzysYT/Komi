@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {availableEpisodes,feedAssets,feedSettings} from './auto-dub-worker.mjs';
 import {buildMultiVoiceHls} from './build-multi-voice-hls.mjs';
-import {extractRussianAss,japaneseAudio,matchingDubAudio,originalStudio,russianSubtitle} from './dub-media.mjs';
+import {alignedRussianSubtitle,extractRussianAss,japaneseAudio,matchingDubAudio,originalStudio,russianSubtitle} from './dub-media.mjs';
 import {inspectDubMedia,nyaaAssets,torrentFile} from './dub-release-search.mjs';
 import {publicMagnet,rutorAssets,rutorDetailMagnet} from './dub-rutor-search.mjs';
 
@@ -56,6 +56,11 @@ test('verifies studio aliases and the five-second duration threshold',()=>{
   assert.equal(matchingDubAudio({streams:tracks},voice,1399.99),null);
   assert.equal(matchingDubAudio({streams:tracks}, {...voice,studioAliases:['Dream Cast']},1400),null);
   assert.equal(japaneseAudio({streams:tracks}),0);
+  const subtitle = {codec_type:'subtitle',codec_name:'ass',tags:{language:'rus'}};
+  const subtitleOnly = {streams:[tracks[0],subtitle],format:{duration:'1403'}};
+  assert.equal(matchingDubAudio(subtitleOnly,voice,1400),null);
+  assert.equal(alignedRussianSubtitle(subtitleOnly,1400,0),subtitle);
+  assert.equal(alignedRussianSubtitle(subtitleOnly,1390,0),null);
   const [feed] = feedSettings('[{"kind":"subtitle","url":"https://subs.example/index"}]');
   const [sub] = feedAssets('{"items":[{"shikimori_id":16498,"episode":1,"edition":"web","lang":"ru","url":"episode.ass"}]}',feed);
   assert.equal(sub.url.href,'https://subs.example/episode.ass');
