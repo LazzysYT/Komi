@@ -77,8 +77,8 @@
       '<span class="profile-insight-track" data-profile-time-bar aria-hidden="true"><i></i></span>'+
       (ctx.canReadMetrics?'<small class="profile-time-note" data-profile-watch-pending role="status" hidden>Ожидает синхронизации</small><button type="button" class="profile-stat-retry" data-profile-stat-retry hidden>Повторить</button>':'')+'</div>'+
       '<div class="profile-summary-item profile-watch-episodes"><strong class="is-missing" data-profile-field="episodes" aria-live="polite" title="'+reason+'">'+initial+'</strong><span>Серий посмотрено</span></div>'+
-      (ctx.walletTile||'')+'<div class="profile-insight-details"><button type="button" data-profile-jump="friends">Друзей <strong data-profile-friends-total>'+
-      (ctx.friendCount==null?'—':format(ctx.friendCount))+'</strong></button></div></section>';
+      (ctx.walletTile||'')+'<button class="profile-summary-item profile-friend-count" type="button" data-profile-jump="friends"><strong data-profile-friends-total>'+
+      (ctx.friendCount==null?'—':format(ctx.friendCount))+'</strong><span>Друзей</span></button></section>';
   }
   // Read only the authenticated owner's server-marked episodes and active time.
   // The AniCoin ledger is not a reconstruction of playback before it existed.

@@ -61,7 +61,7 @@
     if((match=/^navigate\('(home|catalog|shop|partners)'\)$/.exec(text)))
       return ()=>navigate(match[1]);
     if((match=/^openKomiCollection\('([a-z]+)'\)$/.exec(text)) && allowedCollections.has(match[1]))
-      return ()=>openKomiCollection(match[1]);
+      return (_,element)=>openKomiCollection(match[1],element);
     if((match=/^setKomiCatalogYear\('(Все|[12][0-9]{3})'\)$/.exec(text)))
       return ()=>setKomiCatalogYear(match[1]);
     if((match=/^showKomiYear\('([12][0-9]{3})'\)$/.exec(text)))

@@ -341,3 +341,28 @@ test('v4 public snapshot retains complete cleaned descriptions and provenance',(
  assert.equal(card.desc,description.clean(desc));
  assert.equal(card.komiFullDescription,true);
 });
+
+test('home selection replaces only the first shelf and restores releases',()=>{
+ const {context,render}=fixture();
+ context.quickCollections.push(['recent','Свежие серии']);
+ context.selection='recent';
+ const original=render();
+ assert.match(original,/aria-pressed="true"[^>]*>Обновления/);
+ context.selection='short';
+ context.matchesSelection=anime=>anime.id==='2';
+ const changed=render();
+ const rail=changed.split('id="today-picks-rail"')[1].split('</section>')[0];
+ assert.match(rail,/href="\/anime\/2"/);
+ assert.doesNotMatch(rail,/href="\/anime\/1"/);
+ assert.doesNotMatch(changed,/id="komiHomeRecentTitle"/);
+ context.selection='recent';
+ assert.equal(render(),original);
+});
+
+test('history shows completion, elapsed fraction and missing duration estimate',()=>{
+ const {scope,context}=fixture();
+ context.guestProgress=Object.fromEntries([[100,100],[25,100],[10,0]].map(([time,duration],i)=>
+   [String(i+1),{time,duration,index:0,season:1,updated:10-i}]));
+ const html=scope.KomiHomeDiscovery.renderResume(context,true);
+ assert.deepEqual([...html.matchAll(/<progress[^>]*value="(\d+)"/g)].map(m=>m[1]),['100','25','50']);
+});

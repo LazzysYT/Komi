@@ -244,7 +244,7 @@ const style=node=>{
      await filters.getByRole('combobox',{name:'Доступность',exact:true}).selectOption('movies');
      await filters.getByRole('button',{name:'Применить',exact:true}).click();
    }else {
-     await page.getByRole('button',{name:/Ещё фильтры/}).click();
+     await page.getByRole('button',{name:/Все фильтры/}).click();
      await page.locator('#komiCatalogCategory').selectOption('movies');
    }
    assert.equal(await list.count(),1);
@@ -264,6 +264,7 @@ const style=node=>{
      assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden');
      assert.equal(await page.locator('.komi-catalog-filter-count').textContent(),'4');
    } else {
+     if (await page.locator('#komiCatalogAdvanced').isHidden()) await page.locator('#komiCatalogMoreFilters').click();
      for (const [id,year] of [['komiCatalogYearFrom','2025'],['komiCatalogYearTo','2026']]) {
        await page.locator('#'+id).fill(year);
        await page.locator('#'+id).press('Tab');

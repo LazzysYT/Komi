@@ -212,7 +212,7 @@ function mount(){
      use.setAttribute('href','/assets/navigation-icons.svg#library-big');
      svg.append(use);
      b.prepend(svg);
-     host.insertBefore(b,host.querySelector('#komiTopFriends'));
+     host.insertBefore(b,host.querySelector('#komiTopFriends,#adminPanelBtn,#accountExit'));
    } else host.append(b);
  }
  if(owner())void refreshReferralBadge();

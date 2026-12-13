@@ -1408,7 +1408,13 @@ async function komiLoadCatalogPages() {
             if (collection === 'best') return Number(anime.shikiRating) >= 8;
             return true;
         }
-        function openKomiCollection(collection) {
+        let homeSelection = 'recent';
+        function openKomiCollection(collection, trigger) {
+            if (trigger?.closest('#komiHomeFilters') && Object.hasOwn(komiCollections, collection)) {
+                homeSelection = collection;
+                render();
+                return;
+            }
             catalogDubLanguage='';
             catalogFilterGenre='Все'; catalogFilterYear='Все'; catalogFilterType='Все';
             catalogSearchQuery=''; catalogVisibleCount=komiCatalogPageSize();
@@ -2398,10 +2404,13 @@ async function komiLoadCatalogPages() {
                         button = document.createElement('button');
                         button.type = 'button';
                         button.id = id;
-                        button.className = 'action-icon-btn';
+                        button.className = 'komi-tools-row';
                         button.dataset.komiClick = action;
-                        button.textContent = title;
-                        area.before(button);
+                        button.innerHTML = action === 'admin-panel'
+                            ? '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6z M9 12l2 2 4-4"/></svg>'
+                            : '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+                        button.append(title.replace(/^\+ /,''));
+                        document.getElementById('accountExit').before(button);
                     }
                     button.hidden = false;
                 } else {
@@ -2442,15 +2451,17 @@ async function komiLoadCatalogPages() {
                 logout.textContent = 'Выйти';
                 logout.title = 'Выйти';
                 logout.setAttribute('aria-label', 'Выйти из аккаунта');
-                logout.style.cssText = 'background:#1b1b1b;border:1px solid #444444;border-radius:12px;padding:9px 13px;min-height:40px;color:#ffffff;cursor:pointer;font-size:14px;font-weight:700;margin-left:8px';
+                logout.className = 'komi-tools-row';
+                document.getElementById('accountExit').replaceChildren(logout);
                 logout.addEventListener('click', event => { event.stopPropagation(); logoutUser(); });
-                pill.append(img, name, logout);
+                pill.append(img, name);
                 area.replaceChildren(pill);
                 area.dataset.komiHeaderKey = headerKey;
                 updateNotificationsUI();
             } else {
                 if (area.dataset.komiHeaderKey !== 'guest') {
                     area.replaceChildren();
+                    document.getElementById('accountExit').replaceChildren();
                     area.dataset.komiHeaderKey = 'guest';
                 }
             }
@@ -2661,6 +2672,8 @@ async function komiLoadCatalogPages() {
                         describe:cleanAnimeDescriptionText,
                         genres:() => window.KomiGenreMoods.pills(),
                         quickCollections:Object.entries(komiCollections),
+                        selection:homeSelection,
+                        matchesSelection:komiInCollection,
                         selectedDay:container.querySelector('#komiHomeUpcoming')?.dataset.selectedDay,
                         schedule:komiExternalCalendar,
                         scheduleLoading:komiCalendarLoading,
@@ -2713,6 +2726,7 @@ async function komiLoadCatalogPages() {
                         window.KomiHomeDiscovery.syncHeroResume?.(nextHero,komiHeroWidgetDesktop?.matches ? resumeItems[0] : null);
                     }
                     window.KomiHomeDiscovery.afterRender(container, komiLoadHomeReleaseStill);
+                    window.KomiHomeDiscovery.syncSelection?.(container, homeSelection);
                     window.KomiHomeDiscovery.syncGenreSelection?.(container,catalogFilterGenre);
                     window.KomiHomeHoverPreview?.setItems(komiHomeCatalogReady ? animeList : komiHomePreviewCatalog);
                     if (!nextHero || nextHero !== previousHero || (adoptedBootHero && bootHeroWasPending)) startHeroAutoSlide();
@@ -2757,7 +2771,6 @@ async function komiLoadCatalogPages() {
                 const selectedQuickCategory = ['recent','short'].includes(catalogCollection) ? catalogCollection : catalogCategory;
                 const quickGenres = ['Экшен','Романтика','Фэнтези','Комедия'].filter(genre => availableGenresList.includes(genre));
                 const activeFilters = komiActiveCatalogFilters();
-                const advancedCount = activeFilters.filter(([key]) => ['audio','hide','category'].includes(key)).length;
                 const filterCount = activeFilters.length;
                 const activeControl = document.activeElement?.closest('#catalog :is(button,select,input)');
                 const activeControlId = activeControl?.id;
@@ -2813,13 +2826,21 @@ async function komiLoadCatalogPages() {
                               <select id="komiCatalogGenre" class="form-control" data-komi-advanced-filter="genre">
                                 ${genres.map(g => `<option value="${escapeFriendHtml(g)}" ${catalogFilterGenre===g?'selected':''}>${g === 'Все' ? 'Все жанры' : escapeFriendHtml(g)}</option>`).join('')}
                               </select></div>
-                            <div class="form-group"><label for="komiCatalogType">Тип</label>
-                              <select id="komiCatalogType" class="form-control" data-komi-advanced-filter="type">
-                                ${types.map(t => `<option value="${t}" ${catalogFilterType===t?'selected':''}>${t === 'Все' ? 'Любой тип' : t}</option>`).join('')}
-                              </select></div>
                             <div class="form-group"><label for="komiCatalogYear">Год</label>
                               <select id="komiCatalogYear" class="form-control" data-komi-advanced-filter="year" ${catalogReady?'':'disabled'}>
                                 ${years.map(y => `<option value="${y}" ${catalogFilterYear===y?'selected':''}>${y === 'Все' ? 'Все годы' : y}</option>`).join('')}
+                              </select></div>
+                            <div class="form-group"><label for="komiCatalogSort">Сортировка</label>
+                              <select id="komiCatalogSort" class="form-control" data-komi-advanced-filter="sort">
+                                ${komiCatalogOptions(komiCatalogSorts,catalogSort)}
+                              </select></div>
+                            <button type="button" id="komiCatalogMoreFilters" data-komi-more-filters aria-controls="komiCatalogAdvanced" aria-expanded="${komiShowAdvancedFilters}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Все фильтры <span>${filterCount}</span></button>
+                        </div>
+                        <div class="komi-catalog-advanced" id="komiCatalogAdvanced" ${komiShowAdvancedFilters?'':'hidden'}>
+                          <div class="catalog-filters-box" role="group" aria-label="Дополнительные фильтры">
+                            <div class="form-group"><label for="komiCatalogType">Тип</label>
+                              <select id="komiCatalogType" class="form-control" data-komi-advanced-filter="type">
+                                ${types.map(t => `<option value="${t}" ${catalogFilterType===t?'selected':''}>${t === 'Все' ? 'Любой тип' : t}</option>`).join('')}
                               </select></div>
                             <fieldset class="form-group komi-catalog-range"><legend>Диапазон лет</legend><div>
                               <input id="komiCatalogYearFrom" class="form-control" type="number" min="1900" max="2099" inputmode="numeric" aria-label="Год от" placeholder="От" value="${catalogYearFrom}" data-komi-advanced-filter="yearFrom">
@@ -2829,14 +2850,6 @@ async function komiLoadCatalogPages() {
                               <select id="komiCatalogReleaseStatus" class="form-control" data-komi-advanced-filter="status">${komiCatalogOptions(komiReleaseStatuses,catalogReleaseStatus)}</select></div>
                             <div class="form-group"><label for="komiCatalogAgeRating">Возрастной рейтинг</label>
                               <select id="komiCatalogAgeRating" class="form-control" data-komi-advanced-filter="age">${komiCatalogOptions(komiAgeRatings,catalogAgeRating)}</select></div>
-                            <div class="form-group"><label for="komiCatalogSort">Сортировка</label>
-                              <select id="komiCatalogSort" class="form-control" data-komi-advanced-filter="sort">
-                                ${komiCatalogOptions(komiCatalogSorts,catalogSort)}
-                              </select></div>
-                            <button type="button" id="komiCatalogMoreFilters" data-komi-more-filters aria-controls="komiCatalogAdvanced" aria-expanded="${komiShowAdvancedFilters}">Ещё фильтры${advancedCount ? ' · ' + advancedCount : ''}</button>
-                        </div>
-                        <div class="komi-catalog-advanced" id="komiCatalogAdvanced" ${komiShowAdvancedFilters?'':'hidden'}>
-                          <div class="catalog-filters-box" role="group" aria-label="Дополнительные фильтры">
                             <div class="form-group"><label for="komiCatalogAudio">Язык озвучки</label>
                               <select id="komiCatalogAudio" class="form-control" data-komi-advanced-filter="audio" aria-describedby="komiCatalogAudioHelp" ${dubCoverage.ready&&(dubCoverage.available||catalogDubLanguage)?'':'disabled'}>
                                 <option value="">Любая озвучка</option>
@@ -3000,8 +3013,12 @@ async function komiLoadCatalogPages() {
                 container.innerHTML = '<section class="komi-journey-library"><h1>Мои списки</h1>' +
                     '<section id="komiLibraryLists">' + tabs + (signed ? '<label class="komi-library-search"><span>Поиск по списку</span><input id="komiLibrarySearch" type="search" maxlength="120" placeholder="Название аниме" value="'+escapeFriendHtml(komiLibraryQuery)+'"></label><p data-library-empty-search role="status" hidden>По запросу ничего не найдено.</p>' : '') + (cards.length
                         ? '<div class="komi-catalog-card-grid">' + cards.map(anime=>renderCard(anime,{libraryStatus:saved[anime.id] || ''})).join('') + '</div>'
-                        : '<p>' + (signed ? (counts[komiLibraryTab] ? 'Загружаем сохранённые тайтлы…' : 'В этом списке пока нет тайтлов.') : 'Войдите, чтобы сохранять аниме в свой список.') + '</p>') +
+                        : signed && counts[komiLibraryTab] ? '<p>Загружаем сохранённые тайтлы…</p>'
+                        : '<div class="library-empty"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><p>' +
+                          (signed ? 'В этом списке пока нет тайтлов. Добавьте аниме из каталога.' : 'Войдите, чтобы сохранять аниме в свой список.') +
+                          '</p><a href="/catalog" data-komi-route="catalog">Перейти в каталог</a>') +
                     (signed ? '<button type="button" class="btn-secondary" data-komi-click="open-my-lists">Открыть списки профиля</button>' : '') +
+                    (!cards.length && !(signed && counts[komiLibraryTab]) ? '</div>' : '') +
                     '</section>' +
                     (window.KomiHomeDiscovery?.renderResume({currentUser,animeList,progress:komiEpisodeProgress,
                         guestProgress:komiSessionResolved || !_supabase ? komiGuestProgress : null,
@@ -3760,8 +3777,8 @@ async function komiLoadCatalogPages() {
                         </div>
                         <div class="profile-hero-tools">
                             ${isMe ? '<button type="button" class="profile-glass profile-glass-edit" data-profile-edit data-profile-settings aria-expanded="false" aria-controls="profile-settings"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>Редактировать</button><a class="profile-glass" href="/premium.html"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>Оформление</a>' : ''}
-                            ${ownsProfile && currentUser?.authUserId ? `<button type="button" class="profile-glass" data-profile-preview-toggle>${isPreview?'Выйти из предпросмотра':'Как видят другие'}</button>` : ''}
-                            ${isMe ? '<button type="button" class="profile-glass profile-glass-share" data-profile-share aria-label="Поделиться ссылкой"><span class="profile-share-default">Поделиться</span><span class="profile-share-copied" aria-hidden="true">Скопировано</span></button>' : ''}
+                            ${ownsProfile && currentUser?.authUserId ? `<button type="button" class="profile-glass" data-profile-preview-toggle title="${isPreview?'Выйти из предпросмотра':'Как видят другие'}" aria-label="${isPreview?'Выйти из предпросмотра':'Как видят другие'}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg></button>` : ''}
+                            ${isMe ? '<button type="button" class="profile-glass profile-glass-share" data-profile-share title="Поделиться" aria-label="Поделиться ссылкой"><span class="profile-share-default"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12v9h14v-9"/></svg></span><span class="profile-share-copied" aria-hidden="true"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12l5 5L20 6"/></svg></span></button>' : ''}
                         </div>
                         <div class="profile-identity-details">
                             <p class="profile-bio" data-profile-field="bio" ${p.bio ? '' : 'hidden'}>${safeProfileText(p.bio || '')}</p>

@@ -808,3 +808,38 @@ body.komi-media-hub #mainContainer:has(> #profile.komi-profile-premium-mono) { p
 @media (prefers-reduced-motion:reduce) {
   #profile .profile-card-status select {transition:none}
 }
+
+body #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights {
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:12px!important;grid-auto-rows:1fr;align-items:stretch;padding:0;background:none;border:none;
+}
+body #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights > * {
+  grid-column:auto!important;grid-row:auto!important;min-width:0!important;width:100%!important;
+  height:auto!important;align-self:stretch;min-height:106px;padding:12px!important;margin:0!important;
+  border:1px solid #ffffff1a!important;border-radius:14px!important;background:#111116!important;
+}
+body #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools {
+  display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px;width:max-content!important;max-width:100%!important;
+}
+body #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass {
+  display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;
+  flex:none!important;height:38px!important;min-height:38px!important;min-width:0!important;width:auto!important;padding:0 12px!important;
+}
+body #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools :is([data-profile-share],[data-profile-preview-toggle]).profile-glass {
+  width:38px!important;padding:0!important;
+}
+@media(max-width:800px){
+  body #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:520px){
+  body #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass {
+    font-size:11px!important;padding:0 7px!important;
+  }
+  #profile .profile-hero-tools :is([data-profile-edit],a) svg {display:none!important}
+}
+body #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary.komi-profile-insights .profile-xp-capsule {
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:5px!important;
+  align-content:center;justify-items:start;
+}
+body #profile .komi-profile-insights .profile-xp-bar {grid-area:2/1/3/-1!important;width:100%!important}
+body #profile .komi-profile-insights .profile-xp-multiplier {grid-area:1/2!important}
