@@ -81,7 +81,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const tap = useRef(null);
   const pointer = useRef(null);
   const jumpTimer = useRef();
-  const appliedAudio = useRef(false);
+  const manualAudio = useRef(false);
+  const audioAttempts = useRef(new Map());
   const settingsId = useId();
   const [language, setLanguage] = useState(uiLanguage);
   const labels = playerLabels[language];
@@ -218,6 +219,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
             track.name || track.label || (tracks.length===voices.length && voices[index]?.studio_name) || ''),
         })),
         picked: hls?.audioTrack ?? tracks.findIndex((track) => track.enabled),
+        native:Boolean(nativeAudio),
+        ready:playerVideo?.readyState ?? 0,
       });
     }
 
@@ -233,7 +236,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         }
         updateAudio();
       }
-      video.addEventListener('loadedmetadata', discoverAudio, { signal });
+      for (const event of ['loadedmetadata','loadeddata','canplay','playing'])
+        video.addEventListener(event, discoverAudio, { signal });
       discoverAudio();
       video.src = url;
     }
@@ -435,7 +439,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   function selectAudio(id,persist=true) {
     const track=audio.tracks.find(item=>item.id===id);
     if (persist && track) {
-      appliedAudio.current=true;
+      manualAudio.current=true;
       savePlayerChoice(audioKey,{label:track.label,lang:track.lang});
     }
     if (hlsRef.current) {
@@ -451,15 +455,23 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     readAudio.current?.();
   }
   useEffect(()=>{
-    if (appliedAudio.current || audio.tracks.length<2) return;
+    if (manualAudio.current || audio.tracks.length<2 || (audio.native && audio.ready<1)) return;
     const saved=storedPlayerChoice(audioKey);
     const preferred=trackLanguage(preferredLanguage);
     const match=audio.tracks.find(track=>saved && saved.lang===track.lang && saved.label===track.label)
       ?? audio.tracks.find(track=>track.lang===(saved?.lang ?? (preferred==='und' ? 'und' : preferred)) && track.lang!=='und')
       ?? (language==='uk' ? audio.tracks.find(track=>track.lang==='uk') : null);
-    if (!match) return;
-    appliedAudio.current=true;
-    if (match.id!==audio.picked) selectAudio(match.id,false);
+    if (!match || match.id===audio.picked) return;
+    // WebKit can restore its preferred media selection after initially exposing
+    // the tracks. Reapply after metadata and on subsequent readiness changes.
+    const stage = `${match.id}:${audio.tracks.length}:${audio.ready}`;
+    const attempts = audioAttempts.current.get(stage) || 0;
+    if (attempts>=3) return;
+    const timer=setTimeout(()=>{
+      audioAttempts.current.set(stage,attempts+1);
+      selectAudio(match.id,false);
+    },audio.native ? 75 : 0);
+    return ()=>clearTimeout(timer);
   },[audio,preferredLanguage,language]);
 
   function selectQuality(id) {

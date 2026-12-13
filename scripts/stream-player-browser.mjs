@@ -196,6 +196,8 @@ async function testWatchPage(local, width) {
     const ukrainianVoice = player.getByLabel('Озвучення',{exact:true});
     await ukrainianVoice.selectOption(ua);
     await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('komi.player.audio'))),
+      {label:'Amanogawa',lang:'uk'});
     await player.getByRole('button',{name:'Озвучення та субтитри'}).click();
     await player.locator('.anime-player__screen').evaluate(screen => {
       const rect = screen.getBoundingClientRect();
@@ -223,7 +225,18 @@ async function testWatchPage(local, width) {
     await page.evaluate(() => window.openPlayerTestEpisode(0, 2));
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
     assert.match(await page.locator('.komi-player-heading').innerText(), /Сезон 2/);
-    await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
+    try {
+      await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
+    } catch (error) {
+      console.error('Restored audio', await video.evaluate(element => ({
+        ready: element.readyState,
+        tracks: Array.from(element.audioTracks || [], track => ({
+          label:track.label,language:track.language,enabled:track.enabled,
+        })),
+        preference:localStorage.getItem('komi.player.audio'),
+      })));
+      throw error;
+    }
     console.log(`${usingWebKit ? 'WebKit' : 'Chromium'} ${width}px: ${native ? 'native' : 'MSE'} HLS, UA/RU, studio switch, double tap, opening, ASS, layout, Kodik`);
   } finally {
     await page.close();
