@@ -111,11 +111,11 @@ test('resume labels and native links use the episode number shared by duplicate 
   assert.doesNotMatch(html,/Сезон 1 · Серия 2/);
 });
 
-test('favorite showcase renders saved titles and at most one add action without empty public slots',()=>{
+test('favorite showcase renders saved titles and fills the remaining owner slots without empty public slots',()=>{
   const {ui,base,sandbox}=adapter();
   const html=ui.favoriteShowcase(base);
   assert.equal((html.match(/data-profile-anime=/g)||[]).length,1);
-  assert.equal((html.match(/data-profile-add-favorite/g)||[]).length,1);
+  assert.equal((html.match(/class="profile-empty-slot" data-profile-add-favorite/g)||[]).length,5);
   sandbox.userFavorites.owner=Object.fromEntries([1,2,3,4,5,6].map(id=>[id,true]));
   const full=ui.favoriteShowcase(base);
   assert.equal((full.match(/data-profile-anime=/g)||[]).length,6);

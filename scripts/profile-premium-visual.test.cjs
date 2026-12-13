@@ -36,8 +36,8 @@ test('profile header uses preserved avatar image and music capsule without overs
  assert.match(summary,/class="profile-xp-multiplier is-premium">×1,5<\/span>/);
 });
 
-test('active Premium displays six saved favorites; standard accounts display three',()=>{
- for(const [premium,capacity] of [[true,6],[false,3]]){
+test('active Premium displays six saved favorites; standard accounts display five',()=>{
+ for(const [premium,capacity] of [[true,6],[false,5]]){
   const {ui,ctx}=adapter(premium);
   const html=ui.favoriteShowcase(ctx);
   const favorites=Array.from(html.matchAll(/data-profile-anime="(\d+)"/g),match=>Number(match[1]));

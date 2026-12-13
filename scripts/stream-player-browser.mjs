@@ -174,12 +174,13 @@ async function testWatchPage(local, width) {
     if (width<768) {
       await page.locator('#komiJourneyAccount').click();
       const menu = page.locator('#komiQuickAccess');
-      const locale = menu.locator('[data-komi-language]');
-      await locale.click();
-      assert.equal(await page.locator('html').getAttribute('lang'),'uk');
-      await locale.click();
-      assert.equal(await page.locator('html').getAttribute('lang'),'ru');
+      assert.equal(await menu.locator('[data-komi-language]').count(),0);
       await menu.locator('.komi-quick-heading [data-komi-quick-close]').click();
+      const locale = page.locator('.komi-top-account > [data-komi-language]');
+      await locale.locator('[data-lang=uk]').click();
+      assert.equal(await page.locator('html').getAttribute('lang'),'uk');
+      await locale.locator('[data-lang=ru]').click();
+      assert.equal(await page.locator('html').getAttribute('lang'),'ru');
     }
     await page.evaluate(() => window.openPlayerTestEpisode(0));
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
@@ -227,9 +228,9 @@ async function testWatchPage(local, width) {
     assert.ok(Math.abs(await video.evaluate(element => element.currentTime) - 5) < 0.35);
     await subtitles.selectOption('ru');
     await player.getByRole('button', { name: 'Настройки' }).click();
-    await page.evaluate(() => document.querySelector('.komi-top-account > [data-komi-language]').click());
+    await page.evaluate(() => document.querySelector('.komi-top-account [data-lang=uk]').click());
     await player.getByRole('button',{name:'Озвучення та субтитри'}).click();
-    assert.equal(await page.evaluate(() => localStorage.getItem('komi.ui.language')), 'uk');
+    assert.equal(await page.evaluate(() => localStorage.getItem('komi_lang')), 'uk');
     const ukrainianVoice = player.getByLabel('Озвучення',{exact:true});
     await ukrainianVoice.selectOption(ua);
     await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
@@ -245,7 +246,7 @@ async function testWatchPage(local, width) {
       }
     });
     await page.waitForFunction(() => Math.abs(document.querySelector('#komiNativeStream video').currentTime - 15) < .2);
-    await page.evaluate(() => document.querySelector('.komi-top-account > [data-komi-language]').click());
+    await page.evaluate(() => document.querySelector('.komi-top-account [data-lang=ru]').click());
     const toolbar = player.locator('.anime-player__toolbar');
     await toolbar.scrollIntoViewIfNeeded();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

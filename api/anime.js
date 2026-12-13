@@ -73,7 +73,7 @@ function watchEntry(row, title, description, animeUrl) {
 function notFound(req,res) {
   res.setHeader('X-Robots-Tag','noindex, follow');
   const page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><link rel="stylesheet" href="/komi-theme.css?v=20261205-obsidian"><meta name="robots" content="noindex,follow"><title>Аниме не найдено — KomiAnime</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box}body{background:var(--komi-bg);color:#fff;font:16px/1.5 system-ui;margin:0;padding:24px}main{max-width:540px;margin:12vh auto;padding:24px;background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:24px}h1{font-size:clamp(24px,6vw,38px);margin:12px 0}p{color:var(--komi-muted)}a,button,input{font:inherit}a,button{display:inline-flex;align-items:center;justify-content:center;background:var(--komi-accent);color:var(--komi-accent-ink);padding:12px 16px;border-radius:12px;border:0;text-decoration:none;font-weight:700}a.secondary{background:var(--komi-panel);color:white}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{min-width:0;flex:1 1 180px;padding:12px;border:1px solid var(--komi-line);border-radius:12px;color:white;background:var(--komi-panel)}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:var(--komi-muted)}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--komi-accent);outline-offset:3px}</style></head><body><main><small>KomiAnime · 404</small><h1>Аниме не найдено</h1><p>Возможно, ссылка устарела или тайтл ещё не добавлен. Найди его по названию в каталоге.</p><form action="/catalog" method="get"><input type="search" name="q" aria-label="Название аниме" placeholder="Название аниме" maxlength="120"><button type="submit">Найти</button></form><nav><a href="/catalog">В каталог</a><a class="secondary" href="/">На главную</a></nav></main></body></html>';
-  return send(res,404,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
+  return require('./_locale').sendPage(req,res,404,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
 }
 module.exports = async function animePage(req,res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -99,6 +99,11 @@ module.exports = async function animePage(req,res) {
       return notFound(req,res);
     }
     const data = row.data;
+    const localized = require('../komi-locale').media(data);
+    const uaTitle = plainText(localized.title).slice(0,180);
+    const uaDescription = plainText(localized.description);
+    const uaPreview = uaDescription.slice(0,descriptionBoundary(uaDescription,365));
+    const alternate = value=>value?' data-komi-uk="'+html(value)+'"':'';
     const title = (plainText(data.title) || plainText(data.originalTitle) || 'Без названия').slice(0,180);
     const description = plainText(data.desc || data.description || '').replace(/ +(?=[,;:.!?])/gu,'')
       || ('Информация, постер и серии аниме «'+title+'» в каталоге KomiAnime.');
@@ -115,7 +120,7 @@ module.exports = async function animePage(req,res) {
     const watchUrl = animePath + '#player';
     if (req.query?.autoplay === '1') {
       res.setHeader('X-Robots-Tag','noindex, follow');
-      return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':watchEntry({...row,shikimori_id:rawId},title,metaDescription,animeUrl));
+      return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':watchEntry({...row,shikimori_id:rawId},title,metaDescription,animeUrl));
     }
     const format = player.titleTypeLabel(data);
     const movie = format === 'Фильм';
@@ -239,8 +244,9 @@ module.exports = async function animePage(req,res) {
 <meta name="twitter:image" content="${html(coverUrl)}">
 <meta name="twitter:image:alt" content="Постер аниме «${html(title)}»">
 <script defer src="/komi-ref-capture.js?v=20261121"></script>
-<link rel="stylesheet" href="/komi-locale.css?v=20261213-language-fit">
-<script defer src="/komi-locale.js?v=20261213-language-fit"></script>
+<link rel="stylesheet" href="/komi-locale.css?v=20261213-dual-bento">
+<script defer src="/komi-uk.js?v=20261213-bento"></script>
+<script defer src="/komi-locale.js?v=20261213-dual-bento"></script>
 <script defer src="/poster-cache-client.js?v=20261205-ui-polish"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script defer src="/catalog-quick-actions.js?v=20261207-monochrome-cards"></script>
@@ -261,10 +267,10 @@ ${originalPoster !== '/anime-artwork.svg' ? '<div class="komi-title-backdrop" ar
 <aside class="komi-title-sidebar" aria-label="Постер">
 <div class="komi-journey-detail-art" data-poster-loading><img id="komiSeoPoster" data-komi-poster src="${html(poster)}"${directPosterAttr} referrerpolicy="no-referrer" alt="Постер: ${html(title)}" loading="eager" width="300" height="450"></div>
 </aside>
-<article><h1>${html(title)}</h1>${original && original !== title ? '<p class="komi-title-original">'+html(original)+'</p>' : ''}<ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
+<article><h1${alternate(uaTitle)}>${html(title)}</h1>${original && original !== title ? '<p class="komi-title-original">'+html(original)+'</p>' : ''}<ul class="komi-title-metadata" aria-label="Сведения об аниме">${metadata.map(value=>'<li>'+html(value)+'</li>').join('')}</ul>
 
-<section class="komi-title-description" aria-label="Описание"><p>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
-${previewEnd < description.length ? '<details class="komi-title-synopsis"><summary><span class="komi-synopsis-expand">Развернуть</span><span class="komi-synopsis-collapse">Свернуть</span></summary><p>'+html(description)+'</p></details>' : ''}
+<section class="komi-title-description" aria-label="Описание"><p${alternate(uaPreview+(uaPreview.length<uaDescription.length?'…':''))}>${html(preview)}${previewEnd < description.length && !/[.!?…»”"]$/u.test(preview) ? '…' : ''}</p>
+${previewEnd < description.length ? '<details class="komi-title-synopsis"><summary><span class="komi-synopsis-expand">Развернуть</span><span class="komi-synopsis-collapse">Свернуть</span></summary><p'+alternate(uaDescription)+'>'+html(description)+'</p></details>' : ''}
 </section>
 <div class="actions komi-journey-title-actions">${showWatchAction ? '<a class="action primary" id="komiTitleWatchAction" data-resume-entries="'+resumeEntries+'" data-explicit-episode="'+(exactEpisode?'1':'0')+'" href="'+(exactEpisode ? episodeUrl(exactEpisode) : watchUrl)+'">'+(exactEpisode ? 'Смотреть серию '+exactEpisode.number : watchLabel)+'</a>' : ''}
 ${count ? '<a class="action komi-title-party" href="/?watch-party=1&amp;title='+rawId+'">Создать Watch Party</a>' : ''}
@@ -291,7 +297,7 @@ ${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpi
   (playable.length>24 ? '<a href="'+watchUrl+'">Все серии</a>' : '')+'</section>' : ''}
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
 </article><section id="komiSeoRecommendations" aria-labelledby="komiSeoRecommendationsTitle"><h2 id="komiSeoRecommendationsTitle">Похожие аниме</h2><p class="komi-seo-recommendation-source">Рекомендации AniList</p><div class="komi-seo-recommendation-grid" aria-busy="true">${'<span class="komi-seo-recommendation-skeleton" aria-hidden="true"></span>'.repeat(6)}</div><p role="status" aria-live="polite"></p><noscript><p><a href="/catalog">Посмотреть каталог аниме</a></p></noscript></section><div id="komiTitleComments"></div></main><footer class="page-footer" aria-label="О KomiAnime"><nav class="title-breadcrumbs" aria-label="Путь к странице">${breadcrumbLinks}</nav><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
-    return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
+    return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
   } catch(e) {
     console.error('SEO anime page:',e.message);
     res.setHeader('X-Robots-Tag','noindex');

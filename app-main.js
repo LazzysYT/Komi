@@ -2455,7 +2455,10 @@ async function komiLoadCatalogPages() {
                 logout.className = 'komi-tools-row';
                 document.getElementById('accountExit').replaceChildren(logout);
                 logout.addEventListener('click', event => { event.stopPropagation(); logoutUser(); });
-                pill.append(img, name);
+                const badge = document.createElement('small');
+                badge.className = 'komi-account-badge';
+                badge.textContent = isAdmin ? 'Админ' : p.title || 'Komi';
+                pill.append(img, name, badge);
                 area.replaceChildren(pill);
                 area.dataset.komiHeaderKey = headerKey;
                 updateNotificationsUI();
@@ -4441,6 +4444,7 @@ async function komiLoadCatalogPages() {
             const score=Number(anime.shikiRating);
             const rating=Number.isFinite(score) && score>0 && score<=10 ? score.toFixed(1) : '';
             const name=escapeFriendHtml(anime.title||anime.originalTitle||'Без названия');
+            const ukTitle=globalThis.KomiLocale?.media(anime).title;
             const inCatalog=variant==='catalog';
             // The legacy eager year grid also uses 'discovery' without the home poster observer.
             const onHome=variant==='discovery' && deferArtwork;
@@ -4473,7 +4477,7 @@ async function komiLoadCatalogPages() {
                 (inCatalog || homePoster ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
                 (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '') +
                 (libraryProgress ? '<span class="komi-library-cover-progress" aria-hidden="true" style="--komi-library-percent:'+(libraryProgress.count/libraryProgress.total*100)+'%"></span>' : '') +
-                '</span><span class="komi-discovery-copy"><strong>' + name + '</strong> <small>' + metadata + '</small>' +
+                '</span><span class="komi-discovery-copy"><strong' + (ukTitle?' data-komi-uk="'+escapeFriendHtml(ukTitle)+'"':'') + '>' + name + '</strong> <small>' + metadata + '</small>' +
                 (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>';
             if (watchRelated) return link;
             const savingStatus = profileStatus !== null && pendingAnimeStatuses.has(currentUser?.authUserId + ':' + id);
@@ -7484,6 +7488,8 @@ async function komiLoadCatalogPages() {
                 if (related.length === 6) break;
             }
 
+            const watchLocale=globalThis.KomiLocale?.media(anime);
+            const alternateText=value=>value?' data-komi-uk="'+escapeFriendHtml(value)+'"':'';
             document.getElementById('watchModalContent').innerHTML = `
                 <button class="komi-watch-expand" data-komi-onclick="toggleKomiWatchFullscreen()" title="Полный экран">⛶ <span>На весь экран</span></button>
                 <div class="watch-cinema-layout">
@@ -7491,7 +7497,7 @@ async function komiLoadCatalogPages() {
                         <img src="${animeArtwork({poster:anime.poster})}" class="crunchy-hero-poster" alt="" data-komi-onerror="this.onerror=null;this.src='/anime-artwork.svg'">
                         <div class="crunchy-hero-info">
                             <h2>Об аниме</h2>
-                            <p class="komi-watch-description" tabindex="0">${cleanAnimeDescription(anime.desc)}</p>
+                            <p class="komi-watch-description" tabindex="0"${alternateText(watchLocale?.description)}>${cleanAnimeDescription(anime.desc)}</p>
                             <div class="komi-watch-meta">
                                 ${shikiRating === '—' ? '' : '<span class="komi-title-rating">★ ' + escapeFriendHtml(shikiRating) + '</span>'}
                                 <span style="background:var(--bg-input); padding:2px 6px; border-radius:5px; font-size:10px; border:1px solid var(--border);">${escapeFriendHtml((Array.isArray(anime.genres) ? anime.genres : []).join(', '))}</span>
@@ -7510,7 +7516,7 @@ async function komiLoadCatalogPages() {
                                 (isExternalPlayer ? '<p class="komi-watch-provider-access">Внешний плеер · возможна реклама</p>' : '') +
                                 '</div>' : ''}
                             <div class="komi-player-heading">
-                                <div>${watchBack}<h1 tabindex="-1">${escapeFriendHtml(anime.title)}</h1>
+                                <div>${watchBack}<h1 tabindex="-1"${alternateText(watchLocale?.title)}>${escapeFriendHtml(anime.title)}</h1>
                                     <p>${'Сезон ' + activeSeason + ' · '}${currentEpisodeLabel}<span class="komi-current-duration"></span></p>
                                     ${activeSourceLabel ? '<p id="komiCurrentWatchSource" class="komi-current-watch-source">' + escapeFriendHtml(activeSourceLabel) + '</p>' : ''}
                                     <div id="komiStreamVoices" class="komi-stream-voices" role="group" aria-label="Студии озвучки" hidden></div>

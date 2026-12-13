@@ -65,7 +65,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     await p.locator('#komiJourneyAccount').tap();
     const account=p.locator('#komiQuickAccess[open]');
     assert.equal(await account.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible(),true);
-    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
+    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(12, 12, 16, 0.9)');
     await account.locator('#komiSoundToggle').click();
     assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'off');
     await account.locator('#komiSoundToggle').click();

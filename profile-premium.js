@@ -288,24 +288,31 @@
   function overviewActivity(ctx){
     if(!ctx.isMe||!ctx.canSeeProfileActivity)return '';
     var owner=escapeText(ctx.activityOwner||'');
-    return '<section class="profile-widget profile-activity-shortcut" data-profile-week-owner="'+owner+'">'+header('Активность')+
+    return '<section class="profile-widget profile-activity-shortcut" data-profile-week-owner="'+owner+'">'+header('Недавняя активность')+
       '<dl class="profile-overview-metrics"><div><dt>Серий отмечено с понедельника <small>UTC</small></dt><dd data-profile-week-episodes>—</dd></div>'+
       '<div><dt>Дней подряд с отметкой</dt><dd data-profile-week-streak>—</dd></div></dl>'+
       '<p class="profile-overview-activity-state" data-profile-week-status aria-live="polite"></p><button class="profile-text-button" type="button" data-profile-week-retry hidden>Повторить</button>'+
+      '</section>';
+  }
+  function overviewRewards(ctx){
+    if(!ctx.isMe||!ctx.canSeeProfileActivity)return '';
+    return '<section class="profile-widget profile-rewards-widget">'+header('Задания на сегодня')+
       '<button type="button" class="profile-shop-link" data-profile-jump="activity">Задания и награды</button></section>';
   }
   function favoriteShowcase(ctx){
     var favoriteIds=Object.keys(userFavorites[ctx.username]||{});
     var premiumShowcase=window.KomiPremium?.isActiveName?.(ctx.username)===true;
-    var favoriteLimit=premiumShowcase?6:3;
+    var favoriteLimit=premiumShowcase?6:5;
     var favoriteAnime=favoriteIds.map(id=>ctx.profileAnimeById.get(String(id))).filter(Boolean).slice(0,favoriteLimit);
     if(!favoriteAnime.length&&!ctx.isMe)return '';
     var favoriteTiles=favoriteAnime.map(anime=>{
-      var poster=posterUrl(anime.poster),id=escapeText(anime.id);
+      var poster=posterUrl(anime.poster),id=escapeText(anime.id),uk=root.KomiLocale?.media(anime).title;
       return '<a href="/anime/'+encodeURIComponent(anime.id)+'" data-profile-anime="'+id+'" title="'+escapeText(anime.title)+'" aria-label="Открыть '+escapeText(anime.title)+'">'+
         (poster?'<img loading="lazy" src="'+escapeText(poster)+'" alt="">':'<div class="profile-favorite-missing">K</div>')+
-        '<strong>'+escapeText(anime.title)+'</strong></a>';
+        '<strong'+(uk?' data-komi-uk="'+escapeText(uk)+'"':'')+'>'+escapeText(anime.title)+'</strong></a>';
     }).join('');
+    if(ctx.isMe)for(let i=favoriteAnime.length;i<favoriteLimit;i++)
+      favoriteTiles+='<button type="button" class="profile-empty-slot" data-profile-add-favorite aria-label="Выбрать любимое аниме">+</button>';
     var add=ctx.isMe&&favoriteAnime.length<favoriteLimit
       ? '<button type="button" class="profile-text-button" data-profile-add-favorite>Добавить аниме</button>':'';
     var all=favoriteIds.length
@@ -342,7 +349,7 @@
       '<i class="profile-list-marker" style="--profile-segment:'+color+'" aria-hidden="true"></i>'+
       '<span>'+name+'</span><strong>'+format(count)+'</strong><small>'+(fullCounts?Math.round(count/fullCounts*100)+'%':'—')+'</small></button>'
     ).join('');
-    var stats='<section class="profile-widget profile-stats-widget">'+header(ctx.isMe?'Мои списки':'Списки аниме',
+    var stats='<section class="profile-widget profile-stats-widget">'+header(ctx.isMe?'Статистика списков':'Списки аниме',
       '<button type="button" class="profile-text-button" data-profile-jump="anime">Все списки · '+format(fullCounts)+'</button>')+
       '<div class="profile-distribution" aria-hidden="true">'+
       (fullCounts?distribution:'<span class="profile-distribution-empty"></span>')+'</div>'+
@@ -360,7 +367,7 @@
       '<div class="profile-genres profile-overview-genres" data-profile-overview-genres>'+overviewGenres(ctx.topGenres,ctx.isMe)+'</div></section>';
     return '<div class="profile-bento profile-overview-bento profile-enter">'+
       '<div class="profile-bento-main">'+watching+'<div class="profile-overview-library">'+stats+genres+'</div></div>'+
-      '<aside class="profile-bento-side">'+overviewActivity(ctx)+friends+'</aside>'+
+      '<aside class="profile-bento-side">'+overviewActivity(ctx)+friends+overviewRewards(ctx)+'</aside>'+
       '</div>';
   }
   function syncWallet(){

@@ -56,6 +56,7 @@ function isExternalPoster(source) {
 function card(row, source, eager, high, interactive) {
   const original = source.original || source.direct || source.preferred;
   const data = row.data;
+  const ukTitle = plainText(require('../komi-locale').media(data).title);
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
   const year = titleReleaseYear(data);
   const type = titleTypeLabel(data);
@@ -86,7 +87,7 @@ function card(row, source, eager, high, interactive) {
     + (preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
     + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
-    + '</span><span class="komi-discovery-copy"><strong>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
+    + '</span><span class="komi-discovery-copy"><strong' + (ukTitle?' data-komi-uk="'+html(ukTitle)+'"':'') + '>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
     + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ?
       '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div>' : '') + '</div></article>';
 }
@@ -184,7 +185,7 @@ module.exports = async function catalogPage(req, res) {
     if(dub==='ru'||dub==='uk'){
       // Do not start irrelevant thumbnails before the browser loads the verified index.
       const page=render([],false,false,true);
-      return send(res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
+      return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
     }
     const requestedOrdered = indexable && process.env.KOMI_CATALOG_ORDERED_FIRST_SCREEN !== '0';
     const firstPage = async ordered => {
@@ -212,7 +213,7 @@ module.exports = async function catalogPage(req, res) {
     const lead = firstCover ? leadPoster(firstCover) : '';
     if (lead) res.setHeader('Link','<'+lead+'>; rel=preload; as=image; fetchpriority=high');
     const page = render(rows, indexable, ordered, false, lead);
-    return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
+    return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
   } catch (error) {
     console.error('SEO catalog:', error.message);
     res.setHeader('X-Robots-Tag', 'noindex');

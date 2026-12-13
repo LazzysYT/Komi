@@ -163,6 +163,8 @@
         const full = anime.komiDetailsLoaded === true || anime.komiFullDescription === true;
         const seeded = !full && Array.isArray(root.KomiHomeSeed)
           ? root.KomiHomeSeed.find(item => id(item) === animeId && item.komiFullDescription === true) : null;
+        const uk = root.KomiLocale?.media(anime);
+        const ukDescription = uk?.description ? root.KomiDescription?.hero(malId,uk.description,{live:true}) : '';
         const description = root.KomiDescription?.hero(malId, seeded?.desc ?? anime.desc, {live:full || Boolean(seeded)}) || '';
         const playable = typeof context.playable === 'function'
           ? context.playable(anime) : anime.syncStatus === 'synced' && count(anime) > 0;
@@ -197,8 +199,8 @@
           artworkImage(anime, context, active ? 'eager' : 'lazy', 'komi-hub-hero-art', !active, banner) +
           '<div class="komi-home-hero-content">' +
           (facts.length ? '<div class="hero-meta">' + facts.map(fact => '<span>' + fact + '</span>').join(' ') + '</div>' : '') +
-          '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text"><a href="' + route + '">' + escape(anime.title) + '</a></h2></div>' +
-          '<p class="komi-hub-description line-clamp-3"' + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
+          '<div class="komi-hub-title-wrap"><h2 class="komi-hub-title-text"><a href="' + route + '"' + (uk?.title?' data-komi-uk="'+escape(uk.title)+'"':'') + '>' + escape(anime.title) + '</a></h2></div>' +
+          '<p class="komi-hub-description line-clamp-3"' + (ukDescription?' data-komi-uk="'+escape(ukDescription)+'"':'') + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
           (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' : '') +
           '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
