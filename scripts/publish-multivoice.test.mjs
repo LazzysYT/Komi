@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { buildMultiVoiceHls, videoEncodingArgs } from './build-multi-voice-hls.mjs';
-import { parseEpisodeArgs, publishEpisode } from './publish-multivoice.mjs';
+import { MediaStorageCapacityError, parseEpisodeArgs, publishEpisode } from './publish-multivoice.mjs';
 
 const exec = promisify(execFile);
 const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
@@ -135,7 +135,9 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
   const requests = [];
   let listed = 0;
   let leases = 0;
+  const attemptedStorageRequests = [];
   const server = createServer(async (request, response) => {
+    attemptedStorageRequests.push([request.method,request.url]);
     const body = [];
     for await (const chunk of request) body.push(chunk);
     if (request.method === 'GET' && new URL(request.url,'http://localhost').searchParams.get('list-type') === '2') {
@@ -146,7 +148,7 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
     }
     if (request.method === 'POST' && /\/rpc\/(acquire|release)_media_upload_slot$/.test(request.url)) {
       const {p_bucket,p_lease_id} = JSON.parse(Buffer.concat(body));
-      assert.equal(p_bucket,'test');
+      assert.ok(['test','komi-self-hosted'].includes(p_bucket));
       assert.match(p_lease_id,/^[a-f0-9-]{36}$/);
       const acquire = request.url.includes('acquire');
       leases += acquire ? 1 : -1;
@@ -198,5 +200,20 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
     /would exceed MEDIA_MAX_STORAGE_GB/);
   assert.equal(uploads.size,files);
   assert.equal(listed,2);
+  assert.equal(leases,0);
+
+  const beforeManual = attemptedStorageRequests.length;
+  const publishedRequests = requests.length;
+  await assert.rejects(publishEpisode(job, {...env,MEDIA_S3_BUCKET:'komi-self-hosted',MEDIA_MAX_STORAGE_GB:limit},
+    {rotateStorage:false,checkMaster:async()=>assert.fail('Unexpected CDN publication check')}),
+    {name:MediaStorageCapacityError.name,message:/would exceed MEDIA_MAX_STORAGE_GB/});
+  const manualRequests = attemptedStorageRequests.slice(beforeManual);
+  assert.equal(manualRequests.length,3);
+  assert.deepEqual(manualRequests.map(([method])=>method),['POST','GET','POST']);
+  assert.match(manualRequests[0][1],/acquire_media_upload_slot$/);
+  assert.match(manualRequests[1][1],/list-type=2/);
+  assert.match(manualRequests[2][1],/release_media_upload_slot$/);
+  assert.equal(requests.length,publishedRequests);
+  assert.equal(uploads.size,files);
   assert.equal(leases,0);
 });

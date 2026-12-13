@@ -113,9 +113,13 @@ export function storageLimitBytes(env) {
   return managed ? Math.min(bytes,managedStorageLimit) : bytes;
 }
 
+export class MediaStorageCapacityError extends Error {
+  name = 'MediaStorageCapacityError';
+}
+
 export function assertStorageWithinLimit(objects,limit) {
   const used = [...objects.values()].reduce((total,size)=>total+size,0);
-  if (used > limit) throw new Error(`Media bucket is already over its storage cap (${used} > ${limit} bytes); no automatic eviction performed.`);
+  if (used > limit) throw new MediaStorageCapacityError(`Media bucket is already over its storage cap (${used} > ${limit} bytes); no automatic eviction performed.`);
 }
 
 function createMediaClient(env) {
@@ -181,14 +185,14 @@ function objectStorage(env, supabase, cdn, rotateStorage, expectedMaster) {
       if (limit !== null) {
         let incoming = 0;
         for (const file of [...files,'master.m3u8']) incoming += (await stat(join(root,file))).size;
-        if (incoming > limit) throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
+        if (incoming > limit) throw new MediaStorageCapacityError('This episode would exceed MEDIA_MAX_STORAGE_GB');
         const objects = await listMediaObjects(client,bucket,abortSignal);
         if (bucket === 'komi-self-hosted') assertStorageWithinLimit(objects,limit);
         if (rotateStorage && bucket === 'komi-self-hosted') {
           await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal,keepMaster:expectedMaster},objects,incoming,limit);
         }
         if ([...objects.values()].reduce((total,size)=>total+size,incoming) > limit)
-          throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
+          throw new MediaStorageCapacityError('This episode would exceed MEDIA_MAX_STORAGE_GB');
       }
       for (let index = 0; index < files.length; index += 4) {
         const results = await Promise.allSettled(files.slice(index, index + 4).map(put));
