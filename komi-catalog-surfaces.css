@@ -776,7 +776,6 @@ body #mainContainer .komi-journey-library .komi-journey-resume-art progress::-we
 body #komiQuickAccess #accountExit > button {white-space:nowrap}
 @media(min-width:769px) {
   /* Reserve only the visible row of filters while the catalog hydrates. */
-  #mainContainer #catalog[data-komi-ssr-catalog] .komi-catalog-basic > .form-group {min-height:79px!important}
   #mainContainer #catalog[data-komi-ssr-catalog] .komi-catalog-basic > :nth-child(n+5) {display:none!important}
 }
 
@@ -912,7 +911,8 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
       gap: 8px !important;
     }
     #catalog .komi-catalog-basic > .form-group {
-      min-height: 0 !important;
+      /* Match empty first-paint slots to the native controls. */
+      min-height: 44px !important;
       padding: 0 !important;
       border: none !important;
       background: transparent !important;
