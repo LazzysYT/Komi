@@ -782,7 +782,7 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
 
 /* Keep the browsing palette local to the storefront. Layered important
    declarations take precedence over the older route-specific overrides. */
-@layer storefront {
+@layer komi-glass {
   :root {
     --browse-canvas: #09090d;
     --browse-panel: #111116;
@@ -870,9 +870,11 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     color: #09090d !important;
   }
   .komi-home-hero .komi-hub-play:hover { box-shadow: 0 0 24px #fff3 !important; }
-  .komi-home-hero :is(.komi-hub-info, .komi-hero-party) {
-    background: rgb(255 255 255 / .1) !important;
-    backdrop-filter: blur(16px) !important;
+  @media (min-width: 768px) {
+    .komi-home-hero :is(.komi-hub-info, .komi-hero-party) {
+      background: rgb(255 255 255 / .1) !important;
+      backdrop-filter: blur(16px) !important;
+    }
   }
   .komi-home-hero :is(.komi-hub-info, .komi-hero-party):hover { background: #fff3 !important; }
 
@@ -880,6 +882,18 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     border-color: transparent !important;
     row-gap: 6px !important;
     padding-inline: 0 !important;
+  }
+  @media (max-width: 360px) {
+    #komiCatalogSearchInput { font-size: 13px !important; }
+    #komiHomeFiltersTitle { font-size: clamp(14px, 4.45vw, 16px) !important; }
+  }
+  #komiCatalogGrid .komi-poster-card, #komiCatalogGrid .komi-discovery-card {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  #catalog .komi-catalog-search:has(input:focus-visible) {
+    outline: 2px solid #e4e4e7;
+    outline-offset: 1px;
   }
   #catalog .komi-catalog-search, #catalog .komi-catalog-basic :is(select, button),
   #komiCatalogMobileFilters, #catalog .komi-catalog-quick-chips button:not([aria-pressed=true]) {
@@ -893,7 +907,24 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     background-color: var(--browse-hover) !important;
   }
   @media (min-width: 769px) {
-    #catalog .komi-catalog-basic > .form-group { min-height: 0 !important; margin: 0 !important; }
+    #catalog .komi-catalog-basic {
+      grid-template-columns: minmax(0, 210px) minmax(0, 140px) minmax(0, 240px) max-content !important;
+      gap: 8px !important;
+    }
+    #catalog .komi-catalog-basic > .form-group {
+      min-height: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      background: transparent !important;
+    }
+    #catalog .komi-catalog-basic select {
+      appearance: none;
+      padding-inline-end: 32px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23a1a1aa' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important;
+      background-position: right 12px center !important;
+      background-repeat: no-repeat !important;
+      background-size: 16px !important;
+    }
     #catalog .komi-catalog-basic label {
       position: absolute !important;
       width: 1px !important;
@@ -914,7 +945,6 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     background: var(--browse-glass) !important;
     backdrop-filter: blur(12px) !important;
     border: none !important;
-    border-radius: 99px !important;
     font-variant-numeric: tabular-nums;
     box-shadow: var(--browse-light) !important;
   }
