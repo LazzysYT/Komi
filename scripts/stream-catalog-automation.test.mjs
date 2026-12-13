@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {availableEpisodes, feedAssets, feedSettings} from './auto-dub-worker.mjs';
+import {availableEpisodes, editionDownloadLimitBytes, feedAssets, feedSettings} from './auto-dub-worker.mjs';
 import {assertStorageWithinLimit,storageLimitBytes} from './publish-multivoice.mjs';
 import {nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
 import {exactMetadataMatch, matchSeasonLinks, matchStandaloneSeasonLinks, providerMetadata} from './stream-season-match.mjs';
@@ -67,6 +67,15 @@ test('caps the production media bucket at 0.85 decimal GB and rejects already ov
   assert.throws(() => assertStorageWithinLimit(new Map([['published',1_482_474_487],['other',767_827_945]]),limit),/no automatic eviction/);
   assert.equal(storageLimitBytes({MEDIA_MAX_STORAGE_GB:'0.5'}),500_000_000);
   assert.throws(() => storageLimitBytes({MEDIA_MAX_STORAGE_GB:'Infinity'}),/positive storage limit/);
+});
+
+test('temporary source downloads have a separate bounded budget for larger video inputs', () => {
+  assert.equal(editionDownloadLimitBytes,2_000_000_000);
+  const listing = ' 1|./S01E01.mkv\n  |1500000000 B';
+  const asset = {kind:'video',episode:1};
+  assert.equal(torrentFile(listing,{remaining:editionDownloadLimitBytes},asset).bytes,1_500_000_000);
+  assert.throws(() => torrentFile(listing,{remaining:850_000_000},asset),/remaining download budget/);
+  assert.equal(storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted'}),850_000_000);
 });
 
 test('Ukrainian RSS and direct VTT feeds preserve the language and select the real tagged track', () => {

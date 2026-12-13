@@ -143,12 +143,3 @@ export async function extractRussianAss(source,track,output,offsetMs=0) {
     '-avoid_negative_ts','disabled','-c:s',track.codec_name==='ass' ? 'copy' : 'ass','-fs','2000000',output],30_000);
   return await validRussianAss(output);
 }
-
-export async function fitHlsVideo(source,track,output) {
-  if (track.codec_name==='h264' && ['yuv420p','yuvj420p'].includes(track.pix_fmt)) return source;
-  if (!['h264','hevc'].includes(track.codec_name)) throw new DubSourceMismatch('Indexed video codec cannot be packaged');
-  await ffmpeg(['-loglevel','error','-protocol_whitelist','file,crypto,data','-i',source,'-map','0:v:0','-an','-sn',
-    '-c:v','libx264','-preset','veryfast','-crf','21','-pix_fmt','yuv420p',
-    '-force_key_frames','expr:gte(t,n_forced*4)',output],18*60*1000);
-  return output;
-}

@@ -5,6 +5,28 @@ import { promisify } from 'node:util';
 
 const runFile = promisify(execFile);
 const segmentSeconds = 4;
+const streamCopyMaxBytes = 250_000_000;
+const videoTranscodeTimeoutMs = 18 * 60 * 1000;
+const localProtocols = ['-protocol_whitelist', 'file,crypto,data'];
+
+export class HlsVideoInputError extends Error {
+  constructor(message, { cause, retryable = false } = {}) {
+    super(message, { cause });
+    this.retryable = retryable;
+  }
+}
+
+export function videoEncodingArgs(video, sourceBytes) {
+  if (video.codec_name === 'h264' && ['yuv420p', 'yuvj420p'].includes(video.pix_fmt) &&
+      Number.isSafeInteger(sourceBytes) && sourceBytes > 0 && sourceBytes <= streamCopyMaxBytes) {
+    return ['-c:v', 'copy'];
+  }
+  return [
+    '-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast', '-maxrate', '2200k', '-bufsize', '4400k',
+    '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+    '-force_key_frames', `expr:gte(t,n_forced*${segmentSeconds})`,
+  ];
+}
 
 async function run(command, args, options) {
   try {
@@ -54,17 +76,26 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
   const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
   const ffprobe = process.env.FFPROBE_PATH || 'ffprobe';
   const input = resolve(videoPath);
+  const file = await stat(input);
+  if (!file.isFile() || !file.size) throw new HlsVideoInputError('Use a non-empty local episode source');
   const { streams, format } = JSON.parse(await run(ffprobe, [
-    '-v', 'error', '-select_streams', 'v:0', '-show_streams', '-show_format', '-of', 'json', input,
-  ]));
-  const video = streams[0];
+    '-v', 'error', ...localProtocols, '-select_streams', 'v:0', '-show_streams', '-show_format', '-of', 'json', input,
+  ], { timeout: 30_000 }).catch(error => {
+    if (error.cause?.code === 'ENOENT') throw error;
+    throw new HlsVideoInputError('Could not inspect the episode video', { cause: error, retryable: Boolean(error.cause?.killed) });
+  }));
+  const video = streams?.[0];
   const duration = Number(video?.duration ?? video?.tags?.DURATION?.split(':').reduce(
     (seconds, part) => seconds * 60 + Number(part), 0,
-  ) ?? format.duration);
-  if (video?.codec_name !== 'h264' || !['yuv420p', 'yuvj420p'].includes(video.pix_fmt)
-      || !Number.isFinite(duration) || duration <= 0) {
-    throw new Error('Use a finite H.264 8-bit 4:2:0 video with a valid duration for HLS stream copy');
+  ) ?? format?.duration);
+  if (!Number.isSafeInteger(video?.width) || video.width <= 0 ||
+      !Number.isSafeInteger(video?.height) || video.height <= 0 || !Number.isFinite(duration) || duration <= 0) {
+    throw new HlsVideoInputError('Use a video with valid dimensions and a finite duration');
   }
+  const encoding = videoEncodingArgs(video, file.size);
+  const transcode = encoding[1] !== 'copy';
+  const width = transcode ? Math.ceil(video.width / 2) * 2 : video.width;
+  const height = transcode ? Math.ceil(video.height / 2) * 2 : video.height;
 
   await mkdir(dirname(destination), { recursive: true });
   const stage = await mkdtemp(join(dirname(destination), `.${basename(destination)}-`));
@@ -77,7 +108,15 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
   try {
     const videoDir = join(stage, 'video');
     await mkdir(videoDir);
-    await run(ffmpeg, [...base, '-i', input, '-map', '0:v:0', '-an', '-c:v', 'copy', ...hls], { cwd: videoDir });
+    await run(ffmpeg, [
+      ...base, ...localProtocols, '-noautorotate', '-i', input, '-map', '0:v:0', '-an', ...encoding, ...hls,
+    ], { cwd: videoDir, timeout: videoTranscodeTimeoutMs }).catch(error => {
+      if (error.cause?.code === 'ENOENT') throw error;
+      if (error.cause?.killed) {
+        throw new HlsVideoInputError('Episode video exceeded the preparation window', { cause: error, retryable: true });
+      }
+      throw new HlsVideoInputError('Could not prepare the episode video for HLS', { cause: error });
+    });
 
     const init = await readFile(join(videoDir, 'init.mp4'));
     const avcConfig = init.indexOf('avcC');
@@ -110,7 +149,7 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
     );
     await writeFile(join(stage, 'master.m3u8'), [
       '#EXTM3U', '#EXT-X-VERSION:7', ...mediaLines,
-      `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},RESOLUTION=${video.width}x${video.height},CODECS="${codec},mp4a.40.2",AUDIO="voices"`,
+      `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},RESOLUTION=${width}x${height},CODECS="${codec},mp4a.40.2",AUDIO="voices"`,
       'video/index.m3u8', '',
     ].join('\n'));
 

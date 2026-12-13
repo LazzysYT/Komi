@@ -1,18 +1,69 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
-import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
+import { buildMultiVoiceHls, videoEncodingArgs } from './build-multi-voice-hls.mjs';
 import { parseEpisodeArgs, publishEpisode } from './publish-multivoice.mjs';
 
 const exec = promisify(execFile);
 const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
 const run = (args, options = {}) => exec(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
   windowsHide: true, ...options,
+});
+
+test('only small, compatible H.264 sources may bypass video encoding', () => {
+  const h264 = { codec_name: 'h264', pix_fmt: 'yuv420p' };
+  assert.deepEqual(videoEncodingArgs(h264, 250_000_000), ['-c:v', 'copy']);
+  const encode = ['-c:v','libx264','-crf','23','-preset','veryfast','-maxrate','2200k','-bufsize','4400k'];
+  for (const [video, bytes] of [[h264,250_000_001], [{...h264,pix_fmt:'yuv420p10le'},1000],
+    [{...h264,codec_name:'hevc'},1000], [{...h264,codec_name:'vp9'},1000]]) {
+    assert.deepEqual(videoEncodingArgs(video, bytes).slice(0, encode.length), encode);
+  }
+});
+
+test('large H.264 inputs are transcoded by the HLS entry point with alternate audio preserved', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'komi-video-compression-test-'));
+  t.after(() => rm(directory, {recursive:true,force:true}));
+  const videoPath = join(directory, 'video.mp4');
+  const outputDir = join(directory, 'hls');
+  const ffprobe = process.env.FFPROBE_PATH || 'ffprobe';
+  await run(['-f','lavfi','-i','testsrc2=s=160x90:r=24:d=2',
+    '-f','lavfi','-i','sine=frequency=700:duration=2','-c:v','libx264','-profile:v','baseline',
+    '-pix_fmt','yuv420p','-c:a','aac',videoPath]);
+  const probe = async file => JSON.parse((await exec(ffprobe,['-v','error','-select_streams','v:0',
+    '-show_entries','stream=codec_name,profile,pix_fmt','-of','json',file])).stdout).streams[0];
+  assert.match((await probe(videoPath)).profile,/baseline/i);
+  // A valid ignored MP4 free atom provides a sparse >250 MB input without a huge test asset.
+  const {size} = await stat(videoPath);
+  const totalSize = 250_000_001;
+  const padding = Buffer.alloc(8);
+  padding.writeUInt32BE(totalSize - size);
+  padding.write('free',4);
+  const source = await open(videoPath, 'r+');
+  try {
+    await source.write(padding,0,8,size);
+    await source.truncate(totalSize);
+  } finally {
+    await source.close();
+  }
+  const built = await buildMultiVoiceHls({videoPath,outputDir,voices:[
+    {studio:'Оригинал',path:videoPath,lang:'ja',isDefault:true},
+    {studio:'Тестовая озвучка',path:videoPath,lang:'uk',offsetMs:250},
+  ]});
+  const video = await probe(built.masterPath);
+  assert.equal(video.codec_name,'h264');
+  assert.equal(video.pix_fmt,'yuv420p');
+  assert.doesNotMatch(video.profile,/baseline/i);
+  const manifest = await readFile(built.masterPath,'utf8');
+  assert.match(manifest,/NAME="Оригинал",LANGUAGE="ja",DEFAULT=YES/);
+  assert.match(manifest,/NAME="Тестовая озвучка",LANGUAGE="uk",DEFAULT=NO/);
+  const a = await signalStart(join(outputDir,'audio-0','index.m3u8'));
+  const b = await signalStart(join(outputDir,'audio-1','index.m3u8'));
+  assert.ok(Math.abs(b - a - .25) < .07, `Audio offset lost: ${b-a}s`);
 });
 
 test('publisher accepts Windows paths, signed offsets and paired opening times', () => {

@@ -7,17 +7,20 @@ import {join} from 'node:path';
 import {Readable, Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
-import {checkMediaStorage,publishEpisode,storageLimitBytes} from './publish-multivoice.mjs';
+import {HlsVideoInputError} from './build-multi-voice-hls.mjs';
+import {checkMediaStorage,publishEpisode} from './publish-multivoice.mjs';
 import {readWorkerEnv} from './sync-anime-streams.mjs';
 import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,findUkrainianDubs,inspectDubMedia} from './dub-release-search.mjs';
 import {findRutorDubs} from './dub-rutor-search.mjs';
 import {streamLanguage,studioLanguage} from './stream-track-language.mjs';
-import {alignDubAudio,extractRussianAss,fitHlsVideo,japaneseAudio,languageSubtitle,matchingDubAudio,mediaDuration,originalStudio} from './dub-media.mjs';
+import {alignDubAudio,extractRussianAss,japaneseAudio,languageSubtitle,matchingDubAudio,mediaDuration,originalStudio} from './dub-media.mjs';
 
 const parser = new XMLParser({ignoreAttributes:false, removeNSPrefix:true, processEntities:false, parseTagValue:false});
 const list = value => value == null ? [] : Array.isArray(value) ? value : [value];
 const positiveInteger = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const indexLimit = 2_000_000;
+// Temporary inputs can be larger than the final HLS. The uploader still enforces its own bucket limit.
+export const editionDownloadLimitBytes = 2_000_000_000;
 
 function httpsUrl(input) {
   const url = URL.parse(input);
@@ -159,7 +162,7 @@ async function publishEdition(supabase, edition, env) {
   )) && ![...edition.subtitles.keys()].some(lang=>!current.episode_subtitles.some(track=>track.lang===lang))) return 'existing';
   const folder = await mkdtemp(join(tmpdir(),'komi-auto-dub-'));
   try {
-    const budget = {remaining:storageLimitBytes(env)};
+    const budget = {remaining:editionDownloadLimitBytes};
     const downloads = new Map();
     async function fetchMedia(asset,name) {
       const cached = downloads.get(asset.url.href);
@@ -241,14 +244,17 @@ async function publishEdition(supabase, edition, env) {
       current.episode_subtitles.some(old=>!subtitles.some(sub=>sub.label===old.label && sub.lang===old.lang)) ||
       (voices.length===current.episode_voices.length && subtitles.length===current.episode_subtitles.length)
     )) return 'existing';
-    const videoPath = await fitHlsVideo(originalPath,track,join(folder,'video-avc.mp4'));
     const payload = {anime_id:edition.animeId,shikimori_id:edition.animeId,episode_number:edition.episode,source_type:'self_hosted'};
     if (episode?.op_start != null && episode?.op_end != null) {
       payload.op_start = episode.op_start;
       payload.op_end = episode.op_end;
     }
-    const published = await publishEpisode({episode:payload,videoPath,voices,subtitles},env,{
+    const published = await publishEpisode({episode:payload,videoPath:originalPath,voices,subtitles},env,{
       protectSelfHosted:true,rotateStorage:true,expectedMaster:current?.master_m3u8_url,
+    }).catch(error => {
+      if (!(error instanceof HlsVideoInputError)) throw error;
+      const Failure = error.retryable ? DubSourceTemporaryError : DubSourceMismatch;
+      throw new Failure(error.message,{cause:error});
     });
     if (published.skipped) return 'existing';
     console.log(`Published ${edition.animeId}/${edition.episode}: ${voices.map(voice=>voice.lang).join(', ')}, ${subtitles.length} ASS track(s).`);
@@ -274,7 +280,6 @@ export async function run(args=process.argv.slice(2)) {
   for (const key of ['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','MEDIA_S3_ENDPOINT','MEDIA_S3_ACCESS_KEY','MEDIA_S3_SECRET_KEY','MEDIA_CDN_PUBLIC_URL']) {
     if (!env[key]?.trim()) throw new Error(`Set ${key} for auto dubs`);
   }
-  storageLimitBytes(env);
   await checkMediaStorage(env);
   console.log('S3 storage preflight passed for komi-self-hosted.');
   const assets = (await Promise.all(feeds.map(readIndex))).flat();
