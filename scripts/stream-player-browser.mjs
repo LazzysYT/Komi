@@ -102,8 +102,15 @@ async function openPage(local, width, user = null) {
     if (url.origin === base) {
       if (publicSite && url.pathname.startsWith('/__player_test/')) {
         const range = route.request().headers().range;
-        const response = await page.request.get(local + url.pathname, { headers: range ? { range } : {} });
-        return route.fulfill({ response });
+        const response = await fetch(local + url.pathname + url.search, {headers:range ? {Range:range} : {}});
+        const body = Buffer.from(await response.arrayBuffer());
+        if (page.isClosed()) return;
+        try {
+          return await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body});
+        } catch (error) {
+          if (!page.isClosed() && !/Target .*closed|Route is already handled|Request was cancelled/i.test(error.message)) throw error;
+          return;
+        }
       }
       return route.continue();
     }
@@ -161,6 +168,16 @@ async function openPage(local, width, user = null) {
 async function testWatchPage(local, width) {
   const page = await openPage(local, width);
   try {
+    if (width<768) {
+      await page.locator('#komiJourneyAccount').click();
+      const menu = page.locator('#komiQuickAccess');
+      const locale = menu.locator('[data-komi-language]');
+      await locale.click();
+      assert.equal(await page.locator('html').getAttribute('lang'),'uk');
+      await locale.click();
+      assert.equal(await page.locator('html').getAttribute('lang'),'ru');
+      await menu.locator('.komi-quick-heading [data-komi-quick-close]').click();
+    }
     await page.evaluate(() => window.openPlayerTestEpisode(0));
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
     const player = page.locator('#komiNativeStream .anime-player');

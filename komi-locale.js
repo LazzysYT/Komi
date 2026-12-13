@@ -14,7 +14,7 @@
         'Анонс':'Анонс','В списки':'До списків','Загрузка каталога':'Завантаження каталогу',
         'Постер недоступен':'Постер недоступний','Другие источники':'Інші джерела',
     };
-    const navigation = '.komi-top-account,.komi-journey-nav,.komi-layout-navigation-links,.komi-bottom-nav';
+    const navigation = '.komi-top-account,.komi-journey-nav,.komi-layout-navigation-links,.komi-bottom-nav,#komiQuickAccess,.komi-standalone-panel';
     const cards = '.komi-poster-actions,.komi-discovery-copy small,[data-komi-i18n]';
     const attributes = ['aria-label','title','placeholder'];
     const texts = new WeakMap();
@@ -65,7 +65,9 @@
         frame = undefined;
         if (language === 'uk' || restore)
             for (const section of document.querySelectorAll(navigation + ',' + cards)) localize(section);
-        for (const target of document.querySelectorAll('.komi-top-account,.komi-layout-navigation-links,.komi-standalone-panel')) {
+        for (const target of document.querySelectorAll(
+            '.komi-top-account,.komi-layout-navigation-links,.komi-standalone-panel,#komiQuickAccess .komi-hub-tools-panel'
+        )) {
             let toggle = target.querySelector(':scope > [data-komi-language]');
             if (!toggle) {
                 toggle = document.createElement('button');
@@ -73,7 +75,8 @@
                 toggle.className = 'komi-language-switch';
                 toggle.dataset.komiLanguage = '';
                 toggle.addEventListener('click',() => setLanguage(language === 'uk' ? 'ru' : 'uk'));
-                target.prepend(toggle);
+                const heading = target.querySelector(':scope > .komi-quick-heading');
+                target.insertBefore(toggle,heading ? heading.nextSibling : target.firstChild);
             }
             const label = language === 'uk' ? 'UA / RU' : 'RU / UA';
             if (toggle.textContent !== label) toggle.textContent = label;

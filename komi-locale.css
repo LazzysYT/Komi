@@ -22,9 +22,13 @@
   justify-self: start;
 }
 
-@media (max-width: 375px) {
+#komiQuickAccess .komi-language-switch {
+  margin: 0 0 8px;
+  min-height: 36px;
+}
+
+@media (max-width: 767px) {
   .komi-top-account > .komi-language-switch {
-    padding-inline: 5px;
-    font-size: 9px;
+    display: none;
   }
 }
