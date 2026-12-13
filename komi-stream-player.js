@@ -5,8 +5,19 @@
     const pending = new Map();
     const requested = new Map();
     const mounts = new WeakMap();
-    const episodeFields = 'id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default),episode_subtitles(id,label,ass_url)';
+    const episodeFields = 'id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default),episode_subtitles(id,label,ass_url,lang)';
     let bundle;
+
+    async function readPages(query) {
+        const rows = [];
+        for (let offset=0;;offset+=1000) {
+            const request = query();
+            const {data,error} = await (request.range ? request.range(offset,offset+999) : request);
+            if (error) throw error;
+            rows.push(...(data || []));
+            if (!request.range || !data || data.length<1000) return rows;
+        }
+    }
 
     async function read(client, anime) {
         const id = Number(anime?.id);
@@ -22,25 +33,24 @@
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(),2500);
             try {
-                const primary = client.from('anime_episodes').select(episodeFields)
+                const primary = readPages(() => client.from('anime_episodes').select(episodeFields)
                     .or('anime_id.eq.' + id + ',shikimori_id.eq.' + exactId)
                     .not('master_m3u8_url', 'is', null)
-                    .order('episode_number')
-                    .abortSignal(controller.signal);
+                    .order('anime_id').order('episode_number')
+                    .abortSignal(controller.signal));
                 const links = Promise.resolve().then(() => client.from('stream_season_links')
                     .select('season_number,stream_anime_id').eq('anime_id', id).abortSignal(controller.signal))
                     .catch(() => null);
-                const [{data, error}, linked] = await Promise.all([primary, links]);
-                if (error) throw error;
+                const [data, linked] = await Promise.all([primary, links]);
                 const seasonById = new Map((linked?.error ? [] : linked?.data || [])
                     .filter(link => Number.isSafeInteger(link.season_number) && Number.isSafeInteger(Number(link.stream_anime_id)))
                     .map(link => [Number(link.stream_anime_id), link.season_number]));
                 const otherIds = [...seasonById.keys()].filter(linkId => linkId !== id);
-                const extra = otherIds.length ? await Promise.resolve().then(() => client.from('anime_episodes')
+                const extra = otherIds.length ? await readPages(() => client.from('anime_episodes')
                     .select(episodeFields).in('anime_id', otherIds).not('master_m3u8_url', 'is', null)
-                    .order('episode_number').abortSignal(controller.signal)).catch(() => null) : null;
+                    .order('anime_id').order('episode_number').abortSignal(controller.signal)).catch(() => []) : [];
                 const rows = new Map();
-                for (const row of [...(data || []), ...(extra?.error ? [] : extra?.data || [])]) {
+                for (const row of [...data, ...extra]) {
                     const rowId = Number(row.anime_id);
                     if (Number.isSafeInteger(row.episode_number) && row.episode_number > 0 &&
                         typeof row.master_m3u8_url === 'string' && row.master_m3u8_url.trim() &&
@@ -67,7 +77,15 @@
         if (seasons.size > 1 || newSeasons.length) {
             const bySeasonEpisode = new Map(rows.filter(row => row.season_number)
                 .map(row => [row.season_number + ':' + row.episode_number, row]));
-            const addedEpisodes = newSeasons.map(row => ({season:row.season_number,number:row.episode_number,sources:{}}));
+            for (const row of rows) {
+                if (Number(row.anime_id) === Number(animeId) && Number(row.shikimori_id) === Number(animeId) && !row.season_number &&
+                    !bySeasonEpisode.has('1:' + row.episode_number))
+                    bySeasonEpisode.set('1:' + row.episode_number,{...row,season_number:1});
+            }
+            const present = new Set(episodes.filter(item => item && !item.supplemental).map(item =>
+                KomiPlayerCore.episodeSeason(item) + ':' + KomiPlayerCore.episodeNumber(item)));
+            const addedEpisodes = [...bySeasonEpisode].filter(([key]) => !present.has(key))
+                .map(([,row]) => ({season:row.season_number,number:row.episode_number,sources:{}}));
             return {episodes:[...episodes,...addedEpisodes], streamFor:(episode, season) => episode?.supplemental !== true
                 ? bySeasonEpisode.get(season + ':' + KomiPlayerCore.episodeNumber(episode)) || null : null};
         }
@@ -78,8 +96,8 @@
             if (!byNumber.has(row.episode_number) || Number(row.anime_id) === Number(animeId))
                 byNumber.set(row.episode_number, row);
         }
-        const lastNumber = episodes.reduce((max, item) => Math.max(max, KomiPlayerCore.episodeNumber(item) || 0), 0);
-        const tail = [...byNumber.keys()].filter(number => number > lastNumber).sort((a,b) => a - b)
+        const present = new Set(episodes.filter(item => item && !item.supplemental).map(KomiPlayerCore.episodeNumber));
+        const tail = [...byNumber.keys()].filter(number => !present.has(number)).sort((a,b) => a - b)
             .map(number => ({season, number, sources:{}}));
         return {
             episodes: [...episodes, ...tail],
@@ -112,7 +130,9 @@
     function showVoices(container, rows) {
         if (!container) return;
         const names = [...new Set(rows.flatMap(row => (row.episode_voices || [])
-            .map(voice => voice.studio_name?.trim()).filter(Boolean)))];
+            .filter(voice => voice.studio_name?.trim()).map(voice => [
+                {uk:'UA',ru:'RU',ja:'JP'}[voice.lang], voice.studio_name.trim(),
+            ].filter(Boolean).join(' · '))))];
         container.replaceChildren();
         container.hidden = !names.length;
         for (const name of names) {
@@ -120,6 +140,47 @@
             badge.textContent = name;
             container.append(badge);
         }
+    }
+
+    function observeCards(client) {
+        if (!client || typeof IntersectionObserver !== 'function') return;
+        const selector = '.komi-poster-card[data-komi-anime-id]';
+        const seen = new Set();
+        const waiting = new Set();
+        let timer;
+        function flush() {
+            timer = undefined;
+            const ids = [...waiting].slice(0,20);
+            ids.forEach(id => waiting.delete(id));
+            if (ids.length) Promise.resolve(client.rpc('request_rendered_anime_streams',{p_ids:ids})).catch(() => {});
+            if (waiting.size) timer = setTimeout(flush,300);
+        }
+        const cards = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                cards.unobserve(entry.target);
+                const id = Number(entry.target.dataset.komiAnimeId);
+                if (!Number.isSafeInteger(id) || id < 1 || seen.has(id)) continue;
+                seen.add(id);
+                waiting.add(id);
+            }
+            if (waiting.size && timer === undefined) timer = setTimeout(flush,300);
+        });
+        const register = node => {
+            if (node.nodeType !== 1) return;
+            if (node.matches(selector)) cards.observe(node);
+            node.querySelectorAll(selector).forEach(card => cards.observe(card));
+        };
+        const unregister = node => {
+            if (node.nodeType !== 1 || node.isConnected) return;
+            if (node.matches(selector)) cards.unobserve(node);
+            node.querySelectorAll(selector).forEach(card => cards.unobserve(card));
+        };
+        register(document.body);
+        new MutationObserver(records => records.forEach(record => {
+            record.removedNodes.forEach(unregister);
+            record.addedNodes.forEach(register);
+        })).observe(document.body,{subtree:true,childList:true});
     }
 
     function load() {
@@ -151,5 +212,5 @@
         return player;
     }
 
-    root.KomiStreams = {read, request, markOpened, showVoices, catalogEpisodes, load, mount, unmount, sourceName};
+    root.KomiStreams = {read, request, markOpened, showVoices, observeCards, catalogEpisodes, load, mount, unmount, sourceName};
 })(window);

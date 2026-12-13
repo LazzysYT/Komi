@@ -10,9 +10,10 @@ import { parseArgs } from 'node:util';
 import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
 import { readWorkerEnv } from './sync-anime-streams.mjs';
 import {listMediaObjects,rotateDubStorage} from './dub-storage-rotation.mjs';
+import {streamLanguage,studioLanguage} from './stream-track-language.mjs';
 
 const usage = 'npm run publish:episode -- --shikimori-id ID --anime-id ID --episode N --video FILE '
-  + '--voice "Studio:FILE:offsetMs" [--voice ...] [--sub "Label:FILE.ass"] [--op-start SEC --op-end SEC]';
+  + '--voice "Studio[@uk|ru|ja]:FILE:offsetMs" [--voice ...] [--sub "Label[@uk|ru|ja]:FILE.ass"] [--op-start SEC --op-end SEC]';
 const contentTypes = {
   '.m3u8': 'application/vnd.apple.mpegurl',
   '.m4s': 'video/iso.segment',
@@ -38,7 +39,10 @@ function namedFile(value) {
   const name = value.slice(0, separator).trim();
   const file = value.slice(separator + 1);
   if (separator < 1 || !name || !file.trim()) throw new Error('Use "Label:FILE" for each track');
-  return [name, file];
+  const suffix = /^(.+)@([a-z]{2,3})$/i.exec(name);
+  const language = suffix ? streamLanguage(suffix[2]) : studioLanguage(name);
+  if (suffix && !language) throw new Error('Track language must be uk, ru or ja');
+  return [suffix ? suffix[1].trim() : name, file, language];
 }
 
 export function parseEpisodeArgs(args) {
@@ -62,20 +66,20 @@ export function parseEpisodeArgs(args) {
     episode.op_end = integer(values['op-end'], '--op-end', { min: episode.op_start + 1, max: 2147483647 });
   }
   const voices = values.voice.map((value) => {
-    const [studio, file] = namedFile(value);
+    const [studio, file, lang] = namedFile(value);
     const offset = /:([+-]?\d+)$/.exec(file);
     const path = offset ? file.slice(0, offset.index) : file;
     if (!path.trim()) throw new Error(`Missing voice file for ${studio}`);
-    return { studio, path, offsetMs: offset ? integer(offset[1], 'offsetMs', {
+    return { studio, path, ...(lang ? {lang} : {}), offsetMs: offset ? integer(offset[1], 'offsetMs', {
       min: -2147483647, max: 2147483647,
     }) : 0 };
   });
   const labels = new Set();
   const subtitles = values.sub.map((value) => {
-    const [label, path] = namedFile(value);
+    const [label, path, lang] = namedFile(value);
     if (labels.has(label) || extname(path).toLowerCase() !== '.ass') throw new Error('Use a unique label and an .ass subtitle file');
     labels.add(label);
-    return { label, path };
+    return { label, path, ...(lang ? {lang} : {}) };
   });
   return { episode, videoPath: values.video, voices, subtitles };
 }
@@ -264,7 +268,8 @@ export async function publishEpisode(job, env = process.env, {checkMaster = chec
       const file = `subtitles/${index + 1}.ass`;
       await mkdir(join(output, 'subtitles'), { recursive: true });
       await copyFile(subtitle.path, join(output, file));
-      subtitles.push({ label: subtitle.label, ass_url: new URL(`${prefix}/${file}`, cdn).href });
+      subtitles.push({ label: subtitle.label, ass_url: new URL(`${prefix}/${file}`, cdn).href,
+        ...(subtitle.lang ? {lang:subtitle.lang} : {}) });
     }
     const files = [];
     for await (const file of mediaFiles(output)) files.push(file);

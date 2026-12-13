@@ -7,7 +7,7 @@
 Для S3-совместимого Supabase Storage с авторизацией по сессионному токену укажите серверный JWT в `MEDIA_S3_SESSION_TOKEN`. Бакет должен принимать плейлисты, MP4, сегменты HLS и текстовые ASS-файлы.
 
 ```bash
-npm run publish:episode -- --shikimori-id 12345 --anime-id 12345 --episode 1 --video "episode.mp4" --voice "Студийная Банда:band.mkv:0" --voice "Оригинал:original.mkv:-250" --sub "Русские:episode.ass" --op-start 5 --op-end 88
+npm run publish:episode -- --shikimori-id 12345 --anime-id 12345 --episode 1 --video "episode.mp4" --voice "Amanogawa@uk:uk.mkv:0" --voice "Оригинал@ja:original.mkv:-250" --sub "Українські@uk:episode.ass" --op-start 5 --op-end 88
 ```
 
 `--anime-id` должен существовать в каталоге Komi. Используйте H.264 8-bit 4:2:0 с ключевыми кадрами примерно каждые 4 секунды. Первая дорожка становится озвучкой по умолчанию. Положительный сдвиг в миллисекундах задерживает звук, отрицательный — сдвигает его раньше. При повторной публикации запись серии и список озвучек обновляются, а указанные субтитры обновляются по названию. Пропуск обоих параметров опенинга сохраняет текущие тайминги.

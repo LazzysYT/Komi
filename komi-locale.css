@@ -1,0 +1,30 @@
+.komi-language-switch {
+  flex: 0 0 auto;
+  align-self: center;
+  min-height: 32px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 6px;
+  background: #111116;
+  color: #f4f4f6;
+  font: 600 10px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.komi-language-switch:focus-visible {
+  outline: 2px solid #f4f4f6;
+  outline-offset: 2px;
+}
+
+.komi-layout-navigation-links > .komi-language-switch,
+.komi-standalone-panel > .komi-language-switch {
+  justify-self: start;
+}
+
+@media (max-width: 375px) {
+  .komi-top-account > .komi-language-switch {
+    padding-inline: 5px;
+    font-size: 9px;
+  }
+}

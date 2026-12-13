@@ -17,7 +17,7 @@ function fixtureWorker() {
           return { data: [...rows.entries()].filter(([key]) => key.startsWith(id + '/')).map(([,row]) => row) };
         } }) };
       },
-      async rpc(name, {p_episode, p_voices}) {
+      async rpc(name, {p_episode, p_voices} = {}) {
         if (name === 'stream_catalog_metadata') return {data:[]};
         assert.equal(name, 'publish_anime_episode');
         const key = `${p_episode.anime_id}/${p_episode.episode_number}`;
@@ -44,6 +44,34 @@ function fixtureWorker() {
 const release = (id, shikimoriId) => ({ id, shikimori: {id: shikimoriId} });
 const episode = (ordinal) => ({
   ordinal, hls_720: `https://source.example/${ordinal}.m3u8`, opening: {start: 5, stop: 27},
+});
+
+test('catalogue jobs resolve an exact provider title outside the recent release window', async () => {
+  const {worker,rows} = fixtureWorker();
+  const publish = worker.supabase.rpc;
+  const job = {anime_id:803,names:['Title without streams'],touched_at:'2026-12-13T12:00:00Z'};
+  let finished = false;
+  worker.supabase.rpc = async (name,args) => {
+    if (name==='stream_resolution_due') return {data:[job]};
+    if (name==='finish_stream_resolution') {
+      assert.deepEqual(args,{p_anime_id:803,p_touched_at:job.touched_at});
+      assert.ok(rows.has('803/1'));
+      finished = true;
+      return {};
+    }
+    return publish(name,args);
+  };
+  const getJson = async (_base,route,query) => {
+    if (route==='anime/releases/latest') return [];
+    if (route==='app/search/releases') {
+      assert.deepEqual(query,{query:job.names[0]});
+      return [release(11,301),release(22,803)];
+    }
+    assert.equal(route,'anime/releases/22');
+    return {episodes:[episode(1)]};
+  };
+  assert.equal((await syncAnimeStreams(worker,{getJson,resolveNew:true})).published,1);
+  assert.ok(finished);
 });
 
 test('full catalog visits every page without the backfill ranking and skips distribution-blocked releases', async () => {

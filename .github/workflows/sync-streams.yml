@@ -2,7 +2,7 @@ name: Sync anime streams
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '*/5 * * * *'
     - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: komi-stream-sync
+  group: komi-stream-sync-${{ (github.event.schedule == '17 3 * * *' || inputs.full_catalog == true) && 'catalog' || 'releases' }}
   cancel-in-progress: false
 
 jobs:
