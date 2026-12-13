@@ -449,10 +449,44 @@
     else activateFonts();
   }
 
+  function loadLowerPostersAfterHero(storefront) {
+    if (!storefront || typeof IntersectionObserver !== 'function' || typeof requestAnimationFrame !== 'function') return;
+    const pending = new Map();
+    for (const image of storefront.querySelectorAll(
+      ':is(#home-recommendations,#home-current-year,#komiHomeUpcoming) img[loading="lazy"][src]:not([srcset])'
+    )) {
+      const url = image.getAttribute('src');
+      if (image.complete || !/^https:\/\//i.test(url)) continue;
+      image.setAttribute('src', '/anime-artwork.svg');
+      pending.set(image,url);
+    }
+    if (!pending.size) return;
+    let guard;
+    const restore = image => {
+      const url = pending.get(image);
+      pending.delete(image);
+      observer.unobserve(image);
+      if (image.isConnected && image.getAttribute('src') === '/anime-artwork.svg') image.setAttribute('src',url);
+      if (!pending.size) { observer.disconnect(); clearTimeout(guard); }
+    };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries)
+        if (pending.has(entry.target) && (entry.isIntersecting || !entry.target.isConnected)) restore(entry.target);
+    }, {rootMargin:'240px 160px'});
+    // Keep the first rail immediate; check deeper rails after the Hero frame.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const image of pending.keys()) observer.observe(image);
+    }));
+    // Never leave the static card without its source if the page's layout stalls.
+    guard=setTimeout(() => {
+      for (const image of pending.keys()) restore(image);
+    },10000);
+  }
+
   function paintDailyPreview() {
     // Interactive is reached once HTML is parsed, before deferred application
     // scripts finish. Never change a main element the parser is still filling.
-    if (done || !firstImage?.ready || document.readyState === 'loading') return;
+    if (done || !firstImage?.src || document.readyState === 'loading') return;
     const main = document.getElementById('mainContainer');
     if (!main || main.querySelector('.komi-home-discovery')) return;
     const template = main.querySelector('template.komi-boot-real-hero');
@@ -472,7 +506,6 @@
     });
     // Validate before changing the actual template, not just a throw-away copy.
     if (entries.some(entry => !entry.valid)) return;
-    let activeSlide = null;
     for (const [index,{slide,image,src}] of entries.entries()) {
       const active = index === 0;
       slide.classList.toggle('active',active);
@@ -483,16 +516,14 @@
       slide.dataset.komiHeroBanner = src;
       slide.dataset.komiDailyArt = 'true';
       if (active) {
-        // Insert the very image decoded in <head>. Hydration adopts this node,
-        // keeping the actual LCP frame attached rather than painting it twice.
-        for (const attribute of image.attributes) {
-          if (!['src','loading','fetchpriority','data-komi-hero-deferred-src'].includes(attribute.name))
-            firstImage.image.setAttribute(attribute.name,attribute.value);
-        }
-        firstImage.image.width = 1280;
-        firstImage.image.height = 720;
-        image.remove();
-        activeSlide = slide;
+        // Attach the SSR image without waiting for decode; the already
+        // requested preload shares its URL. Hydration adopts this exact node.
+        image.width = 1280;
+        image.height = 720;
+        image.loading = 'eager';
+        image.fetchPriority = 'high';
+        image.src = src;
+        firstImage.image = image;
         slide.classList.add('komi-art-ready');
       } else {
         image.src = '/anime-artwork.svg';
@@ -534,8 +565,7 @@
       home.append(footer);
     }
     home.prepend(heading, hero);
-    // The live document owns the slide before it receives the decoded image.
-    activeSlide.prepend(firstImage.image);
+    loadLowerPostersAfterHero(storefront);
     daily.preview = hero;
     for (const child of [...main.children]) if (child !== home) child.remove();
     finish();
@@ -571,8 +601,8 @@
   if (firstImage) {
     document.addEventListener('readystatechange',paintDailyPreview);
     firstImage.promise.then(ready => {
-      if (ready) paintDailyPreview();
-      else activateFonts();
+      if (!done) paintDailyPreview();
+      if (!ready) activateFonts();
     });
     paintDailyPreview();
   }

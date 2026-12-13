@@ -554,7 +554,7 @@
     if (activeIndex < 0 || !after[activeIndex].classList.contains('active')) return false;
     const activeImage = before[activeIndex].querySelector('.komi-hub-hero-art');
     const expected = after[activeIndex].querySelector('.komi-hub-hero-art')?.getAttribute('src');
-    if (!activeImage || activeImage.getAttribute('src') !== expected || (boot && !daily.imageIsReal(activeImage))) return false;
+    if (!activeImage || activeImage.getAttribute('src') !== expected) return false;
     // patch() keys parsed sections by browser serialization (for example,
     // inert becomes inert=""). Register the same representation before moving
     // the canonical content, rather than the renderer's raw HTML string.
@@ -575,9 +575,12 @@
     before.forEach((slide, index) => {
       const next = after[index];
       const image = slide.querySelector('.komi-hub-hero-art');
+      // Do not send the matching SSR image back to opacity zero during handoff.
+      const visible = index === activeIndex && slide.classList.contains('komi-art-ready');
       const ready = image && daily.imageIsReal(image);
+      if ((ready || visible) && boot) next.classList.add('komi-art-ready');
       attributes(slide, next, boot ? [] : ['class']);
-      if (ready) slide.classList.add('komi-art-ready');
+      if (ready && !boot) slide.classList.add('komi-art-ready');
       const content = slide.querySelector('.komi-home-hero-content');
       const nextContent = next.querySelector('.komi-home-hero-content');
       if (content && nextContent && !content.isEqualNode(nextContent)) content.replaceWith(nextContent);
