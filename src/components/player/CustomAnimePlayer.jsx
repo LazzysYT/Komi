@@ -148,6 +148,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     if (Math.abs(video.currentTime - target) < 0.015) return;
     suppressed.current.seek = silent ? target : undefined;
     video.currentTime = target;
+    setTime(video.currentTime);
   }
 
   async function play({ silent = false } = {}) {
@@ -292,7 +293,9 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         suppressed.current.pause = false;
         saveProgress(true);
       }, { signal });
+      video.addEventListener('seeking', () => setTime(video.currentTime), { signal });
       video.addEventListener('seeked', () => {
+        setTime(video.currentTime);
         const target = suppressed.current.seek;
         suppressed.current.seek = undefined;
         if (target === undefined || Math.abs(video.currentTime - target) > 0.25) {

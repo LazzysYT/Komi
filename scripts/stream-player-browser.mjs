@@ -169,7 +169,19 @@ async function testWatchPage(local, width) {
       ['RU · Студийная Банда','JP · Оригинал','UA · Amanogawa']);
     const native = await video.evaluate(element => !element.currentSrc.startsWith('blob:') && !!element.audioTracks);
     if (requireNative) assert.ok(native, 'Mobile WebKit must use native HLS with an AudioTrackList');
+    if (native) {
+      await player.locator('.anime-player__center').click();
+      await page.waitForFunction(() => {
+        const media=document.querySelector('#komiNativeStream video');
+        return media && !media.paused && media.readyState>=2;
+      });
+      await video.evaluate(element => element.pause());
+    }
     await video.evaluate(element => { element.currentTime = 2; });
+    await page.waitForFunction(() => {
+      const media=document.querySelector('#komiNativeStream video');
+      return media && !media.seeking && Math.abs(media.currentTime-2)<.2;
+    });
     await player.getByRole('button', { name: 'Пропустить опенинг' }).click();
     await page.waitForFunction(() => Math.abs(document.querySelector('#komiNativeStream video').currentTime - 5) < 0.2);
     await player.getByRole('button', { name: 'Настройки' }).click();
