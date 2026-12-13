@@ -666,3 +666,116 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
 @media (hover:none), (pointer:coarse) {
   body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions { width: 100%; }
 }
+
+/* Shared browsing surfaces */
+body.komi-media-hub #mainContainer :is(.komi-home-storefront,.komi-journey-library,#catalog) {background-color:#09090d}
+@media(min-width:961px){
+  body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-hero,
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider {
+    height:74vh!important;min-height:480px!important;max-height:810px!important;
+  }
+  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide::before {
+    background:linear-gradient(0deg,#09090d,rgba(9,9,13,.65) 16%,transparent 39%),
+      linear-gradient(90deg,#09090df5,rgba(9,9,13,.76) 30%,transparent 78%)!important;
+  }
+}
+body.komi-media-hub #mainContainer .komi-home-storefront #komiHomeFilters {
+  margin-block:8px!important;padding-block:0!important;
+}
+body.komi-media-hub #mainContainer #komiHomeFilters + .komi-home-shelf {margin-top:0!important;padding-top:0!important}
+
+body.komi-media-hub #komiQuickAccess.komi-profile-menu .komi-hub-tools-panel {
+  display:flex!important;flex-direction:column;gap:6px!important;padding:12px!important;
+}
+body #komiQuickAccess #accountExit:empty {display:none}
+body #komiQuickAccess #accountExit:not(:empty) {display:contents}
+body.komi-media-hub #komiQuickAccess.komi-profile-menu .komi-hub-tools-panel .komi-tools-row:not([hidden]) {
+  display:flex!important;align-items:center;justify-content:flex-start;gap:10px;
+  width:100%!important;flex:none;min-height:36px!important;height:36px!important;
+  margin:0!important;padding:6px 12px!important;background:#111116!important;color:white!important;
+  border:1px solid #ffffff1a!important;border-radius:11px!important;font-size:13px;font-weight:600;
+}
+body.komi-media-hub #komiQuickAccess.komi-profile-menu .komi-hub-tools-panel .komi-tools-row:not([hidden]):hover {background:#202026!important}
+body #komiQuickAccess #adminPanelBtn {position:relative;margin-top:7px!important}
+body #komiQuickAccess.komi-profile-menu .komi-hub-tools-panel #adminPanelBtn::before {
+  content:""!important;position:absolute;inset:-5px 0 auto;height:1px;background:#ffffff1a;
+}
+@media(min-width:769px){
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-basic {
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr)) auto!important;align-items:center;gap:12px!important;
+  }
+  body #mainContainer #catalog .komi-catalog-basic > * {grid-column:auto!important;grid-row:auto!important;min-width:0}
+  body #mainContainer #catalog #komiCatalogMoreFilters {
+    display:flex!important;align-items:center;justify-content:center;gap:8px;padding-inline:14px;color:white;
+  }
+  body #mainContainer #catalog #komiCatalogAdvanced:not([hidden]) .catalog-filters-box {
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px;align-items:start;
+  }
+  body #mainContainer #catalog #komiCatalogAdvanced .form-group {min-width:0;grid-column:auto!important}
+}
+body #mainContainer #catalog #komiCatalogAdvanced[hidden] {display:none!important}
+@media(prefers-reduced-motion:no-preference){
+  #komiCatalogAdvanced:not([hidden]) {animation:filterReveal .18s ease-out}
+  @keyframes filterReveal {from{opacity:0;transform:translateY(-5px)}}
+}
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(.komi-catalog-basic,#komiCatalogAdvanced) :is(.form-control,#komiCatalogMoreFilters) {
+  height:44px!important;min-height:44px!important;border:1px solid #ffffff1a!important;
+  background-color:#111116!important;border-radius:12px!important;min-width:0;
+}
+body #mainContainer #catalog .form-control:focus-visible {outline:2px solid white!important;outline-offset:2px}
+@media(min-width:961px){
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ #komiCatalogGrid.komi-catalog-card-grid:not([data-komi-view="compact"]) {
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:18px!important;
+  }
+}
+@media(min-width:1240px){
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ #komiCatalogGrid.komi-catalog-card-grid:not([data-komi-view="compact"]) {grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+body #mainContainer #komiCatalogGrid .komi-discovery-copy strong,
+body #mainContainer .komi-journey-library .komi-journey-resume-card strong {
+  display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;
+  white-space:normal!important;line-height:1.35!important;height:auto!important;max-height:2.7em!important;overflow:hidden;
+}
+#mainContainer #komiLibraryLists .library-empty {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;
+  padding:36px 14px;border-radius:20px;background:#111116;border:1px solid #ffffff1a;text-align:center;
+}
+#komiLibraryLists .library-empty > svg {width:32px;height:32px}
+#komiLibraryLists .library-empty p {flex-basis:100%;margin:0}
+#komiLibraryLists .library-empty a {background:white;color:#09090d;border-radius:99px;padding:12px 20px;font-weight:700;text-decoration:none}
+#mainContainer #komiLibraryLists .library-empty button {background:none!important;border:0!important;text-decoration:underline;text-underline-offset:4px;margin:0!important}
+@media(min-width:961px){
+  body #mainContainer .komi-journey-library .komi-journey-resume-grid {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+}
+body #mainContainer .komi-journey-library .komi-journey-resume-art progress {
+  appearance:none;position:absolute;inset:auto 0 0!important;width:100%!important;height:3px!important;
+  background:#fff3;border:0;border-radius:0;margin:0;z-index:4;color:white;
+}
+.komi-journey-library .komi-journey-resume-art progress::-webkit-progress-bar {background:transparent!important}
+.komi-journey-library .komi-journey-resume-art progress::-webkit-progress-value {background:white!important}
+.komi-journey-library .komi-journey-resume-art progress::-moz-progress-bar {background:white!important}
+body #mainContainer #catalog #komiCatalogAdvanced .form-group > label {
+  display:block!important;position:static!important;clip-path:none!important;
+  width:auto!important;height:auto!important;margin:0 0 6px!important;color:#ccc;font-size:12px;
+}
+body #mainContainer #catalog #komiCatalogAdvanced .komi-catalog-range {padding:32px 10px 7px!important;margin:0!important}
+@media(min-width:769px) and (max-height:840px){
+  body.komi-media-hub #komiQuickAccess.komi-profile-menu .komi-hub-tools-panel .komi-tools-row:not([hidden]) {
+    height:30px!important;min-height:30px!important;padding-block:4px!important;
+  }
+  body #komiQuickAccess .komi-quick-heading {margin:0!important;min-height:32px!important;height:40px!important}
+}
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(.komi-catalog-basic,#komiCatalogAdvanced) .form-group .form-control {
+  background-color:#111116!important;border-color:#ffffff1a!important;
+}
+body #mainContainer .komi-journey-library .komi-journey-resume-art progress {box-shadow:none!important;opacity:1!important}
+body #mainContainer .komi-journey-library .komi-journey-resume-art progress::-webkit-progress-value {background:#fff!important}
+@media(max-width:767px){
+  body.komi-media-hub #mainContainer .komi-home-storefront #komiHomeFilters {margin-block:16px!important}
+}
+body #komiQuickAccess #accountExit > button {white-space:nowrap}
+@media(min-width:769px) {
+  /* Reserve only the visible row of filters while the catalog hydrates. */
+  #mainContainer #catalog[data-komi-ssr-catalog] .komi-catalog-basic > .form-group {min-height:79px!important}
+  #mainContainer #catalog[data-komi-ssr-catalog] .komi-catalog-basic > :nth-child(n+5) {display:none!important}
+}

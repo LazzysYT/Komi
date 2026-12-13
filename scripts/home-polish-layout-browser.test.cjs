@@ -52,7 +52,10 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
         JSON.stringify({width,controls}));
       const tabs=page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       assert.equal(await tabs.count(),5);
-      const tab=await tabs.first().evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));
+      const active=tabs.and(page.locator('[aria-pressed="true"]'));
+      assert.equal(await active.count(),1);
+      assert.equal(await active.innerText(),'Обновления');
+      const tab=await active.evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));
       assert.deepEqual(tab,{line:'2px',color:'rgb(255, 255, 255)'});
       const genre=await page.locator('[aria-label="Жанры"] .komi-home-filter-pill').first().evaluate(e=>({font:getComputedStyle(e).fontSize,radius:getComputedStyle(e).borderRadius}));
       assert.equal(genre.font,'12px'); assert.notEqual(genre.radius,'0px');

@@ -602,7 +602,7 @@ async function checkNotifications(page) {
          userProfiles[technical] = {displayName:'НикKomi', avatar:''};
          renderHeaderUser();
          const label = document.querySelector('#userHeaderArea .komi-header-username');
-         const logout = document.querySelector('#userHeaderArea .user-pill > button');
+         const logout = document.querySelector('#komiQuickAccess #accountExit > button');
          return {
            label:label?.textContent,
            title:label?.title,
