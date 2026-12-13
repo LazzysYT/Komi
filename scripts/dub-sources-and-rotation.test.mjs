@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {availableEpisodes} from './auto-dub-worker.mjs';
-import {nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
+import {indexedQueries,nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
 import {managedMediaPrefix,rotationPlan,rotateDubStorage} from './dub-storage-rotation.mjs';
 
 const card = {id:42,title:'Тестовый тайтл',originalTitle:'Example Show',year:2020};
@@ -41,10 +41,55 @@ const row = id=>({id:String(id),master_m3u8_url:new URL(prefix(id)+'master.m3u8'
 
 test('validates the one-file aria2 listing and exact download size before transfer',()=>{
   const listing = 'Files:\nidx|path/length\n===+==========\n  1|./video.mkv\n   |292KiB (300,000)\n';
-  assert.deepEqual(torrentFile(listing,{remaining:400000}),{path:'video.mkv',bytes:300000});
+  assert.deepEqual(torrentFile(listing,{remaining:400000}),{index:1,path:'video.mkv',bytes:300000});
   assert.throws(()=>torrentFile(listing,{remaining:299999}),/budget/);
   assert.throws(()=>torrentFile(listing+'  2|./sub.ass\n   |34B\n',{remaining:400000}),/one media file/);
-  assert.throws(()=>torrentFile(listing.replace('video.mkv','../video.mkv'),{remaining:400000}),/one media file/);
+  assert.throws(()=>torrentFile(listing.replace('video.mkv','../video.mkv'),{remaining:400000}),/Unsafe torrent/);
+});
+
+test('searches all distinct Romaji, English and Russian names for raw video and studios',()=>{
+  const queries = indexedQueries({...card,romaji:'Ame no Yoru',englishTitle:'Rainy Night'});
+  const raw = queries.filter(item=>item.search.kind==='video').map(item=>item.url);
+  assert.deepEqual(raw.map(url=>url.searchParams.get('q')),[
+    'Ame no Yoru 1080p','Example Show 1080p','Rainy Night 1080p','Тестовый тайтл 1080p',
+  ]);
+  assert.ok(raw.every(url=>url.hostname==='nyaa.si' && url.searchParams.get('page')==='rss' && url.searchParams.get('c')==='1_2'));
+  assert.ok(queries.some(({search,url})=>search.studio==='AniDUB' && url.searchParams.get('q')==='Rainy Night AniDUB'));
+});
+
+test('expands season ranges and named packs while keeping sequels and movies separate',()=>{
+  const ongoing = {...card,episodeCount:12};
+  const [range,wide,season,wrongSeason] = [
+    '[Erai-raws] Example Show - 01-12 [1080p] [Batch]',
+    '[Erai-raws] Example Show [1-25] [BDRip] [1080p]',
+    '[Erai-raws] Example Show Season 1 BDRip [1080p]',
+    '[Erai-raws] Example Show Season 2 [1080p] [BDRip]',
+  ].map(title=>nyaaAssets(rss([title]),ongoing,video));
+  assert.deepEqual(range.map(asset=>asset.episode),[1,2,3,4,5,6,7,8,9,10,11,12]);
+  assert.ok(wide.every(asset=>asset.batch && asset.edition==='blu-ray'));
+  assert.equal(wide.length,12);
+  assert.equal(season.length,12);
+  assert.deepEqual(wrongSeason,[]);
+  const movie = '[SubsPlease] Example Show (2020) [1080p]';
+  assert.deepEqual(nyaaAssets(rss([movie]),ongoing,video),[]);
+  for (const details of [{type:'movie'},{episodes:1}]) {
+    const [asset] = nyaaAssets(rss([movie]),{...card,...details},video);
+    assert.equal(asset.movie,true);
+    assert.equal(asset.episode,1);
+  }
+});
+
+test('selects the requested file from nested torrents without guessing a duplicate or a different season',()=>{
+  const listing = 'Files:\n  1|./Season 1/Example - 01.mkv\n   |20B\n  2|./Season 1/Example - 02.mkv\n   |40B\n'
+    +'  3|./Season 1/NCOP.mkv\n   |30B\n  4|./Season 2/Example.S02E02.mkv\n   |50B\n';
+  const budget = {remaining:60};
+  assert.deepEqual(torrentFile(listing,budget,{episode:2,batch:true,seasonNumber:1}),
+    {index:2,path:'Season 1/Example - 02.mkv',bytes:40});
+  assert.deepEqual(torrentFile(listing,budget,{episode:2,batch:true,seasonNumber:2}),
+    {index:4,path:'Season 2/Example.S02E02.mkv',bytes:50});
+  assert.throws(()=>torrentFile(listing+'  5|./Season 1/E02.mkv\n   |22B\n',budget,{episode:2,batch:true}),/matching/);
+  const film = '  1|./Film/Example Show.mkv\n   |50B\n  2|./Film/Trailer.mkv\n   |70B\n';
+  assert.equal(torrentFile(film,budget,{episode:1,movie:true}).index,1);
 });
 
 test('rotation chooses oldest managed media, and avoids deleting anything for an impossible allocation',()=>{
