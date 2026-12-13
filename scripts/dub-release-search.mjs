@@ -1,6 +1,6 @@
 import {XMLParser} from 'fast-xml-parser';
 import {execFile} from 'node:child_process';
-import {lstat,mkdir,realpath,writeFile} from 'node:fs/promises';
+import {lstat,mkdir,realpath,readdir,writeFile} from 'node:fs/promises';
 import {join,relative,sep} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {promisify} from 'node:util';
@@ -8,7 +8,7 @@ import {promisify} from 'node:util';
 const exec = promisify(execFile);
 const parser = new XMLParser({ignoreAttributes:false,removeNSPrefix:true,processEntities:false,parseTagValue:false});
 const indexOrigin = 'https://nyaa.si';
-const videoGroups = ['SubsPlease','Erai-raws'];
+const videoGroups = ['SubsPlease','Erai-raws','Judas'];
 const studios = [
   ['Студийная Банда',['StudioBand','Студийная Банда']],
   ['Dream Cast',['Dream Cast','DreamCast']],
@@ -56,13 +56,13 @@ export async function readSource(url,limit) {
   }
 }
 
-function cardAliases(card) {
+export function cardAliases(card) {
   return [...new Map([card.romaji,card.originalTitle,card.englishTitle,card.title]
     .filter(value=>typeof value==='string' && value.trim())
     .map(value=>[normalName(value),value.trim()])).values()];
 }
 
-function knownEpisodes(card) {
+export function knownEpisodes(card) {
   const entries = Array.isArray(card.episodes) ? card.episodes : [];
   const hasMultipleSeasons = new Set(entries.map(item=>Number(item?.season) || 1)).size>1;
   const episodes = entries.filter(item=>!item?.supplemental &&
@@ -75,7 +75,7 @@ function knownEpisodes(card) {
   return [...new Set(episodes.filter(number=>Number.isSafeInteger(number) && number>0 && number<=1500))];
 }
 
-function movieCard(card) {
+export function movieCard(card) {
   return /^(?:movie|film|фильм|полнометражный фильм)$/iu.test(card.type || '')
     || Number(card.episodeCount ?? card.episodesTotal ?? (typeof card.episodes==='number' ? card.episodes : null))===1;
 }
@@ -89,7 +89,7 @@ function cleanTitle(raw,year) {
 
 function releaseEpisodes(raw,card,isVideo) {
   const title = raw.replace(mediaExtension,'').replace(/^(?:\s*\[[^\]]+\])+\s*/,'').trim();
-  if (/\b(?:hardsub|hard\s+sub)\b/iu.test(raw) || (isVideo && /\b(?:h265|hevc|x265|av1)\b/iu.test(raw))) return [];
+  if (/\b(?:hardsub|hard\s+sub)\b/iu.test(raw) || (isVideo && /\bav1\b/iu.test(raw))) return [];
   const aliases = new Set(cardAliases(card).map(normalName));
   const movie = movieCard(card);
   const matches = prefix=>cleanTitle(prefix,Number(card.year)).some(name=>aliases.has(name));
@@ -116,13 +116,13 @@ function releaseEpisodes(raw,card,isVideo) {
   const eligibleSeason = season && (matches(base) || (seasonNumber===(card.seasonNumber || 1) && matches(season[1])));
   const batchPrefix = base.replace(/\s+(?:[-–—]\s+)?(?:batch|complete|pack|комплект|полный сезон|bd[ .-]?rip)$/iu,'');
   if (!movie && (eligibleSeason || (matches(batchPrefix) && (batchPrefix!==base ||
-      /\b(?:batch|complete|pack)\b|комплект/iu.test(raw) || edition(raw)==='blu-ray')))) {
+      /\b(?:batch|complete|pack)\b|комплект/iu.test(raw) || releaseEdition(raw)==='blu-ray')))) {
     return knownEpisodes(card).map(episode=>({episode,batch:true,seasonNumber:seasonNumber || card.seasonNumber || 1}));
   }
   return [];
 }
 
-function edition(raw) {
+export function releaseEdition(raw) {
   if (/\b(?:blu[ .-]?ray|bd[ .-]?rip|bdrip|bdremux|bd)\b/i.test(raw)) return 'blu-ray';
   if (/\b(?:web[ .-]?dl|web[ .-]?rip)\b/i.test(raw)) return 'web';
   return null;
@@ -147,7 +147,7 @@ export function nyaaAssets(xml, card, search) {
     if (isVideo && (!videoGroups.some(label=>normalName(label)===normalName(group)) || !/\b1080p\b/i.test(raw))) return [];
     const titleTokens = ' ' + normalName(raw) + ' ';
     if (!isVideo && !search.labels.some(label=>titleTokens.includes(' '+normalName(label)+' '))) return [];
-    const cut = edition(raw) || (isVideo ? 'web' : null);
+    const cut = releaseEdition(raw) || (isVideo ? 'web' : null);
     return cut ? releaseEpisodes(raw,{...card,seasonNumber},isVideo).map(episode=>({animeId:card.id,url,
       kind:search.kind,studio:search.studio,offsetMs:0,edition:cut,torrent:true,seeders:Number(item.seeders),
       seasonNumber,...episode})) : [];
@@ -163,17 +163,17 @@ function indexUrl(kind, query) {
   return url;
 }
 
-export function indexedQueries(card) {
+export function indexedQueries(card,{videoOnly=false}={}) {
   const aliases = cardAliases(card);
-  return [videoSearch,...audioSearches].flatMap(search=>{
+  return [videoSearch,...(videoOnly ? [] : audioSearches)].flatMap(search=>{
     const terms = search.kind==='video' ? ['1080p'] : search.labels;
     return aliases.flatMap(title=>terms.map(term=>({search,url:indexUrl(search.kind,`${title} ${term}`)})));
   });
 }
 
-export async function findRecentIndexedDubs(card) {
+export async function findRecentIndexedDubs(card,{videoOnly=false}={}) {
   const assets = [];
-  for (const search of [videoSearch,...audioSearches]) {
+  for (const search of [videoSearch,...(videoOnly ? [] : audioSearches)]) {
     if (!recentRss.has(search.kind)) {
       recentRss.set(search.kind,(await readSource(indexUrl(search.kind),maxRss)).toString('utf8'));
       await sleep(450);
@@ -183,9 +183,9 @@ export async function findRecentIndexedDubs(card) {
   return assets;
 }
 
-export async function findIndexedDubs(card) {
+export async function findIndexedDubs(card,options) {
   const assets = new Map();
-  for (const {search,url} of indexedQueries(card)) {
+  for (const {search,url} of indexedQueries(card,options)) {
     for (const asset of nyaaAssets((await readSource(url,maxRss)).toString('utf8'),card,search)) {
       assets.set([asset.kind,asset.studio,asset.episode,asset.url.href].join('|'),asset);
     }
@@ -199,7 +199,7 @@ function safeTorrentPath(path) {
     !/[<>:"\\|?*\u0000-\u001f]|[ .]$|^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/iu.test(part));
 }
 
-function filenameEpisode(path,seasonNumber) {
+function filenameEpisode(path,seasonNumber,requireSeason=false) {
   const parts = path.split('/');
   const file = parts.pop();
   const directorySeason = parts.map(part=>part.match(/(?:^|[ ._-])(?:(?:season|сезон)[ ._-]+|s)(\d{1,2})(?=$|[ ._-])/iu)?.[1])
@@ -210,10 +210,14 @@ function filenameEpisode(path,seasonNumber) {
   if (extraTrack.test(name)) return null;
   const season = /(?:^|[ ._-])s(\d{1,2})[ ._-]*e(\d{1,4})(?!\d)/iu.exec(name);
   if (season) return Number(season[1])===seasonNumber ? Number(season[2]) : null;
+  const seasonByEpisode = /(?:^|[ ._[(\-])(\d{1,2})x(\d{1,4})(?!\d)/iu.exec(name);
+  if (seasonByEpisode) return Number(seasonByEpisode[1])===seasonNumber ? Number(seasonByEpisode[2]) : null;
+  if (requireSeason && !directorySeason) return null;
   const episode = /(?:^|\s)(?:episode|ep\.?|e|серия|эпизод)\s*(\d{1,4})(?!\d)/iu.exec(name)
     || /\s+-\s*(\d{1,4})(?:v\d+)?(?=\s*(?:[[(]|$))/iu.exec(name)
     || /\s+\[(\d{1,3})\](?=\s*(?:[[(]|$))/iu.exec(name)
-    || /^(\d{1,4})(?:v\d+)?(?=\s*(?:[[(]|$|[-_. ]\s*[^\d]))/iu.exec(name);
+    || /^(\d{1,4})(?:v\d+)?(?=\s*(?:[[(]|$|[-_. ]\s*[^\d]))/iu.exec(name)
+    || /[._ -](\d{1,3})(?:v\d+)?$/iu.exec(name);
   return Number(episode?.[1]) || null;
 }
 
@@ -229,10 +233,10 @@ export function torrentFile(listing,budget,asset={}) {
   }).filter(file=>mediaExtension.test(file.path));
   let matches = [];
   if (asset.batch) {
-    matches = media.filter(file=>filenameEpisode(file.path,asset.seasonNumber || 1)===asset.episode);
+    matches = media.filter(file=>filenameEpisode(file.path,asset.seasonNumber || 1,asset.multiSeason)===asset.episode);
   } else if (asset.movie) {
     matches = media.filter(file=>!extraTrack.test(file.path.split('/').at(-1)));
-  } else if (files.length===1) {
+  } else if (files.length===1 || asset.rutor) {
     matches = media;
   }
   if (matches.length!==1) throw new DubSourceMismatch('Torrent must contain one media file matching the requested episode or film');
@@ -244,12 +248,29 @@ export function torrentFile(listing,budget,asset={}) {
 
 export async function downloadTorrent(asset,directory,budget) {
   const executable = process.env.ARIA2C_PATH || 'aria2c';
-  const manifest = join(directory,'source.torrent');
   const content = join(directory,'content');
   await mkdir(content,{recursive:true});
-  await writeFile(manifest,await readSource(asset.url,maxTorrent),{flag:'wx'});
   const options = {windowsHide:true,timeout:15000,maxBuffer:512*1024,env:{...process.env,LC_ALL:'C'}};
   const clean = ['--no-conf=true','--console-log-level=error','--summary-interval=0'];
+  let manifest = join(directory,'source.torrent');
+  if (asset.magnet) {
+    const metadataDirectory = join(directory,'metadata');
+    await mkdir(metadataDirectory);
+    try {
+      await exec(executable,[...clean,'--bt-metadata-only=true','--bt-save-metadata=true','--seed-time=0',
+        '--bt-enable-lpd=false','--enable-dht6=false','--no-netrc=true','--dir='+metadataDirectory,
+        '--dht-file-path='+join(metadataDirectory,'dht.dat'),asset.url.href],{...options,timeout:90_000});
+    } catch (error) {
+      if (error.code==='ENOENT') throw new Error('aria2c is required to resolve magnet metadata');
+      throw new DubSourceTemporaryError('Magnet metadata is unavailable from peers');
+    }
+    const files = (await readdir(metadataDirectory)).filter(name=>/^[\da-f]{40}\.torrent$/i.test(name));
+    if (files.length!==1) throw new DubSourceMismatch('Magnet did not yield a unique torrent manifest');
+    manifest = join(metadataDirectory,files[0]);
+    if ((await lstat(manifest)).size>maxTorrent) throw new DubSourceMismatch('Magnet manifest exceeds the allowed size');
+  } else {
+    await writeFile(manifest,await readSource(asset.url,maxTorrent),{flag:'wx'});
+  }
   let listing;
   try {
     ({stdout:listing} = await exec(executable,[...clean,'--show-files=true',manifest],options));
@@ -259,8 +280,9 @@ export async function downloadTorrent(asset,directory,budget) {
   }
   const {index,path,bytes} = torrentFile(listing,budget,asset);
   try {
-    await exec(executable,[...clean,'--seed-time=0','--enable-dht=false','--enable-dht6=false',
+    await exec(executable,[...clean,'--seed-time=0',`--enable-dht=${Boolean(asset.rutor || asset.url.hostname==='nyaa.si')}`,'--enable-dht6=false',
       '--bt-enable-lpd=false','--enable-peer-exchange=false','--allow-overwrite=false',
+      '--no-netrc=true','--dht-file-path='+join(directory,'dht.dat'),
       '--auto-file-renaming=false','--file-allocation=none','--max-tries=2','--timeout=35',
       '--connect-timeout=15','--lowest-speed-limit=32K','--bt-stop-timeout=120',
       `--select-file=${index}`,'--bt-remove-unselected-file=true','--dir='+content,manifest],{...options,timeout:8*60*1000});
@@ -288,9 +310,16 @@ export async function inspectDubMedia(path) {
   }
 }
 
-export function studioAudioIndex(info,studio) {
+export function studioAudioIndex(info,studio,aliases=[studio],requireLabel=false) {
   const audio = info.streams.filter(track=>track.codec_type==='audio');
-  const russian = audio.map((track,index)=>({index,track})).filter(({track})=>/^(?:ru|rus)$/i.test(track.tags?.language || ''));
-  const named = russian.filter(({track})=>normalName(track.tags?.title).includes(normalName(studio)));
-  return named.length===1 ? named[0].index : russian.length===1 ? russian[0].index : null;
+  const named = [];
+  const russian = [];
+  for (const [index,track] of audio.entries()) {
+    const lang = track.tags?.language || '';
+    if (/^(?:ru|rus)$/i.test(lang)) russian.push(index);
+    const label=' '+normalName(track.tags?.title)+' ';
+    if ((!lang || /^(?:ru|rus|und)$/i.test(lang)) &&
+        aliases.some(alias=>label.includes(' '+normalName(alias)+' '))) named.push(index);
+  }
+  return named.length===1 ? named[0] : (!requireLabel && russian.length===1 ? russian[0] : null);
 }
