@@ -116,15 +116,22 @@ async function run(){
     assert.deepEqual(reconcile,{same:true,updated:true,isolated:true,publicOnly:true},'reuse unchanged DOM without crossing account boundary');
 
     if(name==='desktop') {
+      const watch=card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true});
+      const poster=card.locator('a.komi-discovery-card');
       await card.hover();
-      await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
+      assert.equal(await watch.count(),0,'Hover leaves the poster clear');
+      await page.keyboard.press('Tab');
+      await poster.focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await watch.evaluate(node=>document.activeElement===node),true,'Play remains keyboard-accessible');
+      await page.keyboard.press('Enter');
     } else {
       const status=card.getByRole('button',{name:'Войти, чтобы добавить в список: QA Test 1',exact:true});
       await status.tap();
       await page.locator('#authModal.active').waitFor();
       assert.equal(await status.getAttribute('aria-expanded'),'false','A guest sees sign-in, not a private status menu');
       await page.locator('#authModal.active .komi-auth-close').click();
-      assert.equal(await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).isVisible(),true);
+      assert.equal(await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).count(),0,'Touch leaves the poster clear');
       await card.locator('a.komi-discovery-card').tap();
       await page.waitForURL(origin+'/anime/900001');
       assert.equal(await page.getByRole('heading',{name:'Карточка тестового аниме'}).isVisible(),true);

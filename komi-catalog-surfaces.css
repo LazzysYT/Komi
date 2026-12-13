@@ -143,7 +143,8 @@ body.komi-media-hub #mainContainer .komi-poster-overlay .komi-poster-details { b
 @media (hover: hover) and (pointer: fine) {
   body.komi-media-hub #mainContainer .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-discovery-poster { border-color: rgb(255 255 255 / .18); }
   body.komi-media-hub #mainContainer .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-discovery-poster img { transform: scale(1.03); }
-  .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-poster-overlay { visibility: visible; opacity: 1; }
+  .komi-poster-card[data-komi-saved-card] .komi-poster-card-body:has(.komi-discovery-poster:hover,.komi-poster-actions:hover) .komi-poster-overlay { visibility: visible; opacity: 1; }
+
 }
 .komi-saved-card-play { display: none; }
 @media (hover: none), (pointer: coarse) {
@@ -548,8 +549,8 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy strong
   min-height: 2.64em;
   max-height: 2.64em;
 }
-/* Playback is an independent control, not a second poster layer.
-   An unplayable card must never acquire a play silhouette or dim its art. */
+/* Pointer and touch users get the same clean poster, with only the list control.
+   Keep the playable title shortcut available on keyboard focus. */
 body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay {
   align-content: end;
   justify-content: end;
@@ -557,6 +558,15 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay {
   background: none;
 }
 body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay:empty { display: none; }
+/* Keep the keyboard shortcut in the tab order even while the poster is idle.
+   A visibility:hidden shortcut loses the handoff as focus leaves the title. */
+body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay {
+  visibility: visible;
+}
+body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay .komi-catalog-watch:not(:focus-visible) {
+  pointer-events: none;
+}
+
 body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-catalog-watch {
   position: relative;
   width: 40px;
@@ -602,33 +612,21 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
   }
 }
 @media (hover:none), (pointer:coarse) {
-  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-actions {
-    position: relative;
-    aspect-ratio: auto;
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 3px;
+  body.komi-media-hub #mainContainer .komi-poster-card [data-komi-poster-status] .komi-card-quick-toggle:not([data-komi-status-kind]) {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    background: #111116;
+    backdrop-filter: none;
   }
-  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-actions [data-komi-poster-status] {
-    position: relative;
-    inset: auto;
+  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-actions [data-komi-poster-status]:has(> [data-komi-status-kind]) {
+    top: calc(100% + 8px);
+    right: 0;
   }
-  body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay { display: none; }
-  body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay:not(:empty) {
-    position: static;
-    display: flex;
-    visibility: visible;
-    opacity: 1;
-    background: none;
-    padding: 0;
-    margin-inline-end: auto;
+  body.komi-media-hub #mainContainer .komi-poster-card:has([data-komi-poster-status] > [data-komi-status-kind]) .komi-discovery-copy {
+    padding-inline-end: 38px;
   }
-  body.komi-media-hub #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-overlay .komi-catalog-watch {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
+  body.komi-media-hub #mainContainer .komi-poster-card[data-komi-saved-card] .komi-poster-overlay { display: none; }
 }
 @media (prefers-reduced-motion:reduce) {
   body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-poster img {
@@ -664,5 +662,20 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-poster-overlay .komi-
   }
 }
 @media (hover:none), (pointer:coarse) {
-  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions { width: 100%; }
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    aspect-ratio: auto;
+    margin-top: 3px;
+  }
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions [data-komi-poster-status],
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-actions [data-komi-poster-status]:has(> [data-komi-status-kind]) {
+    position: relative;
+    inset: auto;
+  }
+  body.komi-media-hub #mainContainer #komiCatalogGrid[data-komi-view="compact"] .komi-poster-overlay {
+    inset: auto auto 0 0;
+  }
 }

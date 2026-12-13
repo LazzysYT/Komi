@@ -162,17 +162,18 @@ const style=node=>{
    await page.keyboard.press('Escape');
    assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
    if (touch) {
-     await watch.waitFor();
-     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 44]);
-     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+     assert.equal(await overlay.evaluate(el=>getComputedStyle(el).opacity),'0','Touch posters show no persistent Play overlay');
      assert.equal(await first.locator('a.komi-discovery-card').locator('button,a').count(),0);
-     if (await watch.getAttribute('href')) {
-       assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
-     } else {
-       await watch.tap();
-       assert.equal(await page.evaluate(()=>window.__watchedCard),'4001');
-     }
+     assert.equal(await quick.evaluate(node=>{
+       const box=node.getBoundingClientRect();
+       const poster=node.closest('.komi-poster-card').querySelector('.komi-discovery-poster').getBoundingClientRect();
+       return box.top>=poster.top && box.right<=poster.right && box.left>poster.left+poster.width/2;
+     }),true,'Add stays in the top-right corner of the poster');
    } else {
+     await quick.blur();
+     await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
+     await overlay.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+     assert.equal(await overlay.evaluate(el=>getComputedStyle(el).opacity),'0','Pointer hover no longer adds a second control');
      await page.mouse.move(0,0);
      await page.keyboard.press('Tab');
      await first.locator('a.komi-discovery-card').focus();
@@ -181,17 +182,9 @@ const style=node=>{
      assert.equal(await watch.evaluate(link=>link===document.activeElement),true);
      assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 40]);
      assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
-     assert.equal(await watch.evaluate(node=>{
-       const b=node.getBoundingClientRect();
-       const art=node.closest('.komi-poster-card').querySelector('.komi-discovery-poster').getBoundingClientRect();
-       return b.right <= art.right && b.bottom <= art.bottom && b.x > art.x + art.width / 2;
-     }),true,'Quick play stays in the poster corner, outside its main click target');
-     // The photo's edge stays clickable while the overlay is visible.
-     await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
-     await watch.waitFor();
      if (await watch.getAttribute('href')) assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
      else {
-       await watch.click();
+       await watch.press('Enter');
        assert.equal(await page.evaluate(()=>window.__watchedCard),'4001');
      }
    }

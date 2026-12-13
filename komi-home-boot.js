@@ -231,8 +231,15 @@
   // These sheets style profile/shop surfaces, not the storefront. Keep
   // their bytes warm but out of the first cascade until the same intent that
   // releases the full base sheet. Motion and public card CSS stay live.
-  const homeDeferredGroups = ['shop','cosmetics','editions','profile','display','comment-design','watch'];
+  const homeDeferredGroups = ['shop','living','cosmetics','editions','profile','display','comment-design','watch'];
   const homeBaseEvents = ['pointerdown', 'keydown', 'click', 'popstate', 'hashchange'];
+  let verifiedAccountStyle = false;
+  window.komiActivateVerifiedAvatarStyle = () => {
+    if (verifiedAccountStyle) return;
+    verifiedAccountStyle = true;
+    const living=document.querySelector('link[data-komi-deferred-style="living"]');
+    if (living?.sheet && !living.dataset.komiCatalogHref) living.media='all';
+  };
   function applyBaseStyle(link) {
     link.media = 'all';
     if (link.sheet) document.querySelector('link[data-komi-first-paint]')?.remove();
@@ -267,7 +274,7 @@
       if (coldShopEntry && (owner === 'watch' || owner === 'profile')) return;
       if (owner === 'base') {
         if (!holdHomeBase) applyBaseStyle(event.target);
-      } else if (!holdHomeBase || !homeDeferredGroups.includes(owner)) event.target.media = 'all';
+      } else if (!holdHomeBase || !homeDeferredGroups.includes(owner) || (owner==='living' && verifiedAccountStyle)) event.target.media = 'all';
     }
   }, true);
   // Shop-only rules stay nonblocking on the homepage; retain their original
