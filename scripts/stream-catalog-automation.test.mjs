@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {availableEpisodes, feedAssets, feedSettings} from './auto-dub-worker.mjs';
 import {storageLimitBytes} from './publish-multivoice.mjs';
+import {nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
 import {exactMetadataMatch, matchSeasonLinks, matchStandaloneSeasonLinks, providerMetadata} from './stream-season-match.mjs';
 
 const parent = {anime_id:42,title:'Мой тайтл',original_title:'My Title',release_year:'2020',release_type:'TV',seasons:{1:12,2:13}};
@@ -61,4 +62,22 @@ test('enables an exact nine decimal GB limit on the production bucket by default
   assert.equal(storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted'}),9_000_000_000);
   assert.equal(storageLimitBytes({MEDIA_MAX_STORAGE_GB:'0.5'}),500_000_000);
   assert.throws(() => storageLimitBytes({MEDIA_MAX_STORAGE_GB:'Infinity'}),/positive storage limit/);
+});
+
+test('Ukrainian RSS and direct VTT feeds preserve the language and select the real tagged track', () => {
+  const card={id:42,title:'Rainy Night',episodeCount:12};
+  const search={kind:'audio',lang:'uk',labels:['Ukrainian','UKR','UA']};
+  const xml=`<rss><channel><item><title>[Amanogawa] Rainy Night - 02 [UKR][WEB-DL]</title>
+    <link>https://nyaa.si/download/42.torrent</link><seeders>2</seeders></item></channel></rss>`;
+  const [asset]=nyaaAssets(xml,card,search);
+  assert.equal(asset.studio,'Amanogawa');
+  assert.equal(asset.lang,'uk');
+  assert.equal(studioAudioIndex({streams:[
+    {codec_type:'audio',tags:{language:'rus',title:'Amanogawa'}},
+    {codec_type:'audio',tags:{language:'ukr',title:'Amanogawa'}},
+  ]},asset.studio,asset.studioAliases,false,asset.lang),1);
+  assert.equal(torrentFile(' 1|./02.mkv\n  |1 B\n 2|./02.vtt\n  |1 B',{remaining:10},
+    {kind:'subtitle',batch:true,episode:2}).index,2);
+  const [feed]=feedSettings(JSON.stringify([{kind:'subtitle',url:'https://subs.example/index',lang:'uk'}]));
+  assert.equal(feedAssets(JSON.stringify({items:[{shikimori_id:42,episode:2,url:'/02.vtt'}]}),feed)[0].lang,'uk');
 });

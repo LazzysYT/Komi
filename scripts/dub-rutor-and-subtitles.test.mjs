@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {availableEpisodes,feedAssets,feedSettings} from './auto-dub-worker.mjs';
 import {buildMultiVoiceHls} from './build-multi-voice-hls.mjs';
-import {alignedRussianSubtitle,extractRussianAss,japaneseAudio,matchingDubAudio,originalStudio,russianSubtitle} from './dub-media.mjs';
+import {alignedRussianSubtitle,estimateDubOffset,extractRussianAss,fingerprintOffset,japaneseAudio,matchingDubAudio,originalStudio,russianSubtitle} from './dub-media.mjs';
 import {inspectDubMedia,nyaaAssets,torrentFile} from './dub-release-search.mjs';
 import {publicMagnet,rutorAssets,rutorDetailMagnet} from './dub-rutor-search.mjs';
 
@@ -46,14 +46,15 @@ test('accepts only public magnet metadata and keeps Nyaa Judas as a clean-video 
   assert.equal(availableEpisodes([video],new Set([card.id]),{includeOriginal:true})[0].video,video);
 });
 
-test('verifies studio aliases and the five-second duration threshold',()=>{
+test('verifies studio aliases and the 25-second duration threshold',()=>{
   const voice = {studio:'Студийная Банда',studioAliases:['StudioBand'],torrent:true,requireStudioLabel:true};
   const tracks = [
     {codec_type:'audio',duration:'1400',tags:{language:'jpn'}},
     {codec_type:'audio',duration:'1405.000',tags:{language:'rus',title:'Дубляж StudioBand'}},
   ];
   assert.equal(matchingDubAudio({streams:tracks},voice,1400),1);
-  assert.equal(matchingDubAudio({streams:tracks},voice,1399.99),null);
+  assert.equal(matchingDubAudio({streams:tracks},voice,1380),1);
+  assert.equal(matchingDubAudio({streams:tracks},voice,1379.99),null);
   assert.equal(matchingDubAudio({streams:tracks}, {...voice,studioAliases:['Dream Cast']},1400),null);
   assert.equal(japaneseAudio({streams:tracks}),0);
   const subtitle = {codec_type:'subtitle',codec_name:'ass',tags:{language:'rus'}};
@@ -64,6 +65,16 @@ test('verifies studio aliases and the five-second duration threshold',()=>{
   const [feed] = feedSettings('[{"kind":"subtitle","url":"https://subs.example/index"}]');
   const [sub] = feedAssets('{"items":[{"shikimori_id":16498,"episode":1,"edition":"web","lang":"ru","url":"episode.ass"}]}',feed);
   assert.equal(sub.url.href,'https://subs.example/episode.ass');
+});
+
+test('aligns an opening delay from silence or a matching audio envelope',()=>{
+  assert.equal(estimateDubOffset(17,1,18),-17000);
+  assert.equal(estimateDubOffset(17,1,1),null);
+  assert.equal(estimateDubOffset(26,1,27),null);
+  const original=Array.from({length:700},(_,i)=>Math.sin(i*i*.013)+Math.sin(i*.73));
+  const dub=Array(170).fill(0).concat(original);
+  assert.equal(fingerprintOffset(original,dub,17),-17000);
+  assert.equal(fingerprintOffset(Array(500).fill(0),Array(500).fill(0),0),null);
 });
 
 test('extracts a real Russian ASS track and packages only the selected Japanese audio as HLS', async t=>{

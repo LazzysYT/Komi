@@ -129,7 +129,10 @@ async function openPage(local, width, user = null) {
       master_m3u8_url: location.origin + '/__player_test/master.m3u8', op_start: 1, op_end: 5, source_type: 'self_hosted',
       episode_voices: [{ studio_name: 'Студийная Банда', lang:'ru', is_default: true }, { studio_name: 'Оригинал', lang:'ja' },
         {studio_name:'Amanogawa',lang:'uk'}],
-      episode_subtitles: [{ id: 'ru', label: 'Русские', lang:'ru', ass_url: location.origin + '/__player_test/sample.ass' }] };
+      episode_subtitles: [
+        {id:'ru',label:'Русские',lang:'ru',ass_url:location.origin + '/__player_test/sample.ass'},
+        {id:'uk',label:'Українські',lang:'uk',ass_url:location.origin + '/__player_test/sample.ass?lang=uk'},
+      ] };
     const anime = { id: String(titleId), shikimoriId: titleId, title: 'Тест Komi', genres: [], screenshots: [],
       komiDetailsLoaded: true, episodes: [1, 2].map(number => (
         { season: 1, number, sources: { Kodik: 'https://kodikplayer.com/serial/test-' + number } }
@@ -217,8 +220,12 @@ async function testWatchPage(local, width) {
       }
       assert.ok(Math.abs(await video.evaluate(element => element.currentTime) - 5) < 0.35);
     }
-    await player.getByLabel('Субтитры',{exact:true}).selectOption('ru');
+    const subtitles = player.getByLabel('Субтитры',{exact:true});
+    assert.equal(await subtitles.locator('optgroup[label="Українська"] option').count(),1);
+    await subtitles.selectOption('uk');
     await page.waitForFunction(() => Number.parseInt(document.querySelector('canvas.JASSUB')?.style.width, 10) > 0);
+    assert.ok(Math.abs(await video.evaluate(element => element.currentTime) - 5) < 0.35);
+    await subtitles.selectOption('ru');
     await player.getByRole('button', { name: 'Настройки' }).click();
     await page.evaluate(() => document.querySelector('.komi-top-account > [data-komi-language]').click());
     await player.getByRole('button',{name:'Озвучення та субтитри'}).click();
