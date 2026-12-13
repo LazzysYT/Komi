@@ -143,7 +143,7 @@
     }
 
     function observeCards(client) {
-        if (!client || typeof IntersectionObserver !== 'function') return;
+        if (typeof client?.rpc !== 'function' || typeof IntersectionObserver !== 'function') return;
         const selector = '.komi-poster-card[data-komi-anime-id]';
         const seen = new Set();
         const waiting = new Set();
