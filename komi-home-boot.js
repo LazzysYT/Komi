@@ -615,6 +615,29 @@
     });
     paintDailyPreview();
   }
+  function scheduleWinterAfterHero() {
+    const marker=document.querySelector('template[data-komi-winter-after-hero]');
+    const source=marker?.getAttribute('data-komi-winter-after-hero');
+    if (!source || !/^\/komi-winter\.js(?:\?v=[\w.-]+)?$/.test(source)) return;
+    const load=()=>{
+      if (!marker.isConnected) return;
+      marker.remove();
+      const script=document.createElement('script');
+      script.src=source;
+      document.head.append(script);
+    };
+    const afterArtwork=()=>{
+      // The decorative overlay must not compete with the first Hero frame.
+      setTimeout(load,750);
+      if (typeof requestAnimationFrame==='function')
+        requestAnimationFrame(()=>requestAnimationFrame(load));
+    };
+    if (firstImage) void firstImage.promise.then(afterArtwork);
+    else afterArtwork();
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',scheduleWinterAfterHero,{once:true});
+  else if (document.readyState==='interactive') document.addEventListener('DOMContentLoaded',scheduleWinterAfterHero,{once:true});
+  else scheduleWinterAfterHero();
   // If a script or network request fails, restore the navigable SEO fallback.
   // A slow or unavailable JS/CDN must not hide the real, navigable HTML for 20 seconds.
   timer = setTimeout(finish, 5000);

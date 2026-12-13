@@ -320,6 +320,8 @@ test('the SSR head preloads only the active Kyiv-day artwork before scripts and 
   assert.ok(html.includes(style));
   assert.ok(!html.includes('<link rel="stylesheet" href="/'+name+'?'));
  }
+ assert.match(html,/<template data-komi-winter-after-hero="\/komi-winter\.js\?v=[\w.-]+"><\/template>/);
+ assert.doesNotMatch(html,/<script defer src="\/komi-winter\.js/);
  assert.equal(ttl(instant('2026-11-25T21:59:59Z')),0);
  assert.equal(ttl(instant('2026-11-25T22:00:00Z')),299);
 });

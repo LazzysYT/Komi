@@ -27,7 +27,10 @@ function renderDailyHome(source, now=Date.now()) {
   const lead=daily.lead(now);
   const art=daily.artwork(lead);
   if (!safeArt.test(art) || !viewport.test(source)) return source;
-  const markup=inlineHomeStyles(source).replace(viewport,tag=>tag+
+  const publicShell=inlineHomeStyles(source).replace(
+    /<script defer src="(\/komi-winter\.js(?:\?v=[\w.-]+)?)"><\/script>/,
+    (_tag,url)=>'<template data-komi-winter-after-hero="'+url+'"></template>');
+  const markup=publicShell.replace(viewport,tag=>tag+
     '\n    <link rel="preload" as="image" href="'+art+'" fetchpriority="high" referrerpolicy="no-referrer" data-komi-hero-preload>');
   return markup.replace(/<template class="komi-boot-real-hero">[\s\S]*?<\/template>/, fragment=>
     fragment.replace(new RegExp('<article\\b[^>]*data-komi-anime-id="'+lead+'"[^>]*>[\\s\\S]*?<\\/article>'), slide=>
