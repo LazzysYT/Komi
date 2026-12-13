@@ -42,6 +42,10 @@ async function generateMedia() {
     voices.push({ path: audio, studio, lang });
   }
   await buildMultiVoiceHls({ videoPath: video, voices, outputDir: hls });
+  const fullMaster=await readFile(join(hls,'master.m3u8'),'utf8');
+  const alternative=fullMaster.split('\n').filter(line=>!line.startsWith('#EXT-X-MEDIA:') || line.includes('LANGUAGE="uk"'))
+    .map(line=>line.includes('LANGUAGE="uk"')?line.replace('DEFAULT=NO','DEFAULT=YES'):line).join('\n');
+  await writeFile(join(hls,'alternate.m3u8'),alternative);
   await writeFile(join(hls, 'sample.ass'), `[Script Info]
 ScriptType: v4.00+
 PlayResX: 480
@@ -87,7 +91,7 @@ async function startServer() {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-async function openPage(local, width, user = null) {
+async function openPage(local, width, user = null, separate = false) {
   const base = publicSite || local;
   const page = await browser.newPage({ ...(usingWebKit ? devices['iPhone SE'] : {}), deviceScaleFactor: 1,
     viewport: { width, height: 800 }, reducedMotion: 'reduce' });
@@ -124,7 +128,7 @@ async function openPage(local, width, user = null) {
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof openWatchModal === 'function' && typeof KomiStreams === 'object');
-  await page.evaluate(({ titleId, hostId, user }) => {
+  await page.evaluate(({ titleId, hostId, user, separate }) => {
     const stream = { id: 'fixture-stream', anime_id: titleId, shikimori_id: titleId, episode_number: 1,
       master_m3u8_url: location.origin + '/__player_test/master.m3u8', op_start: 1, op_end: 5, source_type: 'self_hosted',
       episode_voices: [{ studio_name: 'Студийная Банда', lang:'ru', is_default: true }, { studio_name: 'Оригинал', lang:'ja' },
@@ -133,6 +137,7 @@ async function openPage(local, width, user = null) {
         {id:'ru',label:'Русские',lang:'ru',ass_url:location.origin + '/__player_test/sample.ass'},
         {id:'uk',label:'Українські',lang:'uk',ass_url:location.origin + '/__player_test/sample.ass?lang=uk'},
       ] };
+    if(separate) stream.episode_voices.find(v=>v.lang==='uk').stream_url=location.origin+'/__player_test/alternate.m3u8';
     const anime = { id: String(titleId), shikimoriId: titleId, title: 'Тест Komi', genres: [], screenshots: [],
       komiDetailsLoaded: true, episodes: [1, 2].map(number => (
         { season: 1, number, sources: { Kodik: 'https://kodikplayer.com/serial/test-' + number } }
@@ -164,7 +169,7 @@ async function openPage(local, width, user = null) {
         return window.testPartyRpc(name, payload);
       },
     };
-  }, { titleId, hostId, user });
+  }, { titleId, hostId, user, separate });
   return page;
 }
 
@@ -348,6 +353,34 @@ async function testPublishedCatalogue() {
   }
 }
 
+async function testSeparateVoices(local) {
+  const page=await openPage(local,375,null,true);
+  try {
+    await page.evaluate(()=>window.openPlayerTestEpisode(0));
+    const scope=page.locator('#komiNativeStream .anime-player');
+    const video=scope.locator('video');
+    await page.waitForFunction(()=>document.querySelector('#komiNativeStream video')?.duration>15);
+    const before=await video.elementHandle();
+    await video.evaluate(v=>{v.pause();v.currentTime=7;});
+    await scope.locator('.anime-icon-button').filter({has:page.locator('.anime-icon--settings')}).click();
+    const select=scope.locator('select').filter({has:page.locator('option',{hasText:'Amanogawa'})});
+    const swapTo=(name)=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+name+'.m3u8')&&r.ok());
+    await Promise.all([swapTo('alternate'),select.selectOption({label:'Amanogawa'})]);
+    await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v?.paused&&!v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-7)<0.4;});
+    assert.ok(await video.evaluate((v,old)=>v===old,before),'Source switching must keep the same video element');
+    const settings=scope.locator('.anime-icon-button').filter({has:page.locator('.anime-icon--settings')});
+    await settings.click();
+    await video.evaluate(v=>{v.muted=true;});
+    await scope.locator('.anime-player__center').click();
+    await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v&&!v.paused;});
+    await settings.click();
+    await Promise.all([swapTo('master'),select.selectOption('0')]);
+    await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v&&!v.paused&&!v.seeking&&v.readyState>=2&&v.currentTime>=6.7&&v.currentTime<10;});
+    assert.ok(await video.evaluate((v,old)=>v===old,before));
+    console.log((usingWebKit?'WebKit':'Chromium')+': separate UA/RU HLS preserves video element, seek position, paused and playing state');
+  }finally{await page.close();}
+}
+
 try {
   await generateMedia();
   const local = await startServer();
@@ -360,6 +393,7 @@ try {
   assert.ok(responses.some(item => item.path.endsWith('master.m3u8') && [200, 206].includes(item.status)));
   assert.ok(responses.every(item => item.status < 400), JSON.stringify(responses));
   await testParty(local);
+  await testSeparateVoices(local);
   if (publicSite) await testPublishedCatalogue();
 } finally {
   await browser?.close();

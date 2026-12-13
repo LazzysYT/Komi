@@ -105,4 +105,89 @@ returns void language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.finish_external_stream_resolution(bigint,timestamptz) from public,anon,authenticated;
 grant execute on function public.finish_external_stream_resolution(bigint,timestamptz) to service_role;
+-- A nullable per-voice source lets legacy voices keep playing the episode master.
+alter table public.episode_voices
+  add column stream_url text,
+  add column source_type text,
+  add constraint episode_voice_source_check check (
+    (stream_url is null and source_type is null) or (
+      stream_url is not null and source_type is not null
+      and source_type in ('anilibria','external_hls','self_hosted')
+      and length(stream_url) <= 2048
+      and stream_url ~ '^https://[a-zA-Z0-9.-]+/[^[:space:]#]+$'
+    )
+  );
+
+-- Keep the provider's original RU edition as a distinct choice when the dub worker
+-- upgrades an existing AniLiberty episode to a new own HLS master.
+create or replace function public.publish_self_hosted_episode(p_episode jsonb,p_voices jsonb,p_subtitles jsonb)
+returns uuid language plpgsql security invoker set search_path='' as $$
+declare
+  result_id uuid;
+  former_id uuid;
+  former_master text;
+  former_source text;
+  retained jsonb;
+begin
+  if (p_episode->>'source_type') is distinct from 'self_hosted' then
+    raise exception 'Expected a self-hosted episode';
+  end if;
+  select e.id,e.master_m3u8_url,e.source_type into former_id,former_master,former_source
+  from public.anime_episodes e
+  where e.anime_id=(p_episode->>'anime_id')::bigint
+    and e.episode_number=(p_episode->>'episode_number')::int
+  for update;
+  if former_id is not null then
+    select jsonb_agg(jsonb_build_object('studio',v.studio_name,'lang',v.lang,
+      'url',coalesce(v.stream_url,former_master),'source',coalesce(v.source_type,former_source)))
+    into retained
+    from public.episode_voices v
+    where v.episode_id=former_id and v.lang='ru'
+      and coalesce(v.source_type,former_source)='anilibria'
+      and coalesce(v.stream_url,former_master) ~ '^https://[a-zA-Z0-9.-]+/[^[:space:]#]+$';
+  end if;
+  result_id:=public.publish_anime_episode(p_episode,p_voices);
+  insert into public.episode_voices(episode_id,studio_name,lang,is_default,stream_url,source_type)
+    select result_id,v.studio,v.lang,false,v.url,v.source
+    from jsonb_to_recordset(coalesce(retained,'[]'::jsonb)) v(studio text,lang text,url text,source text)
+    on conflict (episode_id,studio_name,lang) do nothing;
+  insert into public.episode_subtitles(episode_id,label,ass_url,lang)
+    select result_id,v.label,v.ass_url,coalesce(v.lang,'und')
+    from jsonb_to_recordset(p_subtitles) v(label text,ass_url text,lang text)
+    on conflict(episode_id,label) do update set ass_url=excluded.ass_url,lang=excluded.lang;
+  return result_id;
+end;
+$$;
+
+-- The older publisher retires whole episode rows. Do not allow it to remove an
+-- independent provider stream when reclaiming the self-hosted rendition.
+create or replace function public.dub_rotation_candidates(p_after text,p_after_id uuid)
+returns table(id uuid,master_m3u8_url text,opened_at timestamptz)
+language sql stable security invoker set search_path='' as $$
+  select e.id,e.master_m3u8_url,coalesce(e.last_opened_at,e.updated_at)
+  from public.anime_episodes e
+  where e.source_type='self_hosted' and e.master_m3u8_url is not null
+    and coalesce(e.last_opened_at,e.updated_at) < statement_timestamp()-interval '6 hours'
+    and not exists(select 1 from public.episode_voices v where v.episode_id=e.id and v.source_type in ('anilibria','external_hls'))
+    and (p_after is null or (coalesce(e.last_opened_at,e.updated_at),e.id) > (p_after::timestamptz,p_after_id))
+  order by coalesce(e.last_opened_at,e.updated_at),e.id limit 200;
+$$;
+create or replace function public.retire_dub_stream(p_episode_id uuid,p_master text,p_bucket text,p_prefix text,p_lease_id uuid,p_opened_at timestamptz)
+returns boolean language plpgsql security invoker set search_path='' as $$
+begin
+  if p_bucket is distinct from 'komi-self-hosted'
+    or not exists(select 1 from public.media_upload_leases
+      where bucket=p_bucket and lease_id=p_lease_id and expires_at>statement_timestamp())
+    or right(p_master,length(p_prefix)+11) is distinct from p_prefix || 'master.m3u8'
+  then return false; end if;
+  delete from public.anime_episodes e
+  where e.id=p_episode_id and e.source_type='self_hosted' and e.master_m3u8_url=p_master
+    and p_prefix like 'self-hosted/' || e.anime_id || '/' || e.episode_number || '/%'
+    and coalesce(e.last_opened_at,e.updated_at)=p_opened_at
+    and p_opened_at < statement_timestamp()-interval '6 hours'
+    and not exists(select 1 from public.episode_voices v where v.episode_id=e.id and v.source_type in ('anilibria','external_hls'));
+  if not found then return false; end if;
+  insert into public.retired_dub_streams(bucket,prefix) values(p_bucket,p_prefix) on conflict do nothing;
+  return true;
+end $$;
 commit;

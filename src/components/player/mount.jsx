@@ -2,7 +2,7 @@ import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CustomAnimePlayer, resolveMediaUrl } from './CustomAnimePlayer.jsx';
 
-export const hasSource = (episode) => !!resolveMediaUrl(episode?.master_m3u8_url);
+export const hasSource = (episode) => !!resolveMediaUrl((episode?.master_m3u8_url || episode?.stream_url));
 
 export function mount(container, props) {
   const root = createRoot(container);

@@ -72,6 +72,11 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const mountRef = useRef(null);
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const changeMedia = useRef(null);
+  const changingMedia = useRef(null);
+  const selectedVoice = useRef(null);
+  const [voiceId,setVoiceId] = useState('');
+  const [activeSource,setActiveSource] = useState(source);
   const readAudio = useRef(null);
   const commands = useRef({});
   const suppressed = useRef({});
@@ -116,6 +121,11 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const [webFullscreen, setWebFullscreen] = useState(false);
   const callbacks = useRef({});
   const voices = episode?.episode_voices ?? noTracks;
+  const endpoints = voices.map((voice,index)=>({id:String(index),label:voice.studio_name,
+    lang:trackLanguage(voice.lang,voice.studio_name),path:resolveMediaUrl(voice.stream_url) || source,default:Boolean(voice.is_default)}));
+  const separate = endpoints.some(voice=>voice.path!==source);
+  const byExplicitVoice = endpoints.find(voice=>voice.id===voiceId);
+  const initialVoice = endpoints.find(voice=>voice.path===source && voice.default) ?? endpoints.find(voice=>voice.path===source);
   useEffect(()=>{
     const update=()=>setLanguage(uiLanguage());
     window.addEventListener('komi-language-change',update);
@@ -152,6 +162,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   }
 
   async function play({ silent = false } = {}) {
+    if(changingMedia.current) changingMedia.current.play=true;
     if (!videoRef.current) {
       commands.current.playing = { value: true, silent };
       return false;
@@ -169,6 +180,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   }
 
   function pause({ silent = false } = {}) {
+    if(changingMedia.current) changingMedia.current.play=false;
     const video = videoRef.current;
     if (!video) {
       commands.current.playing = { value: false, silent };
@@ -188,6 +200,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     let playerVideo;
     let hls;
     let nativeAudio;
+    let mediaEvents = new AbortController();
     let lastSave = 0;
     let lastProgress = '';
     let completed = false;
@@ -197,7 +210,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     const { signal } = eventHandlers;
 
     function saveProgress(force = false) {
-      if (!initialized.current || (!force && Date.now() - lastSave < 5000)) return;
+      if (changingMedia.current || !initialized.current || (!force && Date.now() - lastSave < 5000)) return;
       const state = {
         time: Number(playerVideo.currentTime.toFixed(2)), duration: playerVideo.duration, completed,
       };
@@ -213,6 +226,15 @@ const StreamPlayer = forwardRef(function StreamPlayer({
 
     function updateAudio() {
       const tracks = hls?.audioTracks ?? Array.from(nativeAudio ?? []);
+      const desired=selectedVoice.current;
+      if (desired && tracks.length > 1) {
+        const named=tracks.findIndex(track=>(track.name || track.label)===desired.label &&
+          trackLanguage(track.lang || track.language,track.name || track.label)===desired.lang);
+        if (named>=0) {
+          if (hls && hls.audioTrack!==named) hls.audioTrack=named;
+          else if (!hls && !tracks[named].enabled) for (const [idx,track] of tracks.entries()) track.enabled=idx===named;
+        }
+      }
       setAudio({
         tracks: tracks.map((track, index) => ({
           id:index, label:track.name || track.label || (tracks.length===voices.length && voices[index]?.studio_name) || '',
@@ -234,13 +256,13 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         if (video.audioTracks !== nativeAudio) {
           nativeAudio = video.audioTracks;
           for (const event of ['addtrack', 'removetrack', 'change']) {
-            nativeAudio?.addEventListener(event, updateAudio, { signal });
+            nativeAudio?.addEventListener(event, updateAudio, { signal:mediaEvents.signal });
           }
         }
         updateAudio();
       }
       for (const event of ['loadedmetadata','loadeddata','canplay','playing'])
-        video.addEventListener(event, discoverAudio, { signal });
+        video.addEventListener(event, discoverAudio, { signal:mediaEvents.signal });
       discoverAudio();
       video.src = url;
     }
@@ -266,6 +288,18 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         setDuration(video.duration);
         setPipAvailable(Boolean(document.pictureInPictureEnabled && video.requestPictureInPicture ||
           video.webkitSupportsPresentationMode?.('picture-in-picture')));
+        const swap=changingMedia.current;
+        if(swap){
+          changingMedia.current=null;
+          initialized.current=true;
+          const queued=commands.current.seek;
+          delete commands.current.seek;
+          const desired=queued?.value ?? swap.time;
+          seekTo(Math.min(desired,Math.max(0,video.duration-0.05)), {silent:true});
+          if(swap.play) void play({silent:true});
+          else if(!video.paused) pause({silent:true});
+          return;
+        }
         if (initialized.current) return;
         initialized.current = true;
         const queued = commands.current.seek;
@@ -278,18 +312,18 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         if (Number.isFinite(video.duration)) setDuration(video.duration);
       }, { signal });
       video.addEventListener('timeupdate', () => {
-        setTime(video.currentTime);
+        if(!changingMedia.current) setTime(video.currentTime);
         saveProgress();
       }, { signal });
       video.addEventListener('play', () => {
         completed = false;
         setPlaying(true);
-        if (!suppressed.current.play) callbacks.current.onPlay?.(video.currentTime);
+        if (!changingMedia.current && !suppressed.current.play) callbacks.current.onPlay?.(video.currentTime);
         suppressed.current.play = false;
       }, { signal });
       video.addEventListener('pause', () => {
         setPlaying(false);
-        if (!video.ended && !suppressed.current.pause) callbacks.current.onPause?.(video.currentTime);
+        if (!changingMedia.current && !video.ended && !suppressed.current.pause) callbacks.current.onPause?.(video.currentTime);
         suppressed.current.pause = false;
         saveProgress(true);
       }, { signal });
@@ -298,7 +332,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         setTime(video.currentTime);
         const target = suppressed.current.seek;
         suppressed.current.seek = undefined;
-        if (target === undefined || Math.abs(video.currentTime - target) > 0.25) {
+        if (!changingMedia.current && (target === undefined || Math.abs(video.currentTime - target) > 0.25)) {
           callbacks.current.onSeek?.(video.currentTime);
         }
         saveProgress(true);
@@ -320,53 +354,69 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       if (request?.value ?? autoPlay) void play({ silent: request?.silent });
     };
 
+    function loadMedia(video, url) {
+      mediaEvents.abort();
+      mediaEvents=new AbortController();
+      if(hls) hls.destroy();
+      hls=undefined; nativeAudio=undefined; hlsRef.current=null;
+      recoveries=0; networkRetries=0;
+      setAudio({tracks:[],picked:-1}); setQuality({tracks:[],picked:-1});
+      setBuffered(0); setFatalError(''); setLoading(true);
+      if(/\.mp4(?:[?#]|$)/i.test(url)) { video.src=url; return; }
+      const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
+      const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const supportsMse = Hls.isSupported();
+      if (nativeHls && (appleMobile || !supportsMse)) {
+        loadNativeHls(video, url);
+      } else if (supportsMse) {
+        hls = new Hls({ capLevelToPlayerSize: false });
+        hlsRef.current = hls;
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          const unique = new Map();
+          hls.levels.forEach((level, id) => {
+            if (level.height && (!unique.has(level.height) || unique.get(level.height).bitrate < level.bitrate)) {
+              unique.set(level.height, { id, label: `${level.height}p`, bitrate: level.bitrate });
+            }
+          });
+          setQuality({ tracks: [autoQuality, ...[...unique.values()].reverse()], picked: -1 });
+          updateAudio();
+        });
+        hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, updateAudio);
+        hls.on(Hls.Events.AUDIO_TRACK_SWITCHING, updateAudio);
+        hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, updateAudio);
+        hls.on(Hls.Events.ERROR, (_event, error) => {
+          if (!error.fatal) return;
+          if (error.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries++ === 0) {
+            hls.recoverMediaError();
+          } else if (error.type === Hls.ErrorTypes.NETWORK_ERROR && hls.levels.length && networkRetries++ === 0) {
+            hls.startLoad();
+          } else {
+            setFatalError('streamError');
+          }
+        });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+      } else {
+        setFatalError('hlsError');
+      }
+    }
+    changeMedia.current = (url) => {
+      const video=playerVideo;
+      if(!video) return;
+      const previous=changingMedia.current;
+      changingMedia.current={time:previous?.time ?? video.currentTime,play:previous?.play ?? !video.paused};
+      if(changingMedia.current.play) suppressed.current.play=true;
+      initialized.current=false;
+      loadMedia(video,url);
+      if(changingMedia.current?.play) void play({silent:true});
+    };
     const art = new Artplayer({
       container: mountRef.current, url: source, type: 'm3u8', volume: 0.75, theme: '#f1f1f3',
       playsInline: true, hotkey: false, autoPlayback: false, autoplay: false, mutex: false,
       backdrop: false, fastForward: false, gesture: false, miniProgressBar: false,
       moreVideoAttr: { preload: 'metadata', playsInline: true },
-      customType: {
-        m3u8(video, url) {
-          const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
-          const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
-            || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-          const supportsMse = Hls.isSupported();
-          if (nativeHls && (appleMobile || !supportsMse)) {
-            loadNativeHls(video, url);
-          } else if (supportsMse) {
-            hls = new Hls({ capLevelToPlayerSize: false });
-            hlsRef.current = hls;
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-              const unique = new Map();
-              hls.levels.forEach((level, id) => {
-                if (level.height && (!unique.has(level.height) || unique.get(level.height).bitrate < level.bitrate)) {
-                  unique.set(level.height, { id, label: `${level.height}p`, bitrate: level.bitrate });
-                }
-              });
-              setQuality({ tracks: [autoQuality, ...[...unique.values()].reverse()], picked: -1 });
-              updateAudio();
-            });
-            hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, updateAudio);
-            hls.on(Hls.Events.AUDIO_TRACK_SWITCHING, updateAudio);
-            hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, updateAudio);
-            hls.on(Hls.Events.ERROR, (_event, error) => {
-              if (!error.fatal) return;
-              if (error.type === Hls.ErrorTypes.MEDIA_ERROR && recoveries++ === 0) {
-                hls.recoverMediaError();
-              } else if (error.type === Hls.ErrorTypes.NETWORK_ERROR && hls.levels.length && networkRetries++ === 0) {
-                hls.startLoad();
-              } else {
-                setFatalError('streamError');
-              }
-            });
-            hls.loadSource(url);
-            hls.attachMedia(video);
-          } else {
-            setFatalError('hlsError');
-          }
-          attach(video);
-        },
-      },
+      customType:{m3u8(video,url){loadMedia(video,url); attach(video);}},
     });
 
     function updateFullscreen() {
@@ -378,6 +428,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       saveProgress(true);
       initialized.current = false;
       eventHandlers.abort();
+      mediaEvents.abort();
+      changeMedia.current=null;
       hlsRef.current = null;
       readAudio.current = null;
       videoRef.current = null;
@@ -393,7 +445,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   }, [fatalError, onError]);
 
   const subtitleTracks = episode?.episode_subtitles ?? noTracks;
-  const subtitleUrl = resolveMediaUrl(subtitleTracks.find(({ id }) => String(id) === subtitles)?.ass_url);
+  // Episode-level ASS is timed to the primary edition, not a partner's alternative cut.
+  const subtitleUrl = activeSource===source ? resolveMediaUrl(subtitleTracks.find(({ id }) => String(id) === subtitles)?.ass_url) : '';
   useEffect(() => {
     let cancelled = false;
     let renderer;
@@ -460,7 +513,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     readAudio.current?.();
   }
   useEffect(()=>{
-    if (manualAudio.current || audio.tracks.length<2 || (audio.native && audio.ready<1)) return;
+    if (separate || manualAudio.current || audio.tracks.length<2 || (audio.native && audio.ready<1)) return;
     const saved=storedPlayerChoice(audioKey);
     const preferred=trackLanguage(preferredLanguage);
     const match=audio.tracks.find(track=>saved && saved.lang===track.lang && saved.label===track.label)
@@ -478,7 +531,18 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       selectAudio(match.id,false);
     },audio.native ? 75 : 0);
     return ()=>clearTimeout(timer);
-  },[audio,preferredLanguage,language]);
+  },[audio,preferredLanguage,language,separate]);
+
+  function selectEndpoint(id) {
+    const target=endpoints.find(x=>x.id===id);
+    if(!target) return;
+    manualAudio.current=true;
+    selectedVoice.current=target;
+    savePlayerChoice(audioKey,{label:target.label,lang:target.lang});
+    setVoiceId(target.id);
+    if(target.path!==activeSource) { changeMedia.current?.(target.path); setActiveSource(target.path); }
+    else readAudio.current?.();
+  }
 
   function selectQuality(id) {
     const hls = hlsRef.current;
@@ -569,8 +633,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   },[showSkip,playing,skipAutomatically,opEnd]);
   const defaultVoice = (voices.find((voice) => voice.is_default) ?? voices[0])?.studio_name;
   const selectedAudio = audio.tracks.find(({ id }) => id === audio.picked) ?? audio.tracks[0];
-  const studio = selectedAudio?.label || defaultVoice;
-  const studioLang=selectedAudio?.lang!=='und' && selectedAudio?.lang ||
+  const studio = (separate && byExplicitVoice?.label) || selectedAudio?.label || defaultVoice;
+  const studioLang=(separate && byExplicitVoice?.lang) || selectedAudio?.lang!=='und' && selectedAudio?.lang ||
     trackLanguage(voices.find(voice=>voice.studio_name===studio)?.lang,studio);
 
   function screenTap(event) {
@@ -670,13 +734,18 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         onChange={(event) => selectQuality(Number(event.target.value))}>
         {(quality.tracks.length ? quality.tracks : [autoQuality]).map(({ id, label }) => <option key={id} value={id}>{id<0?labels.auto:label}</option>)}
       </select></label>}
-      {studio && <label>{labels.audio}
+      {separate && <label>{labels.audio}
+        <select aria-label={labels.audio} value={byExplicitVoice?.id ?? initialVoice?.id ?? ''} onChange={event=>selectEndpoint(event.target.value)}>
+          {!initialVoice && <option value="">{labels.audio}</option>}
+          {trackOptions(endpoints,labels)}
+        </select></label>}
+      {!separate && studio && <label>{labels.audio}
         <select aria-label={labels.audio} value={selectedAudio?.id ?? -1}
           disabled={audio.tracks.length < 2} onChange={(event) => selectAudio(Number(event.target.value))}>
           {trackOptions(audio.tracks.length ? audio.tracks.map(track=>({...track,label:track.label || `${labels.track} ${track.id+1}`}))
             : [{id:-1,label:studio,lang:studioLang}],labels)}
         </select></label>}
-      {subtitleTracks.length > 0 && <label>{labels.subtitles}<select aria-label={labels.subtitles} value={subtitles} onChange={(event) => {
+      {activeSource===source && subtitleTracks.length > 0 && <label>{labels.subtitles}<select aria-label={labels.subtitles} value={subtitles} onChange={(event) => {
         setSubtitleError('');
         const id=event.target.value;
         const track=subtitleTracks.find(item=>String(item.id)===id);
@@ -696,7 +765,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
 export const CustomAnimePlayer = forwardRef(function CustomAnimePlayer({
   episode, fallbackUrl, title = playerLabels[uiLanguage()].player, progressKey, fontUrls = noFonts, ...options
 }, ref) {
-  const source = resolveMediaUrl(episode?.master_m3u8_url);
+  const source = resolveMediaUrl(episode?.master_m3u8_url || episode?.stream_url);
   if (!source) {
     const fallback = resolveMediaUrl(fallbackUrl, globalThis.location?.href);
     return <section className="anime-player anime-player--fallback" aria-label={title}>

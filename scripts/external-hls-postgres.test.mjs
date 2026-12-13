@@ -32,10 +32,26 @@ test('external HLS queues releases and viewer requests and cannot replace stored
     assert.equal((await publish(7,2,'https://other.example.com/different.m3u8',voice)).rows[0].id,null);
     await assert.rejects(publish(5,1,'https://cdn.partner-fixtures.com/secret.m3u8?sig=foo',voice),/Invalid external episode/);
     await assert.rejects(publish(5,1,hls,[{studio_name:'Not default',lang:'ru',is_default:false}]),/Invalid external audio/);
-    assert.deepEqual((await db.query('select episode_number,source_type,master_m3u8_url,lang from public.anime_episodes join public.episode_voices on episode_id=anime_episodes.id order by episode_number')).rows,
+    assert.deepEqual((await db.query('select episode_number,anime_episodes.source_type,master_m3u8_url,lang from public.anime_episodes join public.episode_voices on episode_id=anime_episodes.id order by episode_number')).rows,
       [{episode_number:1,source_type:'self_hosted',master_m3u8_url:self.master_m3u8_url,lang:'ja'},
        {episode_number:2,source_type:'external_hls',master_m3u8_url:hls,lang:'uk'}]);
     await db.query('select public.finish_external_stream_resolution($1,$2)',[5,jobs.find(x=>x.anime_id===5).touched_at]);
     assert.deepEqual((await db.query('select anime_id from public.external_stream_resolution_due(6)')).rows,[{anime_id:7}]);
+    const baseUrl='https://official.example.com/ru/master.m3u8';
+    const ru={anime_id:5,shikimori_id:5,episode_number:1,source_type:'anilibria',master_m3u8_url:baseUrl};
+    await db.query('select public.publish_anime_episode($1,$2)',[ru,[{studio_name:'AniLibria',lang:'ru',is_default:true}]]);
+    const uk={...ru,source_type:'self_hosted',master_m3u8_url:'https://owned.example.com/uk/master.m3u8'};
+    await db.query('select public.publish_self_hosted_episode($1,$2,$3)',[uk,voice,[]]);
+    const voices=()=>db.query("select studio_name,lang,stream_url,episode_voices.source_type,is_default from public.episode_voices join public.anime_episodes on episode_id=anime_episodes.id where anime_id=5 order by lang");
+    const expected=[
+      {studio_name:'AniLibria',lang:'ru',stream_url:baseUrl,source_type:'anilibria',is_default:false},
+      {studio_name:'Melvoice',lang:'uk',stream_url:null,source_type:null,is_default:true},
+    ];
+    assert.deepEqual((await voices()).rows,expected);
+    await db.query('select public.publish_self_hosted_episode($1,$2,$3)',[{...uk,master_m3u8_url:'https://owned.example.com/uk2/master.m3u8'},voice,[]]);
+    assert.deepEqual((await voices()).rows,expected);
+    await db.exec("update public.anime_episodes set last_opened_at=now()-interval '1 day' where source_type='self_hosted';");
+    const rotation=(await db.query('select master_m3u8_url from public.dub_rotation_candidates(null,null)')).rows;
+    assert.deepEqual(rotation,[{master_m3u8_url:self.master_m3u8_url}]);
   }finally{await db.close();}
 });
