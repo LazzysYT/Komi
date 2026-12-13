@@ -316,7 +316,7 @@
       "includeFiles": "index.html"
     },
     "api/catalog.js": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,komi.catalog-first-paint.css}"
     },
     "api/schedule.js": {
       "includeFiles": "index.html"
