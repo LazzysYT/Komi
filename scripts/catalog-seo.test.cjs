@@ -206,7 +206,9 @@ test('empty and unavailable catalogs do not become indexable soft errors', async
 test('deployment makes only the populated catalog indexable and packages its source shell', () => {
   assert.ok(config.rewrites.some(rule => rule.source === '/catalog' && rule.destination === '/api/catalog'));
   assert.ok(!config.headers.some(rule => rule.source === '/catalog' && rule.headers.some(header => /noindex/.test(header.value))));
-  assert.equal(config.functions['api/catalog.js'].includeFiles, 'index.html');
+  const assets = config.functions['api/catalog.js'].includeFiles.replace(/^\{|\}$/g, '').split(',').sort();
+  assert.deepEqual(assets, ['index.html', 'komi.catalog-first-paint.css'],
+    'Catalog must package its source shell and its generated critical stylesheet');
   assert.ok(config.headers.some(rule => rule.missing?.some(condition => condition.type === 'host')
     && rule.headers.some(header => /noindex/.test(header.value))));
   for (const route of ['about', 'contacts']) {

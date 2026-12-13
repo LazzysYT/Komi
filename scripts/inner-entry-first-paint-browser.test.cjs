@@ -34,7 +34,11 @@ test('direct partners, collections and packs paint their own heading before the 
    await page.reload({waitUntil:'domcontentloaded'});
    assert.equal(await page.locator('#komiInnerEntry').isVisible(),false);
    assert.equal(await page.locator('html').getAttribute('data-komi-inner-entry'),null);
-   assert.equal(await page.locator('main .komi-static-storefront').count(),1);
+   const storefront=page.locator('#mainContainer > :is(.komi-static-storefront,.komi-home-storefront)');
+   assert.equal(await storefront.count(),1,'Returning home leaves a single storefront');
+   const hero=storefront.locator('.hero-slide.active .komi-hub-hero-art');
+   assert.equal(await hero.count(),1,'The original SSR lead is mounted even while artwork is pending');
+   assert.equal(await hero.getAttribute('decoding'),'sync');
    await page.close();
   }
  }finally{await browser.close();}
