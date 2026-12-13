@@ -31,9 +31,11 @@ test('large H.264 inputs are transcoded by the HLS entry point with alternate au
   const videoPath = join(directory, 'video.mp4');
   const outputDir = join(directory, 'hls');
   const ffprobe = process.env.FFPROBE_PATH || 'ffprobe';
+  // Use a known-amplitude pulse: the sine filter's default level is close to the
+  // detector threshold after AAC, resampling and channel mixing.
   await run(['-f','lavfi','-i','testsrc2=s=160x90:r=24:d=2',
-    '-f','lavfi','-i','sine=frequency=700:duration=2','-c:v','libx264','-profile:v','baseline',
-    '-pix_fmt','yuv420p','-c:a','aac',videoPath]);
+    '-f','lavfi','-i','aevalsrc=if(between(t\\,0.5\\,1.25)\\,0.55*sin(2*PI*700*t)\\,0):s=48000:d=2',
+    '-c:v','libx264','-profile:v','baseline','-pix_fmt','yuv420p','-c:a','aac',videoPath]);
   const probe = async file => JSON.parse((await exec(ffprobe,['-v','error','-select_streams','v:0',
     '-show_entries','stream=codec_name,profile,pix_fmt','-of','json',file])).stdout).streams[0];
   assert.match((await probe(videoPath)).profile,/baseline/i);
@@ -63,6 +65,8 @@ test('large H.264 inputs are transcoded by the HLS entry point with alternate au
   assert.match(manifest,/NAME="Тестовая озвучка",LANGUAGE="uk",DEFAULT=NO/);
   const a = await signalStart(join(outputDir,'audio-0','index.m3u8'));
   const b = await signalStart(join(outputDir,'audio-1','index.m3u8'));
+  assert.ok(Math.abs(a - .5) < .07, `Default track signal starts at ${a}s instead of 0.5s`);
+  assert.ok(Math.abs(b - .75) < .07, `Alternate track signal starts at ${b}s instead of 0.75s`);
   assert.ok(Math.abs(b - a - .25) < .07, `Audio offset lost: ${b-a}s`);
 });
 
