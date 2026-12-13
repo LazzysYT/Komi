@@ -445,8 +445,10 @@
     if (observer) observer.disconnect();
     if (timer !== null) clearTimeout(timer);
     document.removeEventListener?.('readystatechange',paintDailyPreview);
-    if (isHomeEntry()) activateFontsAfterPaint();
-    else activateFonts();
+    if (isHomeEntry()) {
+      if (firstImage) void firstImage.promise.then(ready=>{ if (ready && isHomeEntry()) activateFontsAfterPaint(); else activateFonts(); });
+      else activateFontsAfterPaint();
+    } else activateFonts();
   }
 
   function loadLowerPostersAfterHero(storefront) {
@@ -602,7 +604,12 @@
     document.addEventListener('readystatechange',paintDailyPreview);
     firstImage.promise.then(ready => {
       if (!done) paintDailyPreview();
+      // The text stays readable and the native link remains usable if the
+      // image fails. Avoid a broken image icon or reviving a previous route.
       if (!ready) activateFonts();
+      if (!ready && isHomeEntry() && daily.preview && firstImage.image.getAttribute('src') === firstImage.src) {
+        firstImage.image.src = '/anime-artwork.svg';
+      }
     });
     paintDailyPreview();
   }
@@ -610,6 +617,6 @@
   // A slow or unavailable JS/CDN must not hide the real, navigable HTML for 20 seconds.
   timer = setTimeout(finish, 5000);
   window.addEventListener('hashchange', () => {
-    if (location.hash && location.hash !== '#home') finish();
+    if (location.hash && location.hash !== '#home') { activateFonts(); finish(); }
   });
 })();

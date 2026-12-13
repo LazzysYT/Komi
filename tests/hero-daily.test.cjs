@@ -140,19 +140,24 @@ function bootFixture({date='2026-11-25T12:00:00Z',pathname='/',hash='',search=''
   navigate(next){Object.assign(scope.location,next);emit(windowEvents,'hashchange');}
  };
 }
-test('daily hero paints before application scripts only after parsing and image decoding',async()=>{
+test('daily hero connects the original SSR image after parsing, before decode or application scripts',async()=>{
  const f=bootFixture(),daily=f.scope.KomiHeroDaily,initial=daily.firstImage;
  assert.equal(initial.src,artwork('61316'));
  assert.equal(f.head.children.find(link=>link.rel==='preload')?.href,initial.src);
  assert.equal(initial.image.fetchPriority,'high');
+ const original=f.template.content.firstElementChild.querySelector('.komi-hub-hero-art');
  assert.equal(f.main.querySelector('.komi-home-discovery'),null);
- f.interactive();f.loaded();
- assert.equal(initial.ready,false,'A load event alone cannot reveal an undecoded frame');
- assert.equal(daily.preview,undefined);
- f.decodeResolve();assert.equal(await initial.promise,true);
+ f.interactive();
+ const visible=daily.preview.querySelector('.komi-hub-hero-art');
+ assert.equal(visible,original,'Mount the same image provided by the SSR template');
+ assert.equal(initial.ready,false,'The markup may paint while its pixels are pending');
+ assert.equal(visible.src,artwork('61316'));
+ assert.ok(visible.parentNode.classList.contains('komi-art-ready'));
+ f.loaded();f.decodeResolve();assert.equal(await initial.promise,true);
  assert.equal(initial.ready,true);
- assert.equal(daily.preview.querySelector('.komi-hub-hero-art'),initial.image);
- assert.equal(initial.image.decodeCalls,1);
+ assert.equal(daily.preview.querySelector('.komi-hub-hero-art'),visible);
+ assert.equal(initial.image,visible);
+ assert.equal(f.images[0].decodeCalls,1);
  assert.equal(f.main.children.length,1,'SEO and inert template do not create duplicate visible heroes');
  assert.equal(f.main.firstElementChild.dataset.komiBootPreview,'');
  assert.ok(!f.html.classList.contains('komi-home-booting'));
@@ -188,7 +193,7 @@ test('every daily lead keeps its own title, artwork and watch route in early mar
   }
  }
 });
-test('failed, undecodable or timed-out daily artwork never replaces the neutral shell',async()=>{
+test('failed, undecodable or timed-out daily artwork keeps the native title and neutral placeholder',async()=>{
  for(const failure of ['load','decode','timeout']) {
   const f=bootFixture(),daily=f.scope.KomiHeroDaily;
   f.interactive();
@@ -196,22 +201,22 @@ test('failed, undecodable or timed-out daily artwork never replaces the neutral 
   else if(failure==='decode'){f.loaded();f.decodeReject(new Error('decode failed'));}
   else f.expire(4200);
   assert.equal(await daily.firstImage.promise,false);
-  assert.equal(daily.preview,undefined);
-  assert.equal(f.main.querySelector('.komi-home-discovery'),null);
-  assert.ok(f.main.querySelector('template.komi-boot-real-hero'));
+  assert.equal(daily.preview.querySelector('.komi-hub-hero-art').src,'/anime-artwork.svg');
+  assert.ok(f.main.querySelector('.komi-home-discovery'));
+  assert.equal(daily.preview.querySelector('.komi-hub-play').getAttribute('href'),'/anime/61316#player');
  }
 });
 test('a late daily decode cannot overwrite an application render or changed route',async()=>{
  for(const changed of ['application','route']) {
   const f=bootFixture(),daily=f.scope.KomiHeroDaily;
   f.interactive();f.loaded();
+  const preview=daily.preview;
   let current;
   if(changed==='application'){current=new BootNode('div',{class:'komi-home-discovery'});f.main.replaceChildren(current);}
-  else f.navigate({hash:'#catalog'});
+  else { f.navigate({hash:'#catalog'}); current=f.main.firstElementChild; }
   f.decodeResolve();await daily.firstImage.promise;
-  assert.equal(daily.preview,undefined);
-  if(current)assert.equal(f.main.firstElementChild,current);
-  else assert.ok(f.main.querySelector('template.komi-boot-real-hero'));
+  assert.equal(daily.preview,preview,'Late decode must not mount a second preview');
+  assert.equal(f.main.firstElementChild,current,'Late decode must not overwrite the current route content');
  }
 });
 test('non-home and direct watch routes skip daily preview and profile CSS activates as parsed',()=>{
