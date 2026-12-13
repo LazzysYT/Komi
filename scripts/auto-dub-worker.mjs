@@ -6,9 +6,10 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Readable, Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
+import {parseArgs} from 'node:util';
 import {checkMediaStorage,publishEpisode,storageLimitBytes} from './publish-multivoice.mjs';
 import {readWorkerEnv} from './sync-anime-streams.mjs';
-import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,inspectDubMedia,studioAudioIndex} from './dub-release-search.mjs';
+import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,inspectDubMedia,studioAudioIndex} from './dub-release-search.mjs';
 
 const parser = new XMLParser({ignoreAttributes:false, removeNSPrefix:true, processEntities:false, parseTagValue:false});
 const list = value => value == null ? [] : Array.isArray(value) ? value : [value];
@@ -157,7 +158,8 @@ async function publishEdition(supabase, edition, env) {
   }
 }
 
-export async function run() {
+export async function run(args=process.argv.slice(2)) {
+  const {values} = parseArgs({args,options:{'retry-unavailable':{type:'boolean'}}});
   await readWorkerEnv();
   const env = {...process.env,MEDIA_S3_BUCKET:process.env.MEDIA_S3_BUCKET?.trim() || 'komi-self-hosted',MEDIA_UPLOAD_TRANSPORT:'s3'};
   const feeds = feedSettings(env.MEDIA_DUB_FEEDS);
@@ -172,6 +174,13 @@ export async function run() {
   const supabase = createClient(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{
     auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
   });
+  if (values['retry-unavailable']) {
+    const {data,error} = await supabase.from('stream_priority_queue')
+      .update({status:'pending',retry_at:null,updated_at:new Date().toISOString()})
+      .eq('status','unavailable').select('shikimori_id');
+    if (error) throw new Error('Could not requeue unavailable dub requests',{cause:error});
+    console.log(`Requeued ${data.length} unavailable dub requests.`);
+  }
   const deadline = Date.now()+55*60000;
   let claimed = 0;
   for (let index=0; index<5; index++) {
@@ -180,7 +189,8 @@ export async function run() {
     const request = data?.[0];
     if (!request) break;
     claimed++;
-    const {data:links,error:linkError} = await supabase.from('stream_season_links').select('stream_anime_id').eq('anime_id',request.shikimori_id);
+    const {data:links,error:linkError} = await supabase.from('stream_season_links')
+      .select('stream_anime_id,season_number').eq('anime_id',request.shikimori_id);
     if (linkError) throw new Error('Could not read season links',{cause:linkError});
     const ids = new Set([Number(request.shikimori_id), ...links.map(link => Number(link.stream_anime_id))]);
     let published = 0;
@@ -193,8 +203,19 @@ export async function run() {
         const {data:cards,error:catalogError} = await supabase.from('anime_catalog')
           .select('shikimori_id,data').in('shikimori_id',[...ids]);
         if (catalogError) throw new Error('Could not read title metadata',{cause:catalogError});
-        for (const {shikimori_id,data:card} of cards) {
-          if (card?.title) assets.push(...await findIndexedDubs({...card,id:Number(shikimori_id)}));
+        const seasons = new Map(links.map(link=>[Number(link.stream_anime_id),link.season_number]));
+        const catalogCards = cards.flatMap(({shikimori_id,data:card})=>{
+          const id=Number(shikimori_id);
+          return card?.title ? [{...card,id,seasonNumber:seasons.get(id) || 1}] : [];
+        });
+        for (const card of catalogCards) {
+          assets.push(...await findRecentIndexedDubs(card));
+          if (availableEpisodes(assets,new Set([card.id])).length) continue;
+          const found = await findIndexedDubs(card);
+          const videos = new Set(found.filter(asset=>asset.kind==='video').map(asset=>asset.url.href));
+          const voices = new Set(found.filter(asset=>asset.kind==='audio').map(asset=>asset.url.href));
+          console.log(`Indexed search ${card.id}: ${videos.size} video releases, ${voices.size} studio releases.`);
+          assets.push(...found);
         }
         editions = availableEpisodes(assets,ids);
       }
