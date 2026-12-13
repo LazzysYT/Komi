@@ -1,17 +1,23 @@
 const seasonSuffix = /\s*(?:[-:–]\s*)?(?:season\s+(\d+)|(\d+)(?:st|nd|rd|th)\s+season|сезон\s+(\d+)|(\d+)(?:-й)?\s+сезон)\s*$/iu;
 
 function normalized(value) {
-  return String(value ?? '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е')
+  return String(value ?? '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
 function kind(value) {
   const key = normalized(value);
-  return ({сериал:'tv',тв:'tv',фильм:'movie',ova:'ova',она:'ona'})[key] || key;
+  return ({сериал:'tv',серіал:'tv',тв:'tv',фильм:'movie',фільм:'movie',ova:'ova',она:'ona','special episode':'special'})[key] || key;
 }
 
 function names(values, root = false) {
-  return new Set(values.filter(Boolean).map(value => normalized(root ? value.replace(seasonSuffix,'') : value)).filter(Boolean));
+  return new Set(values.flat(Infinity).filter(value => typeof value === 'string')
+    .flatMap(value => [value,...value.split(/\s+(?:\/|\|)\s+/u)])
+    .map(value => normalized(root ? value.replace(seasonSuffix,'') : value)).filter(Boolean));
+}
+
+function cardNames(row, root = false) {
+  return names([row.title,row.original_title,row.english_title,row.synonyms],root);
 }
 
 function overlaps(a,b) {
@@ -38,7 +44,7 @@ export function exactMetadataMatch(release, rows) {
     const counts=Object.values(row.seasons ?? {});
     return counts.length===1 && Number(counts[0])===provider.count && Number(row.release_year)===provider.year
       && kind(row.release_type)===provider.type
-      && overlaps(names([row.title,row.original_title,row.english_title]),provider.aliases);
+      && overlaps(cardNames(row),provider.aliases);
   });
   return candidates.length===1 ? candidates[0] : null;
 }
@@ -46,7 +52,7 @@ export function exactMetadataMatch(release, rows) {
 export function matchSeasonLinks(parent, releases, importedIds) {
   const entries=Object.entries(parent.seasons ?? {});
   if (entries.length<2 && !parent.explicit_links) return [];
-  const aliases=names([parent.title,parent.original_title,parent.english_title],true);
+  const aliases=cardNames(parent,true);
   const id=Number(parent.anime_id);
   const links=[];
   const used=new Set();
@@ -73,7 +79,7 @@ export function matchStandaloneSeasonLinks(catalog, releases, importedIds) {
     const counts = Object.values(card?.seasons ?? {});
     return importedIds.has(release.id) && counts.length === 1 && Number(counts[0]) === release.count
       && release.year === Number(card.release_year) && release.type === kind(card.release_type)
-      && overlaps(release.aliases,names([card.title,card.original_title,card.english_title]));
+      && overlaps(release.aliases,cardNames(card));
   });
   const roots = verified.filter(release => !release.season || release.season === 1);
   const candidates = new Map();
@@ -95,13 +101,19 @@ export function matchStandaloneSeasonLinks(catalog, releases, importedIds) {
   return [...links.values()];
 }
 
-export async function readCatalogMetadata(supabase) {
+export async function readCatalogMetadata(supabase, {withAliases = false} = {}) {
   const result=[];
   let after=0;
   for (;;) {
     const {data,error}=await supabase.rpc('stream_catalog_metadata',{p_after:after});
     if (error) throw new Error(`Read stream catalogue metadata: ${error.message}`);
     if (!data?.length) return result;
+    if (withAliases) {
+      const {data: aliases, error: aliasError} = await supabase.rpc('stream_catalog_aliases',{p_after:after});
+      if (aliasError) throw new Error(`Read stream catalogue aliases: ${aliasError.message}`);
+      const byId = new Map(aliases.map(row => [row.anime_id,row.synonyms]));
+      for (const row of data) row.synonyms = byId.get(row.anime_id);
+    }
     result.push(...data);
     after=data.at(-1).anime_id;
   }

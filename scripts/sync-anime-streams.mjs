@@ -213,6 +213,27 @@ async function currentUpdates(getJson, base, limit) {
   return playableReleases(result, getJson, base);
 }
 
+async function dueReleases(supabase, getJson, base) {
+  const {data: jobs, error} = await supabase.rpc('stream_resolution_due');
+  if (error) throw new Error(`Read due catalogue releases: ${error.message}`);
+  const releases = [];
+  const checked = [];
+  for (const job of jobs || []) {
+    for (const name of [...new Set(job.names.map(name => name.trim()).filter(Boolean))].slice(0, 3)) {
+      const result = await getJson(base, 'app/search/releases', {query: name});
+      if (!Array.isArray(result)) throw new Error('Unexpected AniLiberty search response');
+      const exact = playableReleases(result, getJson, base)
+        .find(release => release.shikimoriId === positiveId(job.anime_id));
+      if (exact) {
+        releases.push(exact);
+        break;
+      }
+    }
+    checked.push(job);
+  }
+  return {releases, checked};
+}
+
 function playableReleases(releases, getJson, base) {
   return releases.filter(release => !release.is_blocked_by_copyrights && !release.is_blocked_by_geo).map((release) => ({
     ...normalizeRelease(release, false),
@@ -263,8 +284,8 @@ async function publishProviderEpisode(worker, siteAnime, { number, variants, op_
 let legacyRetired = false;
 
 export async function syncAnimeStreams(worker = createWorker(), {
-  pages, fullCatalog = false, reconcileOnly = false,
-  getJson = createProviderReader({ pace: !!pages, interval: fullCatalog ? 400 : undefined }),
+  pages, fullCatalog = false, reconcileOnly = false, missingOnly = false, resolveNew = false,
+  getJson = createProviderReader({ pace: !!pages || resolveNew, interval: fullCatalog ? 400 : undefined }),
 } = {}) {
   const mode = process.env.ANILIBRIA_API_MODE || 'v1';
   const legacyBase = process.env.ANILIBRIA_API_URL || 'https://api.anilibria.tv/v3/';
@@ -287,9 +308,22 @@ export async function syncAnimeStreams(worker = createWorker(), {
   }
   releases ??= catalogPass ? popularUpdates(getJson, currentBase, fullCatalog ? Infinity : pages, fullCatalog)
     : await currentUpdates(getJson, currentBase, limit);
+  const due = resolveNew && !catalogPass && mode !== 'v3'
+    ? await dueReleases(worker.supabase, getJson, currentBase) : {releases: [], checked: []};
+  if (due.releases.length) {
+    releases = [...new Map([...due.releases, ...releases].map(release => [release.releaseId, release])).values()];
+  }
   if (worker.bucket) await prepareBucket(worker);
-  const seasonCatalog = fullCatalog && !process.env.ANIME_CATALOG_TABLE ? await readCatalogMetadata(worker.supabase) : [];
+  const seasonCatalog = fullCatalog && !process.env.ANIME_CATALOG_TABLE
+    ? await readCatalogMetadata(worker.supabase, {withAliases:missingOnly || resolveNew}) : [];
+  const catalogIds = new Set(seasonCatalog.map(row => Number(row.anime_id)));
   const seasonMetadata = [];
+  const covered = new Set();
+  if (missingOnly) {
+    const {data,error} = await worker.supabase.rpc('stream_available_anime_ids');
+    if (error) throw new Error(`Read already covered titles: ${error.message}`);
+    for (const id of data) covered.add(Number(id));
+  }
 
   const stats = { matched: 0, published: 0, unchanged: 0, protected: 0 };
   const errors = new Map();
@@ -304,12 +338,15 @@ export async function syncAnimeStreams(worker = createWorker(), {
     try {
       if (release.metadata && seasonCatalog.length) seasonMetadata.push(providerMetadata(release.metadata));
       if (reconcileOnly && release.shikimoriId) continue;
-      let siteAnime = await findAnime(worker.supabase, catalog, release);
+      if (covered.has(release.shikimoriId)) continue;
+      let siteAnime = catalogIds.size && release.shikimoriId
+        ? (catalogIds.has(release.shikimoriId) ? {animeId:String(release.shikimoriId),shikimoriId:release.shikimoriId} : null)
+        : await findAnime(worker.supabase, catalog, release);
       if (!siteAnime && !release.shikimoriId && seasonCatalog.length && release.metadata) {
         const match = exactMetadataMatch(release.metadata,seasonCatalog);
         if (match) siteAnime = {animeId:String(match.anime_id),shikimoriId:Number(match.anime_id)};
       }
-      if (!siteAnime || (catalogPass && importedTitles.has(siteAnime.animeId))) continue;
+      if (!siteAnime || covered.has(siteAnime.shikimoriId) || (catalogPass && importedTitles.has(siteAnime.animeId))) continue;
       const { episodes } = release.load ? await release.load() : release;
       if (catalogPass && episodes.length) importedTitles.add(siteAnime.animeId);
       stats.matched++;
@@ -332,6 +369,13 @@ export async function syncAnimeStreams(worker = createWorker(), {
       recordError(release.releaseId, error);
     }
   }
+  if (!errors.size) for (const job of due.checked) {
+    const {error} = await worker.supabase.rpc('finish_stream_resolution', {
+      p_anime_id:job.anime_id, p_touched_at:job.touched_at,
+    });
+    if (error) throw new Error(`Finish catalogue resolution ${job.anime_id}: ${error.message}`);
+  }
+  if (resolveNew) console.info('Catalogue release jobs checked', due.checked.length);
   if (seasonCatalog.length) {
     const {data,error}=await worker.supabase.rpc('stream_available_anime_ids');
     if (error) throw new Error(`Read titles with streams: ${error.message}`);
@@ -361,9 +405,11 @@ export async function buildAndPublishEpisode(job, worker = createWorker({ diskRe
 async function main(args) {
   const { values } = parseArgs({ args, options: {
     once: {type: 'boolean'}, watch: {type: 'boolean'}, build: {type: 'string'},
-    backfill: {type: 'boolean'}, 'full-catalog': {type: 'boolean'}, 'reconcile-seasons': {type: 'boolean'}, pages: {type: 'string'},
+    backfill: {type: 'boolean'}, 'full-catalog': {type: 'boolean'}, 'reconcile-seasons': {type: 'boolean'},
+    'missing-catalog': {type: 'boolean'}, pages: {type: 'string'},
   } });
-  const selections = [values.once, values.watch, values.build !== undefined, values.backfill, values['full-catalog'],values['reconcile-seasons']];
+  const selections = [values.once, values.watch, values.build !== undefined, values.backfill, values['full-catalog'],
+    values['reconcile-seasons'], values['missing-catalog']];
   if (selections.filter(Boolean).length > 1 || (values.pages !== undefined && !values.backfill)) {
     throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build FILE | --backfill [--pages=N] | --full-catalog]');
   }
@@ -374,13 +420,16 @@ async function main(args) {
   if (!values.watch) {
     const pages = values.backfill ? positiveId(values.pages ?? defaultBackfillPages) : undefined;
     if (values.backfill && !pages) throw new Error('--pages must be a positive integer');
-    await syncAnimeStreams(undefined, {pages,fullCatalog:values['full-catalog'] || values['reconcile-seasons'],reconcileOnly:values['reconcile-seasons']});
+    await syncAnimeStreams(undefined, {
+      pages, fullCatalog:values['full-catalog'] || values['reconcile-seasons'] || values['missing-catalog'],
+      reconcileOnly:values['reconcile-seasons'], missingOnly:values['missing-catalog'], resolveNew:true,
+    });
     return;
   }
   const worker = createWorker();
-  const schedule = process.env.ANILIBRIA_SYNC_CRON || '*/30 * * * *';
+  const schedule = process.env.ANILIBRIA_SYNC_CRON || '*/5 * * * *';
   if (!cron.validate(schedule)) throw new Error('Invalid ANILIBRIA_SYNC_CRON');
-  const run = () => syncAnimeStreams(worker).catch((error) => console.error(error.message));
+  const run = () => syncAnimeStreams(worker,{resolveNew:true}).catch((error) => console.error(error.message));
   await run();
   const task = cron.schedule(schedule, run, { noOverlap: true });
   process.once('SIGINT', () => task.stop());

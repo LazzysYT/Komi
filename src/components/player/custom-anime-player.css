@@ -1,8 +1,8 @@
 .anime-player {
   --anime-screen: #09090d;
-  --anime-panel: #111116;
-  --anime-line: #292930;
-  --anime-text: #f1f1f3;
+  --anime-panel: rgba(17,17,22,.88);
+  --anime-line: rgba(255,255,255,.08);
+  --anime-text: #f4f4f6;
   --anime-muted: #a7a7b1;
   position: relative;
   isolation: isolate;
@@ -34,6 +34,7 @@
   flex: 1 1 auto;
   min-height: 0;
   aspect-ratio: 16 / 9;
+  touch-action: pan-y;
 }
 
 .anime-player__art { position: absolute; inset: 0; z-index: 0; isolation: isolate; pointer-events: none; }
@@ -101,6 +102,91 @@
   padding: 4px 12px 5px;
   background: var(--anime-panel);
   border-top: 1px solid var(--anime-line);
+  backdrop-filter: blur(12px);
+  transition: opacity .2s;
+}
+
+.anime-player__hud {
+  z-index: 4;
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px;
+  transition: opacity .2s;
+  pointer-events: none;
+}
+.anime-player__heading, .anime-player__studio {
+  min-width: 0;
+  padding: 5px 8px;
+  background: var(--anime-panel);
+  border: 1px solid var(--anime-line);
+  border-radius: 7px;
+  backdrop-filter: blur(12px);
+}
+.anime-player__heading > *, .anime-player__studio {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.anime-player__heading small { color: var(--anime-muted); }
+.anime-player__studio { max-width: 46%; font-size: 11px; }
+.anime-player__studio .anime-player__voice { display: inline; padding: 0; border: 0; background: none; }
+.anime-player--idle :is(.anime-player__hud,.anime-player__controls) { opacity: 0; }
+.anime-player--idle .anime-player__controls:focus-within { opacity: 1; }
+.anime-player__jump {
+  position: absolute;
+  z-index: 6;
+  top: 46%;
+  color: var(--anime-text);
+  background: var(--anime-panel);
+  border-radius: 99px;
+  padding: 6px 12px;
+  pointer-events: none;
+  animation: anime-jump .52s ease both;
+}
+.anime-player__jump--back { left: 15%; }
+.anime-player__jump--back span { display: inline-block; transform: scaleX(-1); }
+.anime-player__jump--forward { right: 15%; }
+@keyframes anime-jump { from { opacity: 0; transform: scale(.85); } 25%, 75% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .anime-player__jump { animation: none; } }
+.anime-player__track { position: relative; }
+.anime-player__track-rail {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 2px);
+  height: 3px;
+  border-radius: 99px;
+  background:
+    linear-gradient(#d5d5dc,#d5d5dc) left / var(--played) 100% no-repeat,
+    linear-gradient(#737380,#737380) left / var(--buffered) 100% no-repeat,
+    #3e3e48;
+}
+.anime-player__track-rail::after {
+  content: "";
+  position: absolute;
+  left: var(--opening-start);
+  width: var(--opening-width);
+  top: 0;
+  height: 3px;
+  background: repeating-linear-gradient(115deg,#eeeef2 0 2px,#787881 2px 5px);
+  opacity: .7;
+}
+.anime-player__preview {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  bottom: 22px;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--anime-panel);
+  font-variant-numeric: tabular-nums;
 }
 
 .anime-player__timeline {
@@ -116,13 +202,13 @@
 .anime-player__timeline::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(to right, #ececf0 var(--played), #44444e var(--played));
+  background: transparent;
 }
 
 .anime-player__timeline::-moz-range-track {
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(to right, #ececf0 var(--played), #44444e var(--played));
+  background: transparent;
 }
 
 .anime-player__timeline::-webkit-slider-thumb {
@@ -205,6 +291,15 @@
 .anime-icon--mute::after { right: 0; top: 4px; width: 11px; height: 1.5px; background: currentColor; transform: rotate(-42deg); transform-origin: right; }
 .anime-icon--settings::before { inset: 0; background: currentColor; clip-path: polygon(38% 5%,62% 5%,68% 19%,84% 17%,96% 37%,85% 49%,96% 63%,84% 83%,68% 81%,62% 95%,38% 95%,32% 81%,16% 83%,4% 63%,15% 50%,4% 37%,16% 17%,32% 19%); }
 .anime-icon--settings::after { inset: 5px; border-radius: 50%; background: #111116; }
+.anime-icon--tracks::before, .anime-icon--cinema::before, .anime-icon--pip::before {
+  inset: 2px 0;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.anime-icon--tracks::after { left: 4px; right: 4px; bottom: 5px; border-top: 2px solid; }
+.anime-icon--cinema::before { inset: 4px 0; }
+.anime-icon--pip::after { width: 7px; height: 5px; right: 3px; bottom: 5px; background: currentColor; }
+.anime-player__volume { accent-color: var(--anime-text); width: clamp(35px, 7vw, 85px); margin-inline: 2px; }
 .anime-icon--fullscreen::before {
   inset: 1px;
   border: 2px solid currentColor;
@@ -223,6 +318,7 @@
   border: 1px solid #41414a;
   border-radius: 8px;
   background: var(--anime-panel);
+  backdrop-filter: blur(12px);
 }
 
 .anime-player__settings label {
@@ -246,6 +342,11 @@
 }
 
 .anime-player__settings select:disabled { color: var(--anime-muted); }
+.anime-player__settings .anime-player__mobile-volume { display: none; }
+.anime-player__settings .anime-player__toggle { display: flex; align-items: center; grid-column: 1 / -1; }
+.anime-player__keys { grid-column: 1 / -1; font-size: 12px; padding: 4px 0; }
+.anime-player__keys p { margin: 4px 0; color: var(--anime-muted); }
+#watchModal .komi-watch-stage:has(.anime-player--cinema) { grid-template-columns: minmax(0,1fr) !important; }
 
 .anime-player:fullscreen, .anime-player--web-fullscreen {
   width: 100%;
@@ -276,6 +377,10 @@
 @media (max-width: 480px) {
   .anime-player__controls { padding-inline: 5px; }
   .anime-player__time { padding-inline: 1px; font-size: 11px; }
+  .anime-icon-button { flex-basis: 33px; }
+  .anime-player__volume { display: none; }
+  .anime-player__settings .anime-player__mobile-volume { display: grid; }
+  .anime-player__mobile-volume input { min-width: 0; width: 100%; accent-color: var(--anime-text); }
   .anime-player__center { width: 50px; height: 50px; }
   .anime-player__skip { right: 7px; bottom: 7px; padding-inline: 8px; }
   .anime-player__settings {
@@ -298,5 +403,5 @@
 }
 
 @media (max-width: 340px) {
-  .anime-player__toolbar:has(.anime-player__voice) .anime-player__time span { display: none; }
+  .anime-player__time span { display: none; }
 }

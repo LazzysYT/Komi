@@ -35,7 +35,7 @@ async function generateMedia() {
   await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=blue:s=480x270:r=24:d=16',
     '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-g', '96', video]);
   const voices = [];
-  for (const [frequency, studio, lang] of [[440, 'Студийная Банда', 'ru'], [550, 'Оригинал', 'ja']]) {
+  for (const [frequency, studio, lang] of [[440, 'Студийная Банда', 'ru'], [550, 'Оригинал', 'ja'], [660, 'Amanogawa', 'uk']]) {
     const audio = join(media, `audio-${frequency}.mkv`);
     await run(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `sine=f=${frequency}:r=48000:d=16`,
       '-c:a', 'pcm_s16le', audio]);
@@ -120,14 +120,15 @@ async function openPage(local, width, user = null) {
   await page.evaluate(({ titleId, hostId, user }) => {
     const stream = { id: 'fixture-stream', anime_id: titleId, shikimori_id: titleId, episode_number: 1,
       master_m3u8_url: location.origin + '/__player_test/master.m3u8', op_start: 1, op_end: 5, source_type: 'self_hosted',
-      episode_voices: [{ studio_name: 'Студийная Банда', is_default: true }, { studio_name: 'Оригинал' }],
-      episode_subtitles: [{ id: 'ru', label: 'Русские', ass_url: location.origin + '/__player_test/sample.ass' }] };
+      episode_voices: [{ studio_name: 'Студийная Банда', lang:'ru', is_default: true }, { studio_name: 'Оригинал', lang:'ja' },
+        {studio_name:'Amanogawa',lang:'uk'}],
+      episode_subtitles: [{ id: 'ru', label: 'Русские', lang:'ru', ass_url: location.origin + '/__player_test/sample.ass' }] };
     const anime = { id: String(titleId), shikimoriId: titleId, title: 'Тест Komi', genres: [], screenshots: [],
       komiDetailsLoaded: true, episodes: [1, 2].map(number => (
         { season: 1, number, sources: { Kodik: 'https://kodikplayer.com/serial/test-' + number } }
       )).concat({season:2,number:1,sources:{Kodik:'https://kodikplayer.com/serial/test-second-season'}}) };
     // The live home page refresh can replace animeList after injection.
-    window.openPlayerTestEpisode = (index, season = 1) => {
+    window.openPlayerTestEpisode = (index, season = null) => {
       komiDirectWatchTitle = anime;
       return openWatchModal(anime.id, season, index);
     };
@@ -163,17 +164,20 @@ async function testWatchPage(local, width) {
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
     const player = page.locator('#komiNativeStream .anime-player');
     const video = player.locator('video');
-    assert.deepEqual(await page.locator('#komiStreamVoices span').allTextContents(), ['Студийная Банда','Оригинал']);
+    assert.deepEqual(await page.locator('#komiStreamVoices span').allTextContents(),
+      ['RU · Студийная Банда','JP · Оригинал','UA · Amanogawa']);
     const native = await video.evaluate(element => !element.currentSrc.startsWith('blob:') && !!element.audioTracks);
     if (requireNative) assert.ok(native, 'Mobile WebKit must use native HLS with an AudioTrackList');
     await video.evaluate(element => { element.currentTime = 2; });
     await player.getByRole('button', { name: 'Пропустить опенинг' }).click();
     await page.waitForFunction(() => Math.abs(document.querySelector('#komiNativeStream video').currentTime - 5) < 0.2);
     await player.getByRole('button', { name: 'Настройки' }).click();
-    const voices = player.getByLabel('Озвучка');
-    await voices.locator('option').nth(1).waitFor({state:'attached'});
+    const voices = player.getByLabel('Озвучка',{exact:true});
+    await voices.locator('option').nth(2).waitFor({state:'attached'});
+    assert.equal(await voices.locator('optgroup[label="Українська"] option').count(),1);
     const initial = Number(await voices.inputValue());
-    for (const track of [initial === 0 ? 1 : 0, initial]) {
+    const ua = await voices.locator('optgroup[label="Українська"] option').getAttribute('value');
+    for (const track of [ua, initial]) {
       const [selected] = await voices.selectOption(String(track));
       const studio = await voices.locator('option:checked').textContent();
       await page.waitForFunction(label => document.querySelector('.anime-player__voice')?.textContent === label, studio);
@@ -183,9 +187,26 @@ async function testWatchPage(local, width) {
       }
       assert.ok(Math.abs(await video.evaluate(element => element.currentTime) - 5) < 0.35);
     }
-    await player.getByLabel('Субтитры').selectOption('ru');
+    await player.getByLabel('Субтитры',{exact:true}).selectOption('ru');
     await page.waitForFunction(() => Number.parseInt(document.querySelector('canvas.JASSUB')?.style.width, 10) > 0);
     await player.getByRole('button', { name: 'Настройки' }).click();
+    await page.evaluate(() => document.querySelector('.komi-top-account > [data-komi-language]').click());
+    await player.getByRole('button',{name:'Озвучення та субтитри'}).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('komi.ui.language')), 'uk');
+    const ukrainianVoice = player.getByLabel('Озвучення',{exact:true});
+    await ukrainianVoice.selectOption(ua);
+    await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
+    await player.getByRole('button',{name:'Озвучення та субтитри'}).click();
+    await player.locator('.anime-player__screen').evaluate(screen => {
+      const rect = screen.getBoundingClientRect();
+      const options = {bubbles:true,pointerType:'touch',clientX:rect.left+rect.width*.75,clientY:rect.top+12};
+      for (let tap=0;tap<2;tap++) {
+        screen.dispatchEvent(new PointerEvent('pointerdown',options));
+        screen.dispatchEvent(new PointerEvent('pointerup',options));
+      }
+    });
+    await page.waitForFunction(() => Math.abs(document.querySelector('#komiNativeStream video').currentTime - 15) < .2);
+    await page.evaluate(() => document.querySelector('.komi-top-account > [data-komi-language]').click());
     const toolbar = player.locator('.anime-player__toolbar');
     await toolbar.scrollIntoViewIfNeeded();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -194,7 +215,7 @@ async function testWatchPage(local, width) {
       const nav = document.querySelector('nav[aria-label="Основная навигация"]')?.getBoundingClientRect();
       return !nav?.width || nav.top >= toolbar.bottom - 1 || nav.bottom <= toolbar.top;
     }), 'The mobile navigation overlaps the playback controls');
-    await page.evaluate(() => window.openPlayerTestEpisode(1));
+    await page.evaluate(() => window.openPlayerTestEpisode(1, 1));
     const iframe = page.locator('#watchModalContent .player-wrapper iframe');
     await iframe.waitFor();
     assert.match(await iframe.getAttribute('src'), /kodikplayer\.com\/serial\/test-2/);
@@ -202,7 +223,8 @@ async function testWatchPage(local, width) {
     await page.evaluate(() => window.openPlayerTestEpisode(0, 2));
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
     assert.match(await page.locator('.komi-player-heading').innerText(), /Сезон 2/);
-    console.log(`${usingWebKit ? 'WebKit' : 'Chromium'} ${width}px: ${native ? 'native' : 'MSE'} HLS, studio switch, opening, ASS, layout, Kodik`);
+    await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
+    console.log(`${usingWebKit ? 'WebKit' : 'Chromium'} ${width}px: ${native ? 'native' : 'MSE'} HLS, UA/RU, studio switch, double tap, opening, ASS, layout, Kodik`);
   } finally {
     await page.close();
   }
@@ -280,7 +302,7 @@ try {
   browser = await (usingWebKit ? webkit : chromium).launch(usingWebKit ? { headless: true } : {
     headless: true, args: ['--autoplay-policy=no-user-gesture-required'],
   });
-  for (const width of [320, 375]) await testWatchPage(local, width);
+  for (const width of [320, 375, 1280]) await testWatchPage(local, width);
   assert.ok(responses.some(item => item.path.endsWith('.wasm') && item.status === 200));
   assert.ok(responses.some(item => item.path.endsWith('.ass') && item.status === 200));
   assert.ok(responses.some(item => item.path.endsWith('master.m3u8') && [200, 206].includes(item.status)));

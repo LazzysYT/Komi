@@ -11,6 +11,7 @@ import {checkMediaStorage,publishEpisode,storageLimitBytes} from './publish-mult
 import {readWorkerEnv} from './sync-anime-streams.mjs';
 import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,inspectDubMedia} from './dub-release-search.mjs';
 import {findRutorDubs} from './dub-rutor-search.mjs';
+import {streamLanguage,studioLanguage} from './stream-track-language.mjs';
 import {alignedRussianSubtitle,extractRussianAss,fitHlsVideo,japaneseAudio,matchingDubAudio,mediaDuration,originalStudio,russianSubtitle,validRussianAss} from './dub-media.mjs';
 
 const parser = new XMLParser({ignoreAttributes:false, removeNSPrefix:true, processEntities:false, parseTagValue:false});
@@ -35,7 +36,9 @@ export function feedSettings(value) {
       throw new Error('Invalid media index type or studio name');
     }
     const origins = new Set([url.origin, ...list(entry.origins).map(origin => httpsUrl(origin).origin)]);
-    return {url, studio, kind:entry.kind, origins};
+    const lang = streamLanguage(entry.lang) || studioLanguage(studio);
+    if (entry.lang && !streamLanguage(entry.lang)) throw new Error('MEDIA_DUB_FEEDS language must be uk, ru or ja');
+    return {url, studio, kind:entry.kind, origins, lang};
   });
 }
 
@@ -59,8 +62,9 @@ export function feedAssets(body, feed) {
     const url = URL.parse(sourceUrl,feed.url);
     if (!url || !feed.origins.has(url.origin) || url.username || url.password) return [];
     const edition = item.edition === 'web' || item.edition === 'blu-ray' ? item.edition : null;
-    if (feed.kind==='subtitle' && (!/\.ass$/i.test(url.pathname) || !/^(?:ru|rus)$/i.test(item.lang || ''))) return [];
-    return [{animeId, episode, url, kind:feed.kind, studio:feed.studio, offsetMs, edition}];
+    const lang = streamLanguage(item.lang) || feed.lang || (feed.kind==='audio' ? 'ru' : null);
+    if (feed.kind==='subtitle' && (!/\.ass$/i.test(url.pathname) || !['ru','uk'].includes(lang))) return [];
+    return [{animeId, episode, url, kind:feed.kind, studio:feed.studio, offsetMs, edition, lang}];
   });
 }
 
@@ -96,10 +100,13 @@ export function availableEpisodes(assets,animeIds,{includeOriginal=false}={}) {
   for (const asset of assets) {
     if (!animeIds.has(asset.animeId)) continue;
     const key = asset.animeId + ':' + asset.episode + ':' + (asset.edition || 'direct');
-    if (!editions.has(key)) editions.set(key,{animeId:asset.animeId,episode:asset.episode,video:null,subtitle:null,voices:new Map()});
+    if (!editions.has(key)) editions.set(key,{animeId:asset.animeId,episode:asset.episode,video:null,subtitles:new Map(),voices:new Map()});
     const edition = editions.get(key);
     if (asset.kind === 'video') edition.video ||= asset;
-    else if (asset.kind === 'subtitle') edition.subtitle ||= asset;
+    else if (asset.kind === 'subtitle') {
+      const lang = asset.lang || 'ru';
+      if (!edition.subtitles.has(lang)) edition.subtitles.set(lang,asset);
+    }
     else if (!edition.voices.has(asset.studio.toLocaleLowerCase('ru'))) edition.voices.set(asset.studio.toLocaleLowerCase('ru'), asset);
   }
   return [...editions.values()].filter(edition=>edition.video && (includeOriginal || edition.voices.size>=2))
@@ -156,7 +163,7 @@ async function publishEdition(supabase, edition, env) {
         const key = path + ':' + audioIndex;
         if (audioIndex===null || usedTracks.has(key)) throw new DubSourceMismatch('Studio or duration could not be verified');
         usedTracks.add(key);
-        voices.push({studio:voice.studio,path,offsetMs:voice.offsetMs,audioIndex,lang:'ru'});
+        voices.push({studio:voice.studio,path,offsetMs:voice.offsetMs,audioIndex,lang:voice.lang || 'ru'});
       } catch (error) {
         if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
         console.warn(`Dub candidate ${edition.animeId}/${edition.episode}, ${voice.studio}: ${error.message}`);
@@ -172,7 +179,7 @@ async function publishEdition(supabase, edition, env) {
       try {
         const path = join(folder,`russian-${index}.ass`);
         if (await extractRussianAss(source.path,source.track,path)) {
-          subtitles.push({label:'Русские',path});
+          subtitles.push({label:'Русские',path,lang:'ru'});
           break;
         }
       } catch (error) {
@@ -180,11 +187,12 @@ async function publishEdition(supabase, edition, env) {
         console.warn(`Subtitle candidate ${edition.animeId}/${edition.episode}: ${error.message}`);
       }
     }
-    if (!subtitles.length && edition.subtitle) {
+    for (const [lang,asset] of edition.subtitles) {
+      if (subtitles.some(subtitle => subtitle.lang===lang)) continue;
       try {
-        const path = join(folder,'russian-index.ass');
-        await download(edition.subtitle,path,{remaining:Math.min(2_000_000,budget.remaining)});
-        if (await validRussianAss(path)) subtitles.push({label:'Русские',path});
+        const path = join(folder,`subtitle-${lang}.ass`);
+        await download(asset,path,{remaining:Math.min(2_000_000,budget.remaining)});
+        if (await validRussianAss(path)) subtitles.push({label:lang==='uk'?'Українські':'Русские',path,lang});
       } catch (error) {
         if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
         console.warn(`Subtitle index ${edition.animeId}/${edition.episode}: ${error.message}`);
@@ -199,7 +207,7 @@ async function publishEdition(supabase, edition, env) {
     }
     const published = await publishEpisode({episode:payload,videoPath,voices,subtitles},env,{protectSelfHosted:true,rotateStorage:true});
     if (published.skipped) return 'existing';
-    console.log(`Published ${edition.animeId}/${edition.episode}: ${hasDub?'Russian dubbing':'Japanese original'}, ${subtitles.length} ASS track(s).`);
+    console.log(`Published ${edition.animeId}/${edition.episode}: ${voices.map(voice=>voice.lang).join(', ')}, ${subtitles.length} ASS track(s).`);
     return 'published';
   } finally {
     await rm(folder,{recursive:true,force:true});

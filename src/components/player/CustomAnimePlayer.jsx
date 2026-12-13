@@ -4,6 +4,7 @@ import {
   forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState,
 } from 'react';
 import './custom-anime-player.css';
+import {languageBadge,playerLabels,savePlayerChoice,storedPlayerChoice,trackLanguage,uiLanguage} from './player-locale.js';
 
 const speeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const autoQuality = { id: -1, label: 'Авто' };
@@ -49,8 +50,21 @@ function IconButton({ icon, label, ...props }) {
   </button>;
 }
 
+function trackOptions(tracks, labels) {
+  return ['uk','ru','ja','und'].map(lang=>{
+    const group=tracks.filter(track=>track.lang===lang);
+    return group.length ? <optgroup key={lang} label={labels.languages[lang]}>
+      {group.map(({id,label})=><option key={id} value={id}>{label}</option>)}
+    </optgroup> : null;
+  });
+}
+
+const audioKey='komi.player.audio';
+const subtitlesKey='komi.player.subtitles';
+const skipKey='komi.player.skip-opening';
+
 const StreamPlayer = forwardRef(function StreamPlayer({
-  episode, source, progressKey, title, fontUrls, autoPlay = false, autoNext = true,
+  episode, source, progressKey, title, episodeTitle, preferredLanguage, fontUrls, autoPlay = false, autoNext = true,
   onPlay, onPause, onSeek, onNext, onProgress, onEnded, onVideo, onError,
   videoId, locked = false, lockSpeed = false,
 }, ref) {
@@ -63,21 +77,60 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const suppressed = useRef({});
   const initialized = useRef(false);
   const escapeSettings = useRef(null);
+  const controlTimer = useRef();
+  const tap = useRef(null);
+  const pointer = useRef(null);
+  const jumpTimer = useRef();
+  const appliedAudio = useRef(false);
   const settingsId = useId();
+  const [language, setLanguage] = useState(uiLanguage);
+  const labels = playerLabels[language];
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [preview, setPreview] = useState(null);
+  const [chrome, setChrome] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [cinema, setCinema] = useState(false);
+  const [pip, setPip] = useState(false);
+  const [pipAvailable, setPipAvailable] = useState(false);
+  const [jump, setJump] = useState(0);
+  const [volume, setVolume] = useState(0.75);
+  const [skipAutomatically, setSkipAutomatically] = useState(()=>storedPlayerChoice(skipKey,false));
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [audio, setAudio] = useState({ tracks: [], picked: -1 });
   const [quality, setQuality] = useState({ tracks: [], picked: -1 });
   const [settings, setSettings] = useState(false);
-  const [subtitles, setSubtitles] = useState('');
+  const [subtitles, setSubtitles] = useState(()=>{
+    const saved=storedPlayerChoice(subtitlesKey);
+    const matches=episode?.episode_subtitles?.filter(item=>saved && trackLanguage(item.lang,item.label)===saved.lang) ?? [];
+    const track=matches.find(item=>item.label===saved.label) ?? matches[0];
+    return track ? String(track.id) : '';
+  });
   const [subtitleError, setSubtitleError] = useState('');
   const [fatalError, setFatalError] = useState('');
   const [fullscreen, setFullscreen] = useState(false);
   const [webFullscreen, setWebFullscreen] = useState(false);
   const callbacks = useRef({});
+  const voices = episode?.episode_voices ?? noTracks;
+  useEffect(()=>{
+    const update=()=>setLanguage(uiLanguage());
+    window.addEventListener('komi-language-change',update);
+    return ()=>window.removeEventListener('komi-language-change',update);
+  },[]);
+
+  function revealControls() {
+    setChrome(true);
+    clearTimeout(controlTimer.current);
+    if (playing && !settings) controlTimer.current=setTimeout(()=>setChrome(false),2500);
+  }
+  useEffect(()=>{
+    revealControls();
+    return ()=>clearTimeout(controlTimer.current);
+  },[playing,settings]);
+  useEffect(()=>()=>clearTimeout(jumpTimer.current),[]);
 
   useLayoutEffect(() => {
     callbacks.current = { onPlay, onPause, onSeek, onNext, onProgress, onEnded, autoNext };
@@ -160,7 +213,9 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       const tracks = hls?.audioTracks ?? Array.from(nativeAudio ?? []);
       setAudio({
         tracks: tracks.map((track, index) => ({
-          id: index, label: track.name || track.label || track.lang || track.language || `Дорожка ${index + 1}`,
+          id:index, label:track.name || track.label || (tracks.length===voices.length && voices[index]?.studio_name) || '',
+          lang:trackLanguage(track.lang || track.language,
+            track.name || track.label || (tracks.length===voices.length && voices[index]?.studio_name) || ''),
         })),
         picked: hls?.audioTrack ?? tracks.findIndex((track) => track.enabled),
       });
@@ -190,10 +245,20 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       video.disableRemotePlayback = true;
       video.playsInline = true;
       video.controls = false;
+      video.addEventListener('waiting',()=>setLoading(true),{signal});
+      for (const event of ['canplay','playing']) video.addEventListener(event,()=>setLoading(false),{signal});
+      video.addEventListener('progress',()=>{
+        setBuffered(video.buffered.length ? video.buffered.end(video.buffered.length-1) : 0);
+      },{signal});
+      video.addEventListener('enterpictureinpicture',()=>setPip(true),{signal});
+      video.addEventListener('leavepictureinpicture',()=>setPip(false),{signal});
+      video.addEventListener('webkitpresentationmodechanged',()=>setPip(video.webkitPresentationMode==='picture-in-picture'),{signal});
 
       video.addEventListener('loadedmetadata', () => {
         if (!Number.isFinite(video.duration)) return;
         setDuration(video.duration);
+        setPipAvailable(Boolean(document.pictureInPictureEnabled && video.requestPictureInPicture ||
+          video.webkitSupportsPresentationMode?.('picture-in-picture')));
         if (initialized.current) return;
         initialized.current = true;
         const queued = commands.current.seek;
@@ -229,7 +294,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         }
         saveProgress(true);
       }, { signal });
-      video.addEventListener('volumechange', () => setMuted(video.muted), { signal });
+      video.addEventListener('volumechange', () => {setMuted(video.muted);setVolume(video.volume);}, { signal });
       video.addEventListener('ratechange', () => setSpeed(video.playbackRate), { signal });
       video.addEventListener('ended', () => {
         completed = true;
@@ -237,7 +302,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         callbacks.current.onEnded?.();
         if (callbacks.current.autoNext) callbacks.current.onNext?.({ autoplay: true });
       }, { signal });
-      video.addEventListener('error', () => setFatalError('Не удалось воспроизвести видео.'), { signal });
+      video.addEventListener('error', () => setFatalError('videoError'), { signal });
       window.addEventListener('pagehide', () => saveProgress(true), { signal });
       onVideo?.(video);
 
@@ -282,13 +347,13 @@ const StreamPlayer = forwardRef(function StreamPlayer({
               } else if (error.type === Hls.ErrorTypes.NETWORK_ERROR && hls.levels.length && networkRetries++ === 0) {
                 hls.startLoad();
               } else {
-                setFatalError('Поток недоступен. Попробуйте обновить страницу.');
+                setFatalError('streamError');
               }
             });
             hls.loadSource(url);
             hls.attachMedia(video);
           } else {
-            setFatalError('Этот браузер не поддерживает воспроизведение HLS.');
+            setFatalError('hlsError');
           }
           attach(video);
         },
@@ -315,7 +380,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   }, [source, progressKey]);
 
   useEffect(() => {
-    if (fatalError) onError?.(fatalError);
+    if (fatalError) onError?.(playerLabels[uiLanguage()][fatalError]);
   }, [fatalError, onError]);
 
   const subtitleTracks = episode?.episode_subtitles ?? noTracks;
@@ -344,7 +409,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         }, true);
       }
     }).catch(() => {
-      if (!cancelled) setSubtitleError('Не удалось загрузить субтитры.');
+      if (!cancelled) setSubtitleError('subtitleError');
     });
     return () => {
       cancelled = true;
@@ -367,7 +432,12 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     };
   }, [webFullscreen]);
 
-  function selectAudio(id) {
+  function selectAudio(id,persist=true) {
+    const track=audio.tracks.find(item=>item.id===id);
+    if (persist && track) {
+      appliedAudio.current=true;
+      savePlayerChoice(audioKey,{label:track.label,lang:track.lang});
+    }
     if (hlsRef.current) {
       hlsRef.current.audioTrack = id;
     } else {
@@ -380,6 +450,17 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     }
     readAudio.current?.();
   }
+  useEffect(()=>{
+    if (appliedAudio.current || audio.tracks.length<2) return;
+    const saved=storedPlayerChoice(audioKey);
+    const preferred=trackLanguage(preferredLanguage);
+    const match=audio.tracks.find(track=>saved && saved.lang===track.lang && saved.label===track.label)
+      ?? audio.tracks.find(track=>track.lang===(saved?.lang ?? (preferred==='und' ? 'und' : preferred)) && track.lang!=='und')
+      ?? (language==='uk' ? audio.tracks.find(track=>track.lang==='uk') : null);
+    if (!match) return;
+    appliedAudio.current=true;
+    if (match.id!==audio.picked) selectAudio(match.id,false);
+  },[audio,preferredLanguage,language]);
 
   function selectQuality(id) {
     const hls = hlsRef.current;
@@ -396,6 +477,22 @@ const StreamPlayer = forwardRef(function StreamPlayer({
 
   function toggleMute() {
     if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
+  }
+
+  function adjustVolume(value) {
+    const video=videoRef.current;
+    if (!video) return;
+    video.volume=Math.max(0,Math.min(1,value));
+    video.muted=video.volume===0;
+  }
+  async function togglePip() {
+    const video=videoRef.current;
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement===video) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled && video.requestPictureInPicture) await video.requestPictureInPicture();
+      else video.webkitSetPresentationMode?.(pip?'inline':'picture-in-picture');
+    } catch { /* The browser can temporarily deny picture-in-picture. */ }
   }
 
   async function toggleFullscreen() {
@@ -427,11 +524,15 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         break;
       case 'ArrowLeft': if (locked) return; seekTo((videoRef.current?.currentTime ?? 0) - 5); break;
       case 'ArrowRight': if (locked) return; seekTo((videoRef.current?.currentTime ?? 0) + 5); break;
+      case 'ArrowUp': adjustVolume(volume+0.05); break;
+      case 'ArrowDown': adjustVolume(volume-0.05); break;
       case 'KeyF': void toggleFullscreen(); break;
       case 'KeyM': toggleMute(); break;
+      case 'KeyN': if (locked || !onNext) return; onNext({autoplay:playing}); break;
       default: return;
     }
     event.preventDefault();
+    revealControls();
   }
 
   const opStart = episode?.op_start;
@@ -440,72 +541,142 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     && opEnd > opStart && opEnd <= duration && time >= opStart && time < opEnd;
   const displayTime = Math.min(time, duration);
   const played = duration ? displayTime / duration * 100 : 0;
-  const voices = episode?.episode_voices ?? noTracks;
+  const hasOpening=Number.isInteger(opStart)&&Number.isInteger(opEnd)&&opEnd>opStart&&opStart>=0&&opEnd<=duration;
+  const skipped=useRef(false);
+  useEffect(()=>{
+    if (showSkip && playing && skipAutomatically && !skipped.current) {
+      skipped.current=true;
+      seekTo(opEnd);
+    }
+  },[showSkip,playing,skipAutomatically,opEnd]);
   const defaultVoice = (voices.find((voice) => voice.is_default) ?? voices[0])?.studio_name;
   const selectedAudio = audio.tracks.find(({ id }) => id === audio.picked) ?? audio.tracks[0];
-  const studio = selectedAudio?.label ?? defaultVoice;
+  const studio = selectedAudio?.label || defaultVoice;
+  const studioLang=selectedAudio?.lang!=='und' && selectedAudio?.lang ||
+    trackLanguage(voices.find(voice=>voice.studio_name===studio)?.lang,studio);
+
+  function screenTap(event) {
+    revealControls();
+    const start=pointer.current;
+    if (event.pointerType!=='touch' || locked || !start || event.target.closest('button') ||
+        Math.hypot(event.clientX-start.x,event.clientY-start.y)>16) return;
+    const rect=event.currentTarget.getBoundingClientRect();
+    const side=event.clientX-rect.left<rect.width/2 ? -1 : 1;
+    const now=performance.now();
+    if (tap.current?.side===side && now-tap.current.at<340) {
+      seekTo((videoRef.current?.currentTime ?? 0)+side*10);
+      setJump(side);
+      clearTimeout(jumpTimer.current);
+      jumpTimer.current=setTimeout(()=>setJump(0),520);
+      tap.current=null;
+    } else tap.current={side,at:now};
+  }
 
   return <section
-    className={`anime-player${webFullscreen ? ' anime-player--web-fullscreen' : ''}`}
-    ref={rootRef} tabIndex={0} aria-label={title} onKeyDown={handleHotkey} data-komi-player
+    className={`anime-player${webFullscreen ? ' anime-player--web-fullscreen' : ''}${cinema ? ' anime-player--cinema' : ''}${chrome || !playing || settings ? '' : ' anime-player--idle'}`}
+    ref={rootRef} tabIndex={0} aria-label={title} onKeyDown={handleHotkey} onPointerMove={revealControls} data-komi-player
   >
-    <div className="anime-player__screen" onClick={(event) => {
+    <div className="anime-player__screen" onPointerDown={(event)=>{pointer.current={x:event.clientX,y:event.clientY};}}
+      onPointerUp={screenTap} onClick={(event) => {
       if (!event.target.closest('button')) rootRef.current.focus({ preventScroll: true });
     }}>
       <div className="anime-player__art" ref={mountRef} />
+      <div className="anime-player__hud">
+        <div className="anime-player__heading"><strong>{title}</strong>
+          {episode?.episode_number && <small>{labels.episode} {episode.episode_number}
+            {episodeTitle ? ` · ${episodeTitle}` : ''}</small>}
+        </div>
+        {studio && <div className="anime-player__studio" title={studio}>
+          {languageBadge[studioLang] && <span aria-hidden="true">{languageBadge[studioLang]} · </span>}
+          <span className="anime-player__voice">{studio}</span>
+        </div>}
+      </div>
       {!locked && !playing && !fatalError && <button type="button" className="anime-player__center"
-        onClick={togglePlay} aria-label={time ? 'Продолжить' : 'Воспроизвести'}>{buttonIcon('play')}</button>}
+        onClick={togglePlay} aria-label={time ? labels.resume : labels.play}>{buttonIcon('play')}</button>}
+      {jump!==0 && <div className={`anime-player__jump anime-player__jump--${jump<0?'back':'forward'}`} aria-live="polite">
+        {jump<0?'−':'+'}10
+      </div>}
       {showSkip && <button type="button" className="anime-player__skip" onClick={() => seekTo(opEnd)}>
-        Пропустить опенинг {buttonIcon('next')}
+        {labels.skip} {buttonIcon('next')}
       </button>}
-      {fatalError && <p className="anime-player__error" role="alert">{fatalError}</p>}
-      {subtitleError && <p className="anime-player__subtitle-error" role="status">{subtitleError}</p>}
+      {loading && playing && !fatalError && <p className="anime-player__error" role="status">{labels.loading}</p>}
+      {fatalError && <p className="anime-player__error" role="alert">{labels[fatalError]}</p>}
+      {subtitleError && <p className="anime-player__subtitle-error" role="status">{labels[subtitleError]}</p>}
     </div>
     <div className="anime-player__controls">
-      <input className="anime-player__timeline" type="range" aria-label="Позиция воспроизведения"
+      <div className="anime-player__track" style={{
+        '--played':`${played}%`,'--buffered':`${duration?Math.min(buffered,duration)/duration*100:0}%`,
+        '--opening-start':`${hasOpening?opStart/duration*100:0}%`,
+        '--opening-width':`${hasOpening?(opEnd-opStart)/duration*100:0}%`,
+      }}>
+        <span className="anime-player__track-rail" aria-hidden="true" />
+        {preview!==null && <output className="anime-player__preview" aria-hidden="true"
+          style={{left:`clamp(22px, ${preview*100}%, calc(100% - 22px))`}}>{timeLabel(preview*duration)}</output>}
+        <input className="anime-player__timeline" type="range" aria-label={labels.timeline}
         aria-valuetext={timeLabel(displayTime)} min="0" max={duration || 1} step="0.05" value={displayTime}
-        disabled={locked || !duration} style={{ '--played': `${played}%` }} onChange={(event) => seekTo(Number(event.target.value))} />
+        disabled={locked || !duration} onPointerMove={event=>{
+          const rect=event.currentTarget.getBoundingClientRect();
+          if(duration)setPreview(Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)));
+        }} onPointerLeave={()=>setPreview(null)} onPointerUp={()=>setPreview(null)}
+        onChange={(event) => seekTo(Number(event.target.value))} />
+      </div>
       <div className="anime-player__toolbar">
-        {!locked && <IconButton icon={playing ? 'pause' : 'play'} label={playing ? 'Пауза' : 'Воспроизвести'} onClick={togglePlay} />}
-        <IconButton icon={muted ? 'mute' : 'volume'} label={muted ? 'Включить звук' : 'Выключить звук'} onClick={toggleMute} />
+        {!locked && <IconButton icon={playing ? 'pause' : 'play'} label={playing ? labels.pause : labels.play} onClick={togglePlay} />}
+        {onNext && <IconButton icon="next" label={labels.next} onClick={() => onNext({ autoplay: playing })} />}
+        <IconButton icon={muted ? 'mute' : 'volume'} label={muted ? labels.unmute : labels.mute} onClick={toggleMute} />
+        <input type="range" className="anime-player__volume" min="0" max="1" step=".01" aria-label={labels.volume}
+          value={muted?0:volume} onChange={event=>adjustVolume(Number(event.target.value))} />
         <span className="anime-player__time">{timeLabel(displayTime)} <span>/ {timeLabel(duration)}</span></span>
-        <div className="anime-player__spacer">
-          {studio && <span className="anime-player__voice" title={studio}>{studio}</span>}
-        </div>
-        {onNext && <IconButton icon="next" label="Следующая серия" onClick={() => onNext({ autoplay: playing })} />}
-        <button type="button" className="anime-icon-button" aria-label="Настройки"
-          aria-expanded={settings} aria-controls={settings ? settingsId : undefined}
-          ref={escapeSettings} onClick={() => setSettings((open) => !open)} title="Настройки">{buttonIcon('settings')}</button>
-        <IconButton icon="fullscreen" label={fullscreen || webFullscreen ? 'Выйти из полного экрана' : 'Полный экран'}
+        <div className="anime-player__spacer"/>
+        {(studio || subtitleTracks.length>0) && <IconButton icon="tracks" label={labels.tracks}
+          aria-expanded={settings==='tracks'} aria-controls={settings==='tracks'?settingsId:undefined}
+          onClick={event=>{escapeSettings.current=event.currentTarget;setSettings(value=>value==='tracks'?false:'tracks');}} />}
+        <IconButton icon="settings" label={labels.settings} aria-expanded={settings==='all'}
+          aria-controls={settings==='all'?settingsId:undefined}
+          onClick={event=>{escapeSettings.current=event.currentTarget;setSettings(value=>value==='all'?false:'all');}} />
+        <IconButton icon="cinema" label={labels.cinema} aria-pressed={cinema} onClick={()=>setCinema(!cinema)} />
+        {pipAvailable && <IconButton icon="pip" label={labels.pip} aria-pressed={pip} onClick={()=>void togglePip()}/>}
+        <IconButton icon="fullscreen" label={fullscreen || webFullscreen ? labels.exitFull : labels.full}
           onClick={() => void toggleFullscreen()} />
       </div>
     </div>
     {settings && <div className="anime-player__settings" id={settingsId}>
-      {!lockSpeed && <label>Скорость<select value={speed} onChange={(event) => { if (videoRef.current) videoRef.current.playbackRate = Number(event.target.value); }}>
+      {settings==='all' && <label className="anime-player__mobile-volume">{labels.volume}
+        <input type="range" min="0" max="1" step=".01" value={muted?0:volume}
+          onChange={event=>adjustVolume(Number(event.target.value))} />
+      </label>}
+      {settings==='all' && !lockSpeed && <label>{labels.speed}<select value={speed} onChange={(event) => { if (videoRef.current) videoRef.current.playbackRate = Number(event.target.value); }}>
         {speeds.map((value) => <option key={value} value={value}>{value}×</option>)}
       </select></label>}
-      <label>Качество<select value={quality.picked} disabled={quality.tracks.length < 2}
+      {settings==='all' && <label>{labels.quality}<select value={quality.picked} disabled={quality.tracks.length < 2}
         onChange={(event) => selectQuality(Number(event.target.value))}>
-        {(quality.tracks.length ? quality.tracks : [autoQuality]).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-      </select></label>
-      {studio && <label>Озвучка
-        <select value={selectedAudio?.id ?? -1}
-          disabled={audio.tracks.length < 2} onChange={(event) => selectAudio(Number(event.target.value))}>
-          {(audio.tracks.length ? audio.tracks : [{ id: -1, label: studio }]).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-        </select></label>}
-      {subtitleTracks.length > 0 && <label>Субтитры<select value={subtitles} onChange={(event) => {
-        setSubtitleError('');
-        setSubtitles(event.target.value);
-      }}>
-        <option value="">Выключены</option>
-        {subtitleTracks.map(({ id, label }) => <option key={id} value={String(id)}>{label}</option>)}
+        {(quality.tracks.length ? quality.tracks : [autoQuality]).map(({ id, label }) => <option key={id} value={id}>{id<0?labels.auto:label}</option>)}
       </select></label>}
+      {studio && <label>{labels.audio}
+        <select aria-label={labels.audio} value={selectedAudio?.id ?? -1}
+          disabled={audio.tracks.length < 2} onChange={(event) => selectAudio(Number(event.target.value))}>
+          {trackOptions(audio.tracks.length ? audio.tracks.map(track=>({...track,label:track.label || `${labels.track} ${track.id+1}`}))
+            : [{id:-1,label:studio,lang:studioLang}],labels)}
+        </select></label>}
+      {subtitleTracks.length > 0 && <label>{labels.subtitles}<select aria-label={labels.subtitles} value={subtitles} onChange={(event) => {
+        setSubtitleError('');
+        const id=event.target.value;
+        const track=subtitleTracks.find(item=>String(item.id)===id);
+        savePlayerChoice(subtitlesKey,track ? {label:track.label,lang:trackLanguage(track.lang,track.label)} : null);
+        setSubtitles(id);
+      }}>
+        <option value="">{labels.off}</option>
+        {trackOptions(subtitleTracks.map(track=>({...track,id:String(track.id),lang:trackLanguage(track.lang,track.label)})),labels)}
+      </select></label>}
+      {settings==='all' && <label className="anime-player__toggle"><input type="checkbox" checked={skipAutomatically}
+        onChange={event=>{setSkipAutomatically(event.target.checked);savePlayerChoice(skipKey,event.target.checked);}} />{labels.autoSkip}</label>}
+      {settings==='all' && <details className="anime-player__keys"><summary>{labels.shortcuts}</summary><p>{labels.keys}</p></details>}
     </div>}
   </section>;
 });
 
 export const CustomAnimePlayer = forwardRef(function CustomAnimePlayer({
-  episode, fallbackUrl, title = 'Плеер', progressKey, fontUrls = noFonts, ...options
+  episode, fallbackUrl, title = playerLabels[uiLanguage()].player, progressKey, fontUrls = noFonts, ...options
 }, ref) {
   const source = resolveMediaUrl(episode?.master_m3u8_url);
   if (!source) {
@@ -513,7 +684,7 @@ export const CustomAnimePlayer = forwardRef(function CustomAnimePlayer({
     return <section className="anime-player anime-player--fallback" aria-label={title}>
       {fallback ? <iframe src={fallback} title={title} allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-        : <p>Видео для этой серии пока недоступно.</p>}
+        : <p>{playerLabels[uiLanguage()].missing}</p>}
     </section>;
   }
   const identity = episode.id ?? `${episode.anime_id ?? 'anime'}/${episode.episode_number}`;
