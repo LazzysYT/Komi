@@ -673,7 +673,23 @@
     }
     const desired = prepared.map(item => {
       if (item.retained) return item.node;
-      const existing = available.get(item.html)?.shift();
+      let existing = available.get(item.html)?.shift();
+      if (!existing && item.node.id === winterShelfId && root.komiHydrateWinterPosters) {
+        const shelf=current.querySelector('#' + winterShelfId);
+        const rail=shelf?.querySelector('#' + winterRailId);
+        const template=item.node.querySelector('template[data-komi-lazy-shelf]');
+        if (rail && !rail.classList.contains('komi-home-rail-pending') && template &&
+            root.komiHydrateWinterPosters(rail,template.content)) {
+          const heading=shelf.querySelector('.komi-home-heading');
+          const nextHeading=item.node.querySelector('.komi-home-heading');
+          if (heading && nextHeading && !heading.isEqualNode(nextHeading)) {
+            const title=heading.querySelector('h2'), subtitle=heading.querySelector('.komi-home-subtitle');
+            if (title) title.textContent=nextHeading.querySelector('h2')?.textContent ?? '';
+            if (subtitle) subtitle.textContent=nextHeading.querySelector('.komi-home-subtitle')?.textContent ?? '';
+          }
+          existing=shelf;
+        }
+      }
       const node = existing || item.node;
       sectionMarkup.set(node,item.html);
       return node;
@@ -689,14 +705,13 @@
       if (Math.abs(shift) >= 1) resumeAnchor.view.scrollBy({top:shift,behavior:'instant'});
     }));
     const keep = new Set(desired);
+    for (const node of [...current.children]) {
+      if (!keep.has(node)) node.remove();
+    }
     for (let index=0;index<desired.length;index++) {
       const node=desired[index];
       const at=current.children[index]||null;
       if (node!==at) current.insertBefore(node,at);
-    }
-    for (const node of [...current.children]) {
-      if (keep.has(node)) continue;
-      node.remove();
     }
     keepViewport?.();
   }

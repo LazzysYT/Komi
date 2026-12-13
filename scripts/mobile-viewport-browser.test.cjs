@@ -199,8 +199,12 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await viewportFits(page,'home '+width);
       if(process.env.KOMI_MOBILE_TRACE&&width!==414)await sampleFrames(page,width);
 
-      await page.getByRole('button',{name:'Быстрый поиск'}).tap();
+      // Chromium can consume a tap to stop the preceding touch fling even
+      // after scrollTo reports the final position. Tap is covered in a separate
+      // fresh navigation below. Exercise the keyboard entry point here.
+      await page.keyboard.press('Control+k');
       await page.locator('#komiSearchPanel:modal').waitFor();
+      assert.equal(await page.locator('#searchInput').evaluate(el=>el===document.activeElement),true);
       await viewportFits(page,'search '+width);
       await page.keyboard.press('Escape');
       await page.locator('#komiJourneyAccount').tap();
@@ -235,6 +239,12 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await viewportFits(page,'standalone Watch Party link '+width);
       await page.evaluate(()=>closeAuthModal());
 
+      const profileTab=dock.getByRole('button',{name:'Профиль'});
+      const guestLocation=page.url();
+      await profileTab.tap();
+      await page.locator('#authModal.active').waitFor();
+      assert.equal(page.url(),guestLocation);
+      await page.evaluate(()=>closeAuthModal());
       await page.locator('#komiJourneyAccount').tap();
       await page.locator('#komiProfileMenuLink').tap();
       await page.locator('#authModal.active').waitFor();
@@ -263,8 +273,10 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await page.evaluate(async()=>{
         await leaveWatchPartyRoom();
         _supabase=null;
-        currentUser=null;
       });
+      await Promise.all([page.waitForURL(origin+'/profile'),profileTab.tap()]);
+      await viewportFits(page,'signed-in profile '+width);
+      await page.evaluate(()=>{currentUser=null;});
 
       for(const route of ['mine','collection','schedule','partners','shop','profile']){
         await page.evaluate(route=>navigate(route),route);
@@ -294,8 +306,8 @@ test('mobile dock is fully hidden while body-level quick search is open and rest
 },async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
   try {
-    for (const width of [320,390,767]) {
-      const page=await setup(browser,width,{reduce:width===390});
+    for (const width of [320,375,767]) {
+      const page=await setup(browser,width,{reduce:width===375});
       await page.goto(origin+'/',{waitUntil:'load'});
       await page.waitForFunction(()=>typeof window.KomiHybridSearch?.openHeaderSearch==='function');
       await page.evaluate(rows=>{animeList=rows;},registry);
@@ -325,7 +337,7 @@ test('mobile dock is fully hidden while body-level quick search is open and rest
       };
       await dock.waitFor();
       const motion=await dock.evaluate(el=>getComputedStyle(el).transitionDuration);
-      assert.equal(motion,width===390?'0s':'0.16s');
+      assert.equal(motion,width===375?'0s':'0.16s');
       await open(true);
       await page.keyboard.press('Escape');
       await assertRestored();

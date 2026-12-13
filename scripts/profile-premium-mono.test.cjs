@@ -29,10 +29,10 @@ test('imported premium showcase reads saved favorites and preserves avatar', () 
 });
 
 test('public profile route and clipboard URL use the same canonical account handle', async () => {
-  const code = read('app-main.js');
-  const source = code.match(/        function openProfile\(username\) \{[\s\S]*?\n        \}\n\n        async function komiCopyProfileLink\(\) \{[\s\S]*?\n        \}/);
+  const code = read('app-main.js').replace(/\r\n/g,'\n');
+  const source = code.match(/        function komiPublicProfileRoute\(handle\) \{[\s\S]*?\n        async function komiCopyProfileLink\(\) \{[\s\S]*?\n        \}/);
   assert.ok(source, 'profile navigation and sharing functions must be present');
-  let route = '', copied = '', feedback = '';
+  let route = '', copied = '', feedback = '', auth = '';
   const ctx = {
     currentUser: {username:'owner'}, slideInterval:null, currentView:'home',
     profileTargetUser:null, location:{pathname:'/',search:'',hash:'',origin:'https://komianime.online'},
@@ -40,7 +40,8 @@ test('public profile route and clipboard URL use the same canonical account hand
     window:{komiViewedProfileName:'other_user'},
     navigator:{clipboard:{writeText:async t=>{copied=t}}},
     komiStatusFeedback:t=>{feedback=t},
-    URL, encodeURIComponent, document:{documentElement:{dataset:{}}}, openAuthModal:()=>{}, clearInterval:()=>{}
+    URL, encodeURIComponent, document:{documentElement:{dataset:{}},getElementById:()=>null},
+    openAuthModal:mode=>{auth=mode}, clearInterval:()=>{}
   };
   vm.runInNewContext(source[0], ctx);
   ctx.openProfile('other_user');
@@ -49,6 +50,13 @@ test('public profile route and clipboard URL use the same canonical account hand
   route = '';
   ctx.openProfile('owner');
   assert.equal(route, '/profile');
+  ctx.currentUser = null;
+  route = '';
+  ctx.openProfile();
+  assert.equal(auth, 'login');
+  assert.equal(route, '');
+  ctx.openProfile('other_user');
+  assert.equal(route, '/profile?profile=other_user');
   await ctx.komiCopyProfileLink();
   assert.equal(copied, 'https://komianime.online/profile?profile=other_user');
   assert.match(feedback, /скопирована/);

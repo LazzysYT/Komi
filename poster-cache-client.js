@@ -328,7 +328,8 @@
   }
 
   function catalogPosterSource(img) {
-    return catalogPosterStates.get(img)?.preferred || img.dataset.komiPosterSrc || img.getAttribute('src');
+    return catalogPosterStates.get(img)?.preferred || img.dataset.komiPosterSrc ||
+      img.dataset.komiLazySrc || img.getAttribute('src');
   }
 
   // A visible poster keeps the shared resized cache as its first chance.
@@ -597,10 +598,10 @@
 
   function retainCatalogPosters(oldGrid, newGrid) {
     if (!oldGrid || !newGrid) return;
-    const selector = ':scope > [data-komi-anime-id]';
-    const previous = new Map([...oldGrid.querySelectorAll(selector)].map(card =>
+    const cards = grid => [...grid.children].filter(card => card.hasAttribute('data-komi-anime-id'));
+    const previous = new Map(cards(oldGrid).map(card =>
       [card.dataset.komiAnimeId, card.querySelector('.komi-discovery-poster img')]));
-    for (const card of newGrid.querySelectorAll(selector)) {
+    for (const card of cards(newGrid)) {
       const current = previous.get(card.dataset.komiAnimeId);
       const incoming = card.querySelector('.komi-discovery-poster img');
       if (!current || !incoming || !sameCatalogPosterSource(current, incoming) ||
@@ -620,34 +621,48 @@
     }
   }
 
+  function samePosterCard(card, next) {
+    const img=card.querySelector('.komi-discovery-poster img');
+    const newImg=next.querySelector('.komi-discovery-poster img');
+    return card.dataset.komiAnimeId===next.dataset.komiAnimeId && img && newImg &&
+      sameCatalogPosterSource(img, newImg) &&
+      img.dataset.posterDirect===newImg.dataset.posterDirect &&
+      img.dataset.posterOriginal===newImg.dataset.posterOriginal &&
+      img.dataset.posterAlternates===newImg.dataset.posterAlternates;
+  }
+
+  function hydratePosterCard(card,next) {
+    const watch=next.dataset.komiCardWatch;
+    if (watch) card.dataset.komiCardWatch=watch;
+    else delete card.dataset.komiCardWatch;
+    const link=card.querySelector('a.komi-discovery-card');
+    const label=next.querySelector('a.komi-discovery-card')?.getAttribute('aria-label');
+    if (link && label && link.getAttribute('aria-label')!==label) link.setAttribute('aria-label',label);
+    for (const selector of ['.komi-discovery-copy','.komi-discovery-rating']) {
+      const before=card.querySelector(selector),after=next.querySelector(selector);
+      if (before && !after) before.remove();
+      else if (before && after && !before.isEqualNode(after)) before.replaceWith(after);
+      else if (!before && after) card.querySelector('.komi-discovery-poster').append(after);
+    }
+  }
+
+  function hydrateWinterPosters(rail, incoming) {
+    const before=[...rail.children], after=[...incoming.children];
+    if (!before.length || before.length!==after.length ||
+        !before.every((card,index)=>samePosterCard(card,after[index]))) return false;
+    // Keep both the image and its containing card connected to the original
+    // rail. Detaching and reinserting even the same image can reissue its URL.
+    before.forEach((card,index)=>hydratePosterCard(card,after[index]));
+    return true;
+  }
+
   function hydrateOrderedCatalog(oldGrid,newGrid) {
     if (!newGrid) return false;
     const oldCards=[...oldGrid.children];
     const newCards=[...newGrid.children];
     if (!oldCards.length || newCards.length<oldCards.length) return false;
-    const sameCard = (card,index) => {
-      const next=newCards[index];
-      const img=card.querySelector('.komi-discovery-poster img');
-      const newImg=next.querySelector('.komi-discovery-poster img');
-      return card.dataset.komiAnimeId===next.dataset.komiAnimeId && img && newImg &&
-        sameCatalogPosterSource(img, newImg) &&
-        img.dataset.posterDirect===newImg.dataset.posterDirect &&
-        img.dataset.posterOriginal===newImg.dataset.posterOriginal &&
-        img.dataset.posterAlternates===newImg.dataset.posterAlternates;
-    };
-    if (!oldCards.every(sameCard)) return false;
-    for (const [index,card] of oldCards.entries()) {
-      const next=newCards[index];
-      const watch=next.dataset.komiCardWatch;
-      if (watch) card.dataset.komiCardWatch=watch;
-      else delete card.dataset.komiCardWatch;
-      for (const selector of ['.komi-discovery-copy','.komi-discovery-rating']) {
-        const before=card.querySelector(selector),after=next.querySelector(selector);
-        if (before && !after) before.remove();
-        else if (before && after && !before.isEqualNode(after)) before.replaceWith(after);
-        else if (!before && after) card.querySelector('.komi-discovery-poster').append(after);
-      }
-    }
+    if (!oldCards.every((card,index)=>samePosterCard(card,newCards[index]))) return false;
+    oldCards.forEach((card,index)=>hydratePosterCard(card,newCards[index]));
     oldGrid.id=newGrid.id;
     oldGrid.removeAttribute('data-komi-ordered-catalog');
     oldGrid.removeAttribute('aria-busy');
@@ -686,6 +701,7 @@
     };
     root.komiWarmCatalogNext = warmCatalogNext;
     root.komiRetainCatalogPosters = retainCatalogPosters;
+    root.komiHydrateWinterPosters = hydrateWinterPosters;
     root.komiHydrateOrderedCatalog = hydrateOrderedCatalog;
     // This deferred local helper runs before the third-party auth SDK. SSR
     // posters can recover even when that SDK delays application startup.

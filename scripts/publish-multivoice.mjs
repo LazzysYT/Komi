@@ -1,8 +1,8 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { createClient } from '@supabase/supabase-js';
 import SftpClient from 'ssh2-sftp-client';
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join, posix, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -97,8 +97,17 @@ async function* mediaFiles(root, directory = '') {
   }
 }
 
-function objectStorage(env) {
+export function storageLimitBytes(env) {
+  const raw = env.MEDIA_MAX_STORAGE_GB?.trim() || (env.MEDIA_S3_BUCKET === 'komi-self-hosted' ? '9' : '');
+  if (!raw) return null;
+  const bytes = Math.floor(Number(raw) * 1_000_000_000);
+  if (!Number.isSafeInteger(bytes) || bytes < 1) throw new Error('MEDIA_MAX_STORAGE_GB must be a positive storage limit');
+  return bytes;
+}
+
+function objectStorage(env, supabase) {
   const bucket = required(env, 'MEDIA_S3_BUCKET');
+  const limit = storageLimitBytes(env);
   const client = new S3Client({
     endpoint: endpoint(required(env, 'MEDIA_S3_ENDPOINT'), 'MEDIA_S3_ENDPOINT', true).href,
     region: env.MEDIA_S3_REGION?.trim() || 'auto',
@@ -106,12 +115,17 @@ function objectStorage(env) {
     credentials: {
       accessKeyId: required(env, 'MEDIA_S3_ACCESS_KEY'),
       secretAccessKey: required(env, 'MEDIA_S3_SECRET_KEY'),
+      sessionToken: env.MEDIA_S3_SESSION_TOKEN?.trim() || undefined,
     },
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
 
-  return async (root, prefix, files) => {
+  return async (root, prefix, files, { beforeUpload, afterUpload }) => {
+    const leaseId = randomUUID();
+    const leaseArgs = {p_bucket:bucket, p_lease_id:leaseId};
+    const abortSignal = AbortSignal.timeout(60 * 60 * 1000);
+    let leased = false;
     async function put(file) {
       await client.send(new PutObjectCommand({
         Bucket: bucket,
@@ -119,32 +133,62 @@ function objectStorage(env) {
         Body: await readFile(join(root, file)),
         ContentType: contentTypes[extname(file)] || 'application/octet-stream',
         CacheControl: 'public, max-age=31536000, immutable',
-      }));
+      }), { abortSignal });
     }
     try {
+      if (limit !== null) {
+        const {data, error} = await supabase.rpc('acquire_media_upload_slot', leaseArgs);
+        if (error) throw new Error('Could not reserve upload quota', {cause:error});
+        if (!data) throw new Error('Another media publisher is using the bucket');
+        leased = true;
+      }
+      if (!await beforeUpload()) return { skipped:true };
+      if (limit !== null) {
+        let used = 0;
+        let token;
+        do {
+          const page = await client.send(new ListObjectsV2Command({Bucket:bucket,ContinuationToken:token}), {abortSignal});
+          for (const object of page.Contents || []) {
+            if (!Number.isSafeInteger(object.Size) || object.Size < 0) throw new Error('S3 did not return a valid object size');
+            used += object.Size;
+          }
+          token = page.IsTruncated ? page.NextContinuationToken : undefined;
+          if (page.IsTruncated && !token) throw new Error('S3 did not return the next page for quota accounting');
+          if (used >= limit) throw new Error('The media bucket has reached its configured limit');
+        } while (token);
+        for (const file of [...files,'master.m3u8']) {
+          used += (await stat(join(root,file))).size;
+          if (used > limit) throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
+        }
+      }
       for (let index = 0; index < files.length; index += 4) {
         const results = await Promise.allSettled(files.slice(index, index + 4).map(put));
         const failure = results.find(result => result.status === 'rejected');
         if (failure) throw failure.reason;
       }
       await put('master.m3u8');
+      return await afterUpload();
     } finally {
       client.destroy();
+      if (leased) {
+        const {error} = await supabase.rpc('release_media_upload_slot', leaseArgs);
+        if (error) console.warn('The media upload lease will expire automatically');
+      }
     }
   };
 }
 
 function sftpStorage(env) {
-  const remoteRoot = required(env, 'MEDIA_SFTP_REMOTE_ROOT');
+  const remoteRoot = env.MEDIA_SFTP_REMOTE_DIR?.trim() || required(env, 'MEDIA_SFTP_REMOTE_ROOT');
   const fingerprint = required(env, 'MEDIA_SFTP_HOST_FINGERPRINT').replace(/^SHA256:/, '').replace(/=+$/, '');
   if (!posix.isAbsolute(remoteRoot) || !/^[A-Za-z0-9+/]{43}$/.test(fingerprint)) {
     throw new Error('Set an absolute MEDIA_SFTP_REMOTE_ROOT and the SSH server SHA256 fingerprint');
   }
-  const keyFile = env.MEDIA_SFTP_PRIVATE_KEY_PATH?.trim();
+  const keyFile = env.MEDIA_SFTP_KEY_PATH?.trim() || env.MEDIA_SFTP_PRIVATE_KEY_PATH?.trim();
   const credentials = {
     host: required(env, 'MEDIA_SFTP_HOST'),
     port: integer(env.MEDIA_SFTP_PORT || '22', 'MEDIA_SFTP_PORT', { min: 1, max: 65535 }),
-    username: required(env, 'MEDIA_SFTP_USERNAME'),
+    username: env.MEDIA_SFTP_USER?.trim() || required(env, 'MEDIA_SFTP_USERNAME'),
     hostVerifier: key => createHash('sha256').update(key).digest('base64').replace(/=+$/, '') === fingerprint,
   };
   if (!keyFile) credentials.password = required(env, 'MEDIA_SFTP_PASSWORD');
@@ -188,14 +232,14 @@ async function checkPublicMaster(url) {
   throw new Error('The uploaded master is not publicly readable from MEDIA_CDN_PUBLIC_URL');
 }
 
-export async function publishEpisode(job, env = process.env, { checkMaster = checkPublicMaster } = {}) {
+export async function publishEpisode(job, env = process.env, { checkMaster = checkPublicMaster, protectSelfHosted = false } = {}) {
   const cdn = endpoint(required(env, 'MEDIA_CDN_PUBLIC_URL'), 'MEDIA_CDN_PUBLIC_URL');
   const transport = env.MEDIA_UPLOAD_TRANSPORT?.trim() || 's3';
   if (!['s3', 'sftp'].includes(transport)) throw new Error('MEDIA_UPLOAD_TRANSPORT must be s3 or sftp');
-  const upload = transport === 'sftp' ? sftpStorage(env) : objectStorage(env);
   const supabase = createClient(required(env, 'SUPABASE_URL'), required(env, 'SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+  const upload = transport === 'sftp' ? sftpStorage(env) : objectStorage(env, supabase);
   const stage = await mkdtemp(join(tmpdir(), 'komi-multivoice-'));
   const output = join(stage, 'episode');
   const prefix = posix.join('self-hosted', String(job.episode.anime_id), String(job.episode.episode_number), randomUUID());
@@ -211,15 +255,27 @@ export async function publishEpisode(job, env = process.env, { checkMaster = che
     }
     const files = [];
     for await (const file of mediaFiles(output)) files.push(file);
+    const beforeUpload = async () => {
+      if (!protectSelfHosted) return true;
+      const {data, error} = await supabase.from('anime_episodes').select('source_type')
+        .eq('anime_id',job.episode.anime_id).eq('episode_number',job.episode.episode_number).maybeSingle();
+      if (error) throw new Error('Could not check the existing source', {cause:error});
+      return data?.source_type !== 'self_hosted';
+    };
+    const afterUpload = async () => {
+      await checkMaster(master);
+      const { data, error } = await supabase.rpc('publish_self_hosted_episode', {
+        p_episode: { ...job.episode, master_m3u8_url: master },
+        p_voices: built.voices,
+        p_subtitles: subtitles,
+      });
+      if (error || !data) throw new Error(`Publish episode failed: ${error?.message ?? 'no id returned'}`);
+      return { episodeId: data, master, voices: built.voices.length, subtitles: subtitles.length };
+    };
+    if (transport === 's3') return await upload(output, prefix, files, {beforeUpload, afterUpload});
+    if (!await beforeUpload()) return { skipped:true };
     await upload(output, prefix, files);
-    await checkMaster(master);
-    const { data, error } = await supabase.rpc('publish_self_hosted_episode', {
-      p_episode: { ...job.episode, master_m3u8_url: master },
-      p_voices: built.voices,
-      p_subtitles: subtitles,
-    });
-    if (error || !data) throw new Error(`Publish episode failed: ${error?.message ?? 'no id returned'}`);
-    return { episodeId: data, master, voices: built.voices.length, subtitles: subtitles.length };
+    return await afterUpload();
   } finally {
     await rm(stage, { recursive: true, force: true });
   }

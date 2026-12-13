@@ -7,6 +7,9 @@ on:
       - 'scripts/*multivoice*'
       - 'scripts/build-multi-voice-hls.mjs'
       - 'scripts/stream-player-browser.mjs'
+      - 'scripts/stream-catalog-automation.test.mjs'
+      - 'scripts/stream-season-match.mjs'
+      - 'scripts/auto-dub-worker.*'
       - 'komi-stream-player.js'
       - 'watch-party.js'
       - 'package-lock.json'
@@ -37,7 +40,7 @@ jobs:
       - run: command -v ffmpeg && command -v ffprobe || brew install ffmpeg
       - run: npx playwright install webkit chromium
       - run: npm run build
-      - run: node --test scripts/publish-multivoice.test.mjs scripts/sync-anime-streams.test.mjs
+      - run: node --test scripts/publish-multivoice.test.mjs scripts/sync-anime-streams.test.mjs scripts/stream-catalog-automation.test.mjs
       - run: node scripts/stream-player-browser.mjs chromium
       - run: node scripts/stream-player-browser.mjs webkit
         env:

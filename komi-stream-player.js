@@ -3,7 +3,9 @@
     const sourceName = 'Komi HLS';
     const assetDirectory = '/dist/stream-player/';
     const pending = new Map();
+    const requested = new Map();
     const mounts = new WeakMap();
+    const episodeFields = 'id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default),episode_subtitles(id,label,ass_url)';
     let bundle;
 
     async function read(client, anime) {
@@ -20,16 +22,33 @@
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(),2500);
             try {
-                const {data, error} = await client.from('anime_episodes')
-                    .select('id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default),episode_subtitles(id,label,ass_url)')
+                const primary = client.from('anime_episodes').select(episodeFields)
                     .or('anime_id.eq.' + id + ',shikimori_id.eq.' + exactId)
                     .not('master_m3u8_url', 'is', null)
                     .order('episode_number')
                     .abortSignal(controller.signal);
+                const links = Promise.resolve().then(() => client.from('stream_season_links')
+                    .select('season_number,stream_anime_id').eq('anime_id', id).abortSignal(controller.signal))
+                    .catch(() => null);
+                const [{data, error}, linked] = await Promise.all([primary, links]);
                 if (error) throw error;
-                return (data || []).filter(row => Number.isSafeInteger(row.episode_number) && row.episode_number > 0 &&
-                    typeof row.master_m3u8_url === 'string' && row.master_m3u8_url.trim() &&
-                    (Number(row.anime_id) === id || Number(row.shikimori_id) === exactId));
+                const seasonById = new Map((linked?.error ? [] : linked?.data || [])
+                    .filter(link => Number.isSafeInteger(link.season_number) && Number.isSafeInteger(Number(link.stream_anime_id)))
+                    .map(link => [Number(link.stream_anime_id), link.season_number]));
+                const otherIds = [...seasonById.keys()].filter(linkId => linkId !== id);
+                const extra = otherIds.length ? await Promise.resolve().then(() => client.from('anime_episodes')
+                    .select(episodeFields).in('anime_id', otherIds).not('master_m3u8_url', 'is', null)
+                    .order('episode_number').abortSignal(controller.signal)).catch(() => null) : null;
+                const rows = new Map();
+                for (const row of [...(data || []), ...(extra?.error ? [] : extra?.data || [])]) {
+                    const rowId = Number(row.anime_id);
+                    if (Number.isSafeInteger(row.episode_number) && row.episode_number > 0 &&
+                        typeof row.master_m3u8_url === 'string' && row.master_m3u8_url.trim() &&
+                        (rowId === id || Number(row.shikimori_id) === exactId || seasonById.has(rowId))) {
+                        rows.set(row.id, {...row, season_number:seasonById.get(rowId)});
+                    }
+                }
+                return [...rows.values()];
             } catch {
                 if (pending.get(key) === entry) pending.delete(key);
                 return [];
@@ -43,12 +62,19 @@
 
     function catalogEpisodes(episodes, rows, animeId) {
         const seasons = new Set(episodes.filter(Boolean).map(KomiPlayerCore.episodeSeason));
-        // Provider episode numbers restart for each release. A combined title
-        // lacks a per-season Shikimori mapping, so its existing sources own playback.
-        if (!rows.length || seasons.size > 1) return {episodes, streamFor:() => null};
+        if (!rows.length) return {episodes, streamFor:() => null};
+        const newSeasons = seasons.size === 1 ? rows.filter(row => row.season_number > 1 && !seasons.has(row.season_number)) : [];
+        if (seasons.size > 1 || newSeasons.length) {
+            const bySeasonEpisode = new Map(rows.filter(row => row.season_number)
+                .map(row => [row.season_number + ':' + row.episode_number, row]));
+            const addedEpisodes = newSeasons.map(row => ({season:row.season_number,number:row.episode_number,sources:{}}));
+            return {episodes:[...episodes,...addedEpisodes], streamFor:(episode, season) => episode?.supplemental !== true
+                ? bySeasonEpisode.get(season + ':' + KomiPlayerCore.episodeNumber(episode)) || null : null};
+        }
         const season = seasons.values().next().value ?? 1;
         const byNumber = new Map();
         for (const row of rows) {
+            if (row.season_number && row.season_number !== season) continue;
             if (!byNumber.has(row.episode_number) || Number(row.anime_id) === Number(animeId))
                 byNumber.set(row.episode_number, row);
         }
@@ -60,6 +86,31 @@
             streamFor: (episode, activeSeason) => episode?.supplemental !== true && activeSeason === season
                 ? byNumber.get(KomiPlayerCore.episodeNumber(episode)) || null : null,
         };
+    }
+
+    async function request(client, anime) {
+        const id = Number(anime?.shikimoriId || anime?.id);
+        if (!client || !Number.isSafeInteger(id) || id < 1 || requested.get(id) > Date.now()) return;
+        if (requested.size >= 256) requested.delete(requested.keys().next().value);
+        requested.set(id, Date.now() + 300000);
+        try {
+            await client.rpc('request_anime_stream', {p_shikimori_id:id, p_title:String(anime.title || '').slice(0, 240)});
+        } catch {
+            // The reserve player remains available if the queue cannot be reached.
+        }
+    }
+
+    function showVoices(container, rows) {
+        if (!container) return;
+        const names = [...new Set(rows.flatMap(row => (row.episode_voices || [])
+            .map(voice => voice.studio_name?.trim()).filter(Boolean)))];
+        container.replaceChildren();
+        container.hidden = !names.length;
+        for (const name of names) {
+            const badge = document.createElement('span');
+            badge.textContent = name;
+            container.append(badge);
+        }
     }
 
     function load() {
@@ -91,5 +142,5 @@
         return player;
     }
 
-    root.KomiStreams = {read, catalogEpisodes, load, mount, unmount, sourceName};
+    root.KomiStreams = {read, request, showVoices, catalogEpisodes, load, mount, unmount, sourceName};
 })(window);

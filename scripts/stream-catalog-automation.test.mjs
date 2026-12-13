@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {availableEpisodes, feedAssets, feedSettings} from './auto-dub-worker.mjs';
+import {storageLimitBytes} from './publish-multivoice.mjs';
+import {exactMetadataMatch, matchSeasonLinks, matchStandaloneSeasonLinks, providerMetadata} from './stream-season-match.mjs';
+
+const parent = {anime_id:42,title:'Мой тайтл',original_title:'My Title',release_year:'2020',release_type:'TV',seasons:{1:12,2:13}};
+const title = (id, english, year, type, count) =>
+  ({shikimori:{id},name:{english},year,type:{value:type},episodes_total:count});
+const releases = [
+  title(42,'My Title',2020,'TV',12), title(43,'My Title 2nd Season',2022,'TV',13),
+  title(44,'My Title Season 2',2022,'Movie',13), title(45,'My Title Season 2',2023,'TV',12),
+].map(providerMetadata);
+
+test('combines the exact ID and season metadata while leaving ambiguous season links unresolved', () => {
+  const imported = new Set([42,43,44,45,46]);
+  assert.deepEqual(matchSeasonLinks(parent,releases,imported).map(link => link.stream_anime_id),[42,43]);
+  const competing = [...releases,providerMetadata(title(46,'My Title Season 2',2022,'TV',13))];
+  assert.deepEqual(matchSeasonLinks(parent,competing,imported).map(link => link.stream_anime_id),[42]);
+  assert.deepEqual(matchSeasonLinks({...parent,explicit_links:{2:46}},competing,imported)
+    .map(link => link.stream_anime_id),[42,46]);
+});
+
+test('adds an independently verified sequel to its unique base card', () => {
+  const root = {...parent,seasons:{1:12}};
+  const sequel = {...parent,anime_id:43,original_title:'My Title 2nd Season',release_year:'2022',seasons:{1:13}};
+  assert.deepEqual(matchStandaloneSeasonLinks([root,sequel],releases,new Set([42,43])), [
+    {anime_id:42,season_number:1,stream_anime_id:42},
+    {anime_id:42,season_number:2,stream_anime_id:43},
+  ]);
+});
+
+test('matches releases without a usable ID by exact aliases, year, type and count', () => {
+  const card = {...parent,anime_id:43,original_title:'My Title 2nd Season',release_year:'2022',seasons:{1:13}};
+  const release = title(undefined,'MY TITLE 2nd Season',2022,'TV',13);
+  assert.equal(exactMetadataMatch(release,[card,parent])?.anime_id,43);
+  assert.equal(exactMetadataMatch(release,[card,{...card,anime_id:46}]),null);
+});
+
+test('joins RSS and JSON assets by exact IDs and episode numbers with independent studio offsets', () => {
+  const [video,audio,audio2] = feedSettings(JSON.stringify([
+    {kind:'video',url:'https://video.example/index'},
+    {kind:'audio',url:'https://studio-a.example/feed',studio:'Студия А',origins:['https://cdn.example']},
+    {kind:'audio',url:'https://studio-b.example/feed',studio:'Студия Б'},
+  ]));
+  const index = (feed,url,episode) => feedAssets(JSON.stringify({items:[{shikimori_id:42,episode,url}]}),feed);
+  const rss = `<rss><channel><item><shikimori_id>42</shikimori_id><episode>1</episode>
+    <offset_ms>-250</offset_ms><enclosure type="audio/mp4" url="https://cdn.example/track.m4a"/></item></channel></rss>`;
+  const assets = [
+    ...index(video,'/video.mp4',1), ...feedAssets(rss,audio),
+    ...index(audio2,'/track.m4a',2), ...index(audio2,'/track.m4a',1), ...index(audio2,'https://unknown.example/audio',1),
+  ];
+  const [edition] = availableEpisodes(assets,new Set([42]));
+  assert.equal(edition.episode,1);
+  assert.deepEqual([...edition.voices.values()].map(voice => voice.offsetMs),[-250,0]);
+  assert.equal(assets.length,4);
+  assert.throws(() => feedAssets('<!DOCTYPE rss><rss/>',audio),/declarations/);
+});
+
+test('enables an exact nine decimal GB limit on the production bucket by default', () => {
+  assert.equal(storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted'}),9_000_000_000);
+  assert.equal(storageLimitBytes({MEDIA_MAX_STORAGE_GB:'0.5'}),500_000_000);
+  assert.throws(() => storageLimitBytes({MEDIA_MAX_STORAGE_GB:'Infinity'}),/positive storage limit/);
+});
