@@ -298,13 +298,15 @@ export async function run(args=process.argv.slice(2)) {
       for (const edition of editions) {
         const key = edition.animeId + ':' + edition.episode;
         if (done.has(key)) continue;
-        if ((!attempted.has(key) && attempted.size>=maxEpisodes) || Date.now()>deadline) {
+        if (published>=maxEpisodes ||
+            (values['max-episodes'] && !attempted.has(key) && attempted.size>=maxEpisodes) ||
+            Date.now()>deadline) {
           more = true;
           break;
         }
-        attempted.add(key);
         try {
           const result = await publishEdition(supabase,edition,env);
+          if (result!=='existing') attempted.add(key);
           if (result==='published') published++;
           if (result!=='waiting') {
             suitable = true;
@@ -315,6 +317,7 @@ export async function run(args=process.argv.slice(2)) {
             console.log(`Dub candidate ${edition.animeId}/${edition.episode}: Japanese audio and full Russian subtitles are not both available.`);
           }
         } catch (error) {
+          attempted.add(key);
           waiting.add(key);
           if (error instanceof DubSourceTemporaryError) {
             deferred = true;
