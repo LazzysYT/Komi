@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {availableEpisodes, editionDownloadLimitBytes, feedAssets, feedSettings} from './auto-dub-worker.mjs';
+import {availableEpisodes, editionDownloadLimitBytes, feedAssets, feedSettings, parseDubWorkerArgs} from './auto-dub-worker.mjs';
 import {assertStorageWithinLimit,storageLimitBytes} from './publish-multivoice.mjs';
 import {nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
 import {exactMetadataMatch, matchSeasonLinks, matchStandaloneSeasonLinks, providerMetadata} from './stream-season-match.mjs';
@@ -67,6 +67,15 @@ test('caps the production media bucket at 0.85 decimal GB and rejects already ov
   assert.throws(() => assertStorageWithinLimit(new Map([['published',1_482_474_487],['other',767_827_945]]),limit),/no automatic eviction/);
   assert.equal(storageLimitBytes({MEDIA_MAX_STORAGE_GB:'0.5'}),500_000_000);
   assert.throws(() => storageLimitBytes({MEDIA_MAX_STORAGE_GB:'Infinity'}),/positive storage limit/);
+});
+
+test('dub-worker rotation stays on by default but the manual flag turns it off', () => {
+  assert.equal(parseDubWorkerArgs([]).rotateStorage,true);
+  assert.equal(parseDubWorkerArgs(['--shikimori-id','58426']).rotateStorage,true);
+  const manual = parseDubWorkerArgs(['--shikimori-id','58426','--max-episodes','1','--no-rotation']);
+  assert.equal(manual.target,58426);
+  assert.equal(manual.maxEpisodes,1);
+  assert.equal(manual.rotateStorage,false);
 });
 
 test('temporary source downloads have a separate bounded budget for larger video inputs', () => {

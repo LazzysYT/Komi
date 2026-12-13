@@ -8,7 +8,7 @@ import {Readable, Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
 import {HlsVideoInputError} from './build-multi-voice-hls.mjs';
-import {checkMediaStorage,publishEpisode} from './publish-multivoice.mjs';
+import {checkMediaStorage,MediaStorageCapacityError,publishEpisode} from './publish-multivoice.mjs';
 import {readWorkerEnv} from './sync-anime-streams.mjs';
 import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,findUkrainianDubs,inspectDubMedia} from './dub-release-search.mjs';
 import {findRutorDubs} from './dub-rutor-search.mjs';
@@ -151,7 +151,7 @@ async function download(asset, path, budget) {
   await pipeline(Readable.fromWeb(result.body),meter,createWriteStream(path,{flags:'wx'}));
 }
 
-async function publishEdition(supabase, edition, env) {
+async function publishEdition(supabase, edition, env, {rotateStorage}) {
   const {data:episode,error} = await supabase.from('anime_episodes')
     .select('source_type,master_m3u8_url,op_start,op_end,episode_voices(studio_name,lang),episode_subtitles(label,lang)')
     .eq('anime_id',edition.animeId).eq('episode_number',edition.episode).maybeSingle();
@@ -250,7 +250,7 @@ async function publishEdition(supabase, edition, env) {
       payload.op_end = episode.op_end;
     }
     const published = await publishEpisode({episode:payload,videoPath:originalPath,voices,subtitles},env,{
-      protectSelfHosted:true,rotateStorage:true,expectedMaster:current?.master_m3u8_url,
+      protectSelfHosted:true,rotateStorage,expectedMaster:current?.master_m3u8_url,
     }).catch(error => {
       if (!(error instanceof HlsVideoInputError)) throw error;
       const Failure = error.retryable ? DubSourceTemporaryError : DubSourceMismatch;
@@ -264,14 +264,19 @@ async function publishEdition(supabase, edition, env) {
   }
 }
 
-export async function run(args=process.argv.slice(2)) {
+export function parseDubWorkerArgs(args) {
   const {values} = parseArgs({args,options:{
-    'retry-unavailable':{type:'boolean'},'shikimori-id':{type:'string'},'max-episodes':{type:'string'},
+    'retry-unavailable':{type:'boolean'},'no-rotation':{type:'boolean'},'shikimori-id':{type:'string'},'max-episodes':{type:'string'},
   }});
   const target = values['shikimori-id'] ? positiveInteger(values['shikimori-id']) : null;
   const maxEpisodes = values['max-episodes'] ? positiveInteger(values['max-episodes']) : 3;
   if ((values['shikimori-id']!==undefined && !target) || !maxEpisodes || maxEpisodes>3)
     throw new Error('Pass a positive --shikimori-id and --max-episodes between 1 and 3.');
+  return {values,target,maxEpisodes,rotateStorage:!values['no-rotation']};
+}
+
+export async function run(args=process.argv.slice(2)) {
+  const {values,target,maxEpisodes,rotateStorage} = parseDubWorkerArgs(args);
   await readWorkerEnv();
   const env = {...process.env,MEDIA_S3_BUCKET:process.env.MEDIA_S3_BUCKET?.trim() || 'komi-self-hosted',MEDIA_UPLOAD_TRANSPORT:'s3'};
   const mirrors=env.MEDIA_UK_NYAA_MIRRORS ?? 'https://nyaa.wiki';
@@ -315,6 +320,7 @@ export async function run(args=process.argv.slice(2)) {
     let more = false;
     let suitable = false;
     let deferred = false;
+    let capacityError = null;
     let rawFound = false;
     const waiting = new Set();
     try {
@@ -384,7 +390,7 @@ export async function run(args=process.argv.slice(2)) {
           break;
         }
         try {
-          const result = await publishEdition(supabase,edition,env);
+          const result = await publishEdition(supabase,edition,env,{rotateStorage});
           if (result!=='existing') attempted.add(key);
           if (result==='published') published++;
           if (result!=='waiting') {
@@ -398,6 +404,11 @@ export async function run(args=process.argv.slice(2)) {
         } catch (error) {
           attempted.add(key);
           waiting.add(key);
+          if (!rotateStorage && error instanceof MediaStorageCapacityError) {
+            capacityError = error;
+            deferred = true;
+            break;
+          }
           if (error instanceof DubSourceTemporaryError) {
             deferred = true;
             console.warn(`Dub candidate ${edition.animeId}/${edition.episode} deferred: ${error.message}`);
@@ -421,6 +432,7 @@ export async function run(args=process.argv.slice(2)) {
       .eq('status','processing').eq('updated_at',request.updated_at);
     if (updateError) throw new Error('Could not update dub request status',{cause:updateError});
     console.log(`Dub request ${request.shikimori_id}: ${status}, published ${published} episodes`);
+    if (capacityError) throw capacityError;
     if (more || Date.now()>deadline) break;
   }
   if (!claimed) console.log('No dub requests are due.');
