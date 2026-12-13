@@ -100,6 +100,15 @@
         }
     }
 
+    async function markOpened(client, episode) {
+        if (!client || episode?.source_type !== 'self_hosted' || !/^[a-f0-9-]{36}$/i.test(episode.id)) return;
+        try {
+            await client.rpc('mark_self_hosted_stream_open', {p_episode_id:episode.id});
+        } catch {
+            // Playback remains available when telemetry is offline.
+        }
+    }
+
     function showVoices(container, rows) {
         if (!container) return;
         const names = [...new Set(rows.flatMap(row => (row.episode_voices || [])
@@ -142,5 +151,5 @@
         return player;
     }
 
-    root.KomiStreams = {read, request, showVoices, catalogEpisodes, load, mount, unmount, sourceName};
+    root.KomiStreams = {read, request, markOpened, showVoices, catalogEpisodes, load, mount, unmount, sourceName};
 })(window);
