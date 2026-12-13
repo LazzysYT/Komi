@@ -23,16 +23,17 @@ function normalizeVoices(voices) {
   const defaultIndex = voices.findIndex((voice) => voice.isDefault);
   if (voices.filter((voice) => voice.isDefault).length > 1) throw new Error('Choose one default audio track');
 
-  return voices.map(({ studio, path, lang = 'ru', offsetSeconds = 0, offsetMs = offsetSeconds * 1000 }, index) => {
+  return voices.map(({studio,path,lang='ru',offsetSeconds=0,offsetMs=offsetSeconds*1000,audioIndex=0},index) => {
     const name = studio?.trim();
     if (!name || names.has(name.toLowerCase()) || /["\u0000-\u001f\u007f]/u.test(name)) {
       throw new Error('Audio track names must be unique and contain no quotes or control characters');
     }
-    if (!path || !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang) || !Number.isSafeInteger(Math.round(offsetMs))) {
-      throw new Error(`Invalid audio path, language or offset for ${name}`);
+    if (!path || !/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang) || !Number.isSafeInteger(Math.round(offsetMs)) ||
+        !Number.isSafeInteger(audioIndex) || audioIndex<0) {
+      throw new Error(`Invalid audio path, track, language or offset for ${name}`);
     }
     names.add(name.toLowerCase());
-    return { studio: name, path: resolve(path), lang, isDefault: index === Math.max(0, defaultIndex), delayMs: Math.round(offsetMs) };
+    return {studio:name,path:resolve(path),lang,isDefault:index===Math.max(0,defaultIndex),delayMs:Math.round(offsetMs),audioIndex};
   });
 }
 
@@ -96,7 +97,7 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
       }
       filter.push('apad', `atrim=duration=${duration}`);
       await run(ffmpeg, [
-        ...base, ...inputOffset, '-i', voice.path, '-map', '0:a:0', '-vn', '-af', filter.join(','),
+        ...base, ...inputOffset, '-i', voice.path, '-map', `0:a:${voice.audioIndex}`, '-vn', '-af', filter.join(','),
         '-acodec', 'aac', '-b:a', '192k', '-ac', '2', ...hls,
       ], { cwd: audioDir });
       audioBandwidth = Math.max(audioBandwidth, await segmentBandwidth(audioDir));

@@ -239,6 +239,8 @@ module.exports = async function animePage(req,res) {
 <meta name="twitter:image" content="${html(coverUrl)}">
 <meta name="twitter:image:alt" content="Постер аниме «${html(title)}»">
 <script defer src="/komi-ref-capture.js?v=20261121"></script>
+<link rel="stylesheet" href="/komi-locale.css?v=20261213-uk">
+<script defer src="/komi-locale.js?v=20261213-uk"></script>
 <script defer src="/poster-cache-client.js?v=20261205-ui-polish"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script defer src="/catalog-quick-actions.js?v=20261207-monochrome-cards"></script>

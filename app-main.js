@@ -13,6 +13,7 @@
                 });
             }
         } catch(e) {}
+        window.KomiStreams?.observeCards(_supabase);
 
         let komiPremiumClientBound = false;
         function komiBindPremiumClient() {
@@ -7773,10 +7774,13 @@ async function komiLoadCatalogPages() {
             if (streamEpisode) {
                 const surface = document.getElementById('komiNativeStream');
                 const playback = streams.mount(streamModule, surface, {
-                    episode:streamEpisode, videoId:'animeVideoPlayer', title:'Видеоплеер аниме',
+                    episode:streamEpisode, videoId:'animeVideoPlayer', title:anime.title,
+                    episodeTitle:currentEp.title && !/^(?:Эпизод|Серия|Episode)\s+\d+$/iu.test(currentEp.title.trim()) ? currentEp.title : '',
+                    preferredLanguage:audioLanguage,
                     autoPlay:watchOptions?.playNative === true,
                     onVideo(video) {
                         video.dataset.komiStream = 'true';
+                        video.addEventListener('playing', () => void streams.markOpened(_supabase,streamEpisode), {once:true});
                         bindKomiWatchTracking(video, String(anime.id), activeSeason, progressIndex, currentEp.slots[0], displayNumber);
                     },
                     onNext:hasNext ? ({autoplay}) => switchEpisode(activeIndex + 1,autoplay) : undefined,
