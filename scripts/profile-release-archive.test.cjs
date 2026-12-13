@@ -56,7 +56,7 @@ test('owner gets real saved history, but public visitor never sees it',()=>{
 test('overview exposes truthful statistics, favorite preview, friends and achievements',()=>{
   const {ui,base}=renderAdapter();
   const html=ui.favoriteShowcase(base)+ui.content({...base,section:'overview'});
-  for(const phrase of ['Мои списки','Недавнее','Любимые жанры','Любимые аниме','Друзья','Anime test'])
+  for(const phrase of ['Статистика списков','Недавнее','Любимые жанры','Любимые аниме','Друзья','Anime test'])
     assert.ok(html.includes(phrase),phrase);
   assert.match(ui.content({...base,section:'achievements'}),/Все достижения/);
   const summary=ui.summary({level:1,xp:150,multiplier:1,titleCount:2,friendCount:1,canReadMetrics:true});

@@ -57,7 +57,7 @@ test('Profile hero preserves data bindings, avatar upload, friends and login',()
 test('overview uses real saved data and the summary leaves unverified metrics unavailable',()=>{
  const {ui,ctx}=adapter();
  const html=ui.favoriteShowcase(ctx)+ui.content(ctx);
- for(const phrase of ['Любимые аниме','Недавнее','Мои списки','Тестовое аниме','Серия 3'])
+ for(const phrase of ['Любимые аниме','Недавнее','Статистика списков','Тестовое аниме','Серия 3'])
    assert.ok(html.includes(phrase),phrase);
  assert.ok(html.includes('/api/poster?src='));
  const summary=ui.summary({level:1,xp:100,multiplier:1,titleCount:1,friendCount:1});

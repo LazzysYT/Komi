@@ -6,10 +6,10 @@ const {translate,attributes}=require('../komi-locale');
 // positions of script bodies, templates, routes, data keys and inline hashes.
 function ukrainianPage(page) {
   const {parse}=require('parse5');
-  const doc=parse(page,{sourceCodeLocationInfo:true});
+  const doc=parse(page,{sourceCodeLocationInfo:true,scriptingEnabled:false});
   const edits=[];
   function walk(node) {
-    if(['script','style','template','noscript','textarea','code','pre'].includes(node.tagName))return;
+    if(['script','style','template','textarea','code','pre'].includes(node.tagName))return;
     const loc=node.sourceCodeLocation;
     const attrs=Object.fromEntries((node.attrs||[]).map(a=>[a.name,a.value]));
     if(attrs.translate==='no')return;
