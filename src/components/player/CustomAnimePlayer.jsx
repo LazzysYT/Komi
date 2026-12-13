@@ -265,6 +265,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         video.addEventListener(event, discoverAudio, { signal:mediaEvents.signal });
       discoverAudio();
       video.src = url;
+      if (changingMedia.current?.nativePaused) video.load();
     }
 
     const attach = (video) => {
@@ -295,8 +296,9 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         const swap=changingMedia.current;
         if (!swap || video.readyState < 1 || !Number.isFinite(video.duration)) return;
         if (swap.nativePaused) {
-          if (event?.type === 'canplay') swap.canplay=true;
-          if (!swap.canplay || !video.seekable.length || swap.checkSeek || video.seeking) return;
+          if (video.currentSrc!==swap.url || video.readyState<2) return;
+          if (event?.type === 'loadeddata' || event?.type === 'canplay') swap.hasFrame=true;
+          if (!swap.hasFrame || !video.seekable.length || swap.checkSeek || video.seeking) return;
         }
         const queued=commands.current.seek;
         const target=Math.max(0,Math.min(queued?.value ?? swap.time,video.duration-0.05));
@@ -399,7 +401,17 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         callbacks.current.onEnded?.();
         if (callbacks.current.autoNext) callbacks.current.onNext?.({ autoplay: true });
       }, { signal });
-      video.addEventListener('error', () => setFatalError('videoError'), { signal });
+      video.addEventListener('error', () => {
+        const swap=changingMedia.current;
+        if (!video.error) return;
+        if (swap) {
+          // Aborting the previous resource may dispatch an error during src teardown.
+          // Native/MP4 failures for the selected URL and fatal hls.js errors still surface.
+          if (swap.resetting || video.error.code===1 || hls || video.currentSrc!==swap.url) return;
+          changingMedia.current=null;
+        }
+        setFatalError('videoError');
+      }, { signal });
       window.addEventListener('pagehide', () => saveProgress(true), { signal });
       onVideo?.(video);
 
@@ -465,10 +477,15 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       const video=playerVideo;
       if(!video) return;
       const previous=changingMedia.current;
-      changingMedia.current={time:previous?.time ?? video.currentTime,play:previous?.play ?? !video.paused};
-      if(changingMedia.current.play) suppressed.current.play=true;
+      const swap={url,time:previous?.time ?? video.currentTime,play:previous?.play ?? !video.paused,resetting:true};
+      changingMedia.current=swap;
+      if(swap.play) suppressed.current.play=true;
       initialized.current=false;
-      loadMedia(video,url);
+      try {
+        loadMedia(video,url);
+      } finally {
+        swap.resetting=false;
+      }
       if(changingMedia.current?.play) void play({silent:true});
     };
     const art = new Artplayer({

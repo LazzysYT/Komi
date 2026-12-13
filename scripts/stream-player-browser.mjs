@@ -355,12 +355,48 @@ async function testPublishedCatalogue() {
 
 async function testSeparateVoices(local) {
   const page=await openPage(local,375,null,true);
+  const mediaRequests=[];
+  page.on('response',response=>{
+    const path=new URL(response.url()).pathname;
+    if(path.startsWith('/__player_test/')) mediaRequests.push({path,status:response.status()});
+  });
+  page.on('requestfailed',request=>{
+    const path=new URL(request.url()).pathname;
+    if(path.startsWith('/__player_test/')) mediaRequests.push({path,failure:request.failure()?.errorText});
+  });
   try {
     await page.evaluate(()=>window.openPlayerTestEpisode(0));
     const scope=page.locator('#komiNativeStream .anime-player');
     const video=scope.locator('video');
     await page.waitForFunction(()=>document.querySelector('#komiNativeStream video')?.duration>15);
     const before=await video.elementHandle();
+    await before.evaluate(v=>{
+      const started=performance.now();
+      const trace=[];
+      const record=event=>{
+        const wrap=document.querySelector('#watchModalContent');
+        trace.push({
+          ms:Math.round(performance.now()-started),event,connected:v.isConnected,
+          fallback:Boolean(wrap?.querySelector('iframe, .anime-player--fallback')),
+          source:v.currentSrc,requested:v.getAttribute('src'),time:v.currentTime,
+          paused:v.paused,seeking:v.seeking,ready:v.readyState,network:v.networkState,
+          error:v.error?{code:v.error.code,message:v.error.message}:null,
+          seekable:Array.from({length:v.seekable.length},(_,i)=>[v.seekable.start(i),v.seekable.end(i)]),
+        });
+        if(trace.length>80) trace.shift();
+      };
+      window.separateHlsTrace=()=>{record('snapshot');return trace;};
+      for(const name of ['error','abort','emptied','loadstart','loadedmetadata','loadeddata','canplay',
+        'seeking','seeked','stalled','suspend','playing','pause']) v.addEventListener(name,()=>record(name));
+      let fallback=false, connected=v.isConnected;
+      new MutationObserver(()=>{
+        const current=Boolean(document.querySelector('#watchModalContent iframe, #watchModalContent .anime-player--fallback'));
+        if(connected===v.isConnected && fallback===current) return;
+        connected=v.isConnected; fallback=current;
+        record(current?'fallback-mounted':connected?'video-mounted':'video-removed');
+      }).observe(document.querySelector('#watchModalContent') || document.body,{childList:true,subtree:true});
+      record('initial');
+    });
     await video.evaluate(v=>{v.pause();v.currentTime=7;});
     await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v?.paused&&!v.seeking&&Math.abs(v.currentTime-7)<0.4;});
     await scope.locator('.anime-icon-button').filter({has:page.locator('.anime-icon--settings')}).click();
@@ -380,11 +416,8 @@ async function testSeparateVoices(local) {
     assert.ok(await video.evaluate((v,old)=>v===old,before));
     console.log((usingWebKit?'WebKit':'Chromium')+': separate UA/RU HLS preserves video element, seek position, paused and playing state');
   }catch(error){
-    console.error('Separate HLS state:',await page.locator('#komiNativeStream video').evaluate(v=>({
-      source:new URL(v.currentSrc,location.href).pathname, time:v.currentTime, duration:v.duration,
-      paused:v.paused,seeking:v.seeking, ready:v.readyState, network:v.networkState,error:v.error?.code,
-      seekable:Array.from({length:v.seekable.length},(_,i)=>[v.seekable.start(i),v.seekable.end(i)]),
-    }),null,{timeout:2000}).catch(()=>null));
+    console.error('Separate HLS trace:',JSON.stringify(await page.evaluate(()=>window.separateHlsTrace?.()).catch(()=>null)));
+    console.error('Separate HLS requests:',JSON.stringify(mediaRequests.slice(-40)));
     throw error;
   }finally{await page.close();}
 }
