@@ -233,7 +233,7 @@ async function testParty(local) {
 async function testPublishedCatalogue() {
   const page = await browser.newPage({ ...(usingWebKit ? devices['iPhone SE'] : {}) });
   try {
-    const watch = id => page.goto(`${publicSite}/anime/${id}?season=1&episode=1&autoplay=1#player`, {
+    const watch = (id,episode=1) => page.goto(`${publicSite}/anime/${id}?season=1&episode=${episode}&autoplay=1#player`, {
       waitUntil: 'domcontentloaded',
     });
     const hlsId = Number(process.env.KOMI_PLAYER_LIVE_HLS_ID || 26);
@@ -249,7 +249,22 @@ async function testPublishedCatalogue() {
     await player.locator('video').evaluate((video, time) => { video.currentTime = time; }, timing.start + 1);
     await player.getByRole('button', { name: 'Пропустить опенинг' }).click();
     await page.waitForFunction(end => Math.abs(document.querySelector('#komiNativeStream video')?.currentTime - end) < 0.4, timing.end);
-    await watch(Number(process.env.KOMI_PLAYER_LIVE_KODIK_ID || 16498));
+    const fallbackIds = process.env.KOMI_PLAYER_LIVE_KODIK_ID ? [Number(process.env.KOMI_PLAYER_LIVE_KODIK_ID)] : [16498,7];
+    const fallback = await page.evaluate(async ids => {
+      for (const id of ids) {
+        const {data:catalog,error:catalogError} = await _supabase.from('anime_catalog').select('data').eq('shikimori_id',id).maybeSingle();
+        const {data:streams,error:streamError} = await _supabase.from('anime_episodes').select('episode_number')
+          .eq('anime_id',id).not('master_m3u8_url','is',null);
+        if (catalogError || streamError) throw new Error('Could not inspect available live playback samples');
+        const native = new Set(streams.map(row=>row.episode_number));
+        const episode = catalog?.data?.episodes?.find(item=>KomiPlayerCore.episodeSeason(item)===1 &&
+          !native.has(KomiPlayerCore.episodeNumber(item)) && Object.values(item.sources || {}).some(source=>/https?:\/\/[^/]*kodik/i.test(String(source))));
+        if (episode) return {id,number:KomiPlayerCore.episodeNumber(episode)};
+      }
+      return null;
+    },fallbackIds);
+    assert.ok(fallback,'No catalogue episode with Kodik and without a self-hosted stream');
+    await watch(fallback.id,fallback.number);
     const iframe = page.locator('#watchModalContent .player-wrapper iframe');
     await iframe.waitFor();
     assert.match(await iframe.getAttribute('src'), /kodik/i);
