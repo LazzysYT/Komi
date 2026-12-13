@@ -22,7 +22,11 @@ test('publisher accepts Windows paths, signed offsets and paired opening times',
   assert.equal(episode.op_start, 0);
   assert.equal(episode.op_end, 85);
   assert.deepEqual(voices[0], { studio: 'Студийная Банда', path: String.raw`C:\Media\audio.mkv`, offsetMs: -250 });
-  assert.deepEqual(subtitles[0], { label: 'Русские', path: String.raw`C:\Media\sub.ass` });
+  assert.deepEqual(subtitles[0], { label: 'Русские', path: String.raw`C:\Media\sub.ass`, lang:'ru' });
+  const ukrainian = parseEpisodeArgs([...args,'--voice',String.raw`Amanogawa@ua:C:\Media\ua.mkv:80`,
+    '--sub',String.raw`Українські@uk:C:\Media\uk.ass`]);
+  assert.equal(ukrainian.voices[1].lang,'uk');
+  assert.equal(ukrainian.subtitles[1].lang,'uk');
   assert.throws(() => parseEpisodeArgs([...args, '--op-start', '5']), /--op-end/);
 });
 

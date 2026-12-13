@@ -78,7 +78,7 @@
             const bySeasonEpisode = new Map(rows.filter(row => row.season_number)
                 .map(row => [row.season_number + ':' + row.episode_number, row]));
             for (const row of rows) {
-                if (Number(row.anime_id) === Number(animeId) && !row.season_number &&
+                if (Number(row.anime_id) === Number(animeId) && Number(row.shikimori_id) === Number(animeId) && !row.season_number &&
                     !bySeasonEpisode.has('1:' + row.episode_number))
                     bySeasonEpisode.set('1:' + row.episode_number,{...row,season_number:1});
             }
