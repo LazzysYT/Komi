@@ -103,7 +103,7 @@ test('six-digit AniCoin balance fits the mobile shop masthead without covering t
  const origin='https://shop-entry-geometry.test';
  const browser=await chromium.launch({headless:true,executablePath:process.env.KOMI_CHROMIUM||undefined});
  try{
-  for(const [width,routePath] of [[320,'/shop'],[320,'/#shop'],[375,'/shop']]){
+  for(const [width,routePath] of [[320,'/shop'],[320,'/#shop'],[360,'/shop'],[375,'/shop']]){
    const page=await browser.newPage({viewport:{width,height:850},hasTouch:true,isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
    try{
     await page.route('**/*',async route=>{
@@ -130,10 +130,12 @@ test('six-digit AniCoin balance fits the mobile shop masthead without covering t
      range.selectNodeContents(number);
      const text=range.getBoundingClientRect();
      const box=rect(number);
-     return {full:text.width>0&&text.left>=box.left-.3&&text.right<=box.right+.3,
+     return {shrink:getComputedStyle(wallet).flexShrink,whiteSpace:getComputedStyle(number).whiteSpace,full:text.width>0&&text.left>=box.left-.3&&text.right<=box.right+.3,
       text:{left:text.left,right:text.right},box,inside:document.documentElement.scrollWidth<=innerWidth,
       controls:[document.querySelector('#komiMasthead .komi-journey-brand'),wallet,...nav].map(rect)};
     });
+    assert.equal(geometry.shrink,"0");
+    assert.equal(geometry.whiteSpace,"nowrap");
     assert.ok(geometry.full,width+' '+routePath+' balance clipping: '+JSON.stringify(geometry));
     assert.ok(geometry.inside,width+' '+routePath+' horizontal overflow');
     for(const [index,control] of geometry.controls.entries()){
