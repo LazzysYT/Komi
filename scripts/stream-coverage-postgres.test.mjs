@@ -10,12 +10,16 @@ test('catalogue releases enqueue atomically and stream languages stay canonical'
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
       create table public.anime_catalog(shikimori_id bigint primary key,data jsonb);
+      create table public.komi_watch_progress(anime_id bigint,updated_at timestamptz,position_seconds numeric);
       grant select on public.anime_catalog to service_role;
+      grant select on public.komi_watch_progress to service_role;
       insert into public.anime_catalog values(42,'{"title":"Catalog","episodes":[{"season":1,"number":1}]}');`);
     for (const name of [
       '20261212144238_anime_streams.sql','20261212210241_protect_self_hosted_streams.sql',
       '20261212213057_publish_self_hosted_episode.sql','20261212225610_stream_season_priority_queue.sql',
       '20261212233620_dub_rotation.sql','20261213151310_player_coverage_and_languages.sql',
+      '20261213162940_seed_popular_stream_requests.sql',
+      '20261213163154_optimize_stream_queue_seeding.sql',
     ]) await db.exec(await readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8'));
     await db.exec(`set role anon;
       select public.request_rendered_anime_streams(array[42,42,999]);
@@ -44,6 +48,16 @@ test('catalogue releases enqueue atomically and stream languages stay canonical'
     await db.query("select public.publish_anime_episode($1,'[]')",[episode(2,'anilibria')]);
     await db.exec("select public.finish_stream_resolution(anime_id,touched_at) from public.stream_resolution_jobs where anime_id=42");
     assert.deepEqual((await db.query('select anime_id from public.stream_resolution_jobs')).rows,[{anime_id:43}]);
+    await db.exec(`insert into public.anime_catalog values(44,'{"title":"Popular"}');
+      delete from public.stream_priority_queue where shikimori_id=44;
+      update public.stream_priority_queue set status='completed' where shikimori_id=42;
+      insert into public.komi_watch_progress values(44,now(),40);
+      set role service_role;`);
+    assert.deepEqual((await db.query('select * from public.seed_popular_stream_requests(array[42]::bigint[])')).rows,
+      [{popular_count:1,featured_count:1}]);
+    assert.equal((await db.query('select * from public.claim_stream_request()')).rows[0].shikimori_id,42);
+    assert.deepEqual((await db.query('select * from public.seed_popular_stream_requests()')).rows,
+      [{popular_count:0,featured_count:0}]);
   } finally {
     await db.close();
   }

@@ -406,12 +406,25 @@ async function main(args) {
   const { values } = parseArgs({ args, options: {
     once: {type: 'boolean'}, watch: {type: 'boolean'}, build: {type: 'string'},
     backfill: {type: 'boolean'}, 'full-catalog': {type: 'boolean'}, 'reconcile-seasons': {type: 'boolean'},
-    'missing-catalog': {type: 'boolean'}, pages: {type: 'string'},
+    'missing-catalog': {type: 'boolean'}, 'seed-queue':{type:'boolean'}, 'feature-dubs':{type:'boolean'}, pages: {type: 'string'},
   } });
   const selections = [values.once, values.watch, values.build !== undefined, values.backfill, values['full-catalog'],
-    values['reconcile-seasons'], values['missing-catalog']];
+    values['reconcile-seasons'], values['missing-catalog'], values['seed-queue']];
   if (selections.filter(Boolean).length > 1 || (values.pages !== undefined && !values.backfill)) {
     throw new Error('Usage: npm run sync:streams -- [--once | --watch | --build FILE | --backfill [--pages=N] | --full-catalog]');
+  }
+  if (values['feature-dubs'] && !values['seed-queue'] && !values['full-catalog'])
+    throw new Error('--feature-dubs requires --seed-queue or --full-catalog');
+  async function seedQueue() {
+    const {data,error}=await createWorker().supabase.rpc('seed_popular_stream_requests',{
+      p_featured:values['feature-dubs'] ? [16498,38000,40748,44511,52991,58426] : [],
+    });
+    if (error) throw new Error(`Seed the streams queue: ${error.message}`);
+    console.info('Stream requests queued',data?.[0]);
+  }
+  if (values['seed-queue']) {
+    await seedQueue();
+    return;
   }
   if (values.build !== undefined) {
     console.info(await buildAndPublishEpisode(JSON.parse(await readFile(values.build, 'utf8'))));
@@ -424,6 +437,7 @@ async function main(args) {
       pages, fullCatalog:values['full-catalog'] || values['reconcile-seasons'] || values['missing-catalog'],
       reconcileOnly:values['reconcile-seasons'], missingOnly:values['missing-catalog'], resolveNew:true,
     });
+    if (values['full-catalog']) await seedQueue();
     return;
   }
   const worker = createWorker();

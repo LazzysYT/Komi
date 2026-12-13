@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
 import { readWorkerEnv } from './sync-anime-streams.mjs';
-import {listMediaObjects,rotateDubStorage} from './dub-storage-rotation.mjs';
+import {listMediaObjects,managedMediaPrefix,rotateDubStorage} from './dub-storage-rotation.mjs';
 import {streamLanguage,studioLanguage} from './stream-track-language.mjs';
 
 const usage = 'npm run publish:episode -- --shikimori-id ID --anime-id ID --episode N --video FILE '
@@ -102,12 +102,20 @@ async function* mediaFiles(root, directory = '') {
   }
 }
 
+const managedStorageLimit = 850_000_000;
+
 export function storageLimitBytes(env) {
-  const raw = env.MEDIA_MAX_STORAGE_GB?.trim() || (env.MEDIA_S3_BUCKET === 'komi-self-hosted' ? '9' : '');
-  if (!raw) return null;
+  const managed = env.MEDIA_S3_BUCKET === 'komi-self-hosted';
+  const raw = env.MEDIA_MAX_STORAGE_GB?.trim();
+  if (!raw) return managed ? managedStorageLimit : null;
   const bytes = Math.floor(Number(raw) * 1_000_000_000);
   if (!Number.isSafeInteger(bytes) || bytes < 1) throw new Error('MEDIA_MAX_STORAGE_GB must be a positive storage limit');
-  return bytes;
+  return managed ? Math.min(bytes,managedStorageLimit) : bytes;
+}
+
+export function assertStorageWithinLimit(objects,limit) {
+  const used = [...objects.values()].reduce((total,size)=>total+size,0);
+  if (used > limit) throw new Error(`Media bucket is already over its storage cap (${used} > ${limit} bytes); no automatic eviction performed.`);
 }
 
 function createMediaClient(env) {
@@ -135,13 +143,16 @@ export async function checkMediaStorage(env) {
   const bucket = required(env,'MEDIA_S3_BUCKET');
   const client = createMediaClient(env);
   try {
-    await client.send(new ListObjectsV2Command({Bucket:bucket,MaxKeys:1}),{abortSignal:AbortSignal.timeout(15000)});
+    const limit = storageLimitBytes(env);
+    const abortSignal = AbortSignal.timeout(15000);
+    if (limit === null) await client.send(new ListObjectsV2Command({Bucket:bucket,MaxKeys:1}),{abortSignal});
+    else assertStorageWithinLimit(await listMediaObjects(client,bucket,abortSignal),limit);
   } finally {
     client.destroy();
   }
 }
 
-function objectStorage(env, supabase, cdn, rotateStorage) {
+function objectStorage(env, supabase, cdn, rotateStorage, expectedMaster) {
   const bucket = required(env,'MEDIA_S3_BUCKET');
   const limit = storageLimitBytes(env);
   const client = createMediaClient(env);
@@ -172,8 +183,9 @@ function objectStorage(env, supabase, cdn, rotateStorage) {
         for (const file of [...files,'master.m3u8']) incoming += (await stat(join(root,file))).size;
         if (incoming > limit) throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
         const objects = await listMediaObjects(client,bucket,abortSignal);
+        if (bucket === 'komi-self-hosted') assertStorageWithinLimit(objects,limit);
         if (rotateStorage && bucket === 'komi-self-hosted') {
-          await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal},objects,incoming,limit);
+          await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal,keepMaster:expectedMaster},objects,incoming,limit);
         }
         if ([...objects.values()].reduce((total,size)=>total+size,incoming) > limit)
           throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
@@ -249,14 +261,16 @@ async function checkPublicMaster(url) {
   throw new Error('The uploaded master is not publicly readable from MEDIA_CDN_PUBLIC_URL');
 }
 
-export async function publishEpisode(job, env = process.env, {checkMaster = checkPublicMaster,protectSelfHosted = false,rotateStorage = false} = {}) {
+export async function publishEpisode(job, env = process.env, {
+  checkMaster = checkPublicMaster,protectSelfHosted = false,rotateStorage = false,expectedMaster,
+} = {}) {
   const cdn = endpoint(required(env, 'MEDIA_CDN_PUBLIC_URL'), 'MEDIA_CDN_PUBLIC_URL');
   const transport = env.MEDIA_UPLOAD_TRANSPORT?.trim() || 's3';
   if (!['s3', 'sftp'].includes(transport)) throw new Error('MEDIA_UPLOAD_TRANSPORT must be s3 or sftp');
   const supabase = createClient(required(env, 'SUPABASE_URL'), required(env, 'SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const upload = transport === 'sftp' ? sftpStorage(env) : objectStorage(env,supabase,cdn,rotateStorage);
+  const upload = transport === 'sftp' ? sftpStorage(env) : objectStorage(env,supabase,cdn,rotateStorage,expectedMaster);
   const stage = await mkdtemp(join(tmpdir(), 'komi-multivoice-'));
   const output = join(stage, 'episode');
   const prefix = posix.join('self-hosted', String(job.episode.anime_id), String(job.episode.episode_number), randomUUID());
@@ -275,10 +289,11 @@ export async function publishEpisode(job, env = process.env, {checkMaster = chec
     for await (const file of mediaFiles(output)) files.push(file);
     const beforeUpload = async () => {
       if (!protectSelfHosted) return true;
-      const {data, error} = await supabase.from('anime_episodes').select('source_type')
+      const {data, error} = await supabase.from('anime_episodes').select('source_type,master_m3u8_url')
         .eq('anime_id',job.episode.anime_id).eq('episode_number',job.episode.episode_number).maybeSingle();
       if (error) throw new Error('Could not check the existing source', {cause:error});
-      return data?.source_type !== 'self_hosted';
+      return expectedMaster ? data?.source_type==='self_hosted' && data.master_m3u8_url===expectedMaster :
+        data?.source_type !== 'self_hosted';
     };
     const afterUpload = async () => {
       await checkMaster(master);
@@ -288,6 +303,13 @@ export async function publishEpisode(job, env = process.env, {checkMaster = chec
         p_subtitles: subtitles,
       });
       if (error || !data) throw new Error(`Publish episode failed: ${error?.message ?? 'no id returned'}`);
+      const retired=expectedMaster && managedMediaPrefix(expectedMaster,cdn);
+      if (retired && rotateStorage && transport==='s3') {
+        const {error:retirementError}=await supabase.from('retired_dub_streams').upsert({
+          bucket:env.MEDIA_S3_BUCKET,prefix:retired,retired_at:new Date(Date.now()+6*3600000).toISOString(),
+        },{onConflict:'bucket,prefix',ignoreDuplicates:true});
+        if (retirementError) console.warn('The previous stream version could not be scheduled for cleanup');
+      }
       return { episodeId: data, master, voices: built.voices.length, subtitles: subtitles.length };
     };
     if (transport === 's3') return await upload(output, prefix, files, {beforeUpload, afterUpload});

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {availableEpisodes,feedAssets,feedSettings} from './auto-dub-worker.mjs';
 import {buildMultiVoiceHls} from './build-multi-voice-hls.mjs';
-import {alignedRussianSubtitle,extractRussianAss,japaneseAudio,matchingDubAudio,originalStudio,russianSubtitle} from './dub-media.mjs';
+import {alignDubAudio,alignedRussianSubtitle,estimateDubOffset,extractRussianAss,fingerprintOffset,japaneseAudio,matchingDubAudio,originalStudio,russianSubtitle} from './dub-media.mjs';
 import {inspectDubMedia,nyaaAssets,torrentFile} from './dub-release-search.mjs';
 import {publicMagnet,rutorAssets,rutorDetailMagnet} from './dub-rutor-search.mjs';
 
@@ -46,14 +46,15 @@ test('accepts only public magnet metadata and keeps Nyaa Judas as a clean-video 
   assert.equal(availableEpisodes([video],new Set([card.id]),{includeOriginal:true})[0].video,video);
 });
 
-test('verifies studio aliases and the five-second duration threshold',()=>{
+test('verifies studio aliases and the 25-second duration threshold',()=>{
   const voice = {studio:'Студийная Банда',studioAliases:['StudioBand'],torrent:true,requireStudioLabel:true};
   const tracks = [
     {codec_type:'audio',duration:'1400',tags:{language:'jpn'}},
     {codec_type:'audio',duration:'1405.000',tags:{language:'rus',title:'Дубляж StudioBand'}},
   ];
   assert.equal(matchingDubAudio({streams:tracks},voice,1400),1);
-  assert.equal(matchingDubAudio({streams:tracks},voice,1399.99),null);
+  assert.equal(matchingDubAudio({streams:tracks},voice,1380),1);
+  assert.equal(matchingDubAudio({streams:tracks},voice,1379.99),null);
   assert.equal(matchingDubAudio({streams:tracks}, {...voice,studioAliases:['Dream Cast']},1400),null);
   assert.equal(japaneseAudio({streams:tracks}),0);
   const subtitle = {codec_type:'subtitle',codec_name:'ass',tags:{language:'rus'}};
@@ -64,6 +65,47 @@ test('verifies studio aliases and the five-second duration threshold',()=>{
   const [feed] = feedSettings('[{"kind":"subtitle","url":"https://subs.example/index"}]');
   const [sub] = feedAssets('{"items":[{"shikimori_id":16498,"episode":1,"edition":"web","lang":"ru","url":"episode.ass"}]}',feed);
   assert.equal(sub.url.href,'https://subs.example/episode.ass');
+});
+
+test('aligns an opening delay from silence or a matching audio envelope',()=>{
+  assert.equal(estimateDubOffset(17,1,18),-17000);
+  assert.equal(estimateDubOffset(17,1,1),null);
+  assert.equal(estimateDubOffset(26,1,27),null);
+  const original=Array.from({length:700},(_,i)=>Math.sin(i*i*.013)+Math.sin(i*.73));
+  const dub=Array(170).fill(0).concat(original);
+  assert.equal(fingerprintOffset(original,dub,17),-17000);
+  assert.equal(fingerprintOffset(Array(500).fill(0),Array(500).fill(0),0),null);
+});
+
+test('detects both signs of a matched 25-second shift at equal duration and rejects an out-of-range hint', async t=>{
+  const directory = await mkdtemp(join(tmpdir(),'komi-dub-offset-fixture-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const rate=1000,length=95*rate;
+  let seed=41758;
+  const levels=Array.from({length:950},()=>{
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return 500+seed%13_000;
+  });
+  const wav=async (name,delay)=>{
+    const bytes=Buffer.alloc(44+length*2);
+    bytes.write('RIFF',0); bytes.writeUInt32LE(bytes.length-8,4);
+    bytes.write('WAVEfmt ',8); bytes.writeUInt32LE(16,16); bytes.writeUInt16LE(1,20);
+    bytes.writeUInt16LE(1,22); bytes.writeUInt32LE(rate,24); bytes.writeUInt32LE(rate*2,28);
+    bytes.writeUInt16LE(2,32); bytes.writeUInt16LE(16,34);
+    bytes.write('data',36); bytes.writeUInt32LE(length*2,40);
+    for(let i=0;i<length;i++){
+      const level=levels[Math.floor(i/100)-delay] ?? 0;
+      bytes.writeInt16LE(i%2 ? level : -level,44+i*2);
+    }
+    const path=join(directory,name);
+    await writeFile(path,bytes);
+    return {path,index:0,duration:95};
+  };
+  const original=await wav('reference.wav',0);
+  const delayed=await wav('delay.wav',250);
+  assert.equal(await alignDubAudio(original,delayed),-25_000);
+  assert.equal(await alignDubAudio(delayed,original),25_000);
+  assert.equal(await alignDubAudio(original,{...delayed,duration:120,offsetMs:-26_000}),null);
 });
 
 test('extracts a real Russian ASS track and packages only the selected Japanese audio as HLS', async t=>{

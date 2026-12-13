@@ -4,8 +4,17 @@ export function streamLanguage(value) {
     (['uk','ru','ja'].includes(code) ? code : null);
 }
 
+export const ukrainianStudios = [
+  ['Amanogawa',['Amanogawa']],['FanVoxUA',['FanVoxUA','Fan Vox UA']],['AniUA',['AniUA']],
+  ['Glass Moon',['Glass Moon','GlassMoon']],['Цікава Ідея',['Цікава Ідея','Cikava Ideya']],
+  ['BambooUA',['BambooUA','Bamboo UA']],['InariDub',['InariDub','Inari Dub']],['Tsubaki',['Tsubaki']],
+  ['Studio Качур',['Studio Качур','Студія Качур','Качур','Studio Kachur']],['Melon',['Melon']],['Melvoice',['Melvoice']],
+];
+
 export function studioLanguage(studio) {
-  if (/україн|украин|amanogawa|fanvoxua|aniua|glass moon|цікава ідея/i.test(studio)) return 'uk';
+  const tokens = ' ' + String(studio).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim() + ' ';
+  if (/україн|украин/i.test(studio) || ukrainianStudios.some(([,names]) =>
+    names.some(name=>tokens.includes(' '+name.toLowerCase()+' ')))) return 'uk';
   if (/япон|japanese|\(jp\)/i.test(studio)) return 'ja';
   if (/русск|russian/i.test(studio)) return 'ru';
   return null;

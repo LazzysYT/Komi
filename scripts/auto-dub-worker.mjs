@@ -7,17 +7,20 @@ import {join} from 'node:path';
 import {Readable, Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
-import {checkMediaStorage,publishEpisode,storageLimitBytes} from './publish-multivoice.mjs';
+import {HlsVideoInputError} from './build-multi-voice-hls.mjs';
+import {checkMediaStorage,publishEpisode} from './publish-multivoice.mjs';
 import {readWorkerEnv} from './sync-anime-streams.mjs';
-import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,inspectDubMedia} from './dub-release-search.mjs';
+import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,findUkrainianDubs,inspectDubMedia} from './dub-release-search.mjs';
 import {findRutorDubs} from './dub-rutor-search.mjs';
 import {streamLanguage,studioLanguage} from './stream-track-language.mjs';
-import {alignedRussianSubtitle,extractRussianAss,fitHlsVideo,japaneseAudio,matchingDubAudio,mediaDuration,originalStudio,russianSubtitle,validRussianAss} from './dub-media.mjs';
+import {alignDubAudio,extractRussianAss,japaneseAudio,languageSubtitle,matchingDubAudio,mediaDuration,originalStudio} from './dub-media.mjs';
 
 const parser = new XMLParser({ignoreAttributes:false, removeNSPrefix:true, processEntities:false, parseTagValue:false});
 const list = value => value == null ? [] : Array.isArray(value) ? value : [value];
 const positiveInteger = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
 const indexLimit = 2_000_000;
+// Temporary inputs can be larger than the final HLS. The uploader still enforces its own bucket limit.
+export const editionDownloadLimitBytes = 2_000_000_000;
 
 function httpsUrl(input) {
   const url = URL.parse(input);
@@ -50,7 +53,7 @@ export function feedAssets(body, feed) {
   const items = list(index.items ?? index.item);
   return items.flatMap(item => {
     const enclosure = list(item.enclosure).find(media=>feed.kind==='subtitle'
-      ? /\.ass(?:\?|$)/i.test(media?.['@_url'] || '')
+      ? /\.(?:ass|vtt)(?:\?|$)/i.test(media?.['@_url'] || '')
       : String(media?.['@_type'] || '').startsWith(feed.kind+'/'));
     const sourceUrl = item.url || enclosure?.['@_url'];
     const idLink = String(item.link || '').match(/^https:\/\/(?:www\.)?shikimori\.(?:one|me)\/animes\/(\d+)(?:[-/?#]|$)/i);
@@ -63,7 +66,7 @@ export function feedAssets(body, feed) {
     if (!url || !feed.origins.has(url.origin) || url.username || url.password) return [];
     const edition = item.edition === 'web' || item.edition === 'blu-ray' ? item.edition : null;
     const lang = streamLanguage(item.lang) || feed.lang || (feed.kind==='audio' ? 'ru' : null);
-    if (feed.kind==='subtitle' && (!/\.ass$/i.test(url.pathname) || !['ru','uk'].includes(lang))) return [];
+    if (feed.kind==='subtitle' && (!/\.(?:ass|vtt)$/i.test(url.pathname) || !['ru','uk'].includes(lang))) return [];
     return [{animeId, episode, url, kind:feed.kind, studio:feed.studio, offsetMs, edition, lang}];
   });
 }
@@ -97,8 +100,14 @@ async function readIndex(feed) {
 
 export function availableEpisodes(assets,animeIds,{includeOriginal=false}={}) {
   const editions = new Map();
+  const supplemental = new Map();
   for (const asset of assets) {
     if (!animeIds.has(asset.animeId)) continue;
+    if (asset.kind!=='video' && !asset.edition) {
+      const key = asset.animeId + ':' + asset.episode;
+      if (!supplemental.has(key)) supplemental.set(key,[]);
+      supplemental.get(key).push(asset);
+    }
     const key = asset.animeId + ':' + asset.episode + ':' + (asset.edition || 'direct');
     if (!editions.has(key)) editions.set(key,{animeId:asset.animeId,episode:asset.episode,video:null,subtitles:new Map(),voices:new Map()});
     const edition = editions.get(key);
@@ -107,7 +116,21 @@ export function availableEpisodes(assets,animeIds,{includeOriginal=false}={}) {
       const lang = asset.lang || 'ru';
       if (!edition.subtitles.has(lang)) edition.subtitles.set(lang,asset);
     }
-    else if (!edition.voices.has(asset.studio.toLocaleLowerCase('ru'))) edition.voices.set(asset.studio.toLocaleLowerCase('ru'), asset);
+    else {
+      const voiceKey=(asset.lang || 'ru')+':'+asset.studio.toLowerCase();
+      const previous=edition.voices.get(voiceKey);
+      if (!previous) edition.voices.set(voiceKey,{...asset,alternates:[]});
+      else if (previous.url.href!==asset.url.href && previous.alternates.length<2 &&
+          !previous.alternates.some(item=>item.url.href===asset.url.href)) previous.alternates.push(asset);
+    }
+  }
+  for (const edition of editions.values()) {
+    if (!edition.video || !edition.video.edition) continue;
+    for (const asset of supplemental.get(edition.animeId+':'+edition.episode) || []) {
+      const key=(asset.lang || 'ru')+':'+(asset.studio || '').toLowerCase();
+      // Untagged torrent audio can be verified against the reference duration and sound.
+      if (asset.kind==='audio' && !edition.voices.has(key)) edition.voices.set(key,asset);
+    }
   }
   return [...editions.values()].filter(edition=>edition.video && (includeOriginal || edition.voices.size>=2))
     .sort((a,b)=>a.animeId-b.animeId || a.episode-b.episode || b.voices.size-a.voices.size);
@@ -115,25 +138,31 @@ export function availableEpisodes(assets,animeIds,{includeOriginal=false}={}) {
 
 async function download(asset, path, budget) {
   const result = await response(asset.url,20*60*1000);
-  if (Number(result.headers.get('content-length')) > budget.remaining) {
+  let allowance=asset.kind==='subtitle' ? Math.min(budget.remaining,2_000_000) : budget.remaining;
+  if (Number(result.headers.get('content-length')) > allowance) {
     await result.body.cancel();
     throw new DubSourceMismatch('Dub source exceeds the remaining download budget');
   }
   const meter = new Transform({transform(chunk, _encoding, next) {
+    allowance -= chunk.byteLength;
     budget.remaining -= chunk.byteLength;
-    next(budget.remaining < 0 ? new DubSourceMismatch('Dub sources exceed the episode download budget') : null,chunk);
+    next(allowance < 0 ? new DubSourceMismatch('Dub sources exceed the episode download budget') : null,chunk);
   }});
   await pipeline(Readable.fromWeb(result.body),meter,createWriteStream(path,{flags:'wx'}));
 }
 
 async function publishEdition(supabase, edition, env) {
   const {data:episode,error} = await supabase.from('anime_episodes')
-    .select('source_type,op_start,op_end').eq('anime_id',edition.animeId).eq('episode_number',edition.episode).maybeSingle();
+    .select('source_type,master_m3u8_url,op_start,op_end,episode_voices(studio_name,lang),episode_subtitles(label,lang)')
+    .eq('anime_id',edition.animeId).eq('episode_number',edition.episode).maybeSingle();
   if (error) throw new Error('Could not read the existing episode', {cause:error});
-  if (episode?.source_type === 'self_hosted') return 'existing';
+  const current = episode?.source_type === 'self_hosted' ? episode : null;
+  if (current && ![...edition.voices.values()].some(voice => !current.episode_voices.some(
+    existing => existing.lang===(voice.lang || 'ru') && existing.studio_name===voice.studio
+  )) && ![...edition.subtitles.keys()].some(lang=>!current.episode_subtitles.some(track=>track.lang===lang))) return 'existing';
   const folder = await mkdtemp(join(tmpdir(),'komi-auto-dub-'));
   try {
-    const budget = {remaining:storageLimitBytes(env)};
+    const budget = {remaining:editionDownloadLimitBytes};
     const downloads = new Map();
     async function fetchMedia(asset,name) {
       const cached = downloads.get(asset.url.href);
@@ -152,60 +181,81 @@ async function publishEdition(supabase, edition, env) {
       throw new DubSourceMismatch('Indexed video is not a valid 1080p source');
     const voices = [];
     const usedTracks = new Set();
-    const embedded = [];
-    for (const voice of edition.voices.values()) {
+    const jp = japaneseAudio(info);
+    if (edition.video.requiresOriginal && jp===null)
+      throw new DubSourceMismatch('The Ukrainian video release has no verified Japanese reference track');
+    const reference = {path:originalPath,index:jp,duration:videoDuration};
+    const embedded = [{path:originalPath,info,offsetMs:0}];
+    for (const entry of edition.voices.values()) for (const voice of [entry,...(entry.alternates || [])]) {
       try {
         const path = await fetchMedia(voice,'audio-'+downloads.size);
         const voiceInfo = await inspectDubMedia(path);
-        const subtitle = alignedRussianSubtitle(voiceInfo,videoDuration,voice.offsetMs);
-        if (subtitle && !embedded.some(source=>source.path===path)) embedded.push({path,track:subtitle});
+        const embeddedVideo=voiceInfo.streams.find(stream=>stream.codec_type==='video');
+        if (embeddedVideo && Math.abs(mediaDuration(embeddedVideo,voiceInfo)-videoDuration)<=.35 &&
+            !embedded.some(source=>source.path===path)) embedded.push({path,info:voiceInfo,offsetMs:0});
         const audioIndex = matchingDubAudio(voiceInfo,voice,videoDuration);
         const key = path + ':' + audioIndex;
         if (audioIndex===null || usedTracks.has(key)) throw new DubSourceMismatch('Studio or duration could not be verified');
+        const track = voiceInfo.streams.filter(item=>item.codec_type==='audio')[audioIndex];
+        const offsetMs=await alignDubAudio(reference,{path,index:audioIndex,duration:mediaDuration(track,voiceInfo),offsetMs:voice.offsetMs});
+        if (offsetMs===null) throw new DubSourceMismatch('The release offset could not be established within 25 seconds');
         usedTracks.add(key);
-        voices.push({studio:voice.studio,path,offsetMs:voice.offsetMs,audioIndex,lang:voice.lang || 'ru'});
+        voices.push({studio:voice.studio,path,offsetMs,audioIndex,lang:voice.lang || 'ru'});
+        const embeddedSource=embedded.find(source=>source.path===path);
+        if (embeddedSource) embeddedSource.offsetMs=offsetMs;
+        else if (embeddedVideo) embedded.push({path,info:voiceInfo,offsetMs});
+        break;
       } catch (error) {
         if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
         console.warn(`Dub candidate ${edition.animeId}/${edition.episode}, ${voice.studio}: ${error.message}`);
       }
     }
     const hasDub = voices.length>0;
-    const jp = japaneseAudio(info);
     if (jp!==null) voices.push({studio:originalStudio,path:originalPath,lang:'ja',audioIndex:jp});
     if (!voices.length) return 'waiting';
     const subtitles = [];
-    const sources = [{path:originalPath,track:russianSubtitle(info)},...embedded].filter(source=>source.track);
-    for (const [index,source] of sources.entries()) {
-      try {
-        const path = join(folder,`russian-${index}.ass`);
-        if (await extractRussianAss(source.path,source.track,path)) {
-          subtitles.push({label:'Русские',path,lang:'ru'});
-          break;
+    for (const lang of ['uk','ru']) {
+      const label=lang==='uk'?'Українські':'Русские';
+      const sources=embedded.map(source=>({...source,track:languageSubtitle(source.info,lang)})).filter(source=>source.track);
+      const indexed=edition.subtitles.get(lang);
+      if (indexed) sources.push({indexed});
+      for (const [index,source] of sources.entries()) {
+        try {
+          const path=join(folder,`subtitle-${lang}-${index}.ass`);
+          let valid;
+          if (source.indexed) {
+            const input=await fetchMedia(source.indexed,`sub-${lang}-${index}`);
+            const info=await inspectDubMedia(input);
+            valid=await extractRussianAss(input,info.streams.find(track=>track.codec_type==='subtitle'),path);
+          } else valid=await extractRussianAss(source.path,source.track,path,source.offsetMs);
+          if (valid) {
+            subtitles.push({label,path,lang});
+            break;
+          }
+        } catch (error) {
+          if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
+          console.warn(`Subtitle candidate ${edition.animeId}/${edition.episode} ${lang}: ${error.message}`);
         }
-      } catch (error) {
-        if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
-        console.warn(`Subtitle candidate ${edition.animeId}/${edition.episode}: ${error.message}`);
-      }
-    }
-    for (const [lang,asset] of edition.subtitles) {
-      if (subtitles.some(subtitle => subtitle.lang===lang)) continue;
-      try {
-        const path = join(folder,`subtitle-${lang}.ass`);
-        await download(asset,path,{remaining:Math.min(2_000_000,budget.remaining)});
-        if (await validRussianAss(path)) subtitles.push({label:lang==='uk'?'Українські':'Русские',path,lang});
-      } catch (error) {
-        if (!(error instanceof DubSourceMismatch || error instanceof DubSourceTemporaryError)) throw error;
-        console.warn(`Subtitle index ${edition.animeId}/${edition.episode}: ${error.message}`);
       }
     }
     if (!hasDub && !subtitles.length) return 'waiting';
-    const videoPath = await fitHlsVideo(originalPath,track,join(folder,'video-avc.mp4'));
+    if (current && (
+      current.episode_voices.some(old=>!voices.some(voice=>voice.studio===old.studio_name && voice.lang===old.lang)) ||
+      current.episode_subtitles.some(old=>!subtitles.some(sub=>sub.label===old.label && sub.lang===old.lang)) ||
+      (voices.length===current.episode_voices.length && subtitles.length===current.episode_subtitles.length)
+    )) return 'existing';
     const payload = {anime_id:edition.animeId,shikimori_id:edition.animeId,episode_number:edition.episode,source_type:'self_hosted'};
     if (episode?.op_start != null && episode?.op_end != null) {
       payload.op_start = episode.op_start;
       payload.op_end = episode.op_end;
     }
-    const published = await publishEpisode({episode:payload,videoPath,voices,subtitles},env,{protectSelfHosted:true,rotateStorage:true});
+    const published = await publishEpisode({episode:payload,videoPath:originalPath,voices,subtitles},env,{
+      protectSelfHosted:true,rotateStorage:true,expectedMaster:current?.master_m3u8_url,
+    }).catch(error => {
+      if (!(error instanceof HlsVideoInputError)) throw error;
+      const Failure = error.retryable ? DubSourceTemporaryError : DubSourceMismatch;
+      throw new Failure(error.message,{cause:error});
+    });
     if (published.skipped) return 'existing';
     console.log(`Published ${edition.animeId}/${edition.episode}: ${voices.map(voice=>voice.lang).join(', ')}, ${subtitles.length} ASS track(s).`);
     return 'published';
@@ -224,12 +274,12 @@ export async function run(args=process.argv.slice(2)) {
     throw new Error('Pass a positive --shikimori-id and --max-episodes between 1 and 3.');
   await readWorkerEnv();
   const env = {...process.env,MEDIA_S3_BUCKET:process.env.MEDIA_S3_BUCKET?.trim() || 'komi-self-hosted',MEDIA_UPLOAD_TRANSPORT:'s3'};
+  const mirrors=env.MEDIA_UK_NYAA_MIRRORS ?? 'https://nyaa.wiki';
   const feeds = feedSettings(env.MEDIA_DUB_FEEDS);
   if (env.MEDIA_S3_BUCKET !== 'komi-self-hosted') throw new Error('Auto dubs require the komi-self-hosted bucket');
   for (const key of ['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','MEDIA_S3_ENDPOINT','MEDIA_S3_ACCESS_KEY','MEDIA_S3_SECRET_KEY','MEDIA_CDN_PUBLIC_URL']) {
     if (!env[key]?.trim()) throw new Error(`Set ${key} for auto dubs`);
   }
-  storageLimitBytes(env);
   await checkMediaStorage(env);
   console.log('S3 storage preflight passed for komi-self-hosted.');
   const assets = (await Promise.all(feeds.map(readIndex))).flat();
@@ -268,39 +318,59 @@ export async function run(args=process.argv.slice(2)) {
     let rawFound = false;
     const waiting = new Set();
     try {
-      let editions = availableEpisodes(assets,ids);
-      if (!editions.length) {
-        const {data:cards,error:catalogError} = await supabase.from('anime_catalog')
-          .select('shikimori_id,data').in('shikimori_id',[...ids]);
-        if (catalogError) throw new Error('Could not read title metadata',{cause:catalogError});
-        const seasons = new Map(links.map(link=>[Number(link.stream_anime_id),link.season_number]));
-        const catalogCards = cards.flatMap(({shikimori_id,data:card})=>{
-          const id=Number(shikimori_id);
-          return card?.title ? [{...card,id,seasonNumber:seasons.get(id) || 1}] : [];
-        });
-        for (const card of catalogCards) {
-          if (!assets.some(asset=>asset.animeId===card.id && asset.kind==='video')) {
-            assets.push(...await findRecentIndexedDubs(card,{videoOnly:true}));
-          }
-          if (!assets.some(asset=>asset.animeId===card.id && asset.kind==='video')) {
-            assets.push(...await findIndexedDubs(card,{videoOnly:true}));
-          }
-          let rutor = [];
-          try {
-            rutor = await findRutorDubs(card);
-            assets.push(...rutor);
-          } catch (error) {
+      const {data:cards,error:catalogError} = await supabase.from('anime_catalog')
+        .select('shikimori_id,data').in('shikimori_id',[...ids]);
+      if (catalogError) throw new Error('Could not read title metadata',{cause:catalogError});
+      const seasons = new Map(links.map(link=>[Number(link.stream_anime_id),link.season_number]));
+      const catalogCards = cards.flatMap(({shikimori_id,data:card})=>{
+        const id=Number(shikimori_id);
+        return card?.title ? [{...card,id,seasonNumber:seasons.get(id) || 1}] : [];
+      });
+      for (const card of catalogCards) {
+        const hasVideo=()=>assets.some(asset=>asset.animeId===card.id && asset.kind==='video');
+        const discover=async get=>{
+          try { assets.push(...await get()); }
+          catch (error) {
             if (!(error instanceof DubSourceTemporaryError)) throw error;
-            console.warn(`RuTor search ${card.id}: ${error.message}`);
-            deferred = true;
+            console.warn(`Video index ${card.id}: ${error.message}`);
+            deferred=true;
           }
-          const found = assets.filter(asset=>asset.animeId===card.id);
-          const videos = new Set(found.filter(asset=>asset.kind==='video').map(asset=>asset.url.href));
-          const voices = new Set(rutor.map(asset=>asset.url.searchParams.get('xt')));
-          console.log(`Indexed search ${card.id}: ${videos.size} video releases, ${voices.size} RuTor studio releases.`);
+        };
+        if (!hasVideo()) await discover(()=>findRecentIndexedDubs(card,{videoOnly:true}));
+        if (!hasVideo()) await discover(()=>findIndexedDubs(card,{videoOnly:true}));
+        for (const origin of mirrors.split(',').map(value=>value.trim()).filter(Boolean)) {
+          if (hasVideo()) break;
+          await discover(()=>findIndexedDubs(card,{videoOnly:true,origin}));
         }
-        editions = availableEpisodes(assets,ids,{includeOriginal:true});
+        let rutor = [];
+        try {
+          const ukrainian=await findUkrainianDubs(card,mirrors);
+          assets.push(...ukrainian);
+          for (const asset of ukrainian) {
+            if (asset.kind==='audio' && asset.fullVideo && !assets.some(candidate=>candidate.animeId===card.id &&
+              candidate.episode===asset.episode && candidate.kind==='video' && candidate.edition===asset.edition))
+              assets.push({...asset,kind:'video',requiresOriginal:true});
+          }
+        } catch (error) {
+          if (!(error instanceof DubSourceTemporaryError)) throw error;
+          console.warn(`Ukrainian release search ${card.id}: ${error.message}`);
+          deferred = true;
+        }
+        try {
+          rutor = await findRutorDubs(card);
+          assets.push(...rutor);
+        } catch (error) {
+          if (!(error instanceof DubSourceTemporaryError)) throw error;
+          console.warn(`RuTor search ${card.id}: ${error.message}`);
+          deferred = true;
+        }
+        const found = assets.filter(asset=>asset.animeId===card.id);
+        const videos = new Set(found.filter(asset=>asset.kind==='video').map(asset=>asset.url.href));
+        const voices = new Set(rutor.map(asset=>asset.url.searchParams.get('xt')));
+        const uk = new Set(found.filter(asset=>asset.lang==='uk').map(asset=>asset.url.href));
+        console.log(`Indexed search ${card.id}: ${videos.size} video releases, ${voices.size} RuTor studio releases, ${uk.size} Ukrainian releases.`);
       }
+      const editions = availableEpisodes(assets,ids,{includeOriginal:true});
       rawFound = editions.length>0;
       const attempted = new Set();
       const done = new Set();
@@ -323,7 +393,7 @@ export async function run(args=process.argv.slice(2)) {
             waiting.delete(key);
           } else {
             waiting.add(key);
-            console.log(`Dub candidate ${edition.animeId}/${edition.episode}: Japanese audio and full Russian subtitles are not both available.`);
+            console.log(`Dub candidate ${edition.animeId}/${edition.episode}: no verified dub or subtitles.`);
           }
         } catch (error) {
           attempted.add(key);

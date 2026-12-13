@@ -63,7 +63,8 @@ async function deletePrefix({client,supabase,bucket,abortSignal},objects,prefix)
 
 export async function rotateDubStorage(context,objects,incoming,limit) {
   const {supabase,bucket,cdn,leaseId} = context;
-  const {data:retired,error} = await supabase.from('retired_dub_streams').select('prefix').eq('bucket',bucket).limit(200);
+  const {data:retired,error} = await supabase.from('retired_dub_streams').select('prefix')
+    .eq('bucket',bucket).lte('retired_at',new Date().toISOString()).limit(200);
   if (error) throw new Error('Could not read incomplete retirements',{cause:error});
   for (const {prefix} of retired) await deletePrefix(context,objects,prefix);
   const shortfall = [...objects.values()].reduce((total,size)=>total+size,incoming) - limit;
@@ -77,7 +78,7 @@ export async function rotateDubStorage(context,objects,incoming,limit) {
       p_after:cursor?.opened_at ?? null,p_after_id:cursor?.id ?? null,
     });
     if (readError) throw new Error('Could not read rotation candidates',{cause:readError});
-    candidates.push(...data);
+    candidates.push(...data.filter(row=>row.master_m3u8_url!==context.keepMaster));
     plan = rotationPlan(candidates,objects,cdn,shortfall);
     cursor = plan.length || data.length < 200 ? null : data.at(-1);
   } while (cursor);

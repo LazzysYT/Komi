@@ -4,6 +4,7 @@ import {lstat,mkdir,realpath,readdir,writeFile} from 'node:fs/promises';
 import {join,relative,sep} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {promisify} from 'node:util';
+import {studioLanguage,streamLanguage,ukrainianStudios} from './stream-track-language.mjs';
 
 const exec = promisify(execFile);
 const parser = new XMLParser({ignoreAttributes:false,removeNSPrefix:true,processEntities:false,parseTagValue:false});
@@ -17,9 +18,13 @@ const studios = [
 ];
 const maxTorrent = 2_000_000;
 const maxRss = 2_000_000;
-const mediaExtension = /\.(?:mkv|mp4|m4a|aac|flac)$/i;
+const mediaExtension = /\.(?:mkv|mp4|m4a|aac|flac|ass|vtt)$/i;
 const extraTrack = /\b(?:ncop|nced|op\d{0,2}|ed\d{0,2}|trailer|preview|sample|bonus|extras?|ova|oad|specials?)\b/iu;
 const recentRss = new Map();
+const featuredUkrainianTitles = {
+  16498:'Атака титанів',38000:'Клинок, який знищує демонів',40748:'Магічна битва',
+  44511:'Людина-бензопила',52991:'Фрірен: продовження подорожі',
+};
 
 export class DubSourceTemporaryError extends Error {}
 export class DubSourceMismatch extends Error {}
@@ -57,7 +62,7 @@ export async function readSource(url,limit) {
 }
 
 export function cardAliases(card) {
-  return [...new Map([card.romaji,card.originalTitle,card.englishTitle,card.title]
+  return [...new Map([card.romaji,card.originalTitle,card.englishTitle,card.title,card.ukrainianTitle,featuredUkrainianTitles[card.id]]
     .filter(value=>typeof value==='string' && value.trim())
     .map(value=>[normalName(value),value.trim()])).values()];
 }
@@ -84,7 +89,7 @@ function cleanTitle(raw,year) {
   const releaseYear = raw.match(/[([]((?:19|20)\d{2})[)\]]/)?.[1];
   if (releaseYear && year && Number(releaseYear)!==year) return [];
   return raw.replace(/\[[^\]]*\]/g,'').replace(/\([^)]*\)/g,'')
-    .replace(/\s+[-–—]\s*$/,'').split(/\s+\/\s+/).map(normalName).filter(Boolean);
+    .replace(/\s+[-–—]\s*$/,'').split(/\s+[\/|]\s+/).map(normalName).filter(Boolean);
 }
 
 function releaseEpisodes(raw,card,isVideo) {
@@ -95,7 +100,7 @@ function releaseEpisodes(raw,card,isVideo) {
   const matches = prefix=>cleanTitle(prefix,Number(card.year)).some(name=>aliases.has(name));
   const releaseYear = title.match(/[([]((?:19|20)\d{2})[)\]]/)?.[1];
   if (releaseYear && Number(card.year) && Number(releaseYear)!==Number(card.year)) return [];
-  const base = title.replace(/(?:\s+(?:\[[^\]]*\]|\([^)]*\)|1080p|bd[ .-]?rip|blu[ .-]?ray|web[ .-]?dl))+\s*$/iu,'');
+  const base = title.replace(/(?:\s+(?:\[[^\]]*\]|\([^)]*\)|1080p|bd[ .-]?rip|blu[ .-]?ray|web[ .-]?(?:dl|rip)))+\s*$/iu,'');
   const range = /^(.*?)\s+(?:[-–—]\s+)?[[(]?(\d{1,4})\s*[-–—~]\s*(\d{1,4})(?:[\])])?(?=\s*(?:[[(]|$))/iu.exec(title);
   if (range && matches(range[1]) && !movie) {
     const start=Number(range[2]),end=Number(range[3]);
@@ -139,28 +144,66 @@ export function nyaaAssets(xml, card, search) {
   },0) || 1;
   return items.flatMap(item => {
     const raw = String(item.title || '');
-    const url = URL.parse(String(item.enclosure?.['@_url'] || item.link || ''),indexOrigin);
-    if (!url || url.origin !== indexOrigin || !/^\/download\/\d+\.torrent$/.test(url.pathname) || url.search ||
+    const origin = search.origin ?? indexOrigin;
+    const url = URL.parse(String(item.enclosure?.['@_url'] || item.link || ''),origin);
+    if (!url || ![origin,indexOrigin].includes(url.origin) || !/^\/download\/\d+\.torrent$/.test(url.pathname) || url.search ||
         !Number.isFinite(Number(item.seeders)) || Number(item.seeders) < 1) return [];
     const isVideo = search.kind === 'video';
     const group = raw.match(/^\[([^\]]+)\]/)?.[1];
     if (isVideo && (!videoGroups.some(label=>normalName(label)===normalName(group)) || !/\b1080p\b/i.test(raw))) return [];
     const titleTokens = ' ' + normalName(raw) + ' ';
-    if (!isVideo && !search.labels.some(label=>titleTokens.includes(' '+normalName(label)+' '))) return [];
+    const hasLabel = label=>titleTokens.includes(' '+normalName(label)+' ');
+    const named = search.lang==='uk' ? ukrainianStudios.filter(([,labels])=>labels.some(hasLabel)) : [];
+    if (!isVideo && !search.labels.some(hasLabel) && !named.length) return [];
+    const subtitles = search.lang==='uk' && /\b(?:subtitles?|subbed|ass|vtt)\b|субтитр/iu.test(raw);
+    const voices = named.length ? named : [[search.studio || 'Українська озвучка',search.labels]];
     const cut = releaseEdition(raw) || (isVideo ? 'web' : null);
-    return cut ? releaseEpisodes(raw,{...card,seasonNumber},isVideo).map(episode=>({animeId:card.id,url,
-      kind:search.kind,studio:search.studio,offsetMs:0,edition:cut,torrent:true,seeders:Number(item.seeders),
-      seasonNumber,...episode})) : [];
+    return releaseEpisodes(raw,{...card,seasonNumber},isVideo).flatMap(episode=>{
+      const common={animeId:card.id,url,lang:search.lang,offsetMs:0,edition:cut,fullVideo:/\b1080p\b/.test(titleTokens),
+        torrent:true,seeders:Number(item.seeders),seasonNumber,...episode};
+      if (isVideo) return [{...common,kind:'video'}];
+      if (subtitles && /(?:\.ass|\.vtt|\bsubtitles?\s+only|лише субтитри)/iu.test(raw)) return [{...common,kind:'subtitle'}];
+      return voices.map(([studio,studioAliases])=>({...common,kind:'audio',studio,studioAliases,requireStudioLabel:named.length>1}));
+    });
   }).sort((a,b)=>b.seeders-a.seeders);
 }
 
 const videoSearch = {kind:'video'};
 const audioSearches = studios.map(([studio,labels])=>({kind:'audio',studio,labels}));
 
-function indexUrl(kind, query) {
-  const url = new URL(indexOrigin);
+function indexUrl(kind, query, origin = indexOrigin) {
+  const url = new URL(origin);
   url.search = new URLSearchParams({page:'rss',c:kind==='video'?'1_2':'1_0',f:'0',...(query ? {q:query} : {})});
   return url;
+}
+
+const ukrainianSearch = {kind:'audio',lang:'uk',labels:['Ukrainian','UKR','UA','Українська','Українською']};
+
+export async function findUkrainianDubs(card, mirrors = '') {
+  const origins = [indexOrigin,...mirrors.split(',').map(value=>value.trim()).filter(Boolean)];
+  const names = cardAliases(card).slice(0,3);
+  const assets = new Map();
+  let available = false;
+  let failure;
+  for (const origin of new Set(origins)) {
+    if (URL.parse(origin)?.origin!==origin || !origin.startsWith('https://')) throw new Error('MEDIA_UK_NYAA_MIRRORS requires HTTPS origins');
+    try {
+      for (const name of names) for (const term of ['Ukrainian','UKR','UA']) {
+        const url = indexUrl('audio',name+' '+term,origin);
+        url.searchParams.set('c','1_3');
+        const candidates = nyaaAssets((await readSource(url,maxRss)).toString('utf8'),card,{...ukrainianSearch,origin});
+        available = true;
+        for (const asset of candidates) assets.set([asset.episode,asset.kind,asset.studio,asset.url.href].join('|'),asset);
+        await sleep(450);
+      }
+    } catch (error) {
+      if (!(error instanceof DubSourceTemporaryError)) throw error;
+      failure = error;
+    }
+    if (assets.size) break;
+  }
+  if (!available && failure) throw failure;
+  return [...assets.values()];
 }
 
 export function indexedQueries(card,{videoOnly=false}={}) {
@@ -186,7 +229,12 @@ export async function findRecentIndexedDubs(card,{videoOnly=false}={}) {
 export async function findIndexedDubs(card,options) {
   const assets = new Map();
   for (const {search,url} of indexedQueries(card,options)) {
-    for (const asset of nyaaAssets((await readSource(url,maxRss)).toString('utf8'),card,search)) {
+    if (options?.origin) {
+      const replacement=new URL(options.origin);
+      if (replacement.protocol!=='https:' || replacement.origin!==options.origin) throw new Error('Invalid media index origin');
+      url.host=replacement.host;
+    }
+    for (const asset of nyaaAssets((await readSource(url,maxRss)).toString('utf8'),card,{...search,origin:url.origin})) {
       assets.set([asset.kind,asset.studio,asset.episode,asset.url.href].join('|'),asset);
     }
     await sleep(450);
@@ -230,7 +278,8 @@ export function torrentFile(listing,budget,asset={}) {
     const path = rawPath.trim().replace(/^\.[/\\]/,'').replace(/\\/g,'/');
     const digits = size.trim().match(/\(([\d,]+)(?:\s+B)?\)\s*$/)?.[1] || size.trim().match(/^([\d,]+)\s*B?$/)?.[1];
     return {index:Number(index),path,bytes:Number(digits?.replace(/,/g,''))};
-  }).filter(file=>mediaExtension.test(file.path));
+  }).filter(file=>mediaExtension.test(file.path) &&
+    (asset.kind==='subtitle' ? /\.(?:ass|vtt)$/i.test(file.path) : !/\.(?:ass|vtt)$/i.test(file.path)));
   let matches = [];
   if (asset.batch) {
     matches = media.filter(file=>filenameEpisode(file.path,asset.seasonNumber || 1,asset.multiSeason)===asset.episode);
@@ -241,7 +290,8 @@ export function torrentFile(listing,budget,asset={}) {
   }
   if (matches.length!==1) throw new DubSourceMismatch('Torrent must contain one media file matching the requested episode or film');
   const [file] = matches;
-  if (!Number.isSafeInteger(file.bytes) || file.bytes<1 || file.bytes>budget.remaining)
+  const allowance=asset.kind==='subtitle' ? Math.min(budget.remaining,2_000_000) : budget.remaining;
+  if (!Number.isSafeInteger(file.bytes) || file.bytes<1 || file.bytes>allowance)
     throw new DubSourceMismatch('Selected torrent file exceeds the remaining download budget');
   return file;
 }
@@ -280,7 +330,7 @@ export async function downloadTorrent(asset,directory,budget) {
   }
   const {index,path,bytes} = torrentFile(listing,budget,asset);
   try {
-    await exec(executable,[...clean,'--seed-time=0',`--enable-dht=${Boolean(asset.rutor || asset.url.hostname==='nyaa.si')}`,'--enable-dht6=false',
+    await exec(executable,[...clean,'--seed-time=0',`--enable-dht=${Boolean(asset.rutor || /^nyaa\.(?:si|wiki)$/.test(asset.url.hostname))}`,'--enable-dht6=false',
       '--bt-enable-lpd=false','--enable-peer-exchange=false','--allow-overwrite=false',
       '--no-netrc=true','--dht-file-path='+join(directory,'dht.dat'),
       '--auto-file-renaming=false','--file-allocation=none','--max-tries=2','--timeout=35',
@@ -310,16 +360,16 @@ export async function inspectDubMedia(path) {
   }
 }
 
-export function studioAudioIndex(info,studio,aliases=[studio],requireLabel=false) {
+export function studioAudioIndex(info,studio,aliases=[studio],requireLabel=false,language='ru') {
   const audio = info.streams.filter(track=>track.codec_type==='audio');
   const named = [];
-  const russian = [];
+  const matching = [];
   for (const [index,track] of audio.entries()) {
-    const lang = track.tags?.language || '';
-    if (/^(?:ru|rus)$/i.test(lang)) russian.push(index);
+    const lang = streamLanguage(track.tags?.language);
+    if (lang===language) matching.push(index);
     const label=' '+normalName(track.tags?.title)+' ';
-    if ((!lang || /^(?:ru|rus|und)$/i.test(lang)) &&
+    if ((!lang || lang===language) &&
         aliases.some(alias=>label.includes(' '+normalName(alias)+' '))) named.push(index);
   }
-  return named.length===1 ? named[0] : (!requireLabel && russian.length===1 ? russian[0] : null);
+  return named.length===1 ? named[0] : (!requireLabel && matching.length===1 ? matching[0] : null);
 }

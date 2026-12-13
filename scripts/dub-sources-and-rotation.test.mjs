@@ -118,7 +118,7 @@ test('resumes incomplete S3 cleanup before retiring another database row',async(
       from(table) {
         assert.equal(table,'retired_dub_streams');
         return {
-          select:()=>({eq:()=>({limit:async()=>({data:[{prefix:prefix(1)}]})})}),
+          select:()=>({eq:()=>({lte:()=>({limit:async()=>({data:[{prefix:prefix(1)}]})})})}),
           delete:()=>({eq:()=>({eq:async(_,key)=>{events.push(['journal',key]);return {};}})}),
         };
       },
