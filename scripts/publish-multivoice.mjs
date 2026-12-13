@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { buildMultiVoiceHls } from './build-multi-voice-hls.mjs';
 import { readWorkerEnv } from './sync-anime-streams.mjs';
+import {listMediaObjects,rotateDubStorage} from './dub-storage-rotation.mjs';
 
 const usage = 'npm run publish:episode -- --shikimori-id ID --anime-id ID --episode N --video FILE '
   + '--voice "Studio:FILE:offsetMs" [--voice ...] [--sub "Label:FILE.ass"] [--op-start SEC --op-end SEC]';
@@ -105,22 +106,41 @@ export function storageLimitBytes(env) {
   return bytes;
 }
 
-function objectStorage(env, supabase) {
-  const bucket = required(env, 'MEDIA_S3_BUCKET');
-  const limit = storageLimitBytes(env);
-  const client = new S3Client({
-    endpoint: endpoint(required(env, 'MEDIA_S3_ENDPOINT'), 'MEDIA_S3_ENDPOINT', true).href,
-    region: env.MEDIA_S3_REGION?.trim() || 'auto',
+function createMediaClient(env) {
+  const s3 = endpoint(required(env, 'MEDIA_S3_ENDPOINT'), 'MEDIA_S3_ENDPOINT', true);
+  const accessKeyId = required(env, 'MEDIA_S3_ACCESS_KEY');
+  const dbHostname = URL.parse(env.SUPABASE_URL)?.hostname;
+  const projectRef = dbHostname?.match(/^([a-z0-9]+)\.supabase\.co$/)?.[1];
+  const supabaseSession = projectRef && accessKeyId === projectRef && s3.origin === `https://${projectRef}.storage.supabase.co`
+    && s3.pathname === '/storage/v1/s3/';
+  return new S3Client({
+    endpoint: s3.href,
+    region: env.MEDIA_S3_REGION?.trim() || (supabaseSession ? 'eu-central-1' : 'auto'),
     forcePathStyle: true,
     credentials: {
-      accessKeyId: required(env, 'MEDIA_S3_ACCESS_KEY'),
+      accessKeyId,
       secretAccessKey: required(env, 'MEDIA_S3_SECRET_KEY'),
-      sessionToken: env.MEDIA_S3_SESSION_TOKEN?.trim() || undefined,
+      sessionToken: env.MEDIA_S3_SESSION_TOKEN?.trim() || (supabaseSession ? env.SUPABASE_SERVICE_ROLE_KEY : undefined),
     },
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
+}
 
+export async function checkMediaStorage(env) {
+  const bucket = required(env,'MEDIA_S3_BUCKET');
+  const client = createMediaClient(env);
+  try {
+    await client.send(new ListObjectsV2Command({Bucket:bucket,MaxKeys:1}),{abortSignal:AbortSignal.timeout(15000)});
+  } finally {
+    client.destroy();
+  }
+}
+
+function objectStorage(env, supabase, cdn, rotateStorage) {
+  const bucket = required(env,'MEDIA_S3_BUCKET');
+  const limit = storageLimitBytes(env);
+  const client = createMediaClient(env);
   return async (root, prefix, files, { beforeUpload, afterUpload }) => {
     const leaseId = randomUUID();
     const leaseArgs = {p_bucket:bucket, p_lease_id:leaseId};
@@ -144,22 +164,15 @@ function objectStorage(env, supabase) {
       }
       if (!await beforeUpload()) return { skipped:true };
       if (limit !== null) {
-        let used = 0;
-        let token;
-        do {
-          const page = await client.send(new ListObjectsV2Command({Bucket:bucket,ContinuationToken:token}), {abortSignal});
-          for (const object of page.Contents || []) {
-            if (!Number.isSafeInteger(object.Size) || object.Size < 0) throw new Error('S3 did not return a valid object size');
-            used += object.Size;
-          }
-          token = page.IsTruncated ? page.NextContinuationToken : undefined;
-          if (page.IsTruncated && !token) throw new Error('S3 did not return the next page for quota accounting');
-          if (used >= limit) throw new Error('The media bucket has reached its configured limit');
-        } while (token);
-        for (const file of [...files,'master.m3u8']) {
-          used += (await stat(join(root,file))).size;
-          if (used > limit) throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
+        let incoming = 0;
+        for (const file of [...files,'master.m3u8']) incoming += (await stat(join(root,file))).size;
+        if (incoming > limit) throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
+        const objects = await listMediaObjects(client,bucket,abortSignal);
+        if (rotateStorage && bucket === 'komi-self-hosted') {
+          await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal},objects,incoming,limit);
         }
+        if ([...objects.values()].reduce((total,size)=>total+size,incoming) > limit)
+          throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
       }
       for (let index = 0; index < files.length; index += 4) {
         const results = await Promise.allSettled(files.slice(index, index + 4).map(put));
@@ -232,14 +245,14 @@ async function checkPublicMaster(url) {
   throw new Error('The uploaded master is not publicly readable from MEDIA_CDN_PUBLIC_URL');
 }
 
-export async function publishEpisode(job, env = process.env, { checkMaster = checkPublicMaster, protectSelfHosted = false } = {}) {
+export async function publishEpisode(job, env = process.env, {checkMaster = checkPublicMaster,protectSelfHosted = false,rotateStorage = false} = {}) {
   const cdn = endpoint(required(env, 'MEDIA_CDN_PUBLIC_URL'), 'MEDIA_CDN_PUBLIC_URL');
   const transport = env.MEDIA_UPLOAD_TRANSPORT?.trim() || 's3';
   if (!['s3', 'sftp'].includes(transport)) throw new Error('MEDIA_UPLOAD_TRANSPORT must be s3 or sftp');
   const supabase = createClient(required(env, 'SUPABASE_URL'), required(env, 'SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const upload = transport === 'sftp' ? sftpStorage(env) : objectStorage(env, supabase);
+  const upload = transport === 'sftp' ? sftpStorage(env) : objectStorage(env,supabase,cdn,rotateStorage);
   const stage = await mkdtemp(join(tmpdir(), 'komi-multivoice-'));
   const output = join(stage, 'episode');
   const prefix = posix.join('self-hosted', String(job.episode.anime_id), String(job.episode.episode_number), randomUUID());
