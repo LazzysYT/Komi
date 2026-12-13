@@ -93,7 +93,8 @@ async function audioEnvelope(path,index) {
 export function fingerprintOffset(reference,dub,delta) {
   const scores=[];
   for (let lag=-250;lag<=250;lag++) {
-    if (Math.abs(delta-lag/10)>4) continue;
+    // Equal runtimes can still hide an opening shift when the tail was trimmed or padded.
+    if (Math.abs(delta)>2.5 && Math.abs(delta-lag/10)>4) continue;
     let a=0,b=0,cross=0,count=0;
     for (let i=Math.max(40,-lag);i<Math.min(reference.length,dub.length-lag);i++) {
       const x=reference[i],y=dub[i+lag];
@@ -112,19 +113,20 @@ export function fingerprintOffset(reference,dub,delta) {
 
 export async function alignDubAudio(reference,voice) {
   const delta = voice.duration-reference.duration;
-  if (voice.offsetMs) return Math.abs(delta+voice.offsetMs/1000)<=5 ? voice.offsetMs : null;
   if (!Number.isFinite(delta) || Math.abs(delta)>25) return null;
+  if (voice.offsetMs) return Number.isSafeInteger(voice.offsetMs) && Math.abs(voice.offsetMs)<=25_000 &&
+    Math.abs(delta+voice.offsetMs/1000)<=5 ? voice.offsetMs : null;
   if (reference.index==null) return estimateDubOffset(delta);
-  if (Math.abs(delta)<.35) return 0;
+  if (reference.path===voice.path && reference.index===voice.index) return 0;
   const [original,dub] = await Promise.all([
     leadingSilence(reference.path,reference.index),leadingSilence(voice.path,voice.index),
   ]);
   const direct=estimateDubOffset(delta,original,dub);
-  if (direct!==null) return direct;
+  if (direct) return direct;
   const [originalEnvelope,voiceEnvelope]=await Promise.all([
     audioEnvelope(reference.path,reference.index),audioEnvelope(voice.path,voice.index),
   ]);
-  return fingerprintOffset(originalEnvelope,voiceEnvelope,delta);
+  return fingerprintOffset(originalEnvelope,voiceEnvelope,delta) ?? direct;
 }
 
 export async function validRussianAss(path) {
