@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {availableEpisodes, feedAssets, feedSettings} from './auto-dub-worker.mjs';
-import {storageLimitBytes} from './publish-multivoice.mjs';
+import {assertStorageWithinLimit,storageLimitBytes} from './publish-multivoice.mjs';
 import {nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
 import {exactMetadataMatch, matchSeasonLinks, matchStandaloneSeasonLinks, providerMetadata} from './stream-season-match.mjs';
 
@@ -58,8 +58,13 @@ test('joins RSS and JSON assets by exact IDs and episode numbers with independen
   assert.throws(() => feedAssets('<!DOCTYPE rss><rss/>',audio),/declarations/);
 });
 
-test('enables an exact nine decimal GB limit on the production bucket by default', () => {
-  assert.equal(storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted'}),9_000_000_000);
+test('caps the production media bucket at 0.85 decimal GB and rejects already over-cap usage', () => {
+  assert.equal(storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted'}),850_000_000);
+  const limit = storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted',MEDIA_MAX_STORAGE_GB:'9'});
+  assert.equal(limit,850_000_000);
+  assert.equal(storageLimitBytes({MEDIA_S3_BUCKET:'komi-self-hosted',MEDIA_MAX_STORAGE_GB:'0.5'}),500_000_000);
+  assert.doesNotThrow(() => assertStorageWithinLimit(new Map([['ready',850_000_000]]),limit));
+  assert.throws(() => assertStorageWithinLimit(new Map([['published',1_482_474_487],['other',767_827_945]]),limit),/no automatic eviction/);
   assert.equal(storageLimitBytes({MEDIA_MAX_STORAGE_GB:'0.5'}),500_000_000);
   assert.throws(() => storageLimitBytes({MEDIA_MAX_STORAGE_GB:'Infinity'}),/positive storage limit/);
 });

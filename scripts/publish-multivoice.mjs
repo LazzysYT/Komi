@@ -102,12 +102,20 @@ async function* mediaFiles(root, directory = '') {
   }
 }
 
+const managedStorageLimit = 850_000_000;
+
 export function storageLimitBytes(env) {
-  const raw = env.MEDIA_MAX_STORAGE_GB?.trim() || (env.MEDIA_S3_BUCKET === 'komi-self-hosted' ? '9' : '');
-  if (!raw) return null;
+  const managed = env.MEDIA_S3_BUCKET === 'komi-self-hosted';
+  const raw = env.MEDIA_MAX_STORAGE_GB?.trim();
+  if (!raw) return managed ? managedStorageLimit : null;
   const bytes = Math.floor(Number(raw) * 1_000_000_000);
   if (!Number.isSafeInteger(bytes) || bytes < 1) throw new Error('MEDIA_MAX_STORAGE_GB must be a positive storage limit');
-  return bytes;
+  return managed ? Math.min(bytes,managedStorageLimit) : bytes;
+}
+
+export function assertStorageWithinLimit(objects,limit) {
+  const used = [...objects.values()].reduce((total,size)=>total+size,0);
+  if (used > limit) throw new Error(`Media bucket is already over its storage cap (${used} > ${limit} bytes); no automatic eviction performed.`);
 }
 
 function createMediaClient(env) {
@@ -135,7 +143,10 @@ export async function checkMediaStorage(env) {
   const bucket = required(env,'MEDIA_S3_BUCKET');
   const client = createMediaClient(env);
   try {
-    await client.send(new ListObjectsV2Command({Bucket:bucket,MaxKeys:1}),{abortSignal:AbortSignal.timeout(15000)});
+    const limit = storageLimitBytes(env);
+    const abortSignal = AbortSignal.timeout(15000);
+    if (limit === null) await client.send(new ListObjectsV2Command({Bucket:bucket,MaxKeys:1}),{abortSignal});
+    else assertStorageWithinLimit(await listMediaObjects(client,bucket,abortSignal),limit);
   } finally {
     client.destroy();
   }
@@ -172,6 +183,7 @@ function objectStorage(env, supabase, cdn, rotateStorage, expectedMaster) {
         for (const file of [...files,'master.m3u8']) incoming += (await stat(join(root,file))).size;
         if (incoming > limit) throw new Error('This episode would exceed MEDIA_MAX_STORAGE_GB');
         const objects = await listMediaObjects(client,bucket,abortSignal);
+        if (bucket === 'komi-self-hosted') assertStorageWithinLimit(objects,limit);
         if (rotateStorage && bucket === 'komi-self-hosted') {
           await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal,keepMaster:expectedMaster},objects,incoming,limit);
         }

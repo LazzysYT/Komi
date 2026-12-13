@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '23 */2 * * *'
   workflow_dispatch:
+    inputs:
+      shikimori_id:
+        description: 'Optional: process one Shikimori title only'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -25,19 +30,23 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Require the approved R2 storage destination
+      - name: Require the approved storage destination
         env:
           MEDIA_S3_ENDPOINT: ${{ secrets.MEDIA_S3_ENDPOINT }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           MEDIA_S3_BUCKET: ${{ secrets.MEDIA_S3_BUCKET }}
         run: |
           node --input-type=module <<'NODE'
           const endpoint = URL.parse(process.env.MEDIA_S3_ENDPOINT || '');
-          const accountEndpoint = endpoint && endpoint.protocol === 'https:' &&
-            /^[a-f0-9]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname) &&
-            endpoint.pathname === '/' && !endpoint.username && !endpoint.password &&
-            !endpoint.port && !endpoint.search && !endpoint.hash;
-          if (!accountEndpoint || process.env.MEDIA_S3_BUCKET !== 'komi-self-hosted') {
-            console.error('Dub publishing stopped: expected the Cloudflare R2 account endpoint and the komi-self-hosted bucket.');
+          const safe = endpoint && endpoint.protocol === 'https:' &&
+            !endpoint.username && !endpoint.password && !endpoint.port && !endpoint.search && !endpoint.hash;
+          const r2 = safe && /^[a-f0-9]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname) &&
+            endpoint.pathname === '/';
+          const project = URL.parse(process.env.SUPABASE_URL || '')?.hostname.match(/^([a-z0-9]+)\.supabase\.co$/)?.[1];
+          const supabase = safe && project && [project + '.supabase.co', project + '.storage.supabase.co'].includes(endpoint.hostname) &&
+            ['/storage/v1/s3','/storage/v1/s3/'].includes(endpoint.pathname);
+          if ((!r2 && !supabase) || process.env.MEDIA_S3_BUCKET !== 'komi-self-hosted') {
+            console.error('Dub publishing stopped: expected this Supabase project or a Cloudflare R2 account endpoint, and the komi-self-hosted bucket.');
             process.exit(1);
           }
           NODE
@@ -46,8 +55,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg aria2
-      - run: npm run sync:dubs
+      - name: Publish the requested title or process the scheduled queue
+        run: |
+          if [[ -z "$TARGET_SHIKIMORI_ID" ]]; then
+            npm run sync:dubs
+          elif [[ "$TARGET_SHIKIMORI_ID" =~ ^[1-9][0-9]{0,9}$ ]]; then
+            npm run sync:dubs -- --shikimori-id "$TARGET_SHIKIMORI_ID" --max-episodes 1
+          else
+            echo 'Invalid Shikimori title ID.'
+            exit 1
+          fi
         env:
+          TARGET_SHIKIMORI_ID: ${{ inputs.shikimori_id }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           MEDIA_S3_ENDPOINT: ${{ secrets.MEDIA_S3_ENDPOINT }}
@@ -59,4 +78,4 @@ jobs:
           MEDIA_S3_REGION: ${{ vars.MEDIA_S3_REGION }}
           MEDIA_DUB_FEEDS: ${{ secrets.MEDIA_DUB_FEEDS }}
           MEDIA_UK_NYAA_MIRRORS: ${{ vars.MEDIA_UK_NYAA_MIRRORS || 'https://nyaa.wiki' }}
-          MEDIA_MAX_STORAGE_GB: '9'
+          MEDIA_MAX_STORAGE_GB: '0.85'
