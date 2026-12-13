@@ -44,3 +44,12 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Resolve missing episodes from approved external HLS APIs
+        if: vars.KOMI_EXTERNAL_HLS_ENABLE_WRITES == '1' && github.event.schedule != '17 3 * * *' && inputs.full_catalog != true
+        run: npm run sync:resolve-all -- --due --apply
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          KOMI_EXTERNAL_HLS_ENABLE_WRITES: '1'
+          KOMI_EXTERNAL_HLS_APIS: ${{ secrets.KOMI_EXTERNAL_HLS_APIS }}
