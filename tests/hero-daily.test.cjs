@@ -314,6 +314,12 @@ test('the SSR head preloads only the active Kyiv-day artwork before scripts and 
   const hero=output.match(new RegExp('<article[^>]*data-komi-anime-id="'+id+'"[^>]*>[^]*?<\/article>'))?.[0]||'';
   assert.ok(hero.includes('src="'+url+'"')&&hero.includes('decoding="sync"'),'SSR image and preload must use the same daily asset');
  }
+ const html=renderDailyHome(source,instant('2026-11-25T12:00:00Z'));
+ for (const name of ['komi-hero-senku.css','komi-bottom-nav.css']){
+  const style='<style data-komi-inline-css="'+name+'">';
+  assert.ok(html.includes(style));
+  assert.ok(!html.includes('<link rel="stylesheet" href="/'+name+'?'));
+ }
  assert.equal(ttl(instant('2026-11-25T21:59:59Z')),0);
  assert.equal(ttl(instant('2026-11-25T22:00:00Z')),299);
 });

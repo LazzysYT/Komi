@@ -307,7 +307,7 @@
   "outputDirectory": ".",
   "functions": {
     "api/home.js": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,komi-hero-senku.css,komi-bottom-nav.css}"
     },
     "api/home-feed.js": {
       "regions": ["fra1"]

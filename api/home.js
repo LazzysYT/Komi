@@ -8,11 +8,26 @@ let template, cached;
 function shell() {
   return template ??= fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 }
+function inlineHomeStyles(source) {
+  // These assets contain no imports or URL-relative resources. Keeping their
+  // exact cascade slots avoids two critical round trips without a style flash.
+  const critical = {
+    'komi-hero-senku.css': () => fs.readFileSync(path.join(__dirname,'..','komi-hero-senku.css'),'utf8'),
+    'komi-bottom-nav.css': () => fs.readFileSync(path.join(__dirname,'..','komi-bottom-nav.css'),'utf8'),
+  };
+  return source.replace(/<link rel="stylesheet" href="\/(komi-hero-senku\.css|komi-bottom-nav\.css)\?v=[\w.-]+">/g,(tag,name)=>{
+    try {
+      const css=critical[name]();
+      if (/<\/style|url\s*\(|@(?:charset|import|namespace)\b/i.test(css)) return tag;
+      return '<style data-komi-inline-css="'+name+'">'+css+'</style>';
+    } catch {return tag;}
+  });
+}
 function renderDailyHome(source, now=Date.now()) {
   const lead=daily.lead(now);
   const art=daily.artwork(lead);
   if (!safeArt.test(art) || !viewport.test(source)) return source;
-  const markup=source.replace(viewport,tag=>tag+
+  const markup=inlineHomeStyles(source).replace(viewport,tag=>tag+
     '\n    <link rel="preload" as="image" href="'+art+'" fetchpriority="high" referrerpolicy="no-referrer" data-komi-hero-preload>');
   return markup.replace(/<template class="komi-boot-real-hero">[\s\S]*?<\/template>/, fragment=>
     fragment.replace(new RegExp('<article\\b[^>]*data-komi-anime-id="'+lead+'"[^>]*>[\\s\\S]*?<\\/article>'), slide=>
