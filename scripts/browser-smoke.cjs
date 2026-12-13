@@ -51,7 +51,7 @@ function measureCatalogLayout() {
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.KOMI_CHROME ? {executablePath:process.env.KOMI_CHROME} : {}) });
   const results = [];
-  for (const width of [1440, 768, 390, 375]) {
+  for (const width of [1440, 768, 390, 375, 320]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));

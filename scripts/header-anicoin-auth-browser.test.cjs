@@ -92,7 +92,7 @@ test('masthead shows AniCoin only after verified auth and its own numeric wallet
    // textContent or the accessible label. At phone widths keep the compact
    // header inside the viewport without overlapping other controls.
    for(const [viewportWidth,balance] of (width<768
-    ? [[320,10355],[375,103355],[390,103355]]
+    ? [[320,10355],[320,100000],[360,100000],[375,103355],[390,103355]]
     : [[768,103355],[991,103355],[1024,10355],[1151,103355],[1440,10355],[1440,103355],[1920,103355]])){
     await page.setViewportSize({width:viewportWidth,height:844});
     await page.evaluate(()=>{window.pendingWallet=aniCoinRequest('read');});
@@ -114,8 +114,7 @@ test('masthead shows AniCoin only after verified auth and its own numeric wallet
     });
     assert.ok(state.left>=0&&state.right<=viewportWidth,`chip outside viewport at ${viewportWidth}px: ${JSON.stringify(state)}`);
     assert.deepEqual(state.conflicts,[],`chip overlaps masthead at ${viewportWidth}px: ${JSON.stringify(state)}`);
-    if(viewportWidth>=768)
-     assert.ok(!state.overflows&&state.textLeft>=state.left&&state.textRight<=state.right,
+    assert.ok(!state.overflows&&state.textLeft>=state.left&&state.textRight<=state.right,
       `clipped balance at ${viewportWidth}px: ${JSON.stringify(state)}`);
    }
 

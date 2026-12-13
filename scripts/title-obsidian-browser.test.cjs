@@ -93,7 +93,7 @@ test('standalone title keeps original art, neutral franchise and shared list con
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.locator('#komiTitleWatchAction').getByText('Продолжить с 2 серии').waitFor();
    assert.equal(await page.locator('#komiTitleWatchAction').getAttribute('href'),'/anime/'+id+'#player');
-   assert.equal(await page.locator('.komi-title-bento-cell').first().evaluate(el=>getComputedStyle(el).borderBottomColor),'rgba(255, 255, 255, 0.06)');
+   assert.deepEqual(await page.locator('.komi-title-bento-cell').first().evaluate(el=>{const s=getComputedStyle(el);return [s.borderBottomColor,s.backgroundColor,s.boxShadow.includes('inset')];}),['rgba(0, 0, 0, 0)','rgb(17, 17, 22)',true]);
    assert.equal(await page.locator('.komi-title-party').getAttribute('href'),'/?watch-party=1&title='+id);
    const current=page.locator('#komiSeoRelations [aria-current=page]');
    await current.waitFor();

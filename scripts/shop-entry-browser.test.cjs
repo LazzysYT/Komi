@@ -11,7 +11,10 @@ const promise=()=>{let resolve;const wait=new Promise(r=>{resolve=r;});return {w
 
 test('direct shop first paint, timeout and a real retry work without auth or a full anime catalog',{skip:!chromium,timeout:30000},async()=>{
  const config=JSON.parse(await fs.readFile(path.join(root,'vercel.json'),'utf8'));
- const shop=config.rewrites.find(rule=>rule.source==='/shop');
+ const shop=config.rewrites.find(rule=>rule.source==='/shop'&&!rule.has);
+ const localized=config.rewrites.find(rule=>rule.source==='/shop'&&rule.has);
+ assert.equal(localized.destination,'/uk-index.html');
+ assert.deepEqual(localized.has,[{type:'cookie',key:'komi_lang',value:'uk'}]);
  assert.equal(shop?.destination,'/index.html');
  const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');

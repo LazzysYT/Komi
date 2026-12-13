@@ -113,11 +113,11 @@
     <meta name="komi-seo-revision" content="20261128-brand-discovery">
     <meta name="google-site-verification" content="Nzv_eECGzk4WUEI3NHG6YX6nwstJ8jVuypU15341JGA">
     <meta name="theme-color" content="#09090D">
-    <meta name="komi-ui-revision" content="20261209-ssr-hydration-sync-v4-cleanup-mono13">
+    <meta name="komi-ui-revision" content="20261213-ui-dual-bento">
     <meta name="komi-turnstile-sitekey" content="">
     <meta name="komi-shop-revision" content="20261125-shop-v7">
-    <meta name="komi-profile-revision" content="20261207-profile-porcelain-bento-stable-guest-font-mono13">
-    <meta name="komi-collection-revision" content="20261208-collection-porcelain-touch-showcase-filter-integrated-ux">
+    <meta name="komi-profile-revision" content="20261213-profile-dual-bento">
+    <meta name="komi-collection-revision" content="20261213-collection-dual-bento">
     <meta name="komi-wallet-revision" content="20261207-wallet-ready-shop-price-paint">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="ru_RU">
@@ -171,9 +171,9 @@
     <script defer src="/komi-ads-loader.js?v=20261207-watch-catalog-shop-engagement"></script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
-    <link rel="stylesheet" href="/komi.production.css?v=20261209-ssr-hydration-sync-v4-cleanup-mono13">
+    <link rel="stylesheet" href="/komi.production.css?v=20261213-ui-dual-bento">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
-    <link rel="stylesheet" href="/komi-collection.css?v=20261208-collection-porcelain-touch-showcase-filter-integrated-ux" media="print" data-komi-collection-style>
+    <link rel="stylesheet" href="/komi-collection.css?v=20261213-collection-dual-bento" media="print" data-komi-collection-style>
     <link rel="stylesheet" href="/komi-shop-v5.css?v=20261207-fitting-effects-disclosure" media="print" data-komi-deferred-style="shop">
     <link rel="stylesheet" href="/komi-living-profile.css?v=20261130-illustrated-frames" media="print" data-komi-deferred-style="living">
     <link rel="stylesheet" href="/komi-shop-v6-goods.css?v=20261130-try-only" media="print" data-komi-deferred-style="cosmetics">
@@ -183,7 +183,7 @@
     <link rel="stylesheet" href="/komi-watch-shared-cards.css?v=20261211-public-card-rules">
     <link rel="stylesheet" href="/komi-watch-compact-v6.css?v=20261213-stream-voices" media="print" data-komi-deferred-style="watch">
     <link rel="stylesheet" href="/komi-hero-senku.css?v=20261209-hero-first-screen">
-    <link rel="stylesheet" href="/profile-studio.css?v=20261207-profile-porcelain-bento-stable-guest-font-mono13" media="print" data-komi-deferred-style="profile">
+    <link rel="stylesheet" href="/profile-studio.css?v=20261213-profile-dual-bento" media="print" data-komi-deferred-style="profile">
     <link rel="stylesheet" href="/komi-profile-display-v17.css?v=20261130-display" media="print" data-komi-deferred-style="display">
     <link rel="stylesheet" href="/komi-comment-design-v17.css?v=20261207-watch-comments-mono" media="print" data-komi-deferred-style="comment-design">
     <link rel="stylesheet" href="/public-info.css?v=20261203-palette">
@@ -337,7 +337,7 @@
                     <button type="button" class="komi-tools-row komi-winter-toggle" aria-pressed="false" hidden>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#snowflake"/></svg><span>Снегопад</span><span class="komi-tools-switch" aria-hidden="true"></span>
                     </button>
-                    <div id="accountExit"></div>
+                    <div class="komi-account-footer"><div id="accountExit"></div></div>
                 </div>
             </dialog>
         <nav class="komi-bottom-nav" aria-label="Основная навигация"><a href="/" data-komi-route="home" aria-current="page" aria-label="Главная"><svg class="komi-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/assets/navigation-icons.svg#house"/></svg><span>Главная</span></a>
@@ -543,8 +543,9 @@
     <div class="modal-overlay" id="watchPartyModal" aria-hidden="true" inert><div class="modal-content" style="max-width: 1000px;" id="watchPartyModalContent"></div></div>
 
     <script defer src="./player-core.js?v=20261206-title-resume"></script>
-    <link rel="stylesheet" href="./komi-locale.css?v=20261213-language-fit">
-    <script defer src="./komi-locale.js?v=20261213-language-fit"></script>
+    <link rel="stylesheet" href="/komi-locale.css?v=20261213-dual-bento">
+    <script defer src="/komi-uk.js?v=20261213-bento"></script>
+    <script defer src="/komi-locale.js?v=20261213-dual-bento"></script>
     <script defer src="./komi-stream-player.js?v=20261213-universal-rpc"></script>
     <script defer src="./player-source-preferences.js?v=20261130-stable-home"></script>
     <script defer src="./komi-genre-moods.js?v=20261207-home-genre-pills"></script>
@@ -553,11 +554,11 @@
     <script defer src="./komi-mobile-motion.js?v=20261205-obsidian"></script>
     <script defer src="./mobile-nav.js?v=20261207-layout-navigation"></script>
     <script defer src="/komi-winter.js?v=20261207-monochrome-snow"></script>
-    <script defer src="./home-discovery.js?v=20261212-winter-poster-retention-mono13"></script>
-    <script defer src="./komi-home-snapshot.js?v=20261209-v4-local-cleanup-home-catalog"></script>
+    <script defer src="./home-discovery.js?v=bento-20261213"></script>
+    <script defer src="./komi-home-snapshot.js?v=bento-20261213"></script>
     <script defer src="./komi-resume-cache.js?v=20261205-motion"></script>
     <script defer src="./komi-collect-motion.js?v=20261206-editorial-interactions"></script>
-    <script defer src="./profile-premium.js?v=20261207-profile-porcelain-bento-stable-guest-font-mono13"></script>
+    <script defer src="./profile-premium.js?v=20261213-profile-dual-bento"></script>
     <script defer src="./komi-shop-icons.js?v=20261123-shopv5"></script>
     <script defer src="./komi-premium.js?v=20261204-avatar-media"></script>
     <script defer src="./komi-ref-capture.js?v=20261121"></script>
@@ -568,18 +569,18 @@
     <script defer src="./komi-shop-reactions.js?v=20261125-shop-v7-fix1"></script>
     <script defer src="./komi-shop-catalog.js?v=20261130-profile-editions"></script>
     <script defer src="./komi-premium-store.js?v=20261130-design-v17"></script>
-    <script defer src="./komi-public-catalog-cache.js?v=20261209-v4-local-cleanup"></script>
+    <script defer src="./komi-public-catalog-cache.js?v=bento-20261213"></script>
     <script defer src="./komi-home-seed.js?v=20261125-v811-cinematic-ssr-sync-v4"></script>
     <script defer src="/komi-page-meta.js?v=20261202-site-audit"></script>
     <script defer src="./komi-collection-art.js?v=20261126-ghoul-r7"></script>
     <script defer src="./komi-collection-perks.js?v=20261130-history-only"></script>
     <script defer src="./komi-community-cinema.js?v=20261129-frame-cinema"></script>
-    <script defer src="./komi-collection.js?v=20261208-collection-porcelain-touch-showcase-filter-integrated-ux"></script>
-    <script defer src="./komi-collector-showcase.js?v=20261208-collection-porcelain-touch-showcase-filter-integrated-ux"></script>
-    <script defer src="./komi-profile-extras-loader.js?v=20261204-watch-profile-20261207-shop-effects-on-demand"></script>
+    <script defer src="./komi-collection.js?v=20261213-collection-dual-bento"></script>
+    <script defer src="./komi-collector-showcase.js?v=20261213-collection-dual-bento"></script>
+    <script defer src="./komi-profile-extras-loader.js?v=bento-20261213"></script>
     <script defer src="/komi-auth-captcha.js?v=20261128-auth-guard"></script>
     <script defer src="./home-hover-preview.js?v=20261206-home-hover"></script>
-    <script defer src="./app-main.js?v=20261213-dub-rotation-stream-player-home-catalog-mobile-idle-hero-slides-single-home-parse-hero-first-screen-ssr-hydration-sync-v4-cleanup-mono13-profile-porcelain-bento-stable-guest-font-mono13-wallet-ready-shop-price-paint-collection-porcelain-touch-showcase-filter-integrated-ux"></script>
+    <script defer src="./app-main.js?v=20261213-bento-dub-rotation-stream-player-home-catalog-mobile-idle-hero-slides-single-home-parse-hero-first-screen-ui-dual-bento-profile-dual-bento-wallet-ready-shop-price-paint-collection-dual-bento"></script>
     <script defer src="./catalog-quick-actions.js?v=20261208-home-hero-card-mono-home-catalog"></script>
     <script defer src="./hero-hd-art.js?v=20261211-editorial-scoped-mutations"></script>
     <script defer src="./komi-hero-title.js?v=20261124-v7hero"></script>
@@ -602,11 +603,11 @@
     <script defer src="./komi-shop-v3.js?v=20261207-mobile-page-size"></script>
     <script defer src="./anicoin.js?v=20261207-wallet-ready-shop-price-paint"></script>
     <script defer src="./komi-shop-social.js?v=20261129-frame-cinema-trades"></script>
-    <script defer src="./dynamic-ui-events.js?v=20261209-ssr-hydration-sync-v4-cleanup-mono13"></script>
+    <script defer src="./dynamic-ui-events.js?v=20261213-ui-dual-bento"></script>
     <script defer src="./mobile-bottom-sheets.js?v=20261207-monochrome-catalog-sheet"></script>
     <script defer src="./komi-ui-sound.js?v=20261128-collection-pack-experience"></script>
     <!-- Additive community tools; all existing scripts and handlers remain unchanged. -->
-    <script defer src="./komi-community.js?v=20261209-ssr-hydration-sync-v4-cleanup-mono13"></script>
+    <script defer src="./komi-community.js?v=20261213-ui-dual-bento"></script>
     <script defer src="./komi-anime-social.js?v=20261123-six-fixes"></script>
     <script defer src="./komi-party-quiz.js?v=20261129-chat-first"></script>
     <script defer src="./komi-watch-compact-v6.js?v=20261212-stream-player"></script>

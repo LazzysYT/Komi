@@ -45,6 +45,11 @@ try {
   pending.push({input:index,output:builtIndex});
   for(const {input,output} of pending)fs.renameSync(output,input);
   require('./build-first-paint.cjs').buildFirstPaint(root);
+  const {ukrainianPage}=require('../api/_locale');
+  for(const file of ['index','about','contacts','security','copyright','premium']){
+    const source=fs.readFileSync(path.join(root,file+'.html'),'utf8');
+    fs.writeFileSync(path.join(root,'uk-'+file+'.html'),ukrainianPage(source));
+  }
 } finally {
   for(const {output} of pending)fs.rmSync(output,{force:true});
 }

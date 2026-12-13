@@ -30,5 +30,5 @@ module.exports = function schedule(req, res) {
     return send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
   }
   page ||= schedulePage();
-  return send(res, 200, 'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
+  return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
 };

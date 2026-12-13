@@ -12,7 +12,7 @@
   const chunkKey=index=>RECORD+':'+index;
   const STRING_FIELDS=[
     'id','title','originalTitle','english','japanese','russian','englishTitle','japaneseTitle','romaji',
-    'titleEnglish','titleJapanese','titleRomaji','titleRussian','titleUkrainian','poster','banner',
+    'titleEnglish','titleJapanese','titleRomaji','titleRussian','titleUkrainian','title_ua','title_uk','titleUa','titleUk','description_ua','description_uk','desc_ua','descriptionUkrainian','poster','banner',
     'type','kind','genre','status','releaseStatus','animeStatus',
     'nextEpisodeAt','lastEpisodeAddedAt',
     'komiCardUpdatedAt','syncStatus','scheduleSource'

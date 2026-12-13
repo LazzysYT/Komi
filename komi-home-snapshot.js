@@ -35,6 +35,8 @@
     if (!validId(a)) return null;
     const card = {
       id: id(a), shikimoriId: Number(a.shikimori_id || a.shikimoriId || id(a)),
+      ...(a.title_ua||a.title_uk||a.titleUkrainian||a.titleUa||a.titleUk ? {title_ua:cleanText(a.title_ua||a.title_uk||a.titleUkrainian||a.titleUa||a.titleUk,240)} : {}),
+      ...(a.description_ua||a.description_uk||a.desc_ua||a.descriptionUkrainian ? {description_ua:cleanText(a.description_ua||a.description_uk||a.desc_ua||a.descriptionUkrainian,1800)} : {}),
       title: cleanText(a.title, 240), originalTitle: cleanText(a.originalTitle, 240),
       poster: normalizePoster(a.poster), banner: normalizePoster(a.banner),
       year: cleanText(a.year, 8), type: cleanText(a.type, 24),

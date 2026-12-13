@@ -194,6 +194,18 @@
     }
   ],
   "rewrites": [
+    {"source":"/","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/profile","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/partners","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/shop","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/collection","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/packs","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/index.html","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-index.html"},
+    {"source":"/about","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-about.html"},
+    {"source":"/contacts","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-contacts.html"},
+    {"source":"/security","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-security.html"},
+    {"source":"/copyright","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-copyright.html"},
+    {"source":"/premium.html","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-premium.html"},
     {
       "source": "/episode-stills/map/:shard([0-9]+)/:id([0-9]+).json",
       "destination": "https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@main/data/mappings/mal/:shard/:id.json"

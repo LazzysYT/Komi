@@ -85,9 +85,31 @@ function repaint(v){
   heading.append(button);
  }
  v.node.append(heading);
- if(v.cards.length){
-  const grid=element('div','kcs-grid');grid.append(...v.cards.map(visual));v.node.append(grid);
-  filters(v.node,grid,v.cards);
+ if(!v.failed&&(v.cards.length||v.isMe)){
+  const grid=element('div','kcs-grid');
+  grid.append(...v.cards.map(visual));
+  // Only the three server-confirmed pins are public. Extra tiles preview
+  // unlocked cards on this device after the owner has opened the picker.
+  if(v.isMe){
+   const extras=(v.owned||[]).filter(c=>!v.cards.some(pin=>key(pin)===key(c))).slice(0,2);
+   for(let i=v.cards.length;i<5;i++){
+    const extra=i>=limit&&extras[i-limit];
+    const add=element('button','profile-empty-slot','+');
+    add.type='button';
+    add.setAttribute('aria-label','Выбрать персонажа');
+    if(extra){
+     const tile=visual(extra);
+     tile.classList.replace('kcs-tile','kcs-owner-preview');
+     tile.title='Только для вас';
+     grid.append(tile);
+    }else{
+     add.addEventListener('click',()=>openEditor(v,add));
+     grid.append(add);
+    }
+   }
+  }
+  v.node.append(grid);
+  if(v.cards.length)filters(v.node,grid,v.cards);
  }else if(v.failed)v.node.append(element('p','kcs-muted','Не удалось загрузить витрину.'));
  const status=element('p','kcs-feedback',v.note||'');status.setAttribute('role','status');v.node.append(status);
 }
@@ -121,6 +143,7 @@ async function openEditor(v,trigger){
  try{
   [owned,current]=await Promise.all([ownCards(v),rpc(v,'komi_collection_showcase_read',{p_profile_id:v.viewer})]);
   if(!valid())return;
+  v.owned=owned;
   const keys=new Set(owned.map(key));
   selected=normalize(current).filter(c=>keys.has(key(c)));
  }catch{

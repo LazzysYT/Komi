@@ -116,7 +116,7 @@ function medalGallery(node,data,uid){
  controls.append(button('Обновить',async()=>{try{const next=await read(uid,true);if(active(node,uid))medalGallery(node,next,uid);}catch(e){if(active(node,uid))status.textContent=e.message;}}));
  node.append(controls,grid,status);draw();
 }
-function pinnedMedal(node,id,showLink){
+function pinnedMedal(node,id,showLink,owned){
  const medal=medalById.get(id);
  node.hidden=!medal&&!showLink;
  node.replaceChildren();
@@ -130,6 +130,19 @@ function pinnedMedal(node,id,showLink){
   featured.dataset.rarity=medal.rarity;
   featured.append(medalImage(medal),el('strong','',medal.label),el('span','kpe-rarity',cat.rarities[medal.rarity]));
   node.append(featured);
+ }
+ if(owned){
+  const row=el('div','profile-medal-slots');
+  const list=cat.medals.filter(m=>owned.has(m.id)&&m.id!==id);
+  for(let i=0;i<5;i++){
+   const item=i===0&&medal?medal:list[i-(medal?1:0)];
+   const slot=button('+',()=>document.querySelector('[data-profile-tab="achievements"]')?.click());
+   slot.className='profile-empty-slot';
+   slot.setAttribute('aria-label',item?item.label:'Выбрать медаль');
+   if(item){slot.replaceChildren(medalImage(item));slot.title=item.label;}
+   row.append(slot);
+  }
+  node.append(row);
  }
 }
 async function compress(file,max){
@@ -199,7 +212,7 @@ async function mountProfile(profile,opts){
   try{const data=await read(uid);if(!active(profile,uid))return;
    if(medals){
     if(opts.full){medals.hidden=false;medalGallery(medals,data,uid);}
-    else pinnedMedal(medals,data.appearance.medal_id,true);
+    else pinnedMedal(medals,data.appearance.medal_id,true,data.medals);
    }
    if(settings)editor(settings,data,uid,opts.avatar,opts.name,profile);
   }catch{for(const n of [medals,settings])if(n&&active(n,uid)){n.hidden=false;n.replaceChildren(el('p','kpe-notice','Расширенное оформление пока недоступно.'),button('Повторить',()=>mountProfile(profile,opts)));}}

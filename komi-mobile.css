@@ -324,7 +324,7 @@ body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is(a,button):i
 body > .komi-standalone-header .komi-journey-nav > a[aria-current="page"] {
   color: var(--layout-ink) !important;
   background: var(--layout-active) !important;
-  box-shadow: inset 2px 0 var(--layout-ink) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06) !important;
 }
 body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is(a,button):not([aria-current],[aria-pressed="true"]):hover,
 body > .komi-standalone-header .komi-journey-nav > a:not([aria-current]):hover {

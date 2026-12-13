@@ -37,7 +37,7 @@ function ensure(){
  if(loaded)return Promise.resolve(loaded);
  if(!pending)pending=(async()=>{
   if(!catalogLoaded){await loadScript('/komi-profile-extras-catalog.js?v=20261130-mini-card-effects');catalogLoaded=!!root.KomiExtrasCatalog;if(!catalogLoaded)throw Error('Catalog missing');}
-  await loadScript('/komi-profile-extras.js?v=20261207-shop-effects-on-demand');
+  await loadScript('/komi-profile-extras.js?v=bento-20261213');
   const api=root.KomiProfileExtras;if(!api||api===proxy||typeof api.mountProfile!=='function')throw Error('Profile extras missing');
   loaded=api;if(config)api.configure(config);return api;
  })().catch(e=>{root.KomiProfileExtras=proxy;throw e;}).finally(()=>{pending=null;});

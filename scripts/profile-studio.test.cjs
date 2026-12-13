@@ -67,7 +67,7 @@ test('owner overview preserves private resume, settings, music, cover, wallet, f
  const f=fixture();const h=f.html();
  assert.ok(h.indexOf('Разделы профиля') < h.indexOf('Недавнее'));
  assert.ok(h.indexOf('Любимые аниме')<h.indexOf('Недавнее'));
- assert.ok(h.indexOf('Недавнее')<h.indexOf('Мои списки'));
+ assert.ok(h.indexOf('Недавнее')<h.indexOf('Статистика списков'));
  for (const hook of ['profile-settings','data-komi-privacy-panel','data-komi-profile-music','data-profile-share','data-profile-balance','data-profile-resume="1"','data-komi-shop-showcase','data-profile-jump="activity"','data-profile-tab="activity"']) assert.ok(h.includes(hook),hook);
  assert.doesNotMatch(h,/data-profile-resume="2"|data-komi-daily-activity|data-komi-quest-rewards/);
  const tab=f.navigationButtons().find(button=>button.dataset.profileTab==='activity');

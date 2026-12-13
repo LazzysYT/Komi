@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.KOMI_PLAYWRIGHT||'playwright');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-const css=['komi.production.css','profile-premium-mono.css','profile-studio.css'].map(read).join('\n');
+const css=['komi.production.css','profile-premium-mono.css','profile-studio.css','komi-locale.css'].map(read).join('\n');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
  try{
@@ -22,7 +22,14 @@ const css=['komi.production.css','profile-premium-mono.css','profile-studio.css'
     const rows=[...document.querySelectorAll('.profile-list-shortcut')].map(b=>b.getBoundingClientRect());
     return {wide:Math.abs(lists.top-genres.top)<3,rows:rows.every((row,i)=>i===0||row.top>=rows[i-1].bottom),doc:document.documentElement.scrollWidth,first:rows[0].height};
    });
-   assert.equal(result.wide,width>1050,JSON.stringify(result));
+   assert.equal(result.wide,false,JSON.stringify(result));
+   const columns=await page.evaluate(()=>{
+     const box=s=>document.querySelector(s).getBoundingClientRect();
+     const lists=box('.profile-stats-widget'), activity=box('.profile-activity-shortcut');
+     return {side:activity.left>=lists.right,slots:document.querySelectorAll('.profile-favorites .profile-empty-slot').length};
+   });
+   assert.equal(columns.side,width>=1000);
+   assert.equal(columns.slots,5);
    assert.ok(result.rows&&result.doc<=width+1,JSON.stringify({width,...result}));
    if(width<=767)assert.ok(result.first>=44);
    await page.getByRole('button',{name:/Отложено: 3/}).focus();
