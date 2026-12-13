@@ -362,6 +362,7 @@ async function testSeparateVoices(local) {
     await page.waitForFunction(()=>document.querySelector('#komiNativeStream video')?.duration>15);
     const before=await video.elementHandle();
     await video.evaluate(v=>{v.pause();v.currentTime=7;});
+    await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v?.paused&&!v.seeking&&Math.abs(v.currentTime-7)<0.4;});
     await scope.locator('.anime-icon-button').filter({has:page.locator('.anime-icon--settings')}).click();
     const select=scope.locator('select').filter({has:page.locator('option',{hasText:'Amanogawa'})});
     const swapTo=(name)=>page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/'+name+'.m3u8')&&r.ok());
@@ -378,6 +379,13 @@ async function testSeparateVoices(local) {
     await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v&&!v.paused&&!v.seeking&&v.readyState>=2&&v.currentTime>=6.7&&v.currentTime<10;});
     assert.ok(await video.evaluate((v,old)=>v===old,before));
     console.log((usingWebKit?'WebKit':'Chromium')+': separate UA/RU HLS preserves video element, seek position, paused and playing state');
+  }catch(error){
+    console.error('Separate HLS state:',await page.locator('#komiNativeStream video').evaluate(v=>({
+      source:new URL(v.currentSrc,location.href).pathname, time:v.currentTime, duration:v.duration,
+      paused:v.paused,seeking:v.seeking, ready:v.readyState, network:v.networkState,error:v.error?.code,
+      seekable:Array.from({length:v.seekable.length},(_,i)=>[v.seekable.start(i),v.seekable.end(i)]),
+    }),null,{timeout:2000}).catch(()=>null));
+    throw error;
   }finally{await page.close();}
 }
 

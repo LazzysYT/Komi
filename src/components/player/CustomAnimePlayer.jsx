@@ -283,21 +283,32 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       video.addEventListener('leavepictureinpicture',()=>setPip(false),{signal});
       video.addEventListener('webkitpresentationmodechanged',()=>setPip(video.webkitPresentationMode==='picture-in-picture'),{signal});
 
+      function restoreMediaPosition() {
+        const swap=changingMedia.current;
+        if (!swap || video.readyState < 1 || !Number.isFinite(video.duration)) return;
+        const queued=commands.current.seek;
+        const target=Math.max(0,Math.min(queued?.value ?? swap.time,video.duration-0.05));
+        // WebKit can expose metadata before the new HLS timeline is seekable.
+        if (swap.native && target > 0 && !Array.from({length:video.seekable.length},(_,index)=>index)
+          .some(index=>target>=video.seekable.start(index) && target<=video.seekable.end(index))) return;
+        changingMedia.current=null;
+        initialized.current=true;
+        delete commands.current.seek;
+        seekTo(target,{silent:true});
+        if (swap.play) void play({silent:true});
+        else if (!video.paused) pause({silent:true});
+      }
+
+      for (const event of ['loadeddata','progress','canplay','durationchange']) {
+        video.addEventListener(event,restoreMediaPosition,{signal});
+      }
       video.addEventListener('loadedmetadata', () => {
         if (!Number.isFinite(video.duration)) return;
         setDuration(video.duration);
         setPipAvailable(Boolean(document.pictureInPictureEnabled && video.requestPictureInPicture ||
           video.webkitSupportsPresentationMode?.('picture-in-picture')));
-        const swap=changingMedia.current;
-        if(swap){
-          changingMedia.current=null;
-          initialized.current=true;
-          const queued=commands.current.seek;
-          delete commands.current.seek;
-          const desired=queued?.value ?? swap.time;
-          seekTo(Math.min(desired,Math.max(0,video.duration-0.05)), {silent:true});
-          if(swap.play) void play({silent:true});
-          else if(!video.paused) pause({silent:true});
+        if (changingMedia.current) {
+          restoreMediaPosition();
           return;
         }
         if (initialized.current) return;
@@ -368,6 +379,11 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const supportsMse = Hls.isSupported();
       if (nativeHls && (appleMobile || !supportsMse)) {
+        if (changingMedia.current) {
+          changingMedia.current.native=true;
+          // A paused switch still needs to load the frame at the restored position.
+          video.preload='auto';
+        }
         loadNativeHls(video, url);
       } else if (supportsMse) {
         hls = new Hls({ capLevelToPlayerSize: false });
