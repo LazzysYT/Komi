@@ -227,6 +227,8 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     readAudio.current = updateAudio;
 
     function loadNativeHls(video, url) {
+      // Metadata alone may omit alternate audio until WebKit buffers media.
+      if (voices.length > 1) video.preload = 'auto';
       function discoverAudio() {
         if (video.audioTracks !== nativeAudio) {
           nativeAudio = video.audioTracks;
@@ -468,6 +470,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
     const attempts = audioAttempts.current.get(stage) || 0;
     if (attempts>=3) return;
     const timer=setTimeout(()=>{
+      if (manualAudio.current) return;
       audioAttempts.current.set(stage,attempts+1);
       selectAudio(match.id,false);
     },audio.native ? 75 : 0);

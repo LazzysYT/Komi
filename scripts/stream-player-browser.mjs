@@ -141,7 +141,8 @@ async function openPage(local, width, user = null) {
       from(table) {
         let related = false;
         const query = { then: resolve => Promise.resolve({data:table === 'anime_episodes' ?
-          [related ? {...stream,id:'fixture-season-2',anime_id:titleId+1,shikimori_id:titleId+1} : stream] :
+          [related ? {...stream,id:'fixture-season-2',anime_id:titleId+1,shikimori_id:titleId+1,
+            master_m3u8_url:stream.master_m3u8_url+'?season=2'} : stream] :
           table === 'stream_season_links' ? [{season_number:1,stream_anime_id:titleId},{season_number:2,stream_anime_id:titleId+1}] : []
         }).then(resolve) };
         for (const method of ['select', 'or', 'not', 'order', 'abortSignal', 'eq', 'limit', 'maybeSingle']) query[method] = () => query;
@@ -225,6 +226,8 @@ async function testWatchPage(local, width) {
     await page.evaluate(() => window.openPlayerTestEpisode(0, 2));
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
     assert.match(await page.locator('.komi-player-heading').innerText(), /Сезон 2/);
+    if (native && await video.evaluate(element => element.audioTracks.length===0))
+      await player.locator('.anime-player__center').click();
     try {
       await player.locator('.anime-player__studio').filter({hasText:'UA · Amanogawa'}).waitFor();
     } catch (error) {
