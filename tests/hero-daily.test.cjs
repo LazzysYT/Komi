@@ -300,3 +300,20 @@ test('cosmetics promote on shop/profile and homepage intent while home motion ac
  f.scope.komiActivateHomeBaseStyles();
  assert.equal(cosmetics.media,'all','Warm off-route sheets apply with the full base on intent');
 });
+
+test('the SSR head preloads only the active Kyiv-day artwork before scripts and styles',()=>{
+ const {renderDailyHome,ttl}=require('../api/home');
+ const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ for(let offset=0;offset<5;offset++){
+  const now=instant('2026-11-25T12:00:00Z')+offset*86400000;
+  const id=lead(now),url=artwork(id),output=renderDailyHome(source,now);
+  const hints=[...output.matchAll(/<link rel="preload" as="image" href="([^"]+)" fetchpriority="high"[^>]*data-komi-hero-preload>/g)];
+  assert.equal(hints.length,1);
+  assert.equal(hints[0][1],url);
+  assert.ok(hints[0].index<output.indexOf('<style'));
+  const hero=output.match(new RegExp('<article[^>]*data-komi-anime-id="'+id+'"[^>]*>[^]*?<\/article>'))?.[0]||'';
+  assert.ok(hero.includes('src="'+url+'"')&&hero.includes('decoding="sync"'),'SSR image and preload must use the same daily asset');
+ }
+ assert.equal(ttl(instant('2026-11-25T21:59:59Z')),0);
+ assert.equal(ttl(instant('2026-11-25T22:00:00Z')),299);
+});

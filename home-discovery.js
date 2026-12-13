@@ -588,7 +588,7 @@
       if (image && nextImage) {
         const imageSource = node => node.dataset.komiHeroDeferredSrc || node.getAttribute('src');
         attributes(image, nextImage, (ready || imageSource(image) === imageSource(nextImage))
-          ? ['src','loading','fetchpriority','data-komi-hero-deferred-src'] : []);
+          ? ['src','loading','fetchpriority','decoding','data-komi-hero-deferred-src'] : []);
       }
     });
     const controls = existing.querySelector('.komi-hub-carousel-controls');

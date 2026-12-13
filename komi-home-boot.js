@@ -397,7 +397,8 @@
     const nativeBanner = /^https:\/\/s[34]\.anilist\.co\/file\/anilistcdn\/media\/anime\/banner\/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp|avif)$/i;
     const bundledDaily = daily && src === daily.artwork(daily.first) &&
       /^\/assets\/hero\/daily\/[1-9]\d{0,11}-[A-Za-z0-9]+\.webp$/.test(src);
-    if (src && (src.startsWith('https://wsrv.nl/?url=') || nativeBanner.test(src) ||
+    const serverHint = document.querySelector('link[data-komi-hero-preload]');
+    if (serverHint?.getAttribute('href') !== src && src && (src.startsWith('https://wsrv.nl/?url=') || nativeBanner.test(src) ||
         bundledDaily)) {
       const preload = document.createElement('link');
       preload.rel = 'preload'; preload.as = 'image'; preload.href = src;
@@ -524,7 +525,8 @@
         image.height = 720;
         image.loading = 'eager';
         image.fetchPriority = 'high';
-        image.src = src;
+        image.decoding = 'sync';
+        if (image.getAttribute('src') !== src) image.src = src;
         firstImage.image = image;
         slide.classList.add('komi-art-ready');
       } else {

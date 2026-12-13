@@ -195,6 +195,10 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/home"
+    },
+    {
       "source": "/episode-stills/map/:shard([0-9]+)/:id([0-9]+).json",
       "destination": "https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@main/data/mappings/mal/:shard/:id.json"
     },
@@ -302,6 +306,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".",
   "functions": {
+    "api/home.js": {
+      "includeFiles": "index.html"
+    },
     "api/home-feed.js": {
       "regions": ["fra1"]
     },

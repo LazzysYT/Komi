@@ -2,7 +2,7 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
-import gzip, io, os
+import gzip, io, os, subprocess
 from functools import lru_cache
 
 @lru_cache(maxsize=32)
@@ -44,6 +44,18 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if urlsplit(self.path).path == '/' and HOME_HTML:
+            is_gzip = 'gzip' in self.headers.get('Accept-Encoding', '').lower()
+            data = HOME_GZIP if is_gzip else HOME_HTML
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            if is_gzip:
+                self.send_header('Content-Encoding', 'gzip')
+                self.send_header('Vary', 'Accept-Encoding')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         super().do_GET()
 
     def send_head(self):
@@ -63,5 +75,9 @@ class Handler(SimpleHTTPRequestHandler):
             return io.BytesIO(data)
         return super().send_head()
 
+HOME_HTML = b''
+HOME_GZIP = b''
 if __name__ == '__main__':
+    HOME_HTML = subprocess.check_output(['node', 'api/home.js'])
+    HOME_GZIP = gzip.compress(HOME_HTML, compresslevel=6, mtime=0)
     ThreadingHTTPServer(('127.0.0.1',8765),Handler).serve_forever()
