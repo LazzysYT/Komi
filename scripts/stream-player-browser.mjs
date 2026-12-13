@@ -44,7 +44,9 @@ async function generateMedia() {
   await buildMultiVoiceHls({ videoPath: video, voices, outputDir: hls });
   const fullMaster=await readFile(join(hls,'master.m3u8'),'utf8');
   const alternative=fullMaster.split('\n').filter(line=>!line.startsWith('#EXT-X-MEDIA:') || line.includes('LANGUAGE="uk"'))
-    .map(line=>line.includes('LANGUAGE="uk"')?line.replace('DEFAULT=NO','DEFAULT=YES'):line).join('\n');
+    // HLS requires AUTOSELECT=YES whenever DEFAULT=YES (RFC 8216, §4.3.4.1).
+    .map(line=>line.startsWith('#EXT-X-MEDIA:') && line.includes('LANGUAGE="uk"')
+      ? line.replace('DEFAULT=NO','DEFAULT=YES').replace('AUTOSELECT=NO','AUTOSELECT=YES') : line).join('\n');
   await writeFile(join(hls,'alternate.m3u8'),alternative);
   await writeFile(join(hls, 'sample.ass'), `[Script Info]
 ScriptType: v4.00+
