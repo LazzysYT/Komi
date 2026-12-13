@@ -25,6 +25,22 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Require the approved R2 storage destination
+        env:
+          MEDIA_S3_ENDPOINT: ${{ secrets.MEDIA_S3_ENDPOINT }}
+          MEDIA_S3_BUCKET: ${{ secrets.MEDIA_S3_BUCKET }}
+        run: |
+          node --input-type=module <<'NODE'
+          const endpoint = URL.parse(process.env.MEDIA_S3_ENDPOINT || '');
+          const accountEndpoint = endpoint && endpoint.protocol === 'https:' &&
+            /^[a-f0-9]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com$/.test(endpoint.hostname) &&
+            endpoint.pathname === '/' && !endpoint.username && !endpoint.password &&
+            !endpoint.port && !endpoint.search && !endpoint.hash;
+          if (!accountEndpoint || process.env.MEDIA_S3_BUCKET !== 'komi-self-hosted') {
+            console.error('Dub publishing stopped: expected the Cloudflare R2 account endpoint and the komi-self-hosted bucket.');
+            process.exit(1);
+          }
+          NODE
       - run: npm ci
       - name: Install FFmpeg and the torrent client
         run: |
