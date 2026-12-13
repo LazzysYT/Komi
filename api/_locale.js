@@ -4,8 +4,8 @@ const {translate,attributes}=require('../komi-locale');
 
 // Apply translations only to text and presentation attributes. Retain byte
 // positions of script bodies, templates, routes, data keys and inline hashes.
-function ukrainianPage(page) {
-  const {parse}=require('parse5');
+async function ukrainianPage(page) {
+  const {parse}=await import('parse5');
   const doc=parse(page,{sourceCodeLocationInfo:true,scriptingEnabled:false});
   const edits=[];
   function walk(node) {
@@ -47,15 +47,16 @@ function ukrainianPage(page) {
   }
   return (result+page.slice(offset)).replace('<html lang="ru"','<html lang="uk"');
 }
-function sendPage(req,res,status,type,page){
+async function sendPage(req,res,status,type,page){
   const uk=/(?:^|;\s*)komi_lang=uk(?:;|$)/.test(req.headers?.cookie||'');
   res.setHeader('Vary','Cookie');
   if(!uk)return send(res,status,type,page);
+  const localized=page?await ukrainianPage(page):'';
   res.statusCode=status;
   res.setHeader('Content-Type',type);
   res.setHeader('Content-Language','uk');
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.end(page?ukrainianPage(page):'');
+  res.end(localized);
 }
 module.exports={ukrainianPage,sendPage};

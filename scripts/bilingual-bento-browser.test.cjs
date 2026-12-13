@@ -10,7 +10,23 @@ const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const origin='https://bilingual.test';
 
-test('localized SSR escapes catalog fields and keeps controls, scripts and cookies isolated',()=>{
+test('static entry points choose the Ukrainian shell before file routing and retain query parameters',()=>{
+  const code=require('esbuild').transformSync(fs.readFileSync(path.join(root,'middleware.ts'),'utf8'),{loader:'ts',format:'cjs'}).code;
+  const mod={exports:{}};
+  require('node:vm').runInNewContext(code,{URL,require,module:mod});
+  const {default:route,config}=mod.exports;
+  for(const entry of ['/','/index.html','/premium.html']){
+    assert.ok(config.matcher.includes(entry));
+    const url=origin+entry+'?watch-party=1';
+    const expected=origin+(entry==='/'?'/uk-index.html':'/uk-'+entry.slice(1))+'?watch-party=1';
+    for(const cookie of ['komi_lang=ru','other_komi_lang=uk','a=1; komi_lang=uk']){
+      const response=route(new Request(url,{headers:{cookie}}));
+      assert.equal(response.headers.get('x-middleware-rewrite'),cookie.startsWith('a=')?expected:null);
+    }
+  }
+});
+
+test('localized SSR escapes catalog fields and keeps controls, scripts and cookies isolated',async()=>{
   assert.equal(translate('2026 · Сериал · 19 сер.'),'2026 · Серіал · 19 сер.');
   assert.equal(media({title_ua:' Назва ',description_ua:'Опис'}).title,'Назва');
   assert.equal(media({title_ua:null,title:'Русский'}).title,'');
@@ -19,7 +35,7 @@ test('localized SSR escapes catalog fields and keeps controls, scripts and cooki
   for(const lang of ['ru','uk']){
     const headers={};
     let out;
-    sendPage({headers:{cookie:'other=uk; komi_lang='+lang}},{setHeader:(k,v)=>headers[k]=v,end:s=>out=s},200,'text/html',source);
+    await sendPage({headers:{cookie:'other=uk; komi_lang='+lang}},{setHeader:(k,v)=>headers[k]=v,end:s=>out=s},200,'text/html',source);
     assert.equal(headers.Vary,'Cookie');
     if(lang==='ru'){assert.equal(out,source);continue;}
     assert.equal(headers['Cache-Control'],'private, no-store');
@@ -33,7 +49,7 @@ test('localized SSR escapes catalog fields and keeps controls, scripts and cooki
 test('RU/UA switching, six-digit wallet, full admin menu and five favorite slots',{timeout:90000},async()=>{
   const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME||undefined});
   try{
-    const translated=ukrainianPage(html);
+    const translated=await ukrainianPage(html);
     for(const width of [320,375,1440]){
       const page=await browser.newPage({viewport:{width,height:720},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);

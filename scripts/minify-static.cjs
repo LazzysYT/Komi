@@ -10,6 +10,7 @@ const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const names=['komi.production.css','app-main.js','komi-home-boot.js','komi-ads-loader.js','komi-watch-compact-v6.css','komi-hero-senku.css','komi-icon-rail.css','komi-pill-system.css','home-discovery.js','home-release-shelves.js','komi-home-seed.js','komi-living-profile.css','komi-shop-catalog.js','komi-shop-v3.js','komi-profile-extras-loader.js','komi-profile-extras.js','komi-profile-extras-catalog.js'];
 const pending=[];
+async function build(){
 try {
   const startup=require('./build-startup.cjs').prepareStartup(root);
   for(const name of [...names,startup.name]){
@@ -48,8 +49,10 @@ try {
   const {ukrainianPage}=require('../api/_locale');
   for(const file of ['index','about','contacts','security','copyright','premium']){
     const source=fs.readFileSync(path.join(root,file+'.html'),'utf8');
-    fs.writeFileSync(path.join(root,'uk-'+file+'.html'),ukrainianPage(source));
+    fs.writeFileSync(path.join(root,'uk-'+file+'.html'),await ukrainianPage(source));
   }
 } finally {
   for(const {output} of pending)fs.rmSync(output,{force:true});
 }
+}
+build().catch(error=>{console.error(error);process.exitCode=1;});
