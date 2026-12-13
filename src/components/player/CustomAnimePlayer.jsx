@@ -283,14 +283,40 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       video.addEventListener('leavepictureinpicture',()=>setPip(false),{signal});
       video.addEventListener('webkitpresentationmodechanged',()=>setPip(video.webkitPresentationMode==='picture-in-picture'),{signal});
 
-      function restoreMediaPosition() {
+      function finishMediaSwitch(swap) {
+        changingMedia.current=null;
+        initialized.current=true;
+        setTime(video.currentTime);
+        if (swap.play) void play({silent:true});
+        else if (!video.paused) pause({silent:true});
+      }
+
+      function restoreMediaPosition(event) {
         const swap=changingMedia.current;
         if (!swap || video.readyState < 1 || !Number.isFinite(video.duration)) return;
+        if (swap.nativePaused) {
+          if (event?.type === 'canplay') swap.canplay=true;
+          if (!swap.canplay || !video.seekable.length || swap.checkSeek || video.seeking) return;
+        }
         const queued=commands.current.seek;
         const target=Math.max(0,Math.min(queued?.value ?? swap.time,video.duration-0.05));
-        // WebKit can expose metadata before the new HLS timeline is seekable.
+        // Native HLS metadata can arrive before the replacement timeline can seek.
         if (swap.native && target > 0 && !Array.from({length:video.seekable.length},(_,index)=>index)
           .some(index=>target>=video.seekable.start(index) && target<=video.seekable.end(index))) return;
+
+        if (swap.nativePaused) {
+          swap.time=target;
+          delete commands.current.seek;
+          if (Math.abs(video.currentTime-target)<0.015) {
+            finishMediaSwitch(swap);
+          } else {
+            swap.checkSeek=true;
+            swap.attempts=(swap.attempts ?? 0)+1;
+            video.currentTime=target;
+          }
+          return;
+        }
+
         changingMedia.current=null;
         initialized.current=true;
         delete commands.current.seek;
@@ -338,8 +364,25 @@ const StreamPlayer = forwardRef(function StreamPlayer({
         suppressed.current.pause = false;
         saveProgress(true);
       }, { signal });
-      video.addEventListener('seeking', () => setTime(video.currentTime), { signal });
+      video.addEventListener('seeking', () => {
+        if (!changingMedia.current) setTime(video.currentTime);
+      }, { signal });
       video.addEventListener('seeked', () => {
+        const swap=changingMedia.current;
+        if (swap?.nativePaused) {
+          if (!swap.checkSeek) return;
+          swap.checkSeek=false;
+          if (commands.current.seek) {
+            swap.attempts=0;
+            restoreMediaPosition();
+          } else if (Math.abs(video.currentTime-swap.time)<=0.25 || swap.attempts>=3) {
+            finishMediaSwitch(swap);
+          } else {
+            // Safari can acknowledge the seek while still reporting time zero.
+            restoreMediaPosition();
+          }
+          return;
+        }
         setTime(video.currentTime);
         const target = suppressed.current.seek;
         suppressed.current.seek = undefined;
@@ -381,6 +424,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       if (nativeHls && (appleMobile || !supportsMse)) {
         if (changingMedia.current) {
           changingMedia.current.native=true;
+          changingMedia.current.nativePaused=!changingMedia.current.play;
           // A paused switch still needs to load the frame at the restored position.
           video.preload='auto';
         }
