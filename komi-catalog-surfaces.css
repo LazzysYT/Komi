@@ -776,6 +776,202 @@ body #mainContainer .komi-journey-library .komi-journey-resume-art progress::-we
 body #komiQuickAccess #accountExit > button {white-space:nowrap}
 @media(min-width:769px) {
   /* Reserve only the visible row of filters while the catalog hydrates. */
-  #mainContainer #catalog[data-komi-ssr-catalog] .komi-catalog-basic > .form-group {min-height:79px!important}
   #mainContainer #catalog[data-komi-ssr-catalog] .komi-catalog-basic > :nth-child(n+5) {display:none!important}
+}
+
+/* Keep the browsing palette local to the storefront. Layered important
+   declarations take precedence over the older route-specific overrides. */
+@layer komi-glass {
+  :root {
+    --browse-canvas: #09090d;
+    --browse-panel: #111116;
+    --browse-hover: #181820;
+    --browse-muted: #a1a1aa;
+    --browse-glass: rgb(12 12 16 / .8);
+    --browse-light: inset 0 1px 0 rgb(255 255 255 / .07);
+  }
+
+  body:has(#mainContainer :is(.komi-home-storefront, #catalog, #profile)),
+  #mainContainer :is(.komi-home-storefront, #catalog, #profile, .komi-home-hero, #heroSlider) {
+    background-color: var(--browse-canvas) !important;
+  }
+  :is(.komi-home-shelf, .komi-home-hero, .profile-name-row) h2,
+  .komi-home-hero .komi-hub-title-text a, #komiFullCatalogTitle {
+    letter-spacing: -.03em !important;
+  }
+  #komiSearchTrigger kbd, #komiCatalogCount, .komi-poster-card .komi-discovery-copy small,
+  #profile .profile-badge-item, .komi-home-hero .hero-meta {
+    color: var(--browse-muted) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  #komiQuickAccess .komi-hub-tools-panel, .komi-home-hero-resume {
+    background: var(--browse-glass) !important;
+    backdrop-filter: blur(24px) !important;
+    border-color: rgb(255 255 255 / .06) !important;
+  }
+  #komiQuickAccess .komi-hub-tools-panel, .komi-home-hero-resume {
+    box-shadow: var(--browse-light), 0 16px 42px #0005 !important;
+  }
+  .komi-top-account, .komi-top-account :is(.komi-top-control, .komi-top-social),
+  #komiQuickAccess .komi-tools-row {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .komi-top-account .komi-top-control:is(:hover, [aria-expanded=true]),
+  #komiQuickAccess .komi-tools-row:is(:hover, :focus-visible),
+  #profile .komi-profile-insights > :is(button,a):hover {
+    background: var(--browse-hover) !important;
+    box-shadow: var(--browse-light) !important;
+  }
+  #komiHeaderAniCoin, #komiHeaderAniCoinValue {
+    flex: none !important;
+    width: max-content !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  @media (max-width: 360px) {
+    #komiHeaderAniCoin, #komiHeaderAniCoinValue { font-size: 12px !important; }
+    #komiHeaderAniCoin { padding-inline: 2px !important; }
+  }
+
+  .komi-home-hero .hero-slide::before {
+    background:
+      linear-gradient(0deg, #09090d, #09090df2 4%, #09090d99 19%, #09090d30 38%, transparent 57%),
+      linear-gradient(90deg, #09090df2, #09090dce 21%, #09090d73 45%, #09090d18 72%, transparent) !important;
+  }
+  @media (max-width: 768px) {
+    .komi-home-hero .hero-slide::before {
+      background: linear-gradient(0deg, #09090d, #09090df5 16%, #09090dc9 36%, #09090d40 62%, transparent 84%) !important;
+    }
+  }
+  .komi-home-hero .hero-meta > span, #profile .profile-badge-item {
+    background: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--browse-muted) !important;
+  }
+  .komi-home-hero .hero-meta > span + span::before,
+  #profile .profile-badge-item:not([hidden]) ~ .profile-badge-item::before {
+    content: "·";
+    margin-inline-end: .55em;
+  }
+  .komi-home-hero .hero-buttons :is(.komi-hub-play, .komi-hub-info, .komi-hero-party) {
+    border-radius: 999px !important;
+    border-color: transparent !important;
+    box-shadow: var(--browse-light) !important;
+  }
+  .komi-home-hero .komi-hub-play {
+    background: white !important;
+    color: #09090d !important;
+  }
+  .komi-home-hero .komi-hub-play:hover { box-shadow: 0 0 24px #fff3 !important; }
+  @media (min-width: 768px) {
+    .komi-home-hero :is(.komi-hub-info, .komi-hero-party) {
+      background: rgb(255 255 255 / .1) !important;
+      backdrop-filter: blur(16px) !important;
+    }
+  }
+  .komi-home-hero :is(.komi-hub-info, .komi-hero-party):hover { background: #fff3 !important; }
+
+  #catalog.komi-catalog-v6 {
+    border-color: transparent !important;
+    row-gap: 6px !important;
+    padding-inline: 0 !important;
+  }
+  @media (max-width: 360px) {
+    #komiCatalogSearchInput { font-size: 13px !important; }
+    #komiHomeFiltersTitle { font-size: clamp(14px, 4.45vw, 16px) !important; }
+  }
+  #komiCatalogGrid .komi-poster-card, #komiCatalogGrid .komi-discovery-card {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+  #catalog .komi-catalog-search:has(input:focus-visible) {
+    outline: 2px solid #e4e4e7;
+    outline-offset: 1px;
+  }
+  #catalog .komi-catalog-search, #catalog .komi-catalog-basic :is(select, button),
+  #komiCatalogMobileFilters, #catalog .komi-catalog-quick-chips button:not([aria-pressed=true]) {
+    background-color: var(--browse-panel) !important;
+    border-color: transparent !important;
+    border-radius: 999px !important;
+    box-shadow: var(--browse-light) !important;
+  }
+  #catalog .komi-catalog-search:focus-within, #catalog .komi-catalog-basic :is(select,button):hover,
+  #catalog .komi-catalog-quick-chips button:not([aria-pressed=true]):hover {
+    background-color: var(--browse-hover) !important;
+  }
+  @media (min-width: 769px) {
+    #catalog .komi-catalog-basic {
+      grid-template-columns: minmax(0, 210px) minmax(0, 140px) minmax(0, 240px) max-content !important;
+      gap: 8px !important;
+    }
+    #catalog .komi-catalog-basic > .form-group {
+      /* Match empty first-paint slots to the native controls. */
+      min-height: 44px !important;
+      padding: 0 !important;
+      border: none !important;
+      background: transparent !important;
+    }
+    #catalog .komi-catalog-basic select {
+      appearance: none;
+      padding-inline-end: 32px !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23a1a1aa' stroke-width='1.5' d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important;
+      background-position: right 12px center !important;
+      background-repeat: no-repeat !important;
+      background-size: 16px !important;
+    }
+    #catalog .komi-catalog-basic label {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      white-space: nowrap !important;
+    }
+    #catalog .komi-catalog-basic, #komiCatalogMoreFilters { margin: 0 !important; padding-block: 0 !important; }
+    #catalog .komi-catalog-basic select { padding-inline-start: 16px !important; }
+  }
+  #komiCatalogGrid .komi-poster-overlay .komi-catalog-watch:not(:hover, :focus-visible) {
+    background: var(--browse-glass) !important;
+    border-color: rgb(255 255 255 / .06) !important;
+    backdrop-filter: blur(12px);
+  }
+  .komi-poster-card .komi-discovery-rating {
+    background: var(--browse-glass) !important;
+    backdrop-filter: blur(12px) !important;
+    border: none !important;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--browse-light) !important;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    #komiCatalogGrid .komi-poster-card:hover .komi-discovery-poster {
+      box-shadow: 0 12px 30px #0007, 0 0 20px #ffffff14 !important;
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      #komiCatalogGrid .komi-poster-card { transition: translate .2s ease-out !important; }
+      #komiCatalogGrid .komi-poster-card:hover { translate: 0 -4px; }
+      #komiCatalogGrid .komi-discovery-poster { transition: box-shadow .2s ease-out !important; }
+    }
+  }
+
+  #profile .profile-header-card, #profile .komi-profile-insights > * {
+    background: var(--browse-panel) !important;
+    border-color: transparent !important;
+    box-shadow: var(--browse-light) !important;
+  }
+  #profile .profile-cover:empty:not([data-kcs-wallpaper], [class*="komi-store-"], [style*="background"]) + .profile-cover-wash {
+    background:
+      radial-gradient(ellipse 380px 220px at 78px 100%, #55555d, transparent 82%),
+      radial-gradient(ellipse 65% 140% at 78% -60%, #303038, transparent),
+      var(--browse-panel) !important;
+  }
+  #profile .profile-header-card { row-gap: 6px !important; }
+  #profile .profile-identity-details, #profile .profile-badges-row { gap: 5px !important; margin: 0 !important; }
+  #profile .profile-name-row :is(.profile-title-badge,.komi-premium-badge) { border-color: transparent !important; }
+  #profile .komi-profile-insights { font-variant-numeric: tabular-nums; }
 }
