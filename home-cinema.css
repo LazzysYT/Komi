@@ -87,7 +87,11 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-c
 }
 
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-  font-size: clamp(36px, 3.6vw, 52px) !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: clamp(36px, 3.25vw, 52px) !important;
   line-height: 1.07 !important;
   letter-spacing: -.045em !important;
   -webkit-line-clamp: 3;
@@ -781,11 +785,6 @@ body.komi-media-hub #mainContainer :is(.komi-discovery-poster,.komi-home-release
 body.komi-media-hub #mainContainer .komi-static-hero-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 /* Stable, shared first-screen styling for the SSR and live Hero. */
-body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta { margin: 0 0 10px; }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta > span {
   min-height: 22px;

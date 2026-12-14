@@ -129,7 +129,11 @@ function fixture(initialIndex = 0, cachedPreview = false) {
   const end = app.indexOf('// Keep the same public first paint', start);
   assert.ok(start >= 0 && end > start);
   // Use the production resume adapter as well as the render branch.
-  vm.runInContext(app.slice(app.indexOf('const komiHeroWidgetDesktop'),app.indexOf('function render()')),scope);
+  const adapter = app.indexOf('const resumeDismissals =');
+  const clickHandler = app.indexOf("document.addEventListener('click'",adapter);
+  const context = app.indexOf('function komiHomeResumeContext()');
+  assert.ok(adapter>=0 && clickHandler>adapter && context>clickHandler && context<start);
+  vm.runInContext(app.slice(adapter,clickHandler)+app.slice(context,app.indexOf('function render()')),scope);
   // The fixture executes just the home branch and starts at the viewport top.
   vm.runInContext('function renderHome() {const initialHomeScrollY = 0; const home = container.querySelector(":scope > .komi-home-discovery");' + app.slice(start, end) + '}', scope);
   scope.renderHome();
