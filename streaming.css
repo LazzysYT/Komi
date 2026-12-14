@@ -25,6 +25,7 @@ body progress {accent-color:#fff!important}
 body progress::-webkit-progress-value {background:#fff!important}
 body progress::-moz-progress-bar {background:#fff!important}
 body #komiSearchPanel #searchInput:focus-visible,
+body #komiFriendsDrawer #komiFriendsSearch:focus-visible,
 body #catalog #komiCatalogSearchInput:focus-visible {outline:none!important;box-shadow:none!important}
 body #komiSearchPanel .search-bar:focus-within {border-color:#fff!important;box-shadow:0 0 0 1px #fff!important}
 body #komiHomeFilters .komi-home-filter-pill[aria-pressed="true"] {border-bottom:2px solid currentColor!important}
@@ -313,7 +314,8 @@ body #mainContainer .komi-home-storefront {row-gap:0!important}
 body #mainContainer .komi-home-storefront #komiHomeFilters {
   margin-block:0!important;padding-block:12px!important;min-height:0!important;
 }
-body #mainContainer #komiHomeFilters :is(.komi-home-filter-bar,.komi-home-filter-scroll,.komi-home-filter-row,.komi-home-filter-pill,summary) {
+body #mainContainer #komiHomeFilters .komi-home-genre-options .komi-home-filter-pill {min-height:40px}
+body #mainContainer #komiHomeFilters :is(.komi-home-filter-bar,.komi-home-filter-scroll,.komi-home-filter-scroll .komi-home-filter-pill,summary) {
   margin-block:0!important;padding-block:0!important;min-height:0!important;height:32px!important;
 }
 body #mainContainer .komi-home-storefront .komi-home-updated {margin-block:0 22px!important;padding-block:0!important}
@@ -365,7 +367,7 @@ body #mainContainer .komi-home-storefront .komi-journey-resume {
 }
 body #mainContainer .komi-home-storefront .komi-journey-resume .komi-home-heading {flex:0 0 145px!important;padding:0!important;margin:0!important}
 body #mainContainer .komi-home-storefront .komi-journey-resume h2 {font-size:18px!important}
-body #mainContainer .komi-home-storefront .komi-journey-resume :is(.komi-home-subtitle,.komi-home-all),#komiHomeHeroResume {display:none!important}
+body #mainContainer .komi-home-storefront .komi-journey-resume :is(.komi-home-subtitle,.komi-home-all) {display:none!important}
 body #mainContainer .komi-home-storefront .komi-journey-resume-grid {
   display:grid!important;grid-auto-flow:column!important;grid-template-columns:none!important;grid-auto-columns:286px!important;
   overflow-x:auto!important;gap:12px!important;padding:2px!important;scrollbar-width:none;min-width:0;

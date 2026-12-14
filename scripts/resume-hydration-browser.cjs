@@ -36,7 +36,7 @@ const UID='00000000-0000-4000-8000-000000000001';
     komiEpisodeProgress={};
     komiResumeReadyUid=uid;
     render();
-    const landmarks=()=>['.komi-home-genres-section','.komi-home-popular'].map(selector=>
+    const landmarks=()=>['.komi-home-hero','.komi-home-genres-section'].map(selector=>
       document.querySelector(selector)?.getBoundingClientRect().top ?? null);
     const before=landmarks();
     komiEpisodeProgress=Object.fromEntries(full.map(a=>[
@@ -54,9 +54,9 @@ const UID='00000000-0000-4000-8000-000000000001';
   assert.equal(await shelf.locator('.komi-journey-resume-card').count(),6);
   const positions=await shelf.evaluate(node=>({
     top:node.getBoundingClientRect().top, viewport:innerHeight,
-    afterPublic:!!(document.querySelector('.komi-home-popular')?.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+    afterPublic:!!(document.querySelector('.komi-home-genres-section')?.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
   }));
-  assert.ok(positions.afterPublic && positions.top>=positions.viewport,JSON.stringify(positions));
+  assert.ok(positions.afterPublic && positions.top>0 && await shelf.evaluate(node=>!!(node.compareDocumentPosition(document.querySelector('.komi-home-popular')) & Node.DOCUMENT_POSITION_FOLLOWING)),JSON.stringify(positions));
   const readProgress=()=>page.evaluate(()=>window.KomiHomeDiscovery.recentProgress({
     currentUser,progress:komiEpisodeProgress,resumePreview:komiResumePreview,
     resumeReady:komiHomeCatalogReady&&komiResumeReadyUid===currentUser.authUserId
@@ -108,6 +108,6 @@ const UID='00000000-0000-4000-8000-000000000001';
   assert.equal(await shelf.count(),0,'Changing accounts must not restore the home rail');
   assert.equal(await widget.isVisible(),false,'Do not show account A on account B');
   assert.equal(errors.length,0,'Page errors: '+errors.join(';'));
-  console.log('PASS owner-only resume survives hydration below the first 375px viewport');
+  console.log('PASS owner-only resume survives hydration between the hero filters and public recommendations');
  } finally{await context.close();await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2672,6 +2672,7 @@ async function komiLoadCatalogPages() {
                     ]));
                     const homeAnimeList = komiHomeCatalogReady ? animeList : komiHomePreviewCatalog;
                     const resumeContext = komiHomeResumeContext();
+                    resumeContext.resumeItems = window.KomiHomeDiscovery.recentProgress?.(resumeContext, homeAnimeList);
                     const homeMarkup = window.KomiHomeDiscovery.render({
                         animeList:homeAnimeList,
                         guest:!currentUser?.authUserId,
@@ -2741,6 +2742,7 @@ async function komiLoadCatalogPages() {
                             ? previousRender : {signature};
                     }
                     window.KomiHomeDiscovery.afterRender(container, komiLoadHomeReleaseStill);
+                    window.KomiHomeDiscovery.syncHeroResume?.(container, resumeContext.resumeItems?.[0]);
                     window.KomiHomeDiscovery.syncSelection?.(container, homeSelection);
                     window.KomiHomeDiscovery.syncGenreSelection?.(container,catalogFilterGenre);
                     window.KomiHomeHoverPreview?.setItems(komiHomeCatalogReady ? animeList : komiHomePreviewCatalog);

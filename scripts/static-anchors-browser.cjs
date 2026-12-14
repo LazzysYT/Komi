@@ -60,18 +60,18 @@ const root=path.join(__dirname,'..');
    assert.equal(await page.locator('main#mainContainer section#catalog').count(),0,
      'The full catalog must stay on its own route');
    assert.equal(await page.locator('main#mainContainer section#shop').count(),1);
-   // Static first paint must deliver the eight new genre cards, not bulky selects.
+   // Static first paint must deliver the ten new genre cards, not bulky selects.
    const moods=storefront.locator('.komi-home-genres-section a.komi-mood-card');
-   assert.equal(await moods.count(),8,'Eight native mood links must work before JavaScript');
+   assert.equal(await moods.count(),10,'Ten native mood links must work before JavaScript');
    assert.deepEqual(await moods.evaluateAll(nodes=>nodes.map(node=>node.dataset.komiMoodGenre)),
-     ['Экшен','Романтика','Фэнтези','Комедия','Ужасы','Спорт','Исекай','Психологическое']);
+     ['Экшен','Романтика','Фэнтези','Повседневность','Драма','Комедия','Ужасы','Спорт','Исекай','Психологическое']);
    for(const mood of await moods.all()) {
     const href=new URL(await mood.getAttribute('href'),base);
     assert.equal(href.pathname,'/catalog');
     assert.equal(href.searchParams.get('genre'),await mood.getAttribute('data-komi-mood-genre'),
       'A native genre link must carry its chosen filter');
    }
-   assert.equal(await page.locator('#komiStaticMoodTitle').textContent(),'Жанры');
+   assert.equal(await page.locator('#komiStaticMoodTitle').textContent(),'Выбери настроение на вечер');
    assert.equal(await storefront.locator('select, .komi-catalog-tools, .komi-catalog-category-pills').count(),0);
    assert.equal(await page.locator('#komiHomeQuickFilters, #anime-grid').count(),0);
    const noJsLink=storefront.locator('footer a.komi-home-catalog-link');
