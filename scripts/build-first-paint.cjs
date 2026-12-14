@@ -73,7 +73,7 @@ function makeCatalogCritical(css,postcss) {
   const root=postcss.parse(css);
   root.walkRules(rule=>{
     if (rule.parent.type==='atrule' && /keyframes$/i.test(rule.parent.name)) return;
-    const relevant=rule.selectors.filter(selector=>documentSelector.test(selector.trim()) || catalogSelector.test(selector));
+    const relevant=rule.selectors.filter(selector=>documentSelector.test(selector.trim()) || (catalogSelector.test(selector) && !/(?:#watchModal|#profile\b|#shop\b|\.komi-home-|\.komi-watch-|\.komi-profile-|\.komi-shop-)/.test(selector)));
     if (relevant.length) rule.selectors=relevant;
     else rule.remove();
   });
@@ -107,7 +107,7 @@ function buildFirstPaint(root){
   const catalog=makeCatalogCritical(blockingStyles.map(([,file])=>
     file==='komi.production.css' ? full : fs.readFileSync(path.join(root,file),'utf8')).join('\n'),postcss);
   const {code:compactCatalog}=require('esbuild').transformSync(catalog,{
-    loader:'css',minifyWhitespace:true,target:'esnext',charset:'utf8',legalComments:'inline'
+    loader:'css',minifyWhitespace:true,minifySyntax:true,target:['chrome100','safari15','firefox100'],charset:'utf8',legalComments:'inline'
   });
   fs.writeFileSync(path.join(root,'komi.catalog-first-paint.css'),compactCatalog);
   const tag='<link rel="stylesheet" href="'+firstHref+'" data-komi-first-paint>\n    '+match[0].replace('>',' media="print" data-komi-deferred-style="base">')+'\n    <noscript><link rel="stylesheet" href="'+href+'"></noscript>';

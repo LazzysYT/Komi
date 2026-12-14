@@ -130,3 +130,9 @@ test('only an exact R2 endpoint removes the Supabase storage limit',()=>{
   assert.equal(storageLimitBytes(env),null);
   for(const suffix of ['.invalid','/path','?endpoint=bad']) assert.equal(r2Storage({...env,MEDIA_S3_ENDPOINT:env.MEDIA_S3_ENDPOINT+suffix}),false);
 });
+
+test('a studio name contained only in the title is not a Ukrainian dub',async()=>{
+  const {nyaaAssets}=await import('./dub-release-search.mjs');
+  const xml='<rss><channel><item><title>[Other] Kunoichi Tsubaki no Mune no Uchi - 13 [1080p]</title><link>https://nyaa.si/download/42.torrent</link><seeders>2</seeders></item></channel></rss>';
+  assert.deepEqual(nyaaAssets(xml,{id:50338,title:'Kunoichi Tsubaki no Mune no Uchi'},{kind:'audio',lang:'uk',labels:['UKR']}),[]);
+});

@@ -100,7 +100,7 @@ function fixture(initialIndex = 0, cachedPreview = false) {
       set innerHTML(markup) {this.content = parse(markup);}})},
     currentUser:null, currentSlideIndex:initialIndex, komiHomeCatalogReady:false,komiHomeFeed:null,
     komiHomeHasSavedPreview:cachedPreview, catalogInitialLoadFailed:false,
-    komiSessionResolved:true, komiGuestProgress:{},
+    resumeDismissed:()=>({entries:{}}),komiSessionResolved:true, komiGuestProgress:{},
     komiCatalogRevision:1, komiEpisodeProgress:{}, userAnimeStatuses:{}, catalogFilterGenre:'Все',
     komiExternalCalendar:new Map(), komiCalendarLoading:false, komiCalendarError:'',
     homeSelection:'recent', komiInCollection:()=>true, availableGenresList:[], KomiGenreMoods:{pills:() => ''}, komiCollections:{all:'Все аниме'},
@@ -129,7 +129,7 @@ function fixture(initialIndex = 0, cachedPreview = false) {
   const end = app.indexOf('// Keep the same public first paint', start);
   assert.ok(start >= 0 && end > start);
   // Use the production resume adapter as well as the render branch.
-  vm.runInContext(app.slice(app.indexOf('const komiHeroWidgetDesktop'),app.indexOf('function render()')),scope);
+  vm.runInContext(app.slice(app.indexOf('function komiHomeResumeContext'),app.indexOf('function render()')),scope);
   // The fixture executes just the home branch and starts at the viewport top.
   vm.runInContext('function renderHome() {const initialHomeScrollY = 0; const home = container.querySelector(":scope > .komi-home-discovery");' + app.slice(start, end) + '}', scope);
   scope.renderHome();
