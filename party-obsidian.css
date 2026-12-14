@@ -1,17 +1,7 @@
 /* Watch Party shares Obsidian's controls, not the color of its media. */
 #watchPartyModal.komi-party-room-active {
-  --komi-bg:#050505;
-  --komi-panel:#0d0d0d;
-  --komi-card:#0d0d0d;
-  --komi-hover:#161616;
-  --komi-ink:#fafafa;
-  --komi-muted:#b7b7b7;
-  --komi-accent:#fafafa;
-  --komi-accent-hover:#fff;
-  --komi-accent-ink:#050505;
-  --komi-divider:rgb(255 255 255 / .10);
-  --pt-text:#fafafa;
-  --pt-muted:#b7b7b7;
+  --pt-text:var(--komi-ink);
+  --pt-muted:var(--komi-muted);
   --pt-line:rgb(255 255 255 / .15);
   --party-motion:cubic-bezier(.22,1,.36,1);
 }
@@ -193,8 +183,9 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
   #watchPartyModal.komi-party-room-active .komi-party-chat-stream {
     flex: 1; min-height: 0; display: flex; flex-direction: column;
   }
+  #watchPartyModal.komi-party-room-active #partyChat textarea { font-size: 16px; min-height: var(--komi-hit); }
   #watchPartyModal.komi-party-room-active #partyChatBox {
-    flex: 1; min-height: 0; overflow-y: auto;
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; overflow-wrap: anywhere;
   }
   /* Keep playback and typing available; bring the extra room controls back
      when the keyboard closes. Neither the video nor the input is remounted. */

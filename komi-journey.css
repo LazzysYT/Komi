@@ -1374,9 +1374,7 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 
 /* Watch Party room */
 #watchPartyModal.komi-party-room-active {
-  --komi-bg: #09090D; --komi-panel: #111118; --komi-card: #111118;
-  --komi-divider: rgb(255 255 255 / .10); --komi-accent: #717171; --komi-accent-hover: #8c8c8c;
-  --komi-accent-ink: #fff; --komi-hover: #1d1d1d; --pt-line: rgb(255 255 255 / .13);
+  --pt-line: rgb(255 255 255 / .13);
 }
 #watchPartyModal.komi-party-room-active #watchPartyModalContent { background: #09090D !important; }
 #watchPartyModal.komi-party-room-active .komi-party-room-header {
