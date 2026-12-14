@@ -1702,7 +1702,7 @@ body.komi-media-hub #mainAppLayoutContainer:has(> .komi-watch-page.active) {
 body.komi-media-hub #mainAppLayoutContainer:has(> .komi-watch-page.active) > header.komi-hub-overlay[aria-label] {
   position: relative !important;
   inset: auto !important;
-  background: #151515 !important;
+  background: var(--komi-bg) !important;
 }
 body.komi-media-hub #mainAppLayoutContainer:has(> .komi-watch-page.active) > header.komi-hub-overlay::before {
   content: none;
@@ -1743,9 +1743,8 @@ body:has(#mainAppLayoutContainer > #watchModal.komi-watch-page.active) .komi-win
 }
 #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 {
   --komi-watch-gap: clamp(14px, 1.7vw, 30px);
-  /* On short displays the sidebar takes the spare width so the first player
-     controls stay in view; native fullscreen still uses the entire screen. */
-  grid-template-columns: minmax(0, min(calc(100% - clamp(238px, 25vw, 420px) - var(--komi-watch-gap)), max(25rem, calc((100dvh - 310px) * 16 / 9)))) minmax(238px, 1fr) !important;
+  /* Give the player all remaining width. The mobile rule stacks the rail. */
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 340px) !important;
   column-gap: var(--komi-watch-gap) !important;
   grid-template-rows: auto auto auto auto !important;
   justify-content: center;
@@ -2294,7 +2293,7 @@ body:has(#mainAppLayoutContainer > #watchModal.komi-watch-page.active) .komi-win
     width:100%;
     text-align:start;
   }
-  #watchModal.komi-watch-page #watchModalContent .komi-two-row-source select:not([hidden]) { padding:0 2px !important; font-size:11px !important; }
+  #watchModal.komi-watch-page #watchModalContent .komi-two-row-source select:not([hidden]) { padding:0 2px !important; font-size:12px !important; }
 }
 .komi-stream-voices:not([hidden]) {
   display: flex;

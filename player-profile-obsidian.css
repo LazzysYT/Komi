@@ -1,5 +1,4 @@
 /* Obsidian: viewing, account and shop. Art and equipped cosmetics stay in color. */
-.komi-journey-detail .komi-title-backdrop img { filter: grayscale(1) blur(48px); opacity: .20; }
 .komi-journey-detail .komi-title-backdrop::after {
   background: linear-gradient(0deg,#050505 1%,transparent 68%),linear-gradient(90deg,#050505,transparent 22%,transparent 78%,#050505);
 }
