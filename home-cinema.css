@@ -1,7 +1,6 @@
 /* Home shares the Komi palette and the inset between the feature and shelves. */
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront, .komi-boot-hero)) {
   --home-inset: clamp(28px, 3.7vw, 64px);
-  --home-feature-height: clamp(456px, 62svh, 672px);
 }
 
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront, .komi-boot-hero)) > .komi-hub-overlay {
@@ -353,7 +352,6 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .kom
 }
 .komi-home-updated .komi-home-release-cover {
   aspect-ratio: 16 / 9;
-
   display: block;
   overflow: hidden;
   border-radius: 7px;
@@ -654,7 +652,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot .komi-h
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hub-carousel-controls { justify-content: flex-end; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-hero-pagination { order: 2; }
 }
-@media (max-width: 767px) {
+@media (max-width: 960px) {
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-buttons .komi-hero-party {
     width: 44px !important;
     min-width: 44px !important;

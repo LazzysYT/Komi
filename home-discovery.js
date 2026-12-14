@@ -183,12 +183,14 @@
         const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' :
           /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() :
           /^(?:film|movie|фильм)$/i.test(format) ? 'Фильм' : format;
-        const status = ({ongoing:'Выходит',released:'Вышло',finished:'Вышло',announced:'Анонс',anons:'Анонс'})[String(anime.status || anime.releaseStatus || '').toLowerCase()];
+        const states = {ongoing:'Выходит',released:'Вышло',finished:'Вышло',announced:'Анонс',anons:'Анонс'};
+        const key = String(anime.status || anime.releaseStatus || '').toLowerCase();
+        const status = Object.hasOwn(states,key) ? states[key] : '';
         const age = String(anime.age_rating || anime.ageRating || '');
         const episodes = Number(anime.episodeCount);
-        const amount = playable && typeof status === "string" && status && Number.isSafeInteger(episodes) && episodes > 0 && code !== 'Фильм' ? episodes + ' сер.' : '';
+        const amount = playable && status && Number.isSafeInteger(episodes) && episodes > 0 && code !== 'Фильм' ? episodes + ' сер.' : '';
         const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '',
-          [year,code,typeof status === "string" ? status : "",amount].filter(Boolean).join(' · '), /^(0|6|12|16|18)\+$/.test(age) ? age : ''].filter(Boolean).map(escape);
+          [year,code,status,amount].filter(Boolean).join(' · '), /^(0|6|12|16|18)\+$/.test(age) ? age : ''].filter(Boolean).map(escape);
         const route = '/anime/' + animeId;
         const active = i === index;
         return '<article class="' + (wide ? 'hero-slide komi-hd-wide' : 'hero-slide komi-hd-poster') +

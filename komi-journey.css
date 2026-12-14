@@ -115,7 +115,6 @@ body.komi-media-hub #mainAppLayoutContainer,
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) {
   margin-inline: 0 !important;
   --home-inset: var(--journey-inset);
-  --home-feature-height: clamp(355px,48vh,440px);
 }
 body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
   --journey-header-height: 64px;
@@ -528,7 +527,7 @@ body.komi-media-hub .komi-quick-dialog .komi-hub-tools-panel > :is(.komi-quick-h
 
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero,.komi-seo-spotlight)) {
   padding-inline: 0 !important;
-  --home-feature-height: clamp(480px, calc(94svh - 198px), 820px);
+  --home-feature-height: clamp(480px, 66svh, 720px);
   --home-inset: max(clamp(14px, 1.25vw, 24px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 body.komi-media-hub #mainContainer .komi-home-hero {
@@ -553,9 +552,6 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide::befo
   background:
     linear-gradient(90deg,rgb(9 9 13 / .96),rgb(9 9 13 / .88) 19%,rgb(9 9 13 / .62) 40%,transparent 72%),
     linear-gradient(0deg,var(--journey-bg) 2%,rgb(9 9 13 / .68) 14%,transparent 48%) !important;
-}
-body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-  font-size: clamp(35px,4.2vw,64px) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-content {
   width: min(650px, 58%);

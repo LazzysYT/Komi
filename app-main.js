@@ -7055,7 +7055,9 @@ async function komiLoadCatalogPages() {
             const anime = animeList.find(item => String(item.id) === id) ||
                 komiHomePreviewCatalog?.find(item => String(item.id) === id);
             if (!anime) return '';
-            const details = await ensureKomiAnimeDetails({...anime});
+            const direct = !card.dataset.komiResumeSeason && Array.isArray(anime.episodes)
+                ? window.KomiHomeReleases.selectRecent([anime])[0] : null;
+            const details = direct?.still ? anime : await ensureKomiAnimeDetails({...anime});
             if (card.dataset.komiResumeSeason) {
                 const episode = window.KomiHomeDiscovery.resumeEpisode(details, {
                     season:card.dataset.komiResumeSeason,
