@@ -262,7 +262,7 @@ async function* popularUpdates(getJson, base, pages, fullCatalog) {
 }
 
 async function publishProviderEpisode(worker, siteAnime, { number, variants, op_start, op_end }, previous) {
-  if (previous?.source_type === 'self_hosted') return 'protected';
+  if (previous?.source_type === 'external_hls' || previous?.episode_voices?.some(v=>v.lang==='uk') || previous?.source_type === 'self_hosted') return 'protected';
   const body = makeProviderMaster(variants);
   const relative = `anilibria/${contentHash(siteAnime.animeId)}/${number}/${contentHash(body)}/master.m3u8`;
   const master = masterUrl(worker, relative);

@@ -20,6 +20,7 @@ test('catalogue releases enqueue atomically and stream languages stay canonical'
       '20261212233620_dub_rotation.sql','20261213151310_player_coverage_and_languages.sql',
       '20261213162940_seed_popular_stream_requests.sql',
       '20261213163154_optimize_stream_queue_seeding.sql',
+      '20261213230000_external_hls_resolution.sql','20261214082123_append_direct_voices.sql',
     ]) await db.exec(await readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8'));
     await db.exec(`set role anon;
       select public.request_rendered_anime_streams(array[42,42,999]);
@@ -58,6 +59,15 @@ test('catalogue releases enqueue atomically and stream languages stay canonical'
     assert.equal((await db.query('select * from public.claim_stream_request()')).rows[0].shikimori_id,42);
     assert.deepEqual((await db.query('select * from public.seed_popular_stream_requests()')).rows,
       [{popular_count:0,featured_count:0}]);
+    await db.exec('reset role');
+    const add=(n,lang)=>db.query("select public.append_direct_voice(42,$1,'https://cdn.example.com/v.m3u8',$2,$3) as ok",[n,lang==='uk'?'Melvoice':'RU',lang]);
+    assert.equal((await add(1,'ru')).rows[0].ok,false);
+    assert.equal((await add(3,'ru')).rows[0].ok,true);
+    assert.equal((await add(3,'uk')).rows[0].ok,true);
+    assert.equal((await add(3,'uk')).rows[0].ok,false);
+    assert.equal((await db.query("select public.publish_anime_episode($1,'[]') as id",[episode(3,'anilibria')])).rows[0].id,null);
+    assert.deepEqual((await db.query("select lang,is_default from episode_voices v join anime_episodes e on e.id=v.episode_id where episode_number=3 order by lang")).rows,
+      [{lang:'ru',is_default:true},{lang:'uk',is_default:false}]);
   } finally {
     await db.close();
   }

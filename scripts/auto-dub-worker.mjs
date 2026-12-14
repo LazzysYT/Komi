@@ -8,7 +8,7 @@ import {Readable, Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
 import {HlsVideoInputError} from './build-multi-voice-hls.mjs';
-import {checkMediaStorage,MediaStorageCapacityError,publishEpisode} from './publish-multivoice.mjs';
+import {r2Storage,checkMediaStorage,MediaStorageCapacityError,publishEpisode} from './publish-multivoice.mjs';
 import {readWorkerEnv} from './sync-anime-streams.mjs';
 import {downloadTorrent,DubSourceMismatch,DubSourceTemporaryError,findIndexedDubs,findRecentIndexedDubs,findUkrainianDubs,inspectDubMedia} from './dub-release-search.mjs';
 import {findRutorDubs} from './dub-rutor-search.mjs';
@@ -85,7 +85,7 @@ async function response(url, timeout) {
   return result;
 }
 
-async function readIndex(feed) {
+export async function readIndex(feed) {
   const result = await response(feed.url,30_000);
   const decoder = new TextDecoder();
   let body = '';
@@ -151,15 +151,13 @@ async function download(asset, path, budget) {
   await pipeline(Readable.fromWeb(result.body),meter,createWriteStream(path,{flags:'wx'}));
 }
 
-async function publishEdition(supabase, edition, env, {rotateStorage}) {
+async function publishEdition(supabase, edition, env) {
   const {data:episode,error} = await supabase.from('anime_episodes')
     .select('source_type,master_m3u8_url,op_start,op_end,episode_voices(studio_name,lang),episode_subtitles(label,lang)')
     .eq('anime_id',edition.animeId).eq('episode_number',edition.episode).maybeSingle();
   if (error) throw new Error('Could not read the existing episode', {cause:error});
-  const current = episode?.source_type === 'self_hosted' ? episode : null;
-  if (current && ![...edition.voices.values()].some(voice => !current.episode_voices.some(
-    existing => existing.lang===(voice.lang || 'ru') && existing.studio_name===voice.studio
-  )) && ![...edition.subtitles.keys()].some(lang=>!current.episode_subtitles.some(track=>track.lang===lang))) return 'existing';
+  if(episode?.source_type==='self_hosted'||episode?.episode_voices.some(v=>v.lang==='uk')||
+    ![...edition.voices.values()].some(v=>v.lang==='uk')) return 'existing';
   const folder = await mkdtemp(join(tmpdir(),'komi-auto-dub-'));
   try {
     const budget = {remaining:editionDownloadLimitBytes};
@@ -210,9 +208,8 @@ async function publishEdition(supabase, edition, env, {rotateStorage}) {
         console.warn(`Dub candidate ${edition.animeId}/${edition.episode}, ${voice.studio}: ${error.message}`);
       }
     }
-    const hasDub = voices.length>0;
     if (jp!==null) voices.push({studio:originalStudio,path:originalPath,lang:'ja',audioIndex:jp});
-    if (!voices.length) return 'waiting';
+    if (!voices.some(v=>v.lang==='uk')) return 'waiting';
     const subtitles = [];
     for (const lang of ['uk','ru']) {
       const label=lang==='uk'?'Українські':'Русские';
@@ -238,19 +235,13 @@ async function publishEdition(supabase, edition, env, {rotateStorage}) {
         }
       }
     }
-    if (!hasDub && !subtitles.length) return 'waiting';
-    if (current && (
-      current.episode_voices.some(old=>!voices.some(voice=>voice.studio===old.studio_name && voice.lang===old.lang)) ||
-      current.episode_subtitles.some(old=>!subtitles.some(sub=>sub.label===old.label && sub.lang===old.lang)) ||
-      (voices.length===current.episode_voices.length && subtitles.length===current.episode_subtitles.length)
-    )) return 'existing';
     const payload = {anime_id:edition.animeId,shikimori_id:edition.animeId,episode_number:edition.episode,source_type:'self_hosted'};
     if (episode?.op_start != null && episode?.op_end != null) {
       payload.op_start = episode.op_start;
       payload.op_end = episode.op_end;
     }
     const published = await publishEpisode({episode:payload,videoPath:originalPath,voices,subtitles},env,{
-      protectSelfHosted:true,rotateStorage,expectedMaster:current?.master_m3u8_url,
+      protectSelfHosted:true,rotateStorage:false,
     }).catch(error => {
       if (!(error instanceof HlsVideoInputError)) throw error;
       const Failure = error.retryable ? DubSourceTemporaryError : DubSourceMismatch;
@@ -279,6 +270,13 @@ export async function run(args=process.argv.slice(2)) {
   const {values,target,maxEpisodes,rotateStorage} = parseDubWorkerArgs(args);
   await readWorkerEnv();
   const env = {...process.env,MEDIA_S3_BUCKET:process.env.MEDIA_S3_BUCKET?.trim() || 'komi-self-hosted',MEDIA_UPLOAD_TRANSPORT:'s3'};
+  if(!r2Storage(env)){
+    console.info('Dub uploads paused until Cloudflare R2 is configured.');
+    return;
+  }
+  if(!env.MEDIA_CDN_PUBLIC_URL?.startsWith('https://') || /\.supabase\.co$/i.test(new URL(env.MEDIA_CDN_PUBLIC_URL).hostname))
+    throw Error('Configure a public R2 media CDN before enabling uploads');
+  delete env.MEDIA_S3_SESSION_TOKEN;
   const mirrors=env.MEDIA_UK_NYAA_MIRRORS ?? 'https://nyaa.wiki';
   const feeds = feedSettings(env.MEDIA_DUB_FEEDS);
   if (env.MEDIA_S3_BUCKET !== 'komi-self-hosted') throw new Error('Auto dubs require the komi-self-hosted bucket');
@@ -390,7 +388,7 @@ export async function run(args=process.argv.slice(2)) {
           break;
         }
         try {
-          const result = await publishEdition(supabase,edition,env,{rotateStorage});
+          const result = await publishEdition(supabase,edition,env);
           if (result!=='existing') attempted.add(key);
           if (result==='published') published++;
           if (result!=='waiting') {
