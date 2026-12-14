@@ -14,6 +14,7 @@ const EAGER_POSTER_WINDOW = 2;
 const LEGACY_CARD_LIMIT = 48;
 const NATIVE_MEDIUM_COVER = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
 let template;
+let criticalCatalogCss;
 
 function leadPoster(source) {
   // Reuse the page connection and shared poster cache for the one priority
@@ -131,6 +132,21 @@ function catalogMarkup(rows, ordered, checkingDub) {
     + '<noscript><p>Ниже — часть каталога. Включите JavaScript для поиска, фильтров и просмотра всей коллекции.</p>' + fallbackGrid + '</noscript>';
 }
 
+function catalogFirstPaintTag(href) {
+  const link='<link rel="stylesheet" id="komiCatalogFirstPaintStyle" href="'+href+'">';
+  if (criticalCatalogCss===undefined) {
+    try {
+      const css=fs.readFileSync(path.join(__dirname,'..','komi.catalog-first-paint.css'),'utf8');
+      const refs=[...css.matchAll(/url\(\s*([^)]*?)\s*\)/gi)];
+      const hasRelative=refs.some(([,value])=>! /^(?:\/|https:\/\/|data:|#)/i.test(value.replace(/^['"]|['"]$/g,'')));
+      criticalCatalogCss=css && !hasRelative && !/<\/style|@(?:charset|import|namespace)\b/i.test(css) ? css : '';
+    } catch { criticalCatalogCss=''; }
+  }
+  return criticalCatalogCss
+    ? '<style id="komiCatalogFirstPaintStyle" data-komi-inline-css="komi.catalog-first-paint.css">'+criticalCatalogCss+'</style>'
+    : link;
+}
+
 function render(rows, indexable, ordered, checkingDub = false, lead = '') {
   let page = metadata(shell(), indexable);
   // The catalog already contains its public first screen. Let it paint while
@@ -141,7 +157,7 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     '<script defer src="$1"></script>');
   if (page.includes(' data-komi-first-paint>')) {
     page = page.replace(/<link rel="stylesheet" href="\/komi\.first-paint\.css(\?[^"]+)" data-komi-first-paint>/,
-      '<link rel="stylesheet" id="komiCatalogFirstPaintStyle" href="/komi.catalog-first-paint.css$1&amp;layout=20261208-compact-cascade">');
+      (_tag,version)=>catalogFirstPaintTag('/komi.catalog-first-paint.css'+version+'&amp;layout=20261208-compact-cascade'));
     page = page.replace(/<link rel="stylesheet" href="\/(?!komi\.(?:production|catalog-first-paint)\.css)[\w.-]+\.css(?:\?[^"]+)?">/g,
       link => link.replace(' href=', ' data-komi-catalog-href=').replace('>', ' media="print" data-komi-deferred-style="catalog">') + '<noscript>' + link + '</noscript>');
     page = page.replace(/(<link rel="stylesheet") href=("[^"]+" media="print" data-komi-deferred-style="base">)/,

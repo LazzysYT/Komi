@@ -12,6 +12,7 @@ on:
       - 'scripts/lighthouse-static-server.py'
       - 'scripts/lighthouse-home-feed.cjs'
       - 'api/home-feed.js'
+      - 'api/home.js'
       - 'api/_seo.js'
       - 'vercel.json'
       - '.github/workflows/komi-v8-lighthouse.yml'

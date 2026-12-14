@@ -204,6 +204,10 @@
     {"source":"/security","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-security.html"},
     {"source":"/copyright","has":[{"type":"cookie","key":"komi_lang","value":"uk"}],"destination":"/uk-copyright.html"},
     {
+      "source": "/",
+      "destination": "/api/home"
+    },
+    {
       "source": "/episode-stills/map/:shard([0-9]+)/:id([0-9]+).json",
       "destination": "https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@main/data/mappings/mal/:shard/:id.json"
     },
@@ -311,6 +315,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".",
   "functions": {
+    "api/home.js": {
+      "includeFiles": "{index.html,komi-hero-senku.css,komi-bottom-nav.css}"
+    },
     "api/home-feed.js": {
       "regions": ["fra1"]
     },
@@ -318,7 +325,7 @@
       "includeFiles": "index.html"
     },
     "api/catalog.js": {
-      "includeFiles": "index.html"
+      "includeFiles": "{index.html,komi.catalog-first-paint.css}"
     },
     "api/schedule.js": {
       "includeFiles": "index.html"

@@ -5,7 +5,7 @@
     const pending = new Map();
     const requested = new Map();
     const mounts = new WeakMap();
-    const episodeFields = 'id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default),episode_subtitles(id,label,ass_url,lang)';
+    const episodeFields = 'id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default,stream_url,source_type),episode_subtitles(id,label,ass_url,lang)';
     let bundle;
 
     async function readPages(query) {

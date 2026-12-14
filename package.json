@@ -9,7 +9,8 @@
     "sync:full": "node scripts/sync-anime-streams.js --full-catalog",
     "sync:reconcile": "node scripts/reconcile-catalog-streams.js",
     "sync:dubs": "node scripts/auto-dub-worker.js",
-    "publish:episode": "node scripts/publish-multivoice.js"
+    "publish:episode": "node scripts/publish-multivoice.js",
+    "sync:resolve-all": "node scripts/sync-resolve-all.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "5.1.4",

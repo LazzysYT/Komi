@@ -89,10 +89,12 @@ const make=(id,year,score)=>({
     try{await route.continue();}
     catch(error){if(!closing&&!route.request().failure())throw error;}
   });
-  // Keep image decoding deterministic while preserving the production artwork URL.
-  await page.route('**/assets/hero/daily/*.webp',route=>route.fulfill({
-    status:200,contentType:'image/svg+xml',body:imageFixture
-  }));
+  // Hold the first banner to prove that app startup and decode cannot hide the SSR Hero.
+  const firstArtwork=deferred();
+  await page.route('**/assets/hero/daily/*.webp',async route=>{
+    await firstArtwork.promise;
+    await route.fulfill({status:200,contentType:'image/svg+xml',body:imageFixture});
+  });
   await page.route('**/rest/v1/komi_catalog_cards*',async route=>{
     const url=new URL(route.request().url());
     const cursor=url.searchParams.get('shikimori_id')||'';
@@ -169,6 +171,7 @@ const make=(id,year,score)=>({
   const captureBootPreview=async label=>{
     const boot=page.locator('#mainContainer .komi-home-discovery[data-komi-boot-preview]');
     await boot.waitFor({state:'visible',timeout:10000});
+    await page.waitForFunction(()=>window.KomiHeroDaily?.firstImage?.ready===true);
     const state=await boot.evaluate(preview=>{
       const first=window.KomiHeroDaily?.firstImage;
       const image=preview.querySelector('.hero-slide.active .komi-hub-hero-art');
@@ -231,6 +234,14 @@ const make=(id,year,score)=>({
   };
   try{
     await openWithAppHeld(false);
+    await activeHero.waitFor({state:'visible',timeout:10000});
+    const pendingArtwork=await activeHero.locator('.komi-hub-hero-art').evaluate(img=>({
+      same:window.komiTestFirstShell.hero.contains(img), opacity:getComputedStyle(img).opacity,
+      visible:getComputedStyle(img).visibility, pixels:img.naturalWidth
+    }));
+    assert.deepEqual(pendingArtwork,{same:true,opacity:'1',visible:'visible',pixels:0},
+      'The SSR image must remain mounted and ready to paint before its response arrives');
+    firstArtwork.resolve();
     const coldBoot=await captureBootPreview('Cold load');
     appMain.resolve();
     await page.waitForLoadState('domcontentloaded',{timeout:45000});
