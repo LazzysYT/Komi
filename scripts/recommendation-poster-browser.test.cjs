@@ -11,7 +11,8 @@ const root = path.resolve(__dirname, '..');
 const origin = 'https://komi-recommendations.test';
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const pixel = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
-const actualPoster = id => 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx' + id + '-fixture.jpg';
+// Exercise the resize proxy and origin fallback with a proxy-backed host.
+const actualPoster = id => 'https://shikimori.io/uploads/poster/animes/'+id+'/bx' + id + '-fixture.jpg';
 const fallbackShiki = 'https://shikimori.io/uploads/poster/animes/90005/alternate.webp';
 const fallbackKodik = 'https://images.example.net/posters/90005.webp';
 const cardSelector = id => '#home-recommendations-rail [data-komi-anime-id="' + id + '"] img';

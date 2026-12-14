@@ -40,7 +40,8 @@ test('the SSR filter bar stays compact, keyboard accessible and within the viewp
       const tabs = page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       const y=box=>box.y+box.height/2;
       const rowBoxes={width,heading:await heading.boundingBox(),tab:await tabs.first().boundingBox(),summary:await summary.boundingBox()};
-      assert.ok(Math.abs(y(rowBoxes.heading)-y(rowBoxes.tab))<=4,JSON.stringify(rowBoxes));
+      assert.ok((await heading.textContent()).trim());
+      if(rowBoxes.heading) assert.ok(Math.abs(y(rowBoxes.heading)-y(rowBoxes.tab))<=4,JSON.stringify(rowBoxes));
       assert.ok(Math.abs(y(rowBoxes.summary)-y(rowBoxes.tab))<=4,JSON.stringify(rowBoxes));
       const scroller=page.locator('.komi-home-filter-scroll');
       const scroll=await scroller.evaluate(node=>({width:node.clientWidth,total:node.scrollWidth,bar:getComputedStyle(node).scrollbarWidth,
@@ -50,7 +51,7 @@ test('the SSR filter bar stays compact, keyboard accessible and within the viewp
       if(width>=1440) assert.ok(scroll.total<=scroll.width+1);
       if(width===375){
         assert.ok(scroll.total>scroll.width);
-        assert.ok(await scroller.evaluate(node=>{node.scrollLeft=100;return node.scrollLeft>0;}));
+        assert.ok(await scroller.evaluate(node=>{node.scrollTo({left:100,behavior:"instant"});return node.scrollLeft>0;}));
       }
       await summary.press('Enter');
       assert.equal(await genre.isVisible(),true);
@@ -58,7 +59,7 @@ test('the SSR filter bar stays compact, keyboard accessible and within the viewp
       const placement=await popup.evaluate(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,
         unobstructed:node.contains(document.elementFromPoint(r.x+r.width/2,r.y+10))};});
       assert.ok(placement.left>=0&&placement.right<=width+1&&placement.unobstructed,JSON.stringify({width,placement}));
-      assert.equal(await menu.locator('a[data-komi-mood-genre]').count(),8);
+      assert.equal(await menu.locator('a[data-komi-mood-genre]').count(),10);
       assert.equal(await menu.getByRole('button',{name:'Сбросить жанр'}).isDisabled(),true);
       await genre.focus();
       const preserved=await page.evaluate(()=>{

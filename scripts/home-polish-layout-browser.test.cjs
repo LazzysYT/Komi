@@ -24,7 +24,7 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
   const head=[...read('index.html').matchAll(/<link rel="stylesheet" href="\/([^"?]+)\?[^"]+"(?! media="print")[^>]*>/g)]
     .map(([,name])=>'<link rel="stylesheet" href="/'+name+'">').join('');
   const fixture='<section class="komi-home-storefront"><div class="komi-discovery-poster" style="width:105px;aspect-ratio:2/3">'+
-    '<img src="/anime-artwork.svg" alt="" aria-label="Постер недоступен" data-komi-poster-state="fallback"></div></section>';
+    '<img src="/anime-artwork.svg" alt="" aria-label="Постер недоступен" data-komi-poster-state="fallback"><span class="komi-missing-cover" aria-hidden="true">Блич</span></div></section>';
   const body='<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head+
     '<body class="komi-media-hub"><main id="mainContainer">'+home+fixture+'</main></body></html>';
   const browser=await chromium.launch({executablePath:process.env.KOMI_CHROME || undefined});
@@ -43,12 +43,12 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
       assert.ok((await description.textContent()).endsWith(ending), 'the complete cleaned description remains in the DOM');
       const m=await description.evaluate(p=>{const s=getComputedStyle(p);return {clamp:s.webkitLineClamp,
         max:3*parseFloat(s.lineHeight)+2,height:p.getBoundingClientRect().height,scroll:p.scrollHeight,overflow:s.overflow};});
-      assert.equal(m.clamp,'3',String(width)); assert.equal(m.overflow,'hidden');
+      assert.equal(m.clamp,'2',String(width)); assert.equal(m.overflow,'hidden');
       assert.ok(m.height<=m.max&&m.scroll>m.height, JSON.stringify({width,m}));
       const controls=await page.locator('#heroSlider .hero-slide.active .komi-hub-info').evaluateAll(nodes=>
         nodes.map(node=>({blur:getComputedStyle(node).backdropFilter,background:getComputedStyle(node).backgroundColor})));
       assert.ok(controls.length>0);
-      assert.ok(controls.every(({blur,background})=>width<768 ? blur==='none' && background==='rgba(17, 17, 22, 0.82)' : blur.includes('blur(')),
+      assert.ok(controls.every(({blur,background})=>width<768 ? blur==='none' && background==='rgba(255, 255, 255, 0.11)' : blur.includes('blur(')),
         JSON.stringify({width,controls}));
       const tabs=page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       assert.equal(await tabs.count(),5);
@@ -58,19 +58,20 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
       const tab=await active.evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));
       assert.deepEqual(tab,{line:'2px',color:'rgb(255, 255, 255)'});
       const genre=await page.locator('[aria-label="Жанры"] .komi-home-filter-pill').first().evaluate(e=>({font:getComputedStyle(e).fontSize,radius:getComputedStyle(e).borderRadius}));
-      assert.equal(genre.font,'12px'); assert.notEqual(genre.radius,'0px');
+      assert.equal(genre.font,'13px'); assert.notEqual(genre.radius,'0px');
       const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
-      assert.equal(await notice.getByRole('status').textContent(),'Расписание ближайших серий обновляется автоматически');
+      assert.equal(await notice.getByRole('status').textContent(),'Расписание ближайших серий обновляется автоматически.');
       assert.ok((await notice.boundingBox()).height<=48);
       assert.equal(await notice.locator('button').count(),0);
       const poster=page.locator('.komi-discovery-poster');
       const styles=await poster.evaluate(e=>({content:getComputedStyle(e,'::before').content,
         imageOpacity:getComputedStyle(e.firstElementChild).opacity,background:getComputedStyle(e).backgroundColor}));
-      assert.match(styles.content,/K/);
-      assert.equal(styles.imageOpacity,'0'); assert.equal(styles.background,'rgb(17, 17, 22)');
+      assert.equal(styles.content,'none');
+      assert.ok(await poster.locator('.komi-missing-cover').isVisible());
+      assert.equal(styles.imageOpacity,'1'); assert.equal(styles.background,'rgb(17, 17, 22)');
       assert.equal(await poster.locator('img').getAttribute('alt'),'');
       assert.equal(await poster.locator('img').getAttribute('aria-label'),'Постер недоступен');
-      assert.equal((await poster.textContent()).trim(),'');
+      assert.equal((await poster.textContent()).trim(),'Блич');
       const overflow=await page.evaluate(()=>({vw:innerWidth,sw:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('#mainContainer *')].map(el=>[el.tagName,typeof el.className==='string'?el.className:'',Math.round(el.getBoundingClientRect().right)]).filter(([, ,r])=>r>innerWidth+2).slice(0,9)}));
       assert.ok(overflow.sw<=width+1, JSON.stringify(overflow));
       await page.close();

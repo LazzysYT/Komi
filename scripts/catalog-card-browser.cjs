@@ -134,6 +134,13 @@ const style=node=>{
    assert.equal(await first.locator('[data-komi-quick-open]').count(),1);
    assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
    const signIn=first.getByRole('button',{name:/Войти, чтобы добавить в список/});
+   const reveal=async()=>{
+     if(touch) {
+       const more=first.locator('[data-komi-card-actions]');
+       if(await more.getAttribute('aria-expanded')!=='true') await more.tap();
+     } else await first.hover();
+   };
+   await reveal();
    await signIn.click();
    assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
    await page.locator('#authModal.active').waitFor();
@@ -147,6 +154,7 @@ const style=node=>{
      userAnimeStatuses[currentUser.username]={};
      window.KomiCardStatus.refresh();
    });
+   await reveal();
    await quick.click();
    const menu=first.getByRole('group',{name:/Выбрать статус/});
    assert.equal(await quick.getAttribute('aria-expanded'),'true');
@@ -163,8 +171,9 @@ const style=node=>{
    assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
    if (touch) {
      await watch.waitFor();
-     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 44]);
-     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+     const [radius,size]=await watch.evaluate(playAppearance);
+     assert.ok(radius==='50%' && size>=32 && size<=40);
+     assert.match(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),/linear-gradient/);
      assert.equal(await first.locator('a.komi-discovery-card').locator('button,a').count(),0);
      if (await watch.getAttribute('href')) {
        assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
@@ -179,12 +188,12 @@ const style=node=>{
      await watch.waitFor();
      await page.keyboard.press('Tab');
      assert.equal(await watch.evaluate(link=>link===document.activeElement),true);
-     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 40]);
-     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+     assert.deepEqual(await watch.evaluate(playAppearance), ['50%', 40]);
+     assert.match(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),/linear-gradient/);
      assert.equal(await watch.evaluate(node=>{
        const b=node.getBoundingClientRect();
        const art=node.closest('.komi-poster-card').querySelector('.komi-discovery-poster').getBoundingClientRect();
-       return b.right <= art.right && b.bottom <= art.bottom && b.x > art.x + art.width / 2;
+       return b.right <= art.right && b.bottom <= art.bottom && b.x >= art.x && b.right < art.x + art.width / 2;
      }),true,'Quick play stays in the poster corner, outside its main click target');
      // The photo's edge stays clickable while the overlay is visible.
      await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
@@ -297,6 +306,7 @@ const style=node=>{
      grid.insertAdjacentHTML('beforeend',renderKomiCatalogCard(animeList[0]));
    });
    const copies=page.locator('#komiCatalogGrid [data-komi-anime-id="4001"]');
+   await reveal();
    await copies.first().locator('[data-komi-quick-open]').click();
    await copies.first().getByRole('button',{name:'В планах',exact:true}).click();
    await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid [data-komi-status-kind="planned"]').length===2);

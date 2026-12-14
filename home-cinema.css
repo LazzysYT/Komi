@@ -332,7 +332,7 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .kom
   --episode-tile: clamp(214px, 19.5vw, 270px);
   grid-auto-columns: var(--episode-tile);
   /* Reserve the same padded box on the loading and populated rails. */
-  --komi-recent-content-height: 138px;
+  --komi-recent-content-height: calc(var(--episode-tile) * 9 / 16 + 108px);
   min-height: calc(var(--komi-recent-content-height) + var(--komi-rail-pad-start) + var(--komi-rail-pad-end));
 }
 
@@ -453,7 +453,6 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-mood-card {
 
   body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-rail {
     --episode-tile: min(67vw, 264px);
-    --komi-recent-content-height: 124px;
     gap: 12px;
   }
   .komi-home-storefront .komi-home-rail-controls { display: none; }

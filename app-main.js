@@ -4468,7 +4468,11 @@ async function komiLoadCatalogPages() {
                     : komiCardPosterSource(anime.poster || anime.banner,inCatalog);
             const episodeText=KomiPlayerCore.posterEpisodeLabel(anime,id,type);
             const facts=[year,type];
-            if (/^[1-9]\d* сер\.$/.test(episodeText)) facts.push(episodeText);
+            if (inCatalog && !KomiPlayerCore.catalogListingWatchable(anime,id) && KomiPlayerCore.announcedRelease(anime,year)) facts.push('Анонс');
+            else if (type !== 'Фильм') {
+                const countLabel=KomiPlayerCore.episodeCardLabel(KomiPlayerCore.episodeInventory(anime,id));
+                if (countLabel) facts.push(countLabel);
+            }
             const libraryProgress=libraryStatus !== null ? komiLibraryEpisodeProgressData(anime,libraryStatus) : null;
             const metadata=[...new Set(facts.map(value=>String(value ?? '').trim()).filter(Boolean))]
                 .map(escapeFriendHtml).join(' · ');

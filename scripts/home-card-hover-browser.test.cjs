@@ -112,7 +112,7 @@ test('home title and episode cards do not underline their names, retaining click
       assert.equal(await watch.isVisible(), false);
       await title.hover();
       assert.equal(await watch.isVisible(), true);
-      assert.equal(await article.locator('.komi-poster-overlay > *').count(), 1, 'only one watch action is mounted');
+      assert.equal(await article.locator('.komi-poster-overlay > .komi-catalog-watch').count(), 1, 'only one watch action is mounted');
       assert.equal(await article.locator('.komi-poster-details').count(), 0);
       assert.equal(await article.getByRole('link').count(), 1, 'the title link is not repeated in the overlay');
       await watch.click();

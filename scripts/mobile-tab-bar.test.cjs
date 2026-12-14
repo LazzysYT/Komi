@@ -15,15 +15,16 @@ test('primary tabs and the shared header menu preserve section access',()=>{
   const header=html.match(/<header id="komiMasthead" class="komi-hub-overlay"[\s\S]*?<\/header>/)?.[0];
   const nav=header.match(/<nav class="komi-journey-nav"[\s\S]*?<\/nav>/)?.[0];
   assert.deepEqual([...nav.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),
-    ['Основная навигация','Главная','Каталог','Мои списки','Watch Party']);
+    ['Основная навигация','Главная','Каталог','Мои списки','Коллекции','Watch Party']);
   assert.match(header, /id="komiHeaderNotifications"[^>]*aria-controls="notifDropdown"/);
   assert.match(header, /id="komiHeaderAniCoin"[^>]*hidden/);
   assert.doesNotMatch(menu, /id="komiHeader(?:Notifications|AniCoin)"/);
   assert.match(menu, /href="\/shop" class="komi-tools-row" data-komi-route="shop"/);
-  assert.doesNotMatch(menu, /data-komi-click="(?:shop|watch-party)"/);
+  assert.doesNotMatch(menu, /data-komi-click="shop"/);
+  assert.match(menu, /data-komi-click="watch-party"/);
   const dock=header.match(/<nav class="komi-bottom-nav"[\s\S]*?<\/nav>/)?.[0];
   assert.deepEqual([...dock.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),
-    ['Основная навигация','Главная','Каталог','Watch Party','Списки','Профиль']);
+    ['Основная навигация','Главная','Каталог','Списки','Коллекции','Профиль']);
   assert.equal((dock.match(/<svg /g)||[]).length,5);
   assert.doesNotMatch(html,/<aside class="komi-side-nav/);
 });

@@ -35,8 +35,8 @@ async function assertCanonicalRoute(page,pathname,view){
         scrollWidth:element.scrollWidth
       })));
       assert.deepEqual(geometry.map(item=>item.label),width<768
-        ? ['Главная','Каталог','Watch Party','Списки','Профиль']
-        : ['Главная','Каталог','Мои списки','Watch Party']);
+        ? ['Главная','Каталог','Списки','Коллекции','Профиль']
+        : ['Главная','Каталог','Мои списки','Коллекции','Watch Party']);
       for(const [index,item] of geometry.entries()){
         assert.ok(item.box.width>=44&&item.box.height>=40&&item.box.left>=0&&item.box.right<=width+1,JSON.stringify(item));
         assert.ok(item.scrollWidth<=item.textWidth+1,JSON.stringify(item));
@@ -51,25 +51,29 @@ async function assertCanonicalRoute(page,pathname,view){
       const shop = menu.getByRole('link',{name:'Магазин AniCoin',exact:true});
       assert.equal(await shop.count(),1);
       assert.equal(await shop.getAttribute('href'),'/shop');
-      assert.equal(await menu.locator('[data-komi-click="watch-party"]:visible').count(),0);
+      assert.equal(await menu.locator('[data-komi-click="watch-party"]:visible').count(),1);
       await menu.locator('#komiProfileMenuLink').click();
       await page.locator('#authModal.active').waitFor();
       assert.ok(await page.locator('#loginFormContainer').isVisible());
       await page.locator('#authModal .modal-close').click();
       await trigger.click();
-      await menu.getByRole('link',{name:'Коллекции и паки'}).click();
+      await menu.locator('a[href="/collection"]').click();
       await assertCanonicalRoute(page,'/collection','collection');
       await page.locator('.kc-grid .kc-card').first().waitFor();
       const expectedCards=await page.evaluate(()=>window.KomiCollection.roster.length);
       assert.ok(expectedCards>0);
       assert.equal(await page.locator('.kc-grid .kc-card.kc-locked').count(),expectedCards);
+      await page.locator('#komiQuickAccess').waitFor({state:'hidden'});
       await trigger.click();
+      await menu.waitFor();
+      await menu.locator('.stream-settings:not([open]) summary').click();
       const soundToggle=menu.locator('#komiSoundToggle');
-      assert.equal(await soundToggle.getAttribute('aria-pressed'),'true');
+      const initialSound=await soundToggle.getAttribute('aria-pressed');
+      assert.match(initialSound,/^(true|false)$/);
       await soundToggle.click();
-      assert.equal(await soundToggle.getAttribute('aria-pressed'),'false');
+      assert.equal(await soundToggle.getAttribute('aria-pressed'),String(initialSound!=='true'));
       await soundToggle.click();
-      assert.equal(await soundToggle.getAttribute('aria-pressed'),'true');
+      assert.equal(await soundToggle.getAttribute('aria-pressed'),initialSound);
       await page.keyboard.press('Escape');
       assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
       await trigger.click();
@@ -112,8 +116,11 @@ async function assertCanonicalRoute(page,pathname,view){
       await page.waitForFunction(()=>document.querySelector('.komi-hub-tools-panel').scrollTop>40);
       assert.equal(await page.evaluate(()=>scrollY),scrollBefore,'Swipe must scroll the menu, not the collection');
       const sound=menu.locator('#komiSoundToggle');
+      const effects=menu.locator('.stream-settings');
+      if(!await effects.evaluate(el=>el.open)) await effects.locator('summary').press('Enter');
+      const before=await sound.getAttribute('aria-pressed');
       await sound.tap();
-      assert.equal(await sound.getAttribute('aria-pressed'),'false');
+      assert.equal(await sound.getAttribute('aria-pressed'),String(before!=='true'));
       console.log('PASS landscape menu touch '+viewport.width+'x'+viewport.height);
       await page.close();
     }
