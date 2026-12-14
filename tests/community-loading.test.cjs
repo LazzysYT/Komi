@@ -89,6 +89,7 @@ function fixture({user = {authUserId:'account-a', username:'Alice'}, online = tr
   };
   scope.window = scope;
   vm.createContext(scope);
+  vm.runInContext(require('node:fs').readFileSync(require.resolve('../komi-public-leaderboard.js'),'utf8'),scope);
   vm.runInContext(communitySource, scope, {filename:'app-main.js:community'});
   return {scope, requests, list:elements.get('komiFriendsDrawerList'), timers,
     names:() => Array.from(scope.komiFriendNames || []),
@@ -115,7 +116,7 @@ test('guests see a sign-in action immediately without fetching or exposing a cac
   for (const user of [null, {username:'Guest'}]) {
     const f = fixture({user});
     f.scope.renderFriendsDrawer();
-    assert.match(f.list.innerHTML, /Войдите, чтобы видеть друзей и участников сообщества/);
+    assert.match(f.list.innerHTML, /Самые активные зрители/);
     assert.match(f.list.innerHTML, /data-komi-click="friends-login"/);
     assert.equal(f.list.getAttribute('aria-busy'), 'false');
     await f.scope.loadKomiCommunityProfiles();

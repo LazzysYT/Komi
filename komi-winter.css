@@ -15,11 +15,11 @@
   height: 23px;
   pointer-events: none;
   background-image:
-    radial-gradient(ellipse 7px 8px at 16px 8px, #ffe4ae 0 25%, #ffca7880 35%, transparent 100%),
-    radial-gradient(ellipse 7px 8px at 44px 13px, #fbc4af 0 25%, #ed9b8478 35%, transparent 100%),
-    radial-gradient(ellipse 7px 8px at 76px 13px, #d6efcd 0 25%, #a3d79a6b 35%, transparent 100%),
-    radial-gradient(ellipse 7px 8px at 104px 8px, #ffe7bf 0 25%, #ffc77c80 35%, transparent 100%),
-    radial-gradient(ellipse 60px 11px at 60px 0, transparent 98%, #757f6f 100%, transparent 107%);
+    radial-gradient(ellipse 7px 8px at 16px 8px, #ffffff 0 25%, #ffffff80 35%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 44px 13px, #ffffff 0 25%, #ffffff78 35%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 76px 13px, #e5e5e5 0 25%, #c3c3c36b 35%, transparent 100%),
+    radial-gradient(ellipse 7px 8px at 104px 8px, #ffffff 0 25%, #ffffff80 35%, transparent 100%),
+    radial-gradient(ellipse 60px 11px at 60px 0, transparent 98%, #7b7b7b 100%, transparent 107%);
   background-size: 120px 23px;
   background-repeat: repeat-x;
 }
@@ -39,8 +39,8 @@
   width: var(--winter-size);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #eef8ff;
-  box-shadow: 0 0 3px #d2e9fc55;
+  background: #f7f7f7;
+  box-shadow: 0 0 3px #e6e6e655;
   opacity: var(--winter-opacity);
   animation: komi-winter-fall var(--winter-duration) var(--winter-delay) linear infinite;
 }

@@ -24,7 +24,7 @@
 :is(.komi-store-frame-film35,.frame-film35){box-shadow:0 0 0 3px #f7f7f7,0 0 0 7px #141418,0 0 0 8px #c9c9cf!important;border:3px dashed #a4a4aa!important}
 :is(.komi-store-frame-glitch,.frame-glitch){box-shadow:-4px -1px 0 2px #eee,4px 2px 0 1px #74747a,0 0 13px #ffffff5c!important;animation:komi-frame-glitch 7s step-end infinite}
 :is(.komi-store-frame-glass,.frame-glass){box-shadow:0 0 0 3px #ffffffb6,0 0 22px #ffffff66,inset 0 0 16px #ffffff55!important;outline:1px solid #ffffff4a;outline-offset:5px}
-:is(.komi-store-frame-sakura,.frame-sakura){box-shadow:0 0 0 3px #e5d5df,0 0 15px 5px #e5d5df66!important}
+:is(.komi-store-frame-sakura,.frame-sakura){box-shadow:0 0 0 3px #dadada,0 0 15px 5px #dadada66!important}
 :is(.komi-store-frame-slash,.frame-slash){box-shadow:6px -6px 0 -3px white,-6px 6px 0 -3px #aaa,0 0 0 2px #fff!important}
 :is(.komi-store-frame-shogun,.frame-shogun){box-shadow:0 0 0 3px #f3f3f4,0 0 0 6px #242428,0 0 19px 6px #ffffff9c!important}
 :is(.komi-store-frame-shogun,.frame-shogun)::before{content:'♛';font-size:25px;color:#fff;position:absolute;top:-29px;left:50%;transform:translateX(-50%);line-height:1;z-index:7;pointer-events:none;text-shadow:0 0 7px #fff8}
@@ -59,7 +59,7 @@
 @keyframes komi-mascot-float{50%{transform:translateY(-4px)}}
 .profile-header-card:has(.komi-profile-mascot){position:relative;overflow:visible}
 /* XP bar visual skins: preserve progress semantics and accessible labels. */
-.komi-store-xp-silver progress,.xp-silver.komi-shop-xp-swatch::after{background:linear-gradient(90deg,#ddd,#747480,#fff,#85858b)!important;filter:drop-shadow(0 0 3px #fff8)}
+.komi-store-xp-silver progress,.xp-silver.komi-shop-xp-swatch::after{background:linear-gradient(90deg,#ddd,#767676,#fff,#85858b)!important;filter:drop-shadow(0 0 3px #fff8)}
 .komi-store-xp-hatch progress,.xp-hatch.komi-shop-xp-swatch::after{background:repeating-linear-gradient(120deg,#fff 0 3px,#777 3px 6px)!important}
 .komi-store-xp-beam progress,.xp-beam.komi-shop-xp-swatch::after{background:linear-gradient(90deg,#777,#fff,#777)!important;box-shadow:0 0 9px #ffffff99;animation:komi-xp-light 3s ease-in-out infinite}
 .komi-store-xp-dots progress,.xp-dots.komi-shop-xp-swatch::after{background:repeating-linear-gradient(90deg,#fafafa 0 7px,transparent 7px 11px)!important}
@@ -75,13 +75,13 @@
 /* Public, deterministic nickname gradients. */
 :is(.komi-store-name-silver,.name-silver){background-image:linear-gradient(100deg,#b8b8bf,#fff,#777780,#eee)!important;background-size:200% 100%;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:komi-name-sheen 5s ease-in-out infinite}
 :is(.komi-store-name-ghost,.name-ghost){color:#f7f7f8!important;text-shadow:0 0 9px #ffffffbb,0 0 21px #ffffff44!important}
-:is(.komi-store-name-dawn,.name-dawn){background-image:linear-gradient(110deg,#fff,#f5f5f5,#e75963)!important;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important}
+:is(.komi-store-name-dawn,.name-dawn){background-image:linear-gradient(110deg,#fff,#f5f5f5,#ffffff)!important;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important}
 :is(.komi-store-name-chrome,.name-chrome){background-image:linear-gradient(125deg,#fff,#555,#e5e5e9,#777,#fff)!important;background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:0 0 1px #ffffff66}
 @keyframes komi-name-sheen{50%{background-position:100% 50%}}
 /* Set bonus is cosmetic only, enabled when all three slot items match. */
 .komi-set-eclipse{outline:1px solid #ffffff98!important;box-shadow:0 0 32px #ffffff2b,inset 0 0 40px #ffffff0d!important}
 .komi-set-film{outline:2px dashed #eee9!important;box-shadow:0 0 17px #ffffff25!important}
-.komi-set-sakura{outline:1px solid #dcd9e6!important;box-shadow:0 0 28px #ddd6e65c!important}
+.komi-set-sakura{outline:1px solid #dbdbdb!important;box-shadow:0 0 28px #dadada5c!important}
 .komi-shop-set-status{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff55;border-radius:999px;padding:5px 9px;margin:4px 0;font-size:11px;color:#fff;background:#222228}
 .komi-shop-sets-guide{padding:15px;margin:15px 0;border:1px solid #ffffff30;border-radius:15px;background:#141417}
 .komi-shop-sets-guide h2{font-size:17px;margin:0 0 8px}

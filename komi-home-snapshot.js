@@ -24,7 +24,7 @@
   const year = (a, yearFn) => Number(yearFn(a)) || 0;
   const type = (a, typeFn) => typeFn(a);
   const countFields = ['mainEpisodeCount','extraEpisodeCount'];
-  const releaseNumberFields = ['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber'];
+  const releaseNumberFields = ['lastEpisodeNumber','lastEpisodeSeason','nextEpisodeNumber','episodesAired','totalEpisodes'];
   const posterFields = [['poster_url','posterUrl'], ['shikimori_poster','shikimoriPoster'], ['kodik_poster','kodikPoster'], ['cover_url','coverUrl']];
   const normalizePoster = typeof module === 'object' && module.exports
     ? require('./poster-cache-client').normalizeHomePosterUrl
@@ -75,7 +75,8 @@
       for (const key of countFields) card[key]=a[key];
     if (a.komiCvhSourceChecked === true) card.komiCvhSourceChecked = true;
     for (const key of releaseNumberFields) {
-      const value = a[key] ?? a[key.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase())];
+      const value = a[key] ?? a[key.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase())] ??
+        (key === 'lastEpisodeNumber' ? a.lastEpisode : key === 'totalEpisodes' ? a.episodes : undefined);
       if ((typeof value === 'number' || typeof value === 'string') &&
           /^[1-9][0-9]{0,4}$/.test(String(value))) card[key] = Number(value);
     }

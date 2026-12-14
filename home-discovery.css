@@ -2,11 +2,11 @@
    Scoped home + header. Existing DB, auth and event attributes remain untouched. */
 :root{
   --bg-main:#09090D;
-  --bg-card:#12141D;
-  --bg-input:#171923;
+  --bg-card:#151515;
+  --bg-input:#1a1a1a;
   --border:rgba(255,255,255,.07);
-  --primary:#FF454F;
-  --glow:rgba(255,69,79,.17);
+  --primary:#ffffff;
+  --glow:rgba(255,255,255,.17);
   --text-main:#F5F6FA;
   --text-muted:#9CA3AF;
 }
@@ -44,9 +44,9 @@ body > header > .header-inner{
 .header-inner .logo-area .logo-box{
   display:grid;place-items:center;flex-shrink:0;
   width:39px!important;height:39px!important;
-  border:1px solid rgba(255,69,79,.46)!important;
-  border-radius:12px!important;background:#21151C!important;
-  color:#fff!important;box-shadow:0 0 20px #FF454F15!important;
+  border:1px solid rgba(255,255,255,.46)!important;
+  border-radius:12px!important;background:#191919!important;
+  color:#fff!important;box-shadow:0 0 20px #ffffff15!important;
   font-weight:800!important;font-size:22px!important;
 }
 .header-inner .logo-area .logo-text{color:#fff!important;font-size:18px!important;white-space:nowrap}
@@ -58,9 +58,9 @@ body > header > .header-inner{
 }
 .header-inner #onlineCountText{
   min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
-  color:#B3D6BE;font-size:10px!important;
+  color:#cacaca;font-size:10px!important;
 }
-.header-inner .online-dot{background:#37D67A!important;box-shadow:0 0 9px #37D67A6b}
+.header-inner .online-dot{background:#a4a4a4!important;box-shadow:0 0 9px #a4a4a46b}
 .header-inner .search-container{
   grid-column:2!important;grid-row:1!important;
   width:100%!important;max-width:590px!important;min-width:0!important;
@@ -73,15 +73,15 @@ body > header > .header-inner{
   border:1px solid rgba(255,255,255,.09)!important;
   box-shadow:none!important;display:flex;gap:10px;align-items:center;
 }
-.header-inner .search-bar:focus-within{border-color:rgba(255,69,79,.62)!important;box-shadow:0 0 0 3px #FF454F12!important}
+.header-inner .search-bar:focus-within{border-color:rgba(255,255,255,.62)!important;box-shadow:0 0 0 3px #ffffff12!important}
 .header-inner .search-bar input{
   font-family:'Inter',sans-serif;font-size:13px!important;
   flex:1;min-width:0;color:#F6F7FA!important;background:transparent!important;
 }
-.header-inner .search-bar input::placeholder{color:#858993!important}
+.header-inner .search-bar input::placeholder{color:#898989!important}
 .header-inner .komi-search-shortcut{
-  flex-shrink:0;padding:5px 7px;border:1px solid #343642;
-  border-radius:7px;background:#1F222E;color:#AEB2BF;
+  flex-shrink:0;padding:5px 7px;border:1px solid #373737;
+  border-radius:7px;background:#232323;color:#b3b3b3;
   font:600 10px 'Inter',sans-serif;
 }
 .header-inner .komi-header-left{
@@ -103,26 +103,26 @@ body > header > .header-inner{
   min-height:39px!important;height:39px!important;
   border-radius:12px!important;
   border:1px solid rgba(255,255,255,.09)!important;
-  color:#F6F6FB!important;background:#181A25!important;
+  color:#F6F6FB!important;background:#1b1b1b!important;
   font:700 12px 'Inter',sans-serif;
   padding:0 12px!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;
   box-shadow:none!important;white-space:nowrap;
 }
-.header-inner #headerPartyBtn{order:1;border-color:#FF454F49!important;color:#FFE7E8!important;background:#25171E!important}
+.header-inner #headerPartyBtn{order:1;border-color:#ffffff49!important;color:#ededed!important;background:#1b1b1b!important}
 .header-inner #komiHeaderAniCoin{order:2}
 .header-inner #notifBellBtn{order:3}
 .header-inner #userHeaderArea{order:4}
 .header-inner #adminPanelBtn,.header-inner #addAnimeBtn{order:5}
-.header-inner #headerPartyBtn:hover,.header-inner #komiHeaderAniCoin:hover{border-color:#FF454F!important}
+.header-inner #headerPartyBtn:hover,.header-inner #komiHeaderAniCoin:hover{border-color:#ffffff!important}
 .header-inner #komiHeaderAniCoin{cursor:pointer}
 .header-inner #komiHeaderAniCoin[hidden]{display:none!important}
-.header-inner .komi-header-balance-icon{font-size:18px;color:#FF454F;font-weight:800}
+.header-inner .komi-header-balance-icon{font-size:18px;color:#ffffff;font-weight:800}
 .header-inner #komiHeaderAniCoinValue{font-variant-numeric:tabular-nums}
 .header-inner #notifBellBtn{min-width:40px!important;width:40px!important;padding:0!important}
 .header-inner #userHeaderArea{min-width:0;display:flex;align-items:center}
 .header-inner #userHeaderArea .user-pill{
   min-height:39px;max-width:195px;padding:3px 5px;border-radius:12px!important;
-  background:#191B26!important;border:1px solid #2D303C!important;
+  background:#1c1c1c!important;border:1px solid #313131!important;
 }
 .header-inner #userHeaderArea .user-pill span{max-width:65px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-inner #userHeaderArea .user-pill button{min-height:30px!important;padding:5px 8px!important;font-size:10px!important}
@@ -130,33 +130,33 @@ body > header > .header-inner{
 .header-inner #userHeaderArea button.nav-btn{min-height:38px;border-radius:12px;font-size:12px}
 .header-inner #adminPanelBtn,.header-inner #addAnimeBtn{padding:7px!important;font-size:11px!important}
 .header-inner .search-dropdown{
-  border:1px solid #36333F!important;background:rgba(18,20,29,.98)!important;
+  border:1px solid #353535!important;background:rgba(21,21,21,.98)!important;
   border-radius:17px!important;box-shadow:0 22px 60px #0009!important;
   overflow:auto;max-height:min(70dvh,460px);padding:7px!important;
 }
 .header-inner .search-dropdown .search-dropdown-item{
   min-height:54px;border-radius:11px!important;
 }
-.header-inner .search-dropdown .search-dropdown-item:hover{background:#27202B!important}
+.header-inner .search-dropdown .search-dropdown-item:hover{background:#232323!important}
 .komi-search-mode-tabs{
   display:flex;align-items:center;gap:5px;padding:5px;
-  border:1px solid #2B2E38;border-radius:11px;background:#151721;
+  border:1px solid #2f2f2f;border-radius:11px;background:#181818;
   position:sticky;top:0;z-index:1;margin-bottom:9px;
 }
 .komi-search-mode-tabs button{
   flex:1;min-height:32px;border:0;background:transparent;
-  color:#A8ADBB;border-radius:8px;cursor:pointer;
+  color:#aeaeae;border-radius:8px;cursor:pointer;
   font:700 12px 'Inter',sans-serif;
 }
-.komi-search-mode-tabs button[aria-pressed="true"]{background:#34222D;color:#fff;box-shadow:inset 0 0 0 1px #FF454F55}
+.komi-search-mode-tabs button[aria-pressed="true"]{background:#282828;color:#fff;box-shadow:inset 0 0 0 1px #ffffff55}
 .komi-search-user-result{
   width:100%;display:flex;align-items:center;gap:12px;min-height:59px;
   background:transparent;color:#fff;border:0;border-radius:11px;
   padding:8px 10px;text-align:left;cursor:pointer;
 }
-.komi-search-user-result:hover{background:#25232F}
+.komi-search-user-result:hover{background:#252525}
 .komi-search-user-result img{
-  width:39px;height:39px;object-fit:cover;border-radius:12px;background:#242630;flex-shrink:0
+  width:39px;height:39px;object-fit:cover;border-radius:12px;background:#272727;flex-shrink:0
 }
 .komi-search-user-result span{display:grid;gap:2px;min-width:0;overflow:hidden}
 .komi-search-user-result strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -169,7 +169,7 @@ body > header > .header-inner{
   padding:9px 0!important;margin:0!important;
   align-items:center;justify-content:center;
 }
-.komi-side-nav .komi-social-link{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#181A25;border:1px solid #2B2D38}
+.komi-side-nav .komi-social-link{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#1b1b1b;border:1px solid #2e2e2e}
 .komi-side-nav .komi-social-link svg{width:17px;height:17px}
 
 /* Discovery page */
@@ -182,7 +182,7 @@ body > header > .header-inner{
 .komi-home-hero{min-width:0}
 .komi-home-hero .hero-slider-container{
   position:relative;height:clamp(330px,36vw,490px)!important;min-height:0!important;
-  border:1px solid #34303B!important;border-radius:24px!important;
+  border:1px solid #323232!important;border-radius:24px!important;
   overflow:hidden;background:#13141D!important;
 }
 .komi-home-hero .hero-slides-wrapper{position:relative;width:100%;height:100%}
@@ -208,10 +208,10 @@ body > header > .header-inner{
 }
 .komi-home-hero .komi-home-hero-content{position:relative;z-index:1;max-width:min(700px,100%)}
 .komi-home-hero .komi-home-hero-eyebrow{
-  display:flex;align-items:center;gap:8px;letter-spacing:.2em;font:800 10px 'Inter',sans-serif;color:#FFB0B4;
+  display:flex;align-items:center;gap:8px;letter-spacing:.2em;font:800 10px 'Inter',sans-serif;color:#ffffff;
   margin-bottom:13px;
 }
-.komi-home-live-dot{width:7px;height:7px;background:#FF454F;border-radius:50%;box-shadow:0 0 11px #FF454F77}
+.komi-home-live-dot{width:7px;height:7px;background:#ffffff;border-radius:50%;box-shadow:0 0 11px #ffffff77}
 .komi-home-hero .hero-slide h1{
   font:800 clamp(28px,3.4vw,52px)/1.12 'Plus Jakarta Sans',sans-serif!important;
   color:#fff!important;margin:15px 0 12px!important;
@@ -230,7 +230,7 @@ body > header > .header-inner{
   padding:6px 10px!important;
 }
 .komi-home-hero .hero-meta span:first-child{
-  color:#FFCFD1!important;border-color:#FF454F66!important;background:#3A1C27!important;
+  color:#ffffff!important;border-color:#ffffff66!important;background:#252525!important;
   font-variant-numeric:tabular-nums;
 }
 .komi-home-hero .hero-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
@@ -239,8 +239,8 @@ body > header > .header-inner{
   padding:11px 17px!important;font:700 13px 'Inter',sans-serif
 }
 .komi-home-hero .hero-buttons .btn-glow{
-  background:#FF454F!important;color:#fff!important;border-color:#FF454F!important;
-  box-shadow:0 7px 27px #FF454F39!important;
+  background:#ffffff!important;color:#fff!important;border-color:#ffffff!important;
+  box-shadow:0 7px 27px #ffffff39!important;
 }
 .komi-home-hero .hero-buttons .btn-glow-secondary{
   background:rgba(25,26,35,.78)!important;border-color:rgba(255,255,255,.18)!important;color:#fff!important;
@@ -250,7 +250,7 @@ body > header > .header-inner{
 .komi-home-hero .hero-slider-arrow{
   width:46px!important;height:46px!important;min-width:46px;min-height:46px;
   border-radius:16px!important;top:50%;z-index:9!important;
-  background:linear-gradient(145deg,rgba(40,41,53,.88),rgba(12,13,20,.90))!important;
+  background:linear-gradient(145deg,rgba(42,42,42,.88),rgba(12,13,20,.90))!important;
   border:1px solid rgba(255,255,255,.22)!important;
   box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.07);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -259,15 +259,15 @@ body > header > .header-inner{
 }
 .komi-home-hero .hero-slider-arrow svg{display:block;width:20px;height:20px;pointer-events:none}
 .komi-home-hero .hero-slider-arrow:hover{
-  background:linear-gradient(145deg,rgba(91,35,51,.95),rgba(30,20,31,.95))!important;
-  border-color:rgba(255,69,79,.75)!important;
-  box-shadow:0 8px 28px rgba(255,69,79,.18),inset 0 1px rgba(255,255,255,.08);
+  background:linear-gradient(145deg,rgba(51,51,51,.95),rgba(24,24,24,.95))!important;
+  border-color:rgba(255,255,255,.75)!important;
+  box-shadow:0 8px 28px rgba(255,255,255,.18),inset 0 1px rgba(255,255,255,.08);
   transform:translateY(-50%) scale(1.06);
 }
 .komi-home-hero .hero-slider-arrow:active{transform:translateY(-50%) scale(.96)}
 .komi-home-hero .hero-slider-arrow:focus-visible,
 .komi-home-hero .hero-dot:focus-visible{
-  outline:2px solid #FF626B!important;outline-offset:3px;
+  outline:2px solid #ffffff!important;outline-offset:3px;
 }
 .komi-home-hero .hero-dots{
   position:absolute;z-index:9;bottom:18px;right:23px;left:auto;
@@ -286,12 +286,12 @@ body > header > .header-inner{
 }
 .komi-home-hero .hero-dot::before{
   content:'';display:block;width:17px;height:5px;border-radius:999px;
-  background:#777B8B;box-shadow:inset 0 1px rgba(255,255,255,.15);
+  background:#7c7c7c;box-shadow:inset 0 1px rgba(255,255,255,.15);
   transition:width .24s ease,background .24s ease,box-shadow .24s ease;
 }
 .komi-home-hero .hero-dot.active{width:40px!important;min-width:40px}
 .komi-home-hero .hero-dot.active::before{
-  width:28px;background:#FF454F;box-shadow:0 0 12px rgba(255,69,79,.58);
+  width:28px;background:#ffffff;box-shadow:0 0 12px rgba(255,255,255,.58);
 }
 .komi-home-hero .hero-dot:hover{background:rgba(255,255,255,.08)!important}
 .komi-home-hero .hero-dot:hover:not(.active)::before{background:#D5D6DE}
@@ -309,43 +309,43 @@ body > header > .header-inner{
   margin:4px 0 0!important;color:#9CA3AF!important;
   font:400 13px/1.55 'Inter',sans-serif!important;
 }
-.komi-home-kicker{color:#A0A1AD;font-size:.7em;font-weight:500}
+.komi-home-kicker{color:#a2a2a2;font-size:.7em;font-weight:500}
 .komi-home-all{
   display:inline-flex;gap:6px;align-items:center;justify-content:center;flex-shrink:0;
   min-height:34px;background:transparent;color:#C5C6CF;text-decoration:none;
-  padding:6px 10px;border:1px solid #373842;border-radius:10px;
+  padding:6px 10px;border:1px solid #393939;border-radius:10px;
   font:650 11px 'Inter',sans-serif;cursor:pointer;
 }
-.komi-home-all:hover{color:#fff;border-color:#FF454F;background:#281923}
+.komi-home-all:hover{color:#fff;border-color:#ffffff;background:#1e1e1e}
 .komi-home-rail,.komi-home-genre-rail,.komi-home-progress-rail{
   display:flex;gap:13px;overflow-x:auto;overflow-y:hidden;
   width:100%;padding:2px 2px 14px;scroll-snap-type:x proximity;
-  scrollbar-width:thin;scrollbar-color:#484351 #11111A;
+  scrollbar-width:thin;scrollbar-color:#464646 #11111A;
 }
 .komi-home-rail > .anime-card{
   flex:0 0 clamp(145px,14vw,184px)!important;min-width:0;
-  scroll-snap-align:start;background:#12141D!important;
+  scroll-snap-align:start;background:#151515!important;
   border:1px solid rgba(255,255,255,.07)!important;
   border-radius:16px!important;overflow:hidden;
 }
-.komi-home-rail > .anime-card:hover{border-color:#FF454F70!important}
+.komi-home-rail > .anime-card:hover{border-color:#ffffff70!important}
 .komi-home-rail .anime-card .anime-info{min-width:0;padding:10px}
 .komi-home-rail .anime-card .anime-title{font:750 12px/1.45 'Plus Jakarta Sans',sans-serif}
-.komi-home-rail .anime-rating-badge{background:#241A26!important;color:#FFD3D4!important}
+.komi-home-rail .anime-rating-badge{background:#1e1e1e!important;color:#ffffff!important}
 .komi-home-genre-card{
   display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
   flex:0 0 clamp(154px,17vw,205px);min-width:0;min-height:130px;
   scroll-snap-align:start;text-align:left;
   border-radius:17px;border:1px solid rgba(255,255,255,.07);
-  background:linear-gradient(135deg,#191A27,#12141D 73%);color:#F4F4F7;
+  background:linear-gradient(135deg,#1b1b1b,#151515 73%);color:#F4F4F7;
   padding:15px 16px;cursor:pointer;transition:transform .18s,border-color .18s,background .18s;
 }
 .komi-home-genre-card:not(:disabled):hover{
-  transform:translateY(-3px);border-color:#FF454F76;
-  background:linear-gradient(135deg,#361E2A,#15141D);
+  transform:translateY(-3px);border-color:#ffffff76;
+  background:linear-gradient(135deg,#252525,#15141D);
 }
 .komi-home-genre-card:disabled{opacity:.45;cursor:not-allowed}
-.komi-home-genre-symbol{color:#FF454F;font:700 26px/1 'Plus Jakarta Sans';margin-bottom:auto}
+.komi-home-genre-symbol{color:#ffffff;font:700 26px/1 'Plus Jakarta Sans';margin-bottom:auto}
 .komi-home-genre-name{font:800 15px 'Plus Jakarta Sans',sans-serif;margin-top:14px}
 .komi-home-genre-caption{font:400 11px 'Inter',sans-serif;color:#9CA3AF;margin-top:5px}
 .komi-home-progress-card{
@@ -354,35 +354,35 @@ body > header > .header-inner{
   display:flex;flex-direction:column;align-items:stretch;gap:9px;
   padding:0 0 12px;text-align:left;cursor:pointer;
   border:1px solid rgba(255,255,255,.07);border-radius:16px;
-  overflow:hidden;background:#12141D;color:#fff;
+  overflow:hidden;background:#151515;color:#fff;
 }
-.komi-home-progress-card:hover{border-color:#FF454F7a}
-.komi-home-progress-art{display:block;position:relative;width:100%;aspect-ratio:16/9;background:#1C1D2A;overflow:hidden}
+.komi-home-progress-card:hover{border-color:#ffffff7a}
+.komi-home-progress-art{display:block;position:relative;width:100%;aspect-ratio:16/9;background:#1e1e1e;overflow:hidden}
 .komi-home-progress-art img{width:100%;height:100%;object-fit:cover;display:block}
-.komi-home-progress-track{position:absolute;bottom:0;left:0;right:0;height:4px;background:#323640;display:block}
-.komi-home-progress-track span{display:block;height:100%;background:#FF454F;border-radius:0 2px 2px 0}
+.komi-home-progress-track{position:absolute;bottom:0;left:0;right:0;height:4px;background:#363636;display:block}
+.komi-home-progress-track span{display:block;height:100%;background:#ffffff;border-radius:0 2px 2px 0}
 .komi-home-progress-details{display:flex;flex-direction:column;gap:5px;padding:0 12px}
 .komi-home-progress-details strong{font:800 12px/1.4 'Plus Jakarta Sans',sans-serif;max-height:2.8em;overflow:hidden}
 .komi-home-progress-details small{font:500 11px 'Inter',sans-serif;color:#9CA3AF}
 .komi-home-community-panel{
-  background:#12141D;border:1px solid rgba(255,255,255,.07);border-radius:19px;
+  background:#151515;border:1px solid rgba(255,255,255,.07);border-radius:19px;
   padding:16px;box-shadow:0 14px 35px #0000001a;
 }
 .komi-home-leaderboard-tabs{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .komi-home-leaderboard-tabs button{
-  border:1px solid #343643;border-radius:11px;background:#1A1D29;color:#AEB4C2;
+  border:1px solid #373737;border-radius:11px;background:#1e1e1e;color:#b4b4b4;
   padding:10px 14px;min-height:37px;font:700 12px 'Inter',sans-serif;cursor:pointer;
 }
 .komi-home-leaderboard-tabs button[aria-pressed="true"]{
-  background:#392029;color:#FFE4E6;border-color:#FF454Faa;
+  background:#272727;color:#ebebeb;border-color:#ffffffaa;
 }
 .komi-home-community-empty{
   display:flex;align-items:center;gap:16px;margin-top:14px;
-  padding:18px;border:1px dashed #3A3D48;border-radius:14px;background:#171A24;
+  padding:18px;border:1px dashed #3e3e3e;border-radius:14px;background:#1b1b1b;
 }
 .komi-home-community-mark{
   display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;
-  border:1px solid #FF454F50;border-radius:15px;background:#311C27;color:#FF454F;font-size:25px;
+  border:1px solid #ffffff50;border-radius:15px;background:#222222;color:#ffffff;font-size:25px;
 }
 .komi-home-community-empty strong{font:750 13px 'Plus Jakarta Sans',sans-serif}
 .komi-home-community-empty p{margin:6px 0 0;color:#9CA3AF;font:400 12px/1.6 'Inter',sans-serif}
@@ -400,13 +400,13 @@ body > header > .header-inner{
   border:0;border-radius:17px;background:transparent
 }
 .komi-home-discovery .komi-release-row{
-  border:1px solid #30313C!important;border-radius:14px!important;background:#151722!important;
+  border:1px solid #323232!important;border-radius:14px!important;background:#181818!important;
 }
 .komi-home-browse-footer{
-  margin-top:8px;padding-top:25px;border-top:1px solid #272936
+  margin-top:8px;padding-top:25px;border-top:1px solid #2a2a2a
 }
 .komi-home-browse-footer .komi-spotlight-heading{
-  background:#11131B;border:1px solid #2A2D38;border-radius:19px;padding:20px;
+  background:#11131B;border:1px solid #2e2e2e;border-radius:19px;padding:20px;
 }
 .komi-home-browse-footer .komi-spotlight-heading h1{font-size:25px}
 
@@ -461,7 +461,7 @@ body > header > .header-inner{
     display:flex!important;align-items:flex-start!important;justify-content:space-around!important;
     flex-direction:row!important;gap:0!important;
     padding:5px 6px calc(5px + env(safe-area-inset-bottom))!important;
-    border-top:1px solid #36303B!important;border-right:0!important;
+    border-top:1px solid #333333!important;border-right:0!important;
     background:rgba(14,15,22,.97)!important;backdrop-filter:blur(20px);
     z-index:1100!important;
   }
@@ -481,7 +481,7 @@ body > header > .header-inner{
     flex-direction:column!important;align-items:center!important;justify-content:center!important;
     gap:3px!important;width:auto!important;max-width:none!important;height:54px!important;
     background:transparent!important;border:0!important;border-radius:12px!important;
-    padding:4px 2px!important;color:#A4A8B2!important;
+    padding:4px 2px!important;color:#a8a8a8!important;
   }
   .komi-side-nav #sideHomeBtn{order:1}
   .komi-side-nav #sideCatalogBtn{order:2}
@@ -496,7 +496,7 @@ body > header > .header-inner{
     display:block!important;font:600 10px 'Inter',sans-serif!important;
   }
   .komi-side-nav .komi-side-button[aria-current="page"]{
-    color:#FF454F!important;background:#29202B!important;
+    color:#ffffff!important;background:#242424!important;
   }
   body .app-layout,body #mainAppLayoutContainer{
     margin-left:0!important;width:100%!important;max-width:100%!important;
@@ -539,8 +539,8 @@ body > header > .header-inner{
 }
 
 .komi-home-support-links{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
-.komi-home-support-links a,.komi-home-support-links button{border:1px solid #333440;background:#191B25;color:#B8BCC9;padding:9px 12px;min-height:38px;text-decoration:none;border-radius:11px;font:600 12px 'Inter',sans-serif;cursor:pointer}
-.komi-home-support-links a:hover,.komi-home-support-links button:hover{border-color:#FF454F;color:#fff}
+.komi-home-support-links a,.komi-home-support-links button{border:1px solid #353535;background:#1c1c1c;color:#bdbdbd;padding:9px 12px;min-height:38px;text-decoration:none;border-radius:11px;font:600 12px 'Inter',sans-serif;cursor:pointer}
+.komi-home-support-links a:hover,.komi-home-support-links button:hover{border-color:#ffffff;color:#fff}
 
 /* Home storefront: scoped variants of existing catalog and progress owners. */
 .komi-media-hub .komi-home-storefront {

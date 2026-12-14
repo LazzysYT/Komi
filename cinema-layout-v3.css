@@ -4,7 +4,7 @@
   --watch-panel:#1c1c1c;
   --watch-raised:#282828;
   --watch-muted:#a4a4a4;
-  --watch-current:#ff7777;
+  --watch-current:#ffffff;
   --watch-radius:24px;
   --watch-rail-width:clamp(72px,5.2vw,100px);
   padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:var(--watch-bg)!important;

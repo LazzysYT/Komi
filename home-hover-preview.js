@@ -3,7 +3,7 @@
   'use strict';
   const page = root.document;
   const desktop = root.matchMedia('(hover: hover) and (pointer: fine)');
-  const selector = '.komi-home-discovery .komi-editorial-card[data-komi-anime-id]';
+  const selector = '.komi-home-discovery .komi-editorial-card:not(.komi-poster-card)[data-komi-anime-id]';
   const panelId = 'komi-home-card-preview';
   let items = [];
   let active = null;

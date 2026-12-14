@@ -186,7 +186,7 @@
   box-shadow: 0 0 0 3px rgba(255,255,255,.09);
 }
 #authModal .komi-auth-field .form-control:user-invalid {
-  border-color: #ee7777;
+  border-color: #ffffff;
 }
 #authModal .komi-auth-hint {
   display: block;

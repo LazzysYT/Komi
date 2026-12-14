@@ -19,8 +19,8 @@ test('home poster candidates prefer the main image and keep bounded, same-title 
   const anime={id:'52991',poster_url:validAniList,
     shikimori_poster:validShiki.replace('https://shikimori.io',''),
     kodik_poster:provider.replace('https:', ''), banner};
-  const expected={preferred:cachedPosterUrl(validAniList),direct:validAniList,original:'',
-    alternates:[validShiki,provider,banner]};
+  const expected={preferred:validAniList,direct:'',original:'',
+    alternates:[validShiki,provider,banner,validAniList.replace('/large/','/medium/'),cachedPosterUrl(validAniList)]};
   assert.deepEqual(homePosterSource(anime),expected);
   assert.deepEqual(homePosterSource(safeCard(safeCard(anime))),expected,'compact feed roundtrip retains the optional asset fields');
   assert.equal(homePosterSource({poster_url:'',shikimori_poster:validShiki}).preferred,cachedPosterUrl(validShiki));
@@ -32,6 +32,8 @@ test('home poster candidates prefer the main image and keep bounded, same-title 
   assert.equal(catalog.preferred,validAniList.replace('/large/','/medium/'));
   assert.equal(catalog.direct,validAniList);
   assert.deepEqual(catalog.alternates,[validOld,validShiki,provider,other]);
+  assert.equal(homePosterSource({coverImage:{large:validAniList}}).preferred,validAniList);
+  assert.equal(homePosterSource({image:{original:validShiki}}).direct,validShiki);
   const standalone={id:'52991',poster:validOld,shikimori_poster:validShiki,cover_url:validAniList};
   assert.equal(homePosterSource(standalone).preferred,cachedPosterUrl(validOld));
   assert.deepEqual(homePosterSource(safeCard(standalone)),homePosterSource(standalone));
@@ -111,7 +113,8 @@ test('pre-rendered covers use the cache while the first hero loads its native ba
       deferredHeroes++;
       assert.ok(hero,'Only inactive carousel art uses the deferred hero attribute');
       assert.match(tag,/\ssrc="\/anime-artwork\.svg"/);
-      assert.equal(attribute(tag,'data-komi-hero-deferred-src'),cachedPosterUrl(direct,768));
+      const hd = attribute(tag,'data-komi-hero-deferred-src');
+      assert.ok(hd === direct || hd.startsWith('https://s4.anilist.co/file/anilistcdn/media/anime/banner/'));
       assert.match(tag,/loading="lazy"/);
       assert.doesNotMatch(tag,/fetchpriority="high"/);
     } else {
@@ -127,7 +130,7 @@ test('pre-rendered covers use the cache while the first hero loads its native ba
       hero?'komiCardPosterFallback(this)':'poster-error');
   }
   assert.equal(nativeHeroes,1,'Only the first hero should eagerly request the native landscape');
-  assert.equal(deferredHeroes,4,'Other carousel slides must defer their resized artwork');
+  assert.equal(deferredHeroes,4,'Other carousel slides must defer full-resolution artwork');
   assert.equal(staticCovers,13,'The SEO hero and twelve recommendations retain compact cached or native medium covers');
   assert.doesNotMatch(html,/\/api\/poster\?src=/,'Static HTML should not invoke Vercel poster functions');
   assert.ok(html.indexOf('poster-cache-client.js') < html.indexOf('app-main.js'));

@@ -17,7 +17,7 @@
 .komi-ref-admin .ra-button.ra-primary{background:#f6f6f6;border-color:#f6f6f6;color:#09090b}
 .komi-ref-admin .ra-button.ra-primary:hover:not(:disabled){background:#ddd;border-color:#ddd}
 .komi-ref-admin .ra-button.ra-quiet{background:transparent}
-.komi-ref-admin .ra-button.ra-danger{color:#f1b5b5}
+.komi-ref-admin .ra-button.ra-danger{color:#ffffff}
 .komi-ref-admin .ra-button.ra-small{min-height:32px;padding:6px 10px;font-size:12px;border-radius:9px}
 .komi-ref-admin .ra-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:17px}
 .komi-ref-admin .ra-stat{border:1px solid var(--ra-border);border-radius:16px;padding:16px;background:linear-gradient(145deg,#17171a,#101013);min-width:0}
@@ -38,7 +38,7 @@
 .komi-ref-admin .ra-field input:focus,.komi-ref-admin .ra-search:focus,.komi-ref-admin .ra-inline-input:focus{border-color:#b0b0b7}
 .komi-ref-admin .ra-form-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .komi-ref-admin .ra-message{font-size:12px;color:#d5d5d9;line-height:1.5;min-height:18px}
-.komi-ref-admin .ra-message[data-error=true]{color:#ffb6b6}
+.komi-ref-admin .ra-message[data-error=true]{color:#ffffff}
 .komi-ref-admin .ra-tabs{display:flex;gap:8px;border-bottom:1px solid var(--ra-border);margin:12px 0 18px;overflow-x:auto;padding-bottom:9px}
 .komi-ref-admin .ra-tabs button{border:1px solid transparent;border-radius:10px;background:transparent;color:#aaa;padding:10px 14px;white-space:nowrap;font-weight:700}
 .komi-ref-admin .ra-tabs button[aria-selected=true]{background:white;color:#09090b}

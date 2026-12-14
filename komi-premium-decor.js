@@ -3,10 +3,10 @@
 'use strict';
 const gradients=[
  '', 'linear-gradient(110deg,#f0f0f0,#777)',
- 'linear-gradient(110deg,#ff8595,#c959ff)',
- 'linear-gradient(110deg,#79bfff,#bd8eff)',
- 'linear-gradient(110deg,#81f3e7,#89bbff)',
- 'linear-gradient(110deg,#f2d783,#ef9fbb)'
+ 'linear-gradient(110deg,#ffffff,#898989)',
+ 'linear-gradient(110deg,#b7b7b7,#a8a8a8)',
+ 'linear-gradient(110deg,#d6d6d6,#b8b8b8)',
+ 'linear-gradient(110deg,#ffffff,#ffffff)'
 ];
 const allowedEmoji=['','✨','🌙','🎬','⭐','🔥','💫'];
 const soundNames={1:'Тихий вечер',2:'Космический свет'};

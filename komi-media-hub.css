@@ -4,9 +4,9 @@
   --hub-bg: #0E0F13;
   --hub-panel: #15171E;
   --hub-text: #F5F6FA;
-  --hub-muted: #AEB3C0;
-  --hub-accent: #FF454F;
-  --hub-accent-ink: #18070A;
+  --hub-muted: #b3b3b3;
+  --hub-accent: #ffffff;
+  --hub-accent-ink: #0b0b0b;
   --hub-glass: rgba(20, 22, 29, 0.65);
   --hub-edge: rgba(255, 255, 255, 0.08);
   --hub-blur: 16px;
@@ -384,7 +384,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #53D692;
+  background: #aeaeae;
   box-shadow: none;
 }
 .komi-media-hub #komiFriendsBackdrop { z-index: var(--hub-backdrop-layer) !important; }
@@ -490,7 +490,7 @@
   border: 1px solid var(--hub-edge);
   border-radius: var(--hub-pill);
   background: var(--hub-glass);
-  color: #FFD0D3;
+  color: #ffffff;
   font: 700 12px/1.2 Inter, sans-serif;
   letter-spacing: normal;
 }
@@ -542,7 +542,7 @@
   font: 600 11px/1.2 Inter, sans-serif;
 }
 .komi-media-hub .komi-home-hero .hero-meta span:first-child,
-.komi-media-hub .komi-seo-spotlight-facts span:first-child { color: #FFD0D3 !important; }
+.komi-media-hub .komi-seo-spotlight-facts span:first-child { color: #ffffff !important; }
 .komi-media-hub .komi-home-hero .hero-buttons,
 .komi-media-hub .komi-seo-spotlight-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .komi-media-hub .komi-home-hero .hero-buttons a,
@@ -794,7 +794,7 @@
 .komi-media-hub #komiCatalogGrid > .komi-catalog-empty { grid-column: 1 / -1; }
 .komi-media-hub :is(.komi-side-nav, .komi-hub-overlay, #mainContainer, #sideFriendsBtn, #komiFriendsDrawer) :focus-visible,
 .komi-media-hub #sideFriendsBtn:focus-visible {
-  outline: 2px solid #FF747D !important;
+  outline: 2px solid #ffffff !important;
   outline-offset: 2px !important;
 }
 

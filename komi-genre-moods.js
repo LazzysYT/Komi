@@ -25,17 +25,19 @@
   ]);
 
   const MOODS = [
-    ['Экшен', 'Бои и приключения', ['Экшен', 'Боевые искусства', 'Action']],
-    ['Романтика', 'Любовь и отношения', ['Романтика', 'Romance']],
-    ['Фэнтези', 'Магия и приключения', ['Фэнтези', 'Fantasy']],
+    ['Экшен', 'Драки и погони', ['Экшен', 'Боевые искусства', 'Action']],
+    ['Романтика', 'Про любовь', ['Романтика', 'Romance']],
+    ['Фэнтези', 'Магия и миры', ['Фэнтези', 'Fantasy']],
+    ['Повседневность', 'Уютно и спокойно', ['Повседневность','Slice of Life']],
+    ['Драма', 'До слёз', ['Драма','Drama']],
     ['Комедия', 'Юмор и пародии', ['Комедия', 'Comedy']],
     ['Ужасы', 'Мистика и хоррор', ['Ужасы', 'Хоррор', 'Horror']],
     ['Спорт', 'Спорт и соревнования', ['Спорт', 'Sports']],
     ['Исекай', 'Другие миры', ['Исекай', 'Исэкай', 'Isekai']],
-    ['Психологическое', 'Психология и интриги', ['Психологическое', 'Психология', 'Психологический', 'Psychological']]
+    ['Психологическое', 'Игры разума', ['Психологическое', 'Психология', 'Психологический', 'Psychological']]
   ];
   const artKeys = new Map(Object.entries({
-    'Экшен': 'action', 'Романтика': 'romance', 'Фэнтези': 'fantasy', 'Комедия': 'comedy',
+    'Повседневность':'comedy', 'Драма':'romance', 'Экшен': 'action', 'Романтика': 'romance', 'Фэнтези': 'fantasy', 'Комедия': 'comedy',
     'Ужасы': 'horror', 'Спорт': 'sports', 'Исекай': 'isekai', 'Психологическое': 'mind'
   }));
   // The storefront already uses this Re:Zero banner. Provide a real isekai
@@ -189,8 +191,8 @@
     const choices = genres.map(name => '<button type="button" data-komi-mood-genre="' + escape(name) + '"' +
       ' aria-pressed="' + (activeGenre === norm(name)) + '">' + escape(name) + '</button>').join('');
     return '<section class="komi-moods" aria-labelledby="komiMoodTitle">' +
-      '<div class="komi-moods-heading"><div><h2 id="komiMoodTitle">Жанры</h2>' +
-      '<p>Аниме по жанрам</p></div>' +
+      '<div class="komi-moods-heading"><div><h2 id="komiMoodTitle">Выбери настроение на вечер</h2>' +
+      '<p>Подборки по жанрам</p></div>' +
       (navigation ? '<a class="komi-home-all" href="/catalog">Все жанры</a>' :
       '<details class="komi-moods-all"><summary>Все жанры</summary>' +
       '<div class="komi-moods-dropdown" role="group" aria-label="Все жанры">' +

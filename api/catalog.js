@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, plainText, read, send} = require('./_seo');
 const {homePosterSource, posterApiUrl} = require('../poster-cache-client');
-const {episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, catalogListingWatchable, announcedRelease} = require('../player-core');
+const {posterEpisodeLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, catalogListingWatchable} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
@@ -61,9 +61,7 @@ function card(row, source, eager, high, interactive) {
   const name = plainText(data.title || data.originalTitle || 'Без названия').slice(0, 180);
   const year = titleReleaseYear(data);
   const type = titleTypeLabel(data);
-  const inventory = episodeInventory(data,row.shikimori_id);
-  const episodeText = inventory.mainCount || inventory.extraCount ? episodeCardLabel(inventory,type === 'Фильм') :
-    announcedRelease(data,year) ? 'Анонс' : 'Серии не добавлены';
+  const episodeText = posterEpisodeLabel(data,row.shikimori_id,type);
   const score = Number(data.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
   const preferred = source.preferred;
@@ -72,7 +70,8 @@ function card(row, source, eager, high, interactive) {
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
-  const metadata = [year, type, episodeText].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
+  const episodeCount = /^\d+ сер\.$/.test(episodeText) ? episodeText : '';
+  const metadata = [year, type, episodeCount].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
   const watchReady = catalogListingWatchable(data,row.shikimori_id);
   return '<article class="komi-catalog-card' + (interactive ? ' komi-motion-card' : '') +
     ' komi-editorial-card komi-poster-card" data-komi-anime-id="' + row.shikimori_id + '"' +
@@ -87,6 +86,7 @@ function card(row, source, eager, high, interactive) {
     + (source.alternates.length ? ' data-poster-alternates="' + html(JSON.stringify(source.alternates)) + '"' : '')
     + (preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
     + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
+    + (episodeText ? '<span class="stream-episodes">'+html(episodeText)+'</span>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
     + '</span><span class="komi-discovery-copy"><strong' + (ukTitle?' data-komi-uk="'+html(ukTitle)+'"':'') + '>' + html(name) + '</strong> <small>' + html(metadata) + '</small>'
     + (rating ? '<span class="komi-a11y-text">Оценка ' + rating + '</span>' : '') + '</span></a>' + (interactive ?

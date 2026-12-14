@@ -55,7 +55,7 @@
     position: absolute;
     z-index: 1;
     inset: 0;
-    background: linear-gradient(110deg,transparent 32%,#1C1C28 50%,transparent 68%);
+    background: linear-gradient(110deg,transparent 32%,#1e1e1e 50%,transparent 68%);
     animation: komi-mobile-shimmer 1.45s linear infinite;
     pointer-events: none;
   }
@@ -177,7 +177,7 @@ html[data-komi-motion="limited"] #mainContainer #heroSlider .hero-slide .komi-ho
   --layout-ink: #f4f4f6;
   --layout-muted: #9ca3af;
   --layout-label: #52525b;
-  --layout-nav-ink: #8e8e9a;
+  --layout-nav-ink: #909090;
   --layout-line: rgb(255 255 255 / .07);
   --layout-popover-line: rgb(255 255 255 / .10);
   --layout-metal: rgb(255 255 255 / .06);
