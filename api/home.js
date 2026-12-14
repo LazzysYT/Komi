@@ -27,7 +27,11 @@ function renderDailyHome(source, now=Date.now()) {
   const lead=daily.lead(now);
   const art=daily.artwork(lead);
   if (!safeArt.test(art) || !viewport.test(source)) return source;
+  // Keep shared cosmetics available on home. Fetch route-only sheets in
+  // their original cascade slots when the corresponding view opens.
   const publicShell=inlineHomeStyles(source).replace(
+    /(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile)")>)/g,
+    '$1 data-komi-route-style-href=$2').replace(
     /<script defer src="(\/komi-winter\.js(?:\?v=[\w.-]+)?)"><\/script>/,
     (_tag,url)=>'<template data-komi-winter-after-hero="'+url+'"></template>');
   const markup=publicShell.replace(viewport,tag=>tag+
