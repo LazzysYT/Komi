@@ -1,14 +1,14 @@
 ---
-version: alpha
+version: obsidian-v2
 name: "Komi Anime"
 description: "A Russian-language anime catalogue with monochrome controls and cinematic, artwork-led discovery."
 colors:
   primary: "#FFFFFF"
-  background: "#090909"
-  surface: "#161616"
+  background: "#09090D"
+  surface: "#18181F"
   active: "#242424"
   segment: "#242424"
-  muted: "#A3A3A3"
+  muted: "#B5B5BF"
 typography:
   display:
     fontFamily: "Inter, Manrope, sans-serif"
@@ -31,7 +31,20 @@ components:
 
 # Komi Anime
 
-## Comfort refinement, 26 November 2026
+## Obsidian V2
+
+Current shell uses a horizontal masthead and a five-link mobile dock.
+Tokens and base live in komi-theme.css. Layout aliases in komi-mobile.css
+and komi-journey.css inherit these tokens. Components follow UI-AUDIT.md.
+Page geometry belongs to each route. States stay beside components.
+Utilities include komi-a11y-text and reduced motion. Keep legacy rules
+unlayered during migration. Existing komi-glass important rules win over
+unlayered important declarations, including late feature styles. Avoid a
+global layer reorder. Dock z=2 is local to the masthead, open native modal
+dialogs occupy the browser top layer. Hide the dock during watch and search.
+
+## Historical notes
+### Comfort refinement, 26 November 2026
 
 This revision supersedes the earlier all-pill guidance for discovery
 and catalogue; the compact icon-only desktop navigation is retained. The brief is a comfortable monochrome anime library. References:

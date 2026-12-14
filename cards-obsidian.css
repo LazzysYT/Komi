@@ -1,7 +1,7 @@
 /* Obsidian & Porcelain: metallic UI frame, original color for character art. */
 .kc-page, .kc-hero-view {
-  --kc-collection-bg:#050505;
-  --kc-collection-surface:#0d0d0d;
+  --kc-collection-bg: var(--komi-bg, #050505);
+  --kc-collection-surface: var(--komi-surface, #0d0d0d);
   --kc-collection-violet:#ddd;
   --kc-collection-highlight:#fafafa;
   --kc-common:#858585;

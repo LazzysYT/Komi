@@ -288,21 +288,18 @@
 #watchModal #komiAnimeComments {
   grid-column:1!important;
   grid-row:4!important;
-  min-width:0;
   margin:4px 0 24px!important;
   padding:18px!important;
   border:1px solid var(--watch-border)!important;
-  border-radius:16px!important;
   background:var(--watch-panel)!important;
 }
 #watchModal .komi-comments-heading {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-#watchModal .komi-comments-heading h2 {font-size:19px!important;margin:0;}
+#watchModal .komi-comments-heading h2 {margin:0;}
 #watchModal .komi-comments-episode-label {font-size:12px;color:#a1a1aa;font-weight:600;}
 #watchModal .komi-comments-form {
   display:flex!important;
   flex-wrap:wrap;
   align-items:flex-start;
-  gap:10px!important;
   padding:10px 0!important;
 }
 #watchModal .komi-comment-compose-avatar {
@@ -319,7 +316,6 @@
   flex:1 1 200px!important;
   width:auto!important;
   min-width:0;
-  min-height:44px!important;
   height:auto!important;
   padding:12px 14px!important;
   border-radius:13px!important;
@@ -416,9 +412,6 @@
 /* 3 — Site-owned next-episode prompt: lower right, above video controls.
    External cross-origin iframe overlays are not controlled by site CSS. */
 #watchModal .player-wrapper .komi-next-countdown {
-  left:auto!important;
-  right:16px!important;
-  bottom:56px!important;
   width:max-content!important;
   max-width:min(265px,calc(100% - 32px))!important;
   padding:10px 12px!important;
@@ -530,7 +523,6 @@
   background:var(--watch-current)!important;
   color:var(--watch-bg)!important;
   border:1px solid var(--watch-current)!important;
-  border-radius:12px!important;
   box-shadow:none!important;
   font:700 13px Manrope,Inter,sans-serif!important;
 }
@@ -541,8 +533,6 @@
 @media(max-width:600px) {
   #watchModal .player-wrapper .komi-next-countdown {
     left:auto!important;
-    right:10px!important;
-    bottom:60px!important;
     width:max-content!important;
     max-width:min(220px,calc(100% - 20px))!important;
     padding:8px 10px!important;

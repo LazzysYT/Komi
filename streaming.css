@@ -169,7 +169,7 @@ body #mainContainer .komi-home-storefront .komi-home-heading {height:auto!import
 body #mainContainer .komi-home-storefront .komi-home-filter-scroll {min-width:0!important;overflow:auto!important}
 @media(max-width:767px){
   body #mainContainer #heroSlider .hero-slide .komi-home-hero-content {width:calc(100% - 32px)!important;right:auto!important}
-  body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info){padding-inline:15px!important;height:42px!important}
+  body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info){padding-inline:15px!important}
   body #mainContainer .komi-home-storefront .komi-home-heading {flex-wrap:wrap!important;gap:8px!important}
   body #mainContainer .komi-home-storefront .komi-home-subtitle {font-size:13px!important}
 }

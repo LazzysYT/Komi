@@ -50,7 +50,7 @@
   display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
   height:auto!important;min-height:300px!important;max-height:none!important;gap:12px!important;
   padding:24px 24px 20px!important;border-radius:24px!important;text-align:center!important;
-  border:1px solid var(--studio-line)!important;box-shadow:none!important;
+  border:1px solid var(--studio-line)!important;
 }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card::before{display:none!important}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-header-card::after{
@@ -67,8 +67,7 @@
 }
 #profile.komi-profile-studio.komi-profile-premium-mono :is(.profile-name-row,.profile-badges-row,.profile-hero-actions){justify-content:center!important}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row{gap:8px!important}
-#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row h2{
-  max-width:100%;margin:0!important;text-align:center!important;overflow-wrap:anywhere;
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-name-row h2{margin:0!important;text-align:center!important;
   font-family:Inter,Manrope,sans-serif!important;font-size:clamp(30px,3vw,38px)!important;line-height:1.15!important;
 }
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-bio{margin:0!important;max-width:58ch;text-align:center!important;font-size:14px!important;line-height:1.5;display:block;overflow:visible;white-space:normal;-webkit-line-clamp:unset}
@@ -82,8 +81,7 @@
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools{
   position:relative!important;inset:auto!important;z-index:2;max-width:100%;display:flex;flex-wrap:wrap;justify-content:center!important;gap:7px!important;margin:0;
 }
-#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass{
-  min-height:44px;padding:10px 16px!important;font:750 14px/1.25 Manrope,Inter,sans-serif!important;
+#profile.komi-profile-studio.komi-profile-premium-mono .profile-hero-tools .profile-glass{padding:10px 16px!important;font:750 14px/1.25 Manrope,Inter,sans-serif!important;
   background:rgba(22,22,26,.88)!important;border:1px solid #FFFFFF26!important;
   box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;text-decoration:none;
 }
@@ -111,7 +109,7 @@
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary .profile-xp-bar>span{font-size:12px}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary .profile-xp-multiplier{font-size:12px}
 #profile.komi-profile-studio.komi-profile-premium-mono .profile-summary-item{
-  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;min-height:70px;width:100%;padding:10px!important;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:100%;padding:10px!important;
   border:0!important;border-left:1px solid var(--studio-line)!important;border-radius:0!important;
   background:transparent!important;color:var(--studio-ink);text-align:center;box-shadow:none!important;
 }
@@ -414,7 +412,7 @@ body:has(#profile.komi-profile-studio) #sideFriendsBtn .komi-hub-community-label
 body:has(#profile.komi-profile-studio) #sideFriendsBtn{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:14px!important;justify-content:center!important}
 @media(min-width:1100px){
  #profile.komi-profile-studio .profile-section-layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;align-items:start}
- #profile.komi-profile-studio .profile-section-layout .profile-navigation-shell{grid-column:2;grid-row:1;position:sticky;top:82px;display:flex;flex-direction:column;align-items:stretch;padding:9px;z-index:5}
+ #profile.komi-profile-studio .profile-section-layout .profile-navigation-shell{grid-column:2;grid-row:1;position:sticky;top:82px;display:flex;flex-direction:column;align-items:stretch;padding:9px}
  #profile.komi-profile-studio .profile-navigation-title{display:block;font-size:12px;color:var(--studio-muted);padding:8px;margin:0}
  #profile.komi-profile-studio .profile-section-layout .komi-profile-panel{grid-column:1;grid-row:1}
  #profile.komi-profile-studio .profile-navigation-shell .profile-premium-tabs{display:flex!important;flex-direction:column;align-items:stretch!important;overflow:visible!important}

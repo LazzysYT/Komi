@@ -289,8 +289,6 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-cate
   display: none;
 }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search {
-  display: flex !important;
-  align-items: center !important;
   max-width: 600px !important;
   margin: 0 0 16px !important;
 }
@@ -619,7 +617,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-mood-copy smal
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-heading { display: block; }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-heading h1 { font: 700 clamp(28px,3vw,38px)/1.2 Manrope,Inter,sans-serif !important; letter-spacing: -.035em; margin-bottom: 8px; }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-number { font-size: 14px; font-weight: 400; color: #a3a3a3; }
-body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search { max-width: 100% !important; border-radius: 10px !important; }
+body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 > .komi-catalog-search { border-radius: 10px !important; }
 body.komi-media-hub #mainContainer #catalog.komi-catalog-v5 .komi-catalog-search input { font-size: 16px !important; min-height: 48px; }
 .komi-media-hub :is(.komi-tool-menu summary,.komi-tool-filters,.komi-moods-all summary) {
   min-height: 44px; border-radius: 9px; font: 600 14px/1.35 Manrope,Inter,sans-serif;

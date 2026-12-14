@@ -105,8 +105,6 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide p.kom
   margin-top: 13px !important;
   display: -webkit-box;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   line-clamp: 3;
 }
 

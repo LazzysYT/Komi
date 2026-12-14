@@ -3,11 +3,11 @@
   --komi-cinema-ease: cubic-bezier(.22, 1, .36, 1);
   --journey-bg: var(--komi-bg, #09090D);
   --journey-panel: var(--komi-surface, #111118);
-  --journey-text: #f5f5f5;
-  --journey-muted: #b8b8b8;
+  --journey-text: var(--komi-ink, #f5f5f5);
+  --journey-muted: var(--komi-muted, #b8b8b8);
   --journey-accent: var(--komi-accent, #ffffff);
   --journey-ink: var(--journey-bg);
-  --journey-border: rgb(255 255 255 / .10);
+  --journey-border: var(--komi-divider, rgb(255 255 255 / .10));
 }
 
 /* Title page */
@@ -383,7 +383,6 @@ body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-t
   body.komi-media-hub { --journey-inset: 14px; }
   body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) { --home-feature-height: clamp(350px,46svh,396px); }
   body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
-    grid-template-columns: minmax(0,1fr) auto auto !important;
     gap: 7px;
     padding-block: 5px 8px !important;
   }
@@ -485,7 +484,6 @@ body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay::before {
   padding: 0 9px;
   border: 0;
   border-radius: 9px;
-  color: var(--journey-muted);
   background: transparent;
   font: 700 13px/1.15 Inter,system-ui,sans-serif;
   cursor: pointer;

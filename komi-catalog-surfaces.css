@@ -71,13 +71,10 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy {
 body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--komi-mono-text);
   font-weight: 500;
   line-height: 1.32;
-  min-height: 2.64em;
-  max-height: 2.64em;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -783,10 +780,10 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
    declarations take precedence over the older route-specific overrides. */
 @layer komi-glass {
   :root {
-    --browse-canvas: #09090d;
-    --browse-panel: #111116;
-    --browse-hover: #181820;
-    --browse-muted: #a1a1aa;
+    --browse-canvas: var(--komi-bg, #09090d);
+    --browse-panel: var(--komi-card, #111116);
+    --browse-hover: var(--komi-hover, #181820);
+    --browse-muted: var(--komi-muted, #a1a1aa);
     --browse-glass: rgb(12 12 16 / .8);
     --browse-light: inset 0 1px 0 rgb(255 255 255 / .07);
   }

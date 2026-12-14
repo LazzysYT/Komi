@@ -295,7 +295,7 @@
  #shop.komi-shop-studio .sv11-title-stage [data-komi-title-id]::before{width:11px;height:11px;flex-basis:11px}
 }
 @media(prefers-reduced-motion:reduce){
- [data-komi-title-id]::after{animation:none!important;background-position:48% 0!important}
+ [data-komi-title-id]::after{background-position:48% 0!important}
 }
 @media(forced-colors:active){
  [data-komi-title-id],#shop.komi-shop-studio .sv3-title-sample[data-komi-title-id]{color:CanvasText!important;background:Canvas!important;border-color:CanvasText!important;box-shadow:none!important}
