@@ -855,7 +855,7 @@ async function checkNotifications(page) {
    await page.locator('#searchDropdown.active .komi-search-view-all').waitFor();
    assert.equal(await page.evaluate(()=>currentView),viewBeforeQuickSearch,
      'Quick search must not remount catalog/hero while typing');
-   await page.locator('#searchInput').press('Enter');
+   await page.locator('#searchDropdown.active .komi-search-view-all').press('Enter');
    await page.waitForSelector('#komiCatalogGrid .komi-catalog-card');
    await page.evaluate(()=>openAuthModal('register'));
    await page.evaluate(()=>switchAuthTab('login'));
