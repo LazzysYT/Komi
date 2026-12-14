@@ -339,21 +339,25 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .kom
 
 body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-card {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
   min-height: 0;
-  height: 135px;
-  padding: 10px;
-  gap: 12px;
-  border-radius: 10px;
+  height: 100%;
+  padding: 0;
+  gap: 8px;
+  border-radius: var(--komi-radius-card);
 }
-
+.komi-home-updated .komi-home-release-copy {
+  padding: 0 12px 12px;
+}
 .komi-home-updated .komi-home-release-cover {
+  aspect-ratio: 16 / 9;
+
   display: block;
   overflow: hidden;
   border-radius: 7px;
-  aspect-ratio: 2 / 3;
-  background: var(--komi-panel);
+  background: linear-gradient(135deg,var(--komi-panel),var(--komi-deep));
 }
 
 body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-cover :is(.komi-home-release-poster, .komi-home-release-still) {
@@ -364,25 +368,9 @@ body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-cover :
   object-fit: cover;
 }
 
-body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-has-still {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  align-items: start;
-  height: auto;
-  min-height: 100%;
-  padding: 0;
-  gap: 8px;
-  background: transparent !important;
+body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-cover .komi-home-release-poster {
+  object-fit: contain;
 }
-
-.komi-home-updated .komi-home-release-has-still .komi-home-release-cover { aspect-ratio: 16 / 9; }
-.komi-home-updated .komi-home-release-has-still .komi-home-release-copy {
-  display: grid !important;
-  grid-template-columns: 1fr auto;
-  align-items: start;
-  padding-bottom: 7px;
-}
-.komi-home-updated .komi-home-release-has-still .komi-home-release-copy strong { grid-column: 1 / -1; }
 body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-copy time { font-size: 12px; font-weight: 400; }
 .komi-home-updated .komi-home-release-episode { color: var(--komi-muted); }
 
@@ -469,14 +457,6 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-mood-card {
     --episode-tile: min(67vw, 264px);
     --komi-recent-content-height: 124px;
     gap: 12px;
-  }
-  body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-card {
-    grid-template-columns: 68px minmax(0, 1fr);
-    height: 122px;
-  }
-  body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-updated .komi-home-release-has-still {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
   }
   .komi-home-storefront .komi-home-rail-controls { display: none; }
   .komi-home-winter .komi-winter-weekly { margin-inline-start: 0; }

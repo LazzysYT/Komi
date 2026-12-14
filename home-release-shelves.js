@@ -156,24 +156,21 @@
   }
   function recentCards(entries, context) {
     const dayFormat = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'});
-    return '<div class="komi-home-rail" id="home-recent-rail">' + entries.map(entry => {
+    return '<ul class="komi-home-release-rail" id="home-recent-rail">' + entries.map(entry => {
       const anime = entry.anime;
-      const core = context.core || root.KomiPlayerCore;
-      const metadata = [context.year?.(anime) || core?.titleReleaseYear(anime),
-        context.type?.(anime) || core?.titleTypeLabel(anime)].filter(Boolean).join(' · ');
-      const score = Number(anime.shikiRating);
       const date = new Date(entry.date);
-      return '<article class="komi-catalog-card komi-editorial-card komi-poster-card" data-komi-anime-id="' + entry.id +
-        '" data-komi-card-watch="link" data-stream-episode-href="' + escape(entry.href) + '">' +
-        '<div class="komi-poster-card-body"><a class="komi-discovery-card" href="/anime/' + entry.id + '">' +
-        '<span class="komi-discovery-poster">' + image(anime,context) +
-        (score > 0 && score <= 10 ? '<span class="komi-discovery-rating">★ ' + score.toFixed(1) + '</span>' : '') +
-        '<span class="stream-episodes">Серия ' + entry.number + '</span></span>' +
-        '<span class="komi-discovery-copy"><strong>' + escape(anime.title) + '</strong>' +
-        '<small>' + escape(metadata) + '</small>' +
-        '<time class="komi-a11y-text" datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
-        '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div></article>';
-    }).join('') + '</div>';
+      const label = (entry.season ? 'Сезон ' + entry.season + ' · ' : '') + 'Серия ' + entry.number;
+      const name = escape(anime.title || anime.originalTitle || 'Без названия');
+      const uk = root.KomiLocale?.media(anime).title;
+      return '<li class="komi-editorial-card komi-episode-status-card" data-komi-anime-id="' + entry.id +
+        '"><a class="komi-home-release-card" href="/anime/' + entry.id + '" data-komi-anime-id="' + entry.id + '" data-komi-release-art="">' +
+        '<span class="komi-home-release-cover">' + image(anime,context) + '</span>' +
+        '<span class="komi-home-release-copy"><strong' + (uk ? ' data-komi-uk="' + escape(uk) + '"' : '') + '>' + name + '</strong>' +
+        '<span class="komi-home-release-episode">' + label + '</span>' +
+        '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
+        '<div class="komi-release-actions"><div data-komi-card-panel><a class="komi-release-watch" href="' + escape(entry.href) +
+        '" aria-label="Смотреть ' + name + ' · ' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 4v16l14-8z"/></svg></a></div></div></li>';
+    }).join('') + '</ul>';
   }
 
   // Keep the portrait until the frame has decoded and its dimensions are
@@ -259,14 +256,7 @@
     const choice = context.selectedDay === '' || weekEntries.some(({day}) => day === context.selectedDay) ? context.selectedDay : undefined;
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
-    if (!weekEntries.length) return '';
-    const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
-    const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
-    const availableDays = new Set(weekEntries.map(({day}) => day));
-    const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
-      dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
-        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '"' + (availableDays.has(days[index]) ? '' : ' disabled') + '>' +
-        escape(weekday.format(date)) + '</button>').join('');
+
     const entries = [];
     const limit = boundedLimit(context);
     for (const {entry,day} of weekEntries) {
@@ -279,6 +269,19 @@
     const status = context.scheduleLoading ? 'Загружаем расписание…' : context.scheduleError ?
       'Не удалось обновить расписание. Попробуйте ещё раз.' :
       selected ? 'На выбранный день пока нет подтверждённых дат.' : 'На ближайшую неделю пока нет подтверждённых дат.';
+    if (!weekEntries.length) {
+      const busy = context.scheduleLoading || context.scheduleError;
+      return '<section id="komiHomeUpcoming" class="komi-home-upcoming komi-home-calendar-notice komi-feature-section" tabindex="-1" aria-label="Календарь серий">' +
+        '<p role="status">' + (busy ? status : 'Расписание ближайших серий обновляется автоматически.') + '</p>' +
+        (busy ? refresh : '<a class="komi-home-all" href="/schedule">Календарь серий</a>') + '</section>';
+    }
+    const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
+    const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+    const availableDays = new Set(weekEntries.map(({day}) => day));
+    const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
+      dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
+        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '"' + (availableDays.has(days[index]) ? '' : ' disabled') + '>' +
+        escape(weekday.format(date)) + '</button>').join('');
     const content = entries.length ? cards(entries, context, true) :
       '<div class="komi-home-calendar-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>' +
       '<p role="status">' + status + '</p>' + refresh + '</div>';
@@ -296,7 +299,7 @@
     if (!container) return null;
     const document = container.ownerDocument;
     const previous = container.querySelector('#komiHomeUpcoming');
-    const footer = container.querySelector('.stream-benefits, .komi-home-browse-footer');
+    const footer = container.querySelector('.stream-benefits') || container.querySelector('.komi-home-browse-footer');
     const focused = previous?.contains(document.activeElement) ? document.activeElement : null;
     const dayFocused = focused?.hasAttribute('data-home-schedule-day');
     const template = document.createElement('template');

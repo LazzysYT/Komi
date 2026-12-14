@@ -4468,6 +4468,7 @@ async function komiLoadCatalogPages() {
                     : komiCardPosterSource(anime.poster || anime.banner,inCatalog);
             const episodeText=KomiPlayerCore.posterEpisodeLabel(anime,id,type);
             const facts=[year,type];
+            if (/^[1-9]\d* сер\.$/.test(episodeText)) facts.push(episodeText);
             const libraryProgress=libraryStatus !== null ? komiLibraryEpisodeProgressData(anime,libraryStatus) : null;
             const metadata=[...new Set(facts.map(value=>String(value ?? '').trim()).filter(Boolean))]
                 .map(escapeFriendHtml).join(' · ');
@@ -7063,7 +7064,9 @@ async function komiLoadCatalogPages() {
                 });
                 return window.KomiHomeReleases.episodeStill(episode);
             }
-            const route = new URL(card.href);
+            const episodeLink = card.parentElement?.querySelector('.komi-release-watch');
+            if (!episodeLink) return '';
+            const route = new URL(episodeLink.href);
             const [entry] = window.KomiHomeReleases.selectRecent([details]);
             if (entry && entry.number === Number(route.searchParams.get('episode')) &&
                 (!route.searchParams.has('season') || entry.season === Number(route.searchParams.get('season'))))

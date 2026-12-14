@@ -183,8 +183,12 @@
         const code = /^(?:тв(?: сериал)?|tv(?: series)?|сериал)$/i.test(format) ? 'TV' :
           /^(?:ona|ova)$/i.test(format) ? format.toUpperCase() :
           /^(?:film|movie|фильм)$/i.test(format) ? 'Фильм' : format;
+        const status = ({ongoing:'Выходит',released:'Вышло',finished:'Вышло',announced:'Анонс',anons:'Анонс'})[String(anime.status || anime.releaseStatus || '').toLowerCase()];
+        const age = String(anime.age_rating || anime.ageRating || '');
+        const episodes = Number(anime.episodeCount);
+        const amount = playable && typeof status === "string" && status && Number.isSafeInteger(episodes) && episodes > 0 && code !== 'Фильм' ? episodes + ' сер.' : '';
         const facts = [score(anime) > 0 ? '★ ' + score(anime).toFixed(2) : '',
-          [year,code].filter(Boolean).join(' · ')].filter(Boolean).map(escape);
+          [year,code,typeof status === "string" ? status : "",amount].filter(Boolean).join(' · '), /^(0|6|12|16|18)\+$/.test(age) ? age : ''].filter(Boolean).map(escape);
         const route = '/anime/' + animeId;
         const active = i === index;
         return '<article class="' + (wide ? 'hero-slide komi-hd-wide' : 'hero-slide komi-hd-poster') +
@@ -206,6 +210,7 @@
           (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' : '') +
           '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
           planButton(animeId, context.statuses?.[animeId]) +
+          (playable ? '<a class="komi-hero-party" href="/?watch-party=1&amp;title=' + animeId + '" aria-label="Watch Party">' + homeIcon('tv') + '<span>Watch Party</span></a>' : '') +
           '</div></div></article>';
       }).join('') + '</div>' +
       '<div class="komi-home-hero-aside"><div id="komiHomePublicParty" class="komi-home-public-party" hidden></div>' +
@@ -521,11 +526,10 @@
       }).sort((a,b)=>score(b)-score(a)).slice(0,12);
       const evening = shelf('На один вечер','Короткие сериалы до 13 серий с высокой оценкой',
         short,'short',renderCard,'stream-evening','home-evening',railControls('home-evening-rail','Прокрутка коротких сериалов'));
-      return {markup,evening,size:animeList.length,ids:tiles.concat(short).map(shelfId)};
+      return {markup,evening,ids:tiles.concat(short).map(shelfId)};
     };
     // Keep the initial shelf unless newly arriving episode data actually duplicates it.
     if (context.freezePublic && context.publicReady && (!publicShelf ||
-        (!publicShelf.evening && publicShelf.size !== animeList.length) ||
         publicShelf.ids.some(id=>recentIds.has(id)))) {
       publicShelf = makePublicShelves();
     }
@@ -895,7 +899,10 @@
   let initialWinterLink = root.location?.hash === '#' + winterShelfId;
   function afterRender(container, loadReleaseStill) {
     const recentRail = container.querySelector('#home-recent-rail');
-    if (recentRail) mountRail(recentRail);
+    if (recentRail) {
+      mountRail(recentRail);
+      root.KomiHomeReleases?.mountRecentArtwork?.(recentRail,loadReleaseStill);
+    }
     observeViewport(container);
     if (initialWinterLink) {
       initialWinterLink = false;

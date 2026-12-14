@@ -67,7 +67,7 @@ img[data-komi-poster-state="fallback"] {
 }
 
 @layer komi-glass {
-  :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  :where(a,button,input,select,textarea,summary,[tabindex]):not(#searchInput):focus-visible {
     outline: 2px solid var(--komi-ink) !important;
     outline-offset: 2px;
   }

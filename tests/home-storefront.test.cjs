@@ -243,7 +243,7 @@ test('every static and hydrated genre tile has its own local artwork',()=>{
  const sprite=fs.readFileSync(path.join(root,'komi-mood-art.svg'),'utf8');
  const hydrated=scope.KomiGenreMoods.render({navigation:true,deferImages:true});
  const keys=html=>[...html.matchAll(/class="komi-mood-art" src="\/komi-mood-art\.svg#([a-z]+)"/g)].map(match=>match[1]);
- const expected=['action','romance','fantasy','comedy','horror','sports','isekai','mind'];
+ const expected=['action','romance','fantasy','daily','drama','comedy','horror','sports','isekai','mind'];
  assert.deepEqual(keys(staticHome),expected);
  assert.deepEqual(keys(hydrated),expected);
  for(const key of expected) assert.match(sprite,new RegExp('<view id="'+key+'" viewBox="[^"]+"/>'));

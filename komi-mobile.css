@@ -1074,8 +1074,8 @@ body .komi-episode-status-card [data-komi-card-panel] {
 body .komi-episode-status-card .komi-release-watch {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 8px;
   background: #111116;
@@ -1135,6 +1135,7 @@ body .komi-episode-status-card .komi-card-quick-menu button:focus-visible {
 @media (hover: none), (pointer: coarse) {
   body .komi-episode-status-card [data-komi-card-panel]:not(:empty) {
     inset: 8px auto auto 8px;
+    pointer-events: auto;
     visibility: visible;
     opacity: 1;
   }

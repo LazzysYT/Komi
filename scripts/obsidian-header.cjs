@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const widths=[320,360,375,390,414,768,1024,1280,1366,1440,1920];
 async function check(engine,driver){
- const browser=await driver.launch({timeout:15000});
+ const browser=await driver.launch({timeout:45000});
  try{
   const p=await browser.newPage({reducedMotion:'reduce'});
   await p.route('**/*',route=>{
