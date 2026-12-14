@@ -1736,7 +1736,7 @@ async function komiLoadCatalogPages() {
                 const genres = (Array.isArray(anime.genres) ? anime.genres : [anime.genre])
                     .flatMap(g=>g && typeof g === 'object' ? [g.name,g.russian,g.title] : [g])
                     .map(komiNormalizeCatalogSearch).filter(Boolean);
-                items.set(anime,{names,latinNames,genres});
+                items.set(anime,{names,latinNames,genres,primary:komiNormalizeCatalogSearch(anime.title)});
             }
             komiCatalogSearchIndex = {source:animeList,revision:komiCatalogRevision,length:animeList.length,items};
             return items;
@@ -1794,6 +1794,7 @@ async function komiLoadCatalogPages() {
             if (!entry) return 0;
             let score = 0;
             for (const query of queries) {
+                if (entry.primary === query) return 101;
                 const tokens = query.split(' ');
                 for (const name of entry.names)score=Math.max(score,komiCatalogDirectTitleScore(name,query,tokens));
                 for (const name of entry.latinNames||[]) {
@@ -4484,6 +4485,7 @@ async function komiLoadCatalogPages() {
                 (source.preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '') +
                 (source.alternates?.length ? ' data-poster-alternates="' + escapeFriendHtml(JSON.stringify(source.alternates)) + '"' : '') +
                 (inCatalog || homePoster ? '>' : ' data-komi-onerror="komiCardPosterFallback(this)">') +
+                '<span class="komi-missing-cover" aria-hidden="true"' + (ukTitle?' data-komi-uk="'+escapeFriendHtml(ukTitle)+'"':'') + '>' + name + '</span>' +
                 (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '') +
                 (episodeText ? '<span class="stream-episodes">' + escapeFriendHtml(episodeText) + '</span>' : '') +
                 (libraryProgress ? '<span class="komi-library-cover-progress" aria-hidden="true" style="--komi-library-percent:'+(libraryProgress.count/libraryProgress.total*100)+'%"></span>' : '') +
@@ -5044,7 +5046,7 @@ async function komiLoadCatalogPages() {
             const here = results.indexOf(event.target);
             if (!inInput && here < 0) return;
             const next = event.key === 'ArrowDown' ? (here + 1) % results.length
-                : here <= 0 ? results.length - 1 : here - 1;
+                : here < 0 ? results.length - 1 : here - 1;
             event.preventDefault();
             const target=next<0?input:results[next];
             target.focus({preventScroll:true});

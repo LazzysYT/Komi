@@ -836,7 +836,7 @@ body.komi-media-hub #mainContainer #heroSlider .hero-meta > span {
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
   color: #fafafa;
-  font-size: clamp(1.85rem, 3.2vw, 3rem) !important;
+
   font-weight: 760;
   letter-spacing: -.05em;
   line-height: 1.015;
@@ -1153,8 +1153,3 @@ body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav {
   }
 }
 
-@media (max-width: 767px) {
-  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-    font-size: clamp(1.55rem, 7.5vw, 1.85rem) !important;
-  }
-}

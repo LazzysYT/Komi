@@ -1069,7 +1069,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .komi-catalog-chips {display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:12px 0 18px}
 .komi-catalog-chip {padding:8px 13px;border-radius:999px}
 .komi-catalog-chip.active {background:#272727;border-color:#eaeaea;color:white}
-.komi-catalog-clear {padding:9px 15px;border-radius:12px;font-size:11px}
+.komi-catalog-clear {padding:8px 16px;border-radius:var(--komi-radius-control);font-size:14px;min-height:var(--komi-hit)}
+#catalog.komi-catalog-empty h1 {font:700 clamp(20px,3vw,26px)/1.25 Manrope,Inter,sans-serif;text-wrap:balance;margin:0}
+#catalog.komi-catalog-empty .komi-catalog-clear {background:var(--komi-ink);color:var(--komi-bg);font-weight:600}
 .catalog-filters-box {
     border:1px solid #2b2b2b!important;
     background:rgba(21,21,21,.78)!important;

@@ -1,7 +1,7 @@
 /* Home shares the Komi palette and the inset between the feature and shelves. */
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront, .komi-boot-hero)) {
   --home-inset: clamp(28px, 3.7vw, 64px);
-  --home-feature-height: clamp(448px, 55vh, 560px);
+  --home-feature-height: clamp(456px, 62svh, 672px);
 }
 
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront, .komi-boot-hero)) > .komi-hub-overlay {
@@ -15,9 +15,9 @@ body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-st
 body.komi-media-hub #mainContainer .komi-home-storefront {
   --home-gap: clamp(27px, 3.25vw, 48px);
   --home-mono-bg: #09090d;
-  --home-mono-panel: #121218;
+  --home-mono-panel: var(--komi-card);
   --home-mono-ink: #f4f4f6;
-  --home-mono-muted: #9ca3af;
+  --home-mono-muted: var(--komi-muted);
   gap: var(--home-gap);
 }
 .komi-home-storefront .komi-home-hero { --komi-bg: var(--home-mono-bg); }
@@ -53,7 +53,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide {
   inset: 0;
   min-height: 0;
   justify-content: flex-end !important;
-  padding: 32px var(--home-inset) 90px !important;
+  padding: 32px var(--home-inset) 80px !important;
   background: var(--komi-bg) !important;
 }
 
@@ -82,12 +82,12 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide::befo
 
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-content {
   display: block;
-  width: min(555px, 56%);
+  width: min(620px, 55%);
   max-width: none;
 }
 
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-  font-size: clamp(31px, 3.65vw, 53px) !important;
+  font-size: clamp(36px, 3.6vw, 52px) !important;
   line-height: 1.07 !important;
   letter-spacing: -.045em !important;
   -webkit-line-clamp: 3;
@@ -453,7 +453,7 @@ body.komi-media-hub #mainContainer .komi-home-genres-section .komi-mood-card {
 
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-content { width: 100%; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-    font-size: clamp(25px, 7.25vw, 38px) !important;
+    font-size: clamp(24px, 7.25vw, 30px) !important;
   }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-meta { margin-top: 8px; font-size: 13px; }
   body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide p.komi-hub-description { margin-top: 8px !important; }
@@ -751,7 +751,7 @@ body.komi-media-hub #mainContainer .komi-home-storefront .komi-home-filter-scrol
 }
 .komi-home-genre-options .komi-home-genre-reset:disabled { opacity:.48; cursor:default; }
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill {
-  min-height:40px; padding:4px 10px; font-size:12px; color:rgba(255,255,255,.55);
+  min-height:44px; padding:4px 12px; font-size:13px; color:var(--komi-muted);
   background:#111116; border-color:rgba(255,255,255,.08);
 }
 body.komi-media-hub #mainContainer .komi-home-genres-section .komi-home-filter-row[aria-label="Жанры"] .komi-home-filter-pill:is(:hover,:focus-visible,[aria-current],[aria-pressed="true"]) {
