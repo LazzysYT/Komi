@@ -531,11 +531,11 @@ async function checkNotifications(page) {
      const links=[...el.querySelectorAll('a')];
      return {links:links.map(a=>a.getAttribute('href')),
        clipped:links.some(a=>{const r=a.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1;}),
-       overlap:[...links,el.querySelector('p')].some(a=>overlaps(a.getBoundingClientRect(),fr)),
+       overlap:[...links,...el.querySelectorAll('button,strong')].some(a=>overlaps(a.getBoundingClientRect(),fr)),
        duplicateNav:document.querySelectorAll('.komi-home-storefront .komi-home-support-links').length,
        horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
    });
-   assert.deepEqual(footerGeometry.links,['/','/catalog','/schedule','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi'],JSON.stringify(footerGeometry));
+   assert.deepEqual(footerGeometry.links,['/','/catalog','/schedule','/#mine','/collection','/shop','/premium.html','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi'],JSON.stringify(footerGeometry));
    assert.ok(!footerGeometry.clipped&&!footerGeometry.overlap&&!footerGeometry.duplicateNav&&!footerGeometry.horizontalOverflow,JSON.stringify(footerGeometry));
    await page.evaluate(()=>window.scrollTo(0,0));
 
@@ -561,6 +561,7 @@ async function checkNotifications(page) {
    const quickDialog=page.locator('#komiQuickAccess');
    await quickTrigger.click();
    await quickDialog.waitFor();
+   await quickDialog.locator('.stream-settings summary').click();
    const uiPolish = await page.evaluate(() => {
      const details = document.querySelector('#komiQuickAccess');
      const socials = [...document.querySelectorAll('.komi-public-footer .komi-obsidian-socials a')].map(link => {
@@ -582,9 +583,8 @@ async function checkNotifications(page) {
    assert.deepEqual(uiPolish.socials.map(x=>x.label), ['TikTok', 'Telegram']);
    assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.height >= 44),
              'Social accounts must have separate, readable targets '+JSON.stringify(uiPolish));
-   assert.ok(Math.abs(uiPolish.socials[1].top - uiPolish.socials[0].top) < 1 &&
-             uiPolish.socials[1].left >= uiPolish.socials[0].right + 2,
-             'Telegram and TikTok must share a row without overlap');
+   assert.ok(uiPolish.socials[1].top >= uiPolish.socials[0].top + uiPolish.socials[0].height + 2,
+             'Telegram and TikTok must occupy separate rows without overlap');
    assert.equal(uiPolish.initial, 'false');
    assert.equal(uiPolish.enabledSound, 'true');
    assert.equal(uiPolish.soundButtons, 1);

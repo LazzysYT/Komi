@@ -276,6 +276,7 @@ body.komi-media-hub footer.komi-public-footer {
   width:100%!important;gap:24px!important;box-sizing:border-box!important;border-top:var(--stream-line)!important;
   background:var(--stream-bg)!important;padding:42px var(--stream-gutter) 110px!important;
 }
+body.komi-media-hub footer.komi-public-footer nav.komi-obsidian-socials .komi-social-link {display:flex!important;align-items:center;gap:8px;min-width:105px!important;min-height:44px!important}
 body.komi-media-hub footer.komi-public-footer nav {display:grid!important;gap:12px!important;text-align:left!important;justify-items:start!important}
 body.komi-media-hub footer.komi-public-footer nav :is(a,button) {color:var(--stream-muted)!important;background:none;border:0;padding:0;text-align:left;font:500 14px/1.4 Inter,sans-serif!important;cursor:pointer;text-decoration:none}
 body.komi-media-hub footer.komi-public-footer nav :is(a,button):hover {color:white!important}
