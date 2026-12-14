@@ -25,7 +25,7 @@ window.komiPremiumAdminUI=async function(root,db,goBack){
   '.pa-app .pa-user>div,.pa-app .pa-record>div:first-child{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}'+
   '.pa-app .pa-user small,.pa-app .pa-record small{font-size:11px;color:#a3a3ad}'+
   '.pa-app .pa-record>div:last-child{display:flex;gap:8px;align-items:center;flex-wrap:wrap}'+
-  '.pa-app .pa-record .pa-revoke{color:#ffb7b7}.pa-app .pa-message{min-height:20px;margin:10px 1px;color:#dedee0}.pa-app .pa-message[data-error=true]{color:#ffb7b7}'+
+  '.pa-app .pa-record .pa-revoke{color:#ffffff}.pa-app .pa-message{min-height:20px;margin:10px 1px;color:#dedee0}.pa-app .pa-message[data-error=true]{color:#ffffff}'+
   '.pa-app :is(input,select,button):focus-visible{outline:2px solid white;outline-offset:3px}'+
   '@media(max-width:690px){.pa-app .pa-grid{grid-template-columns:1fr}.pa-app .pa-card{padding:13px}.pa-app .pa-record{align-items:flex-start;flex-direction:column}}';
   document.head.append(style);

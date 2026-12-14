@@ -5,13 +5,13 @@
 
   const preferenceKey = 'komi.ui.sound.enabled';
   const toggles = Array.from(document.querySelectorAll('[data-komi-sound-toggle]'));
-  let enabled = true;
+  let enabled = false;
   let context = null;
   let noise = null;
   let lastClickAt = -1000;
 
   try {
-    enabled = window.localStorage.getItem(preferenceKey) !== 'off';
+    enabled = window.localStorage.getItem(preferenceKey) === 'on';
   } catch (_) {
     // Browsers with blocked storage can still use the sound toggle this session.
   }

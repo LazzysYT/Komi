@@ -151,6 +151,14 @@
             if (!badge) {
                 host.dataset.komiPosterStatus = '';
                 panel.parentElement.append(host);
+                if (card.classList.contains('komi-poster-card') && !card.hasAttribute('data-komi-saved-card')) {
+                    const more = button('stream-more');
+                    more.dataset.komiCardActions = '';
+                    more.setAttribute('aria-expanded','false');
+                    more.setAttribute('aria-label','Действия: '+cardTitle(card));
+                    more.textContent = '•••';
+                    panel.parentElement.append(more);
+                }
             }
             return;
         }
@@ -258,6 +266,7 @@
         const previous = panel.querySelector(':scope > .komi-catalog-watch');
         const restoreFocus = previous && document.activeElement === previous;
         previous?.remove();
+        panel.querySelector('.stream-party')?.remove();
         panel.dataset.komiControlsMounted = mode;
         const name = cardTitle(card);
         const modern = card.classList.contains('komi-poster-card');
@@ -265,13 +274,21 @@
         if (mode === 'inline' || mode === 'link') {
             const watch = mode === 'link' ? document.createElement('a') : button('komi-catalog-watch');
             watch.className = 'komi-catalog-watch';
-            if (mode === 'link') watch.href = '/anime/' + id + '#player';
+            if (mode === 'link') watch.href = card.dataset.streamEpisodeHref || '/anime/' + id + '#player';
             else watch.dataset.komiCardPlay = id;
             watch.setAttribute('aria-label','Смотреть: ' + name);
             const label = document.createElement('span');
             label.textContent = 'Смотреть';
             watch.append(icon('M8 5v14l11-7z',true),label);
             panel.prepend(watch);
+            if (modern && !card.hasAttribute('data-komi-saved-card')) {
+                const party = button('stream-party');
+                party.title = 'Watch Party';
+                party.setAttribute('aria-label','Watch Party: '+name);
+                party.append(icon('M2 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0 M16 4a3 3 0 0 1 0 6 M17 13q5 1 5 6'));
+                party.addEventListener('click',()=>createWatchPartyFromAnime(id));
+                panel.append(party);
+            }
             if (restoreFocus) watch.focus({preventScroll:true});
         } else if (restoreFocus) {
             card.querySelector('.komi-discovery-card')?.focus({preventScroll:true});

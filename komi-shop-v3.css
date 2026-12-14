@@ -447,7 +447,7 @@
 #shop.komi-shop-v4 .sv4-feature-content small{
  display:block;margin-top:5px;
  font-size:10px;line-height:1.35;
- color:#ababba;
+ color:#adadad;
 }
 #shop.komi-shop-v4 .sv3-bento{
  border:1px solid #ffffff49;
@@ -554,7 +554,7 @@
  gap:16px;
 }
 #shop.komi-shop-v4 .sv3-market-caption{
- font-size:11px;margin:6px 0 13px;color:#b0b0bb
+ font-size:11px;margin:6px 0 13px;color:#b1b1b1
 }
 #shop.komi-shop-v4 .sv3-product-grid{
  grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));

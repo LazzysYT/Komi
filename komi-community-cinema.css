@@ -1,14 +1,14 @@
 /* Viewer programs, private film notes, and gift postcards. */
 .kcc-panel {
- --kcc-fg:#fff2e6;
- --kcc-muted:#cbb9bf;
+ --kcc-fg:#f4f4f4;
+ --kcc-muted:#bebebe;
  --kcc-ink:#16131b;
- --kcc-border:#4d3b50;
- --kcc-accent:#f5cf9e;
+ --kcc-border:#424242;
+ --kcc-accent:#ffffff;
  margin-block:12px;
  border:1px solid var(--kcc-border);
  border-radius:14px;
- background:linear-gradient(115deg,#251925,#17151e 65%);
+ background:linear-gradient(115deg,#1d1d1d,#17151e 65%);
  color:var(--kcc-fg);
  color-scheme:dark;
 }
@@ -47,7 +47,7 @@
 .kcc-panel :is(h3,p,ol,ul) {margin:0}
 .kcc-panel h3 {font-size:1.08rem;line-height:1.3}
 .kcc-program .kcc-byline {margin-block:4px 12px}
-.kcc-shared .kcc-program {background:linear-gradient(155deg,#3c2930,#211a29 65%)}
+.kcc-shared .kcc-program {background:linear-gradient(155deg,#2e2e2e,#1e1e1e 65%)}
 .kcc-intro {white-space:pre-wrap;margin-block-end:12px!important;line-height:1.52}
 .kcc-byline,.kcc-status,.kcc-film-copy small {color:var(--kcc-muted);line-height:1.45;font-size:.88rem}
 .kcc-status:empty,.kcc-picker-results:empty,.kcc-picked:empty,.kcc-postcard-preview:empty {display:none}
@@ -55,33 +55,33 @@
 .kcc-field,.kcc-button {
  box-sizing:border-box;
  font:inherit;
- border:1px solid #655467;
- color:#fff2e6;
+ border:1px solid #5b5b5b;
+ color:#f4f4f4;
  border-radius:8px;
- background:#25202b;
+ background:#232323;
  min-height:42px;
 }
 .kcc-field {width:100%;padding:9px 11px;resize:vertical}
 .kcc-button {cursor:pointer;padding:8px 12px;justify-self:start;font-size:.88rem}
-.kcc-button:hover {background:#3a2d40}
+.kcc-button:hover {background:#333333}
 .kcc-button:disabled {cursor:default;opacity:.58}
-.kcc-primary {color:#281711;background:#f5cf9e;border-color:#f5cf9e;font-weight:800}
-.kcc-primary:hover {background:#ffe1b9}
-.kcc-panel :focus-visible,.kcc-postcard-dialog :focus-visible {outline:2px solid #fadba4;outline-offset:3px}
+.kcc-primary {color:#1a1a1a;background:#ffffff;border-color:#ffffff;font-weight:800}
+.kcc-primary:hover {background:#ffffff}
+.kcc-panel :focus-visible,.kcc-postcard-dialog :focus-visible {outline:2px solid #ffffff;outline-offset:3px}
 .kcc-film-list,.kcc-picker-results {display:grid;gap:5px;padding:0;list-style:none}
 .kcc-film-list li,.kcc-picker-results li {
  min-width:0;display:flex;align-items:center;gap:8px;
- padding:3px;background:#16141c;border:1px solid #51404d;border-radius:9px;
+ padding:3px;background:#16141c;border:1px solid #464646;border-radius:9px;
 }
 .kcc-film-row {
  min-width:0;flex:1;display:flex;align-items:center;gap:10px;
  color:var(--kcc-fg)!important;text-decoration:none!important;
  padding:3px 7px 3px 3px;border-radius:6px;
 }
-a.kcc-film-row:hover {background:#312637}
+a.kcc-film-row:hover {background:#2b2b2b}
 .kcc-film-poster {
  display:grid;place-items:center;flex:0 0 35px;width:35px;height:44px;
- border-radius:5px;overflow:hidden;background:repeating-linear-gradient(152deg,#4a3846 0 5px,#2b2531 5px 11px);
+ border-radius:5px;overflow:hidden;background:repeating-linear-gradient(152deg,#3e3e3e 0 5px,#282828 5px 11px);
 }
 .kcc-film-poster img {display:block;width:100%;height:100%;object-fit:cover}
 .kcc-film-copy {display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;font-size:.9rem;line-height:1.35}
@@ -99,20 +99,20 @@ a.kcc-film-row:hover {background:#312637}
  width:min(410px,calc(100% - 24px));
  max-height:calc(100dvh - 36px);
  padding:14px!important;
- border:1px solid #725669!important;
+ border:1px solid #5f5f5f!important;
  border-radius:15px;
- background:#201925!important;
- color:#fff2e6!important;
+ background:#1c1c1c!important;
+ color:#f4f4f4!important;
  text-align:center;
 }
 .kcc-postcard-dialog::backdrop {background:#09070cd9}
 .kcc-postcard-copy {display:grid;gap:6px;margin:16px 0;overflow-wrap:anywhere}
 .kcc-postcard-copy :is(p,h2) {margin:0;white-space:pre-wrap}
-.kcc-postcard-copy small {color:#f6c893}
+.kcc-postcard-copy small {color:#ffffff}
 .kcc-postcard-art {
  position:relative;display:block;height:112px;
  overflow:hidden;isolation:isolate;
- border-radius:8px;border:1px solid #fff2dc40;
+ border-radius:8px;border:1px solid #f2f2f240;
 }
 .kcc-postcard-preview .kcc-postcard-art {height:64px}
 .kcc-postcard-art i {
@@ -124,28 +124,28 @@ a.kcc-film-row:hover {background:#312637}
 .kcc-postcard-art i:nth-child(4) {--x:69%;--y:39%;--delay:230ms}
 .kcc-postcard-art i:nth-child(5) {--x:85%;--y:23%;--delay:300ms}
 .kcc-postcard-art[data-postcard="lantern"] {
- background:radial-gradient(ellipse at 45% 105%,#a85a44,transparent 66%),linear-gradient(#25223e,#613647);
+ background:radial-gradient(ellipse at 45% 105%,#6a6a6a,transparent 66%),linear-gradient(#262626,#434343);
 }
 .kcc-postcard-art[data-postcard="lantern"] i {
- width:17px;height:18px;border:1px solid #ffe1a3;border-radius:45% 45% 39% 39%;
- background:repeating-linear-gradient(90deg,#ffe6ac 0 3px,#f7ad60 4px 5px);
- box-shadow:0 0 13px #ffd087;
+ width:17px;height:18px;border:1px solid #ffffff;border-radius:45% 45% 39% 39%;
+ background:repeating-linear-gradient(90deg,#ffffff 0 3px,#ffffff 4px 5px);
+ box-shadow:0 0 13px #ffffff;
  animation:kcc-lantern-open 1.45s var(--delay) ease-out both;
 }
 .kcc-postcard-art[data-postcard="stars"] {
- background:radial-gradient(ellipse at 65% 110%,#6d589c,transparent 65%),linear-gradient(135deg,#111729,#2e2354);
+ background:radial-gradient(ellipse at 65% 110%,#666666,transparent 65%),linear-gradient(135deg,#181818,#2c2c2c);
 }
 .kcc-postcard-art[data-postcard="stars"] i {
- width:22px;height:22px;background:#fff4c4;
+ width:22px;height:22px;background:#ffffff;
  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
  animation:kcc-stars-open 1s var(--delay) ease-out both;
 }
 .kcc-postcard-art[data-postcard="film"] {
- background:radial-gradient(ellipse at 40% -20%,#b57d69,transparent 75%),linear-gradient(140deg,#442c30,#18131c);
+ background:radial-gradient(ellipse at 40% -20%,#888888,transparent 75%),linear-gradient(140deg,#323232,#18131c);
 }
 .kcc-postcard-art[data-postcard="film"] i {
- top:26%;width:19%;height:48%;border-block:4px dashed #f6d2a2;
- background:linear-gradient(152deg,#8a4e58,#d5a77e 49%,#3c2940 50%);
+ top:26%;width:19%;height:48%;border-block:4px dashed #ffffff;
+ background:linear-gradient(152deg,#5e5e5e,#ffffff 49%,#313131 50%);
  animation:kcc-film-open .8s var(--delay) cubic-bezier(.2,.65,.28,1) both;
 }
 .kcc-postcard-art[data-postcard="film"] i:first-child {left:-5%}
@@ -160,15 +160,15 @@ a.kcc-film-row:hover {background:#312637}
 @media (prefers-reduced-motion:reduce) {.kcc-postcard-art i {animation:none}}
 .kcc-trade-hints {
  display:grid;gap:9px;padding:12px;margin:6px 0;
- border:1px solid #5c4861;border-radius:10px;background:#211b25;
+ border:1px solid #505050;border-radius:10px;background:#211b25;
 }
 .kcc-trade-hints :is(h3,p) {margin:0}
 .kcc-trade-options {display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
 .kcc-trade-options label {
  display:flex;align-items:center;min-height:40px;gap:8px;
- padding:5px 8px;border:1px solid #5c4861;border-radius:7px;line-height:1.35;
+ padding:5px 8px;border:1px solid #505050;border-radius:7px;line-height:1.35;
 }
-.kcc-trade-options input {width:17px;height:17px;accent-color:#f5cf9e}
+.kcc-trade-options input {width:17px;height:17px;accent-color:#ffffff}
 @media(max-width:520px) {
  .kcc-body {padding-inline:11px}
  .kcc-picked li {flex-wrap:wrap}

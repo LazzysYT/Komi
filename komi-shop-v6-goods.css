@@ -30,7 +30,7 @@
    profile, comments, Premium studio and shop; swatches are not separate mocks. */
 :is(.komi-store-frame-velvet,.frame-velvet),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-velvet{
- box-shadow:0 0 0 3px #252735,0 0 0 4px #bdc6df,0 0 0 7px #13151f!important;
+ box-shadow:0 0 0 3px #282828,0 0 0 4px #c7c7c7,0 0 0 7px #161616!important;
 }
 :is(.komi-store-frame-ink,.frame-ink),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-ink{
@@ -39,12 +39,12 @@
 }
 :is(.komi-store-frame-scanline,.frame-scanline),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-scanline{
- box-shadow:-3px 0 0 2px #8ed9e8,3px 0 0 2px #c0a3ed,0 0 0 6px #252136,0 0 20px #a7b5ee55!important;
+ box-shadow:-3px 0 0 2px #c9c9c9,3px 0 0 2px #b4b4b4,0 0 0 6px #252525,0 0 20px #b9b9b955!important;
 }
 :is(.komi-store-frame-constellation,.frame-constellation),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-constellation{
- box-shadow:0 0 0 2px #e0e6f9,0 0 0 5px #1d2333,0 0 16px #ccd5ff55!important;
- outline:3px dotted #bdc8f0;outline-offset:7px;
+ box-shadow:0 0 0 2px #e7e7e7,0 0 0 5px #242424,0 0 16px #d8d8d855!important;
+ outline:3px dotted #cbcbcb;outline-offset:7px;
 }
 :is(.komi-store-frame-aperture,.frame-aperture),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-aperture{
@@ -53,42 +53,42 @@
 }
 :is(.komi-store-frame-letterbox,.frame-letterbox),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-letterbox{
- box-shadow:0 -6px 0 -2px #f2f2f5,0 6px 0 -2px #b7b7c1,0 0 0 2px #51515c,0 -11px 0 -6px #92929c,0 11px 0 -6px #92929c!important;
+ box-shadow:0 -6px 0 -2px #f2f2f5,0 6px 0 -2px #b7b7c1,0 0 0 2px #525252,0 -11px 0 -6px #92929c,0 11px 0 -6px #92929c!important;
 }
 :is(.komi-store-frame-ivy,.frame-ivy),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-ivy{
- box-shadow:0 0 0 3px #96b6a2,0 0 0 5px #1b2c26!important;
- outline:2px dashed #c9dcc5;outline-offset:6px;
+ box-shadow:0 0 0 3px #acacac,0 0 0 5px #272727!important;
+ outline:2px dashed #d4d4d4;outline-offset:6px;
 }
 :is(.komi-store-frame-dewdrop,.frame-dewdrop),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-dewdrop{
- box-shadow:0 0 0 2px #f0ffffcc,0 0 0 5px #a4d0d76b,0 0 0 7px #49747c66,0 0 19px #bdeaf35c,inset 0 0 8px #fff6!important;
+ box-shadow:0 0 0 2px #fbfbfbcc,0 0 0 5px #c6c6c66b,0 0 0 7px #6b6b6b66,0 0 19px #e0e0e05c,inset 0 0 8px #fff6!important;
 }
 
 /* Original CSS cover artwork: no remote image download, no layout shift. */
 :is(.komi-store-banner-citylight,.banner-citylight){
- --komi-banner-pattern:linear-gradient(180deg,#111827 0%,#202b46 50%,transparent 51%),repeating-linear-gradient(90deg,#0a1121 0 22px,transparent 23px 39px,#101827 40px 63px,transparent 64px 80px),repeating-linear-gradient(0deg,#101b30 0 13px,#d4bd8b88 14px 16px,#17243d 17px 27px);
+ --komi-banner-pattern:linear-gradient(180deg,#181818 0%,#2c2c2c 50%,transparent 51%),repeating-linear-gradient(90deg,#111111 0 22px,transparent 23px 39px,#181818 40px 63px,transparent 64px 80px),repeating-linear-gradient(0deg,#1b1b1b 0 13px,#ffffff88 14px 16px,#242424 17px 27px);
 }
 :is(.komi-store-banner-panels,.banner-panels){
  --komi-banner-pattern:linear-gradient(112deg,transparent 0 32%,#c7c7cf 32% 33%,transparent 33% 72%,#c7c7cf 72% 73%,transparent 73%),linear-gradient(8deg,transparent 0 48%,#d9d9de 48% 50%,transparent 50%),repeating-linear-gradient(130deg,#17171e 0 5px,#23232d 5px 6px);
 }
 :is(.komi-store-banner-synthwave,.banner-synthwave){
- --komi-banner-pattern:linear-gradient(180deg,transparent 0 57%,#131527 58% 61%,transparent 62%),repeating-linear-gradient(0deg,transparent 0 15px,#d0b1f129 16px 17px),radial-gradient(ellipse at 68% 48%,#cd8ab6 0%,#6c4b8d 21%,#252c56 43%,#101421 72%);
+ --komi-banner-pattern:linear-gradient(180deg,transparent 0 57%,#171717 58% 61%,transparent 62%),repeating-linear-gradient(0deg,transparent 0 15px,#c1c1c129 16px 17px),radial-gradient(ellipse at 68% 48%,#ffffff 0%,#5c5c5c 21%,#303030 43%,#151515 72%);
 }
 :is(.komi-store-banner-orbit,.banner-orbit){
- --komi-banner-pattern:radial-gradient(ellipse at 75% 69%,#101421 0 24%,#adb8e2 24.5% 25%,#647199 25.5% 26%,transparent 27%),radial-gradient(circle at 18% 22%,#f0eaffcc 1px,transparent 2px),radial-gradient(circle at 40% 54%,#fff9 1px,transparent 2px),linear-gradient(130deg,#121521,#29334b 72%,#111321);
+ --komi-banner-pattern:radial-gradient(ellipse at 75% 69%,#151515 0 24%,#bbbbbb 24.5% 25%,#737373 25.5% 26%,transparent 27%),radial-gradient(circle at 18% 22%,#eeeeeecc 1px,transparent 2px),radial-gradient(circle at 40% 54%,#fff9 1px,transparent 2px),linear-gradient(130deg,#161616,#343434 72%,#141414);
 }
 :is(.komi-store-banner-silverscreen,.banner-silverscreen){
- --komi-banner-pattern:linear-gradient(180deg,#08090d 0 12%,transparent 13% 86%,#08090d 87%),radial-gradient(ellipse at 50% 44%,#a5a6ae 0%,#666875 27%,#262832 55%,#0d0e15 86%);
+ --komi-banner-pattern:linear-gradient(180deg,#08090d 0 12%,transparent 13% 86%,#08090d 87%),radial-gradient(ellipse at 50% 44%,#a5a6ae 0%,#696969 27%,#292929 55%,#0d0e15 86%);
 }
 :is(.komi-store-banner-contactsheet,.banner-contactsheet){
- --komi-banner-pattern:repeating-linear-gradient(90deg,transparent 0 12%,#a3a3af55 12.2% 13%,transparent 13.2% 25%),repeating-linear-gradient(0deg,#181920 0 8%,#bcbcc877 8% 9%,#2f313d 9% 45%,#bcbcc877 45% 46%,#181920 46% 50%);
+ --komi-banner-pattern:repeating-linear-gradient(90deg,transparent 0 12%,#a5a5a555 12.2% 13%,transparent 13.2% 25%),repeating-linear-gradient(0deg,#181920 0 8%,#bebebe77 8% 9%,#323232 9% 45%,#bebebe77 45% 46%,#181920 46% 50%);
 }
 :is(.komi-store-banner-botanical,.banner-botanical){
- --komi-banner-pattern:radial-gradient(ellipse 22% 38% at 83% 45%,#85a58e88 0 47%,transparent 49%),radial-gradient(ellipse 18% 42% at 62% 84%,#567764cc 0 48%,transparent 50%),radial-gradient(ellipse 16% 36% at 39% 21%,#6c8a6f77 0 48%,transparent 50%),linear-gradient(140deg,#101b1a,#21372f 60%,#15241e);
+ --komi-banner-pattern:radial-gradient(ellipse 22% 38% at 83% 45%,#9a9a9a88 0 47%,transparent 49%),radial-gradient(ellipse 18% 42% at 62% 84%,#6d6d6dcc 0 48%,transparent 50%),radial-gradient(ellipse 16% 36% at 39% 21%,#7f7f7f77 0 48%,transparent 50%),linear-gradient(140deg,#181818,#313131 60%,#202020);
 }
 :is(.komi-store-banner-petal,.banner-petal){
- --komi-banner-pattern:radial-gradient(ellipse 12% 24% at 78% 25%,#ddbad488 0 49%,transparent 52%),radial-gradient(ellipse 14% 18% at 61% 68%,#b693ad88 0 49%,transparent 52%),radial-gradient(ellipse 10% 27% at 32% 38%,#d3b4c877 0 49%,transparent 52%),linear-gradient(125deg,#1b1722,#453246 65%,#211c2a);
+ --komi-banner-pattern:radial-gradient(ellipse 12% 24% at 78% 25%,#c6c6c688 0 49%,transparent 52%),radial-gradient(ellipse 14% 18% at 61% 68%,#9f9f9f88 0 49%,transparent 52%),radial-gradient(ellipse 10% 27% at 32% 38%,#bebebe77 0 49%,transparent 52%),linear-gradient(125deg,#191919,#393939 65%,#1f1f1f);
 }
 
 /* Shape masks change the inner image only. The equipped frame remains separate. */
@@ -116,45 +116,45 @@
 /* Pale lettering stays readable on the profile's dark identity surface. */
 :is(.komi-store-name-moonstone,.name-moonstone),
 #profile.komi-profile-premium-mono .profile-name-row [data-profile-field="display-name"].komi-store-name-moonstone{
- background-image:linear-gradient(110deg,#cbd7f6,#f7fcff 45%,#a6b9e2)!important;
+ background-image:linear-gradient(110deg,#d8d8d8,#f7fcff 45%,#bababa)!important;
  background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;
 }
 :is(.komi-store-name-inklight,.name-inklight),
 #profile.komi-profile-premium-mono .profile-name-row [data-profile-field="display-name"].komi-store-name-inklight{
  background-image:none!important;color:#f7f7fa!important;-webkit-text-fill-color:currentColor!important;
- text-shadow:2px 2px 0 #181821,3px 3px 0 #8f8f9b!important;
+ text-shadow:2px 2px 0 #181821,3px 3px 0 #919191!important;
 }
 :is(.komi-store-name-pixelbeam,.name-pixelbeam),
 #profile.komi-profile-premium-mono .profile-name-row [data-profile-field="display-name"].komi-store-name-pixelbeam{
- background-image:linear-gradient(100deg,#b8edff 5%,#eef1ff 47%,#cfb6f5 92%)!important;
+ background-image:linear-gradient(100deg,#e3e3e3 5%,#f2f2f2 47%,#c4c4c4 92%)!important;
  background-clip:text;-webkit-background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent!important;
 }
 :is(.komi-store-name-stardust,.name-stardust),
 #profile.komi-profile-premium-mono .profile-name-row [data-profile-field="display-name"].komi-store-name-stardust{
- background-image:none!important;color:#f2eafa!important;-webkit-text-fill-color:currentColor!important;
- text-shadow:0 0 6px #d5c4ec8c,0 0 16px #baa7dc44!important;
+ background-image:none!important;color:#eeeeee!important;-webkit-text-fill-color:currentColor!important;
+ text-shadow:0 0 6px #cdcdcd8c,0 0 16px #b2b2b244!important;
 }
 
 /* Comment backgrounds retain contrast and wrap at the owning comment's width. */
 .komi-store-plate-window{
- background:linear-gradient(90deg,transparent 49%,#a7b9dc22 49% 50%,transparent 50%),linear-gradient(0deg,transparent 49%,#a7b9dc22 49% 50%,transparent 50%),#182130!important;
+ background:linear-gradient(90deg,transparent 49%,#b9b9b922 49% 50%,transparent 50%),linear-gradient(0deg,transparent 49%,#b9b9b922 49% 50%,transparent 50%),#212121!important;
 }
 .komi-store-plate-speech{
- background:#19191f!important;box-shadow:inset 0 0 0 2px #a5a5b366,inset 0 0 0 5px #19191f,inset 0 0 0 6px #a5a5b333!important;
+ background:#19191f!important;box-shadow:inset 0 0 0 2px #a7a7a766,inset 0 0 0 5px #19191f,inset 0 0 0 6px #a7a7a733!important;
 }
 .komi-store-plate-terminal{
- background:repeating-linear-gradient(0deg,#121b24 0 4px,#192630 4px 5px)!important;
- box-shadow:inset 3px 0 0 #a5d6dc!important;
+ background:repeating-linear-gradient(0deg,#1a1a1a 0 4px,#242424 4px 5px)!important;
+ box-shadow:inset 3px 0 0 #cbcbcb!important;
 }
 .komi-store-plate-constellation{
- background:radial-gradient(circle at 18% 20%,#d8dcf580 1px,transparent 2px),radial-gradient(circle at 86% 66%,#d8dcf570 1px,transparent 2px),radial-gradient(circle at 67% 14%,#d8dcf550 1px,transparent 2px),#191d2e!important;
+ background:radial-gradient(circle at 18% 20%,#dedede80 1px,transparent 2px),radial-gradient(circle at 86% 66%,#dedede70 1px,transparent 2px),radial-gradient(circle at 67% 14%,#dedede50 1px,transparent 2px),#1e1e1e!important;
 }
 
 /* XP skins cover native progress in Chromium/Firefox and studio-only swatches. */
-.komi-store-xp-panels{--komi-v7-xp:repeating-linear-gradient(90deg,#e2e2eb 0 16px,#737380 16px 18px,#fafaff 18px 34px,#31313c 34px 37px)}
-.komi-store-xp-combo{--komi-v7-xp:repeating-linear-gradient(90deg,transparent 0 12px,#171321 12px 15px),linear-gradient(90deg,#a4deec,#c2b2ed)}
-.komi-store-xp-constellation{--komi-v7-xp:radial-gradient(circle,#f2eaff 3px,transparent 4px) 0 50%/20px 10px repeat-x,linear-gradient(0deg,transparent 35%,#a6abd4 35% 65%,transparent 65%)}
-.komi-store-xp-cue{--komi-v7-xp:repeating-linear-gradient(90deg,#dedee6 0 20px,#676777 20px 22px,#dedee6 22px 28px,#9696a2 28px 30px)}
+.komi-store-xp-panels{--komi-v7-xp:repeating-linear-gradient(90deg,#e2e2eb 0 16px,#757575 16px 18px,#fafaff 18px 34px,#323232 34px 37px)}
+.komi-store-xp-combo{--komi-v7-xp:repeating-linear-gradient(90deg,transparent 0 12px,#161616 12px 15px),linear-gradient(90deg,#d2d2d2,#bebebe)}
+.komi-store-xp-constellation{--komi-v7-xp:radial-gradient(circle,#efefef 3px,transparent 4px) 0 50%/20px 10px repeat-x,linear-gradient(0deg,transparent 35%,#afafaf 35% 65%,transparent 65%)}
+.komi-store-xp-cue{--komi-v7-xp:repeating-linear-gradient(90deg,#dedee6 0 20px,#696969 20px 22px,#dedee6 22px 28px,#989898 28px 30px)}
 :is(.komi-store-xp-panels,.komi-store-xp-combo,.komi-store-xp-constellation,.komi-store-xp-cue) progress,
 #profile.komi-profile-premium-mono .profile-xp-capsule:is(.komi-store-xp-panels,.komi-store-xp-combo,.komi-store-xp-constellation,.komi-store-xp-cue) progress{
  background:#25252f!important;
@@ -177,25 +177,25 @@
 
 /* Existing shared overlay motion owns timing, visibility and reduced motion. */
 :is(.komi-store-overlay-fireflies,.overlay-fireflies){
- --komi-overlay-pattern:radial-gradient(circle at 20% 25%,#f2d9a1 0 1px,#efd08d66 2px,transparent 5px),radial-gradient(circle at 74% 68%,#fff0bb 0 1px,transparent 4px);
+ --komi-overlay-pattern:radial-gradient(circle at 20% 25%,#ffffff 0 1px,#ffffff66 2px,transparent 5px),radial-gradient(circle at 74% 68%,#ffffff 0 1px,transparent 4px);
  --komi-overlay-size:128px 112px;--komi-overlay-speed:32s;--komi-overlay-opacity:.75;
 }
 :is(.komi-store-overlay-datastream,.overlay-datastream){
- --komi-overlay-pattern:radial-gradient(ellipse 1px 17px at 76% 28%,#b8deed99 94%,transparent 100%),radial-gradient(ellipse 1px 10px at 22% 76%,#c8b4ea88 94%,transparent 100%);
+ --komi-overlay-pattern:radial-gradient(ellipse 1px 17px at 76% 28%,#d7d7d799 94%,transparent 100%),radial-gradient(ellipse 1px 10px at 22% 76%,#c0c0c088 94%,transparent 100%);
  --komi-overlay-size:27px 107px;--komi-overlay-speed:13s;--komi-overlay-opacity:.45;
 }
 :is(.komi-store-overlay-meteor,.overlay-meteor){
- --komi-overlay-pattern:linear-gradient(135deg,transparent 47%,#e7eaff99 48% 49%,transparent 50%),linear-gradient(135deg,transparent 78%,#c7d5f166 79% 80%,transparent 81%);
+ --komi-overlay-pattern:linear-gradient(135deg,transparent 47%,#ececec99 48% 49%,transparent 50%),linear-gradient(135deg,transparent 78%,#d5d5d566 79% 80%,transparent 81%);
  --komi-overlay-size:160px 137px;--komi-overlay-speed:17s;--komi-overlay-opacity:.5;
 }
 :is(.komi-store-overlay-pollen,.overlay-pollen){
- --komi-overlay-pattern:radial-gradient(circle at 27% 36%,#e6d3a0 1px,transparent 2px),radial-gradient(circle at 79% 81%,#d3c39199 1px,transparent 2px);
+ --komi-overlay-pattern:radial-gradient(circle at 27% 36%,#ffffff 1px,transparent 2px),radial-gradient(circle at 79% 81%,#ffffff99 1px,transparent 2px);
  --komi-overlay-size:81px 93px;--komi-overlay-speed:38s;--komi-overlay-opacity:.68;
 }
-.komi-store-icon-moonrise{color:#cad5f4;text-shadow:0 0 7px #b7c8ef55}
-.komi-store-icon-inkpen{color:#ededf2;text-shadow:1px 1px 0 #787887}
+.komi-store-icon-moonrise{color:#d6d6d6;text-shadow:0 0 7px #c9c9c955}
+.komi-store-icon-inkpen{color:#ededf2;text-shadow:1px 1px 0 #7a7a7a}
 .komi-store-icon-clapper{color:#eeeeef;background:repeating-linear-gradient(135deg,#ffffff20 0 4px,transparent 4px 8px)}
-.komi-store-icon-leaf{color:#c0d5bb;text-shadow:0 0 7px #a3c5a444}
+.komi-store-icon-leaf{color:#cdcdcd;text-shadow:0 0 7px #b9b9b944}
 
 /* The profile shell has ID-scoped defaults. Preserve equipped cosmetics above
    those defaults without changing an unequipped profile. */
@@ -233,20 +233,20 @@
 
 /* Station 00:17. The same lightweight local prints are used on shop and profile. */
 :is(.komi-store-banner-last-train,.banner-last-train){
- --komi-banner-pattern:#26313e url('/assets/shop-station/last-train.svg') center 54%/cover no-repeat;
+ --komi-banner-pattern:#303030 url('/assets/shop-station/last-train.svg') center 54%/cover no-repeat;
 }
 :is(.komi-store-banner-moon-platform,.banner-moon-platform){
- --komi-banner-pattern:#22364a url('/assets/shop-station/moon-platform.svg') center 53%/cover no-repeat;
+ --komi-banner-pattern:#343434 url('/assets/shop-station/moon-platform.svg') center 53%/cover no-repeat;
 }
 #profile.komi-profile-premium-mono .profile-header-card .profile-cover:is(.komi-store-banner-last-train,.komi-store-banner-moon-platform)::after{
  content:"";position:absolute;inset:0;z-index:3;opacity:1;pointer-events:none;background:var(--komi-banner-pattern);
 }
 :is(.komi-store-frame-platform-light,.frame-platform-light),
 #profile.komi-profile-premium-mono .profile-header-card .profile-avatar-frame.komi-store-frame-platform-light{
- box-shadow:0 0 0 2px #0b1117,0 0 0 3px #b7c1c8,3px 2px 0 3px #8c673f,4px 3px 15px #ffcc774a,inset 0 0 0 2px #2b333d!important;
+ box-shadow:0 0 0 2px #101010,0 0 0 3px #c0c0c0,3px 2px 0 3px #6b6b6b,4px 3px 15px #ffffff4a,inset 0 0 0 2px #323232!important;
 }
 :is(.komi-store-overlay-station-rain,.overlay-station-rain){
- --komi-overlay-pattern:radial-gradient(ellipse 1px 10px at 18% 32%,#a9cfea99 80%,transparent),radial-gradient(ellipse 1px 14px at 71% 65%,#caddeb89 80%,transparent);
+ --komi-overlay-pattern:radial-gradient(ellipse 1px 10px at 18% 32%,#c9c9c999 80%,transparent),radial-gradient(ellipse 1px 14px at 71% 65%,#dadada89 80%,transparent);
  --komi-overlay-size:25px 83px;--komi-overlay-speed:13s;--komi-overlay-opacity:.7;
 }
 #profile.komi-profile-premium-mono .profile-header-card .profile-cover.komi-store-overlay-station-rain::before{
@@ -263,7 +263,7 @@
 
 /* BEGIN TITLE FOIL — per-ID shared design, used by owned titles and every fitting surface. */
 [data-komi-title-id]{
- --foil-paper:#22232e;--foil-ink:#0d101a;--foil-edge:#8fa5bd;--foil-type:#e2ecff;--foil-glint:#dcecff;
+ --foil-paper:#242424;--foil-ink:#111111;--foil-edge:#a3a3a3;--foil-type:#ececec;--foil-glint:#ebebeb;
  --foil-emblem:url('/assets/shop-title-foil/star.svg');
  position:relative;isolation:isolate;box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;flex-wrap:nowrap;
  padding:5px 9px!important;gap:5px;min-width:0;max-width:100%;border:1px solid var(--foil-edge)!important;
@@ -286,9 +286,9 @@
 #shop.komi-shop-studio .sv3-item [data-komi-title-id]::after{animation-play-state:paused!important;background-position:46% 0}
 #shop.komi-shop-studio .sv3-item :is(:hover,:focus-visible) [data-komi-title-id]::after{animation-play-state:running!important}
 #shop.komi-shop-studio .sv3-title-sample[data-komi-title-id]{color:var(--foil-type)!important;border-color:var(--foil-edge)!important;background:linear-gradient(125deg,var(--foil-ink),var(--foil-paper) 45%,var(--foil-ink) 90%)!important}
-#shop.komi-shop-studio .sv9-plate[data-sv9-kind="title"]{background:radial-gradient(ellipse at 50% 55%,#29243390,#111116 73%)}
+#shop.komi-shop-studio .sv9-plate[data-sv9-kind="title"]{background:radial-gradient(ellipse at 50% 55%,#27272790,#111116 73%)}
 #shop.komi-shop-studio .sv11-title-stage{width:100%;height:100%;box-sizing:border-box;display:grid;place-items:center;position:relative;isolation:isolate}
-#shop.komi-shop-studio .sv11-title-stage::before{content:"";position:absolute;inset:3px 0;z-index:-1;pointer-events:none;background:linear-gradient(133deg,transparent 28%,#cab9d610 48%,transparent 55%);filter:blur(2px)}
+#shop.komi-shop-studio .sv11-title-stage::before{content:"";position:absolute;inset:3px 0;z-index:-1;pointer-events:none;background:linear-gradient(133deg,transparent 28%,#c1c1c110 48%,transparent 55%);filter:blur(2px)}
 #shop.komi-shop-studio .sv11-title-stage .sv3-title-sample{font-size:clamp(.6rem,1vw,.81rem);padding:5px 8px!important}
 @media(max-width:400px){
  #shop.komi-shop-studio .sv11-title-stage .sv3-title-sample{font-size:.58rem;padding:5px 6px!important}
@@ -302,56 +302,56 @@
  [data-komi-title-id]::before{background:CanvasText}
  [data-komi-title-id]::after{display:none}
 }
-[data-komi-title-id="title_crimson_hunter"],[data-komi-title-id="title_spoiler"],[data-komi-title-id="title_nightmarathon"]{--foil-paper:#572030;--foil-ink:#190911;--foil-edge:#f35878;--foil-type:#ffe2e9;--foil-glint:#ff9ab1;--foil-emblem:url('/assets/shop-title-foil/aim.svg')}
+[data-komi-title-id="title_crimson_hunter"],[data-komi-title-id="title_spoiler"],[data-komi-title-id="title_nightmarathon"]{--foil-paper:#2f2f2f;--foil-ink:#0e0e0e;--foil-edge:#ffffff;--foil-type:#eaeaea;--foil-glint:#ffffff;--foil-emblem:url('/assets/shop-title-foil/aim.svg')}
 [data-komi-title-id="title_crimson_hunter"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_spoiler"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_nightmarathon"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
-[data-komi-title-id="title_moon_ronin"],[data-komi-title-id="title_nocturne"],[data-komi-title-id="title_midnight"],[data-komi-title-id="title_last_departure"]{--foil-paper:#233650;--foil-ink:#101827;--foil-edge:#a9cdf5;--foil-type:#e5f4ff;--foil-glint:#a3cfff;--foil-emblem:url('/assets/shop-title-foil/moon.svg')}
+[data-komi-title-id="title_moon_ronin"],[data-komi-title-id="title_nocturne"],[data-komi-title-id="title_midnight"],[data-komi-title-id="title_last_departure"]{--foil-paper:#353535;--foil-ink:#181818;--foil-edge:#cacaca;--foil-type:#f2f2f2;--foil-glint:#cbcbcb;--foil-emblem:url('/assets/shop-title-foil/moon.svg')}
 [data-komi-title-id="title_moon_ronin"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_nocturne"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_midnight"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
 [data-komi-title-id="title_last_departure"]{--foil-speed:7.2s;--foil-delay:-1.64s}
-[data-komi-title-id="title_yokai_whisper"],[data-komi-title-id="title_otaku"]{--foil-paper:#43264d;--foil-ink:#1a1027;--foil-edge:#cc9eef;--foil-type:#f4ddfc;--foil-glint:#eacaed;--foil-emblem:url('/assets/shop-title-foil/mask.svg')}
+[data-komi-title-id="title_yokai_whisper"],[data-komi-title-id="title_otaku"]{--foil-paper:#323232;--foil-ink:#151515;--foil-edge:#b4b4b4;--foil-type:#e7e7e7;--foil-glint:#d6d6d6;--foil-emblem:url('/assets/shop-title-foil/mask.svg')}
 [data-komi-title-id="title_yokai_whisper"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_otaku"]{--foil-speed:6.0s;--foil-delay:-0.82s}
-[data-komi-title-id="title_awakening_mode"],[data-komi-title-id="title_marathon"],[data-komi-title-id="title_ongoing"]{--foil-paper:#573a24;--foil-ink:#22130d;--foil-edge:#edad66;--foil-type:#ffe6be;--foil-glint:#ffdc86;--foil-emblem:url('/assets/shop-title-foil/spark.svg')}
+[data-komi-title-id="title_awakening_mode"],[data-komi-title-id="title_marathon"],[data-komi-title-id="title_ongoing"]{--foil-paper:#3e3e3e;--foil-ink:#161616;--foil-edge:#ffffff;--foil-type:#ffffff;--foil-glint:#ffffff;--foil-emblem:url('/assets/shop-title-foil/spark.svg')}
 [data-komi-title-id="title_awakening_mode"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_marathon"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_ongoing"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
-[data-komi-title-id="title_sakura_vow"],[data-komi-title-id="title_bloom"],[data-komi-title-id="title_gardenkeeper"]{--foil-paper:#48283a;--foil-ink:#201523;--foil-edge:#e4abc1;--foil-type:#ffe8f1;--foil-glint:#f7c9df;--foil-emblem:url('/assets/shop-title-foil/petal.svg')}
+[data-komi-title-id="title_sakura_vow"],[data-komi-title-id="title_bloom"],[data-komi-title-id="title_gardenkeeper"]{--foil-paper:#323232;--foil-ink:#191919;--foil-edge:#ffffff;--foil-type:#efefef;--foil-glint:#ffffff;--foil-emblem:url('/assets/shop-title-foil/petal.svg')}
 [data-komi-title-id="title_sakura_vow"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_bloom"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_gardenkeeper"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
-[data-komi-title-id="title_last_cut"],[data-komi-title-id="title_cinema"],[data-komi-title-id="title_titres"],[data-komi-title-id="title_doublefeature"],[data-komi-title-id="title_lastrow"],[data-komi-title-id="title_director"]{--foil-paper:#353841;--foil-ink:#111218;--foil-edge:#afb6c1;--foil-type:#f6f7fa;--foil-glint:#f4f4fa;--foil-emblem:url('/assets/shop-title-foil/film.svg')}
+[data-komi-title-id="title_last_cut"],[data-komi-title-id="title_cinema"],[data-komi-title-id="title_titres"],[data-komi-title-id="title_doublefeature"],[data-komi-title-id="title_lastrow"],[data-komi-title-id="title_director"]{--foil-paper:#383838;--foil-ink:#111218;--foil-edge:#b6b6b6;--foil-type:#f6f7fa;--foil-glint:#f4f4fa;--foil-emblem:url('/assets/shop-title-foil/film.svg')}
 [data-komi-title-id="title_last_cut"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_cinema"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_titres"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
 [data-komi-title-id="title_doublefeature"]{--foil-speed:7.2s;--foil-delay:-1.64s}
 [data-komi-title-id="title_lastrow"]{--foil-speed:5.4s;--foil-delay:-2.05s}
 [data-komi-title-id="title_director"]{--foil-speed:6.0s;--foil-delay:-2.46s}
-[data-komi-title-id="title_starlight"],[data-komi-title-id="title_cosmic"],[data-komi-title-id="title_stargazer"],[data-komi-title-id="title_pioneer"]{--foil-paper:#2c3156;--foil-ink:#141725;--foil-edge:#b9b7ef;--foil-type:#eae9ff;--foil-glint:#d8d1ff;--foil-emblem:url('/assets/shop-title-foil/star.svg')}
+[data-komi-title-id="title_starlight"],[data-komi-title-id="title_cosmic"],[data-komi-title-id="title_stargazer"],[data-komi-title-id="title_pioneer"]{--foil-paper:#353535;--foil-ink:#181818;--foil-edge:#bfbfbf;--foil-type:#ececec;--foil-glint:#d9d9d9;--foil-emblem:url('/assets/shop-title-foil/star.svg')}
 [data-komi-title-id="title_starlight"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_cosmic"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_stargazer"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
 [data-komi-title-id="title_pioneer"]{--foil-speed:7.2s;--foil-delay:-1.64s}
-[data-komi-title-id="title_pagekeeper"],[data-komi-title-id="title_archivist"],[data-komi-title-id="title_critic"],[data-komi-title-id="title_explorer"],[data-komi-title-id="title_curator"]{--foil-paper:#23373b;--foil-ink:#111d24;--foil-edge:#a1c9c6;--foil-type:#e3f6f2;--foil-glint:#dbfff4;--foil-emblem:url('/assets/shop-title-foil/book.svg')}
+[data-komi-title-id="title_pagekeeper"],[data-komi-title-id="title_archivist"],[data-komi-title-id="title_critic"],[data-komi-title-id="title_explorer"],[data-komi-title-id="title_curator"]{--foil-paper:#333333;--foil-ink:#1b1b1b;--foil-edge:#bfbfbf;--foil-type:#f1f1f1;--foil-glint:#f5f5f5;--foil-emblem:url('/assets/shop-title-foil/book.svg')}
 [data-komi-title-id="title_pagekeeper"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_archivist"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_critic"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
 [data-komi-title-id="title_explorer"]{--foil-speed:7.2s;--foil-delay:-1.64s}
 [data-komi-title-id="title_curator"]{--foil-speed:5.4s;--foil-delay:-2.05s}
-[data-komi-title-id="title_collector"],[data-komi-title-id="title_legend"],[data-komi-title-id="title_veteran"]{--foil-paper:#4a3d29;--foil-ink:#1c1914;--foil-edge:#d8b984;--foil-type:#fff0ce;--foil-glint:#ffdf9a;--foil-emblem:url('/assets/shop-title-foil/star.svg')}
+[data-komi-title-id="title_collector"],[data-komi-title-id="title_legend"],[data-komi-title-id="title_veteran"]{--foil-paper:#3e3e3e;--foil-ink:#1c1914;--foil-edge:#ffffff;--foil-type:#ffffff;--foil-glint:#ffffff;--foil-emblem:url('/assets/shop-title-foil/star.svg')}
 [data-komi-title-id="title_collector"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 [data-komi-title-id="title_legend"]{--foil-speed:6.0s;--foil-delay:-0.82s}
 [data-komi-title-id="title_veteran"]{--foil-speed:6.6000000000000005s;--foil-delay:-1.23s}
-[data-komi-title-id="title_playerone"]{--foil-paper:#153d4d;--foil-ink:#121927;--foil-edge:#61c5cc;--foil-type:#daffff;--foil-glint:#88f5ec;--foil-emblem:url('/assets/shop-title-foil/spark.svg')}
+[data-komi-title-id="title_playerone"]{--foil-paper:#353535;--foil-ink:#191919;--foil-edge:#aeaeae;--foil-type:#f6f6f6;--foil-glint:#dadada;--foil-emblem:url('/assets/shop-title-foil/spark.svg')}
 [data-komi-title-id="title_playerone"]{--foil-speed:5.4s;--foil-delay:-0.41s}
 
 /* Signature effects, clipped to the badge so the nickname stays legible. */
 [data-komi-title-id]:is([data-komi-title-id="title_crimson_hunter"],[data-komi-title-id="title_spoiler"],[data-komi-title-id="title_nightmarathon"])::after{
- background:radial-gradient(ellipse at 50% 32%,#ff7692d9 0 22%,#e91b49d4 35%,#660d23a8 56%,transparent 63%) no-repeat,
- radial-gradient(ellipse,#ff4c6fc8 0 35%,transparent 63%) no-repeat,
- linear-gradient(90deg,#aa143640,#f42c5a8a,transparent 78%) no-repeat;
+ background:radial-gradient(ellipse at 50% 32%,#ffffffd9 0 22%,#ffffffd4 35%,#252525a8 56%,transparent 63%) no-repeat,
+ radial-gradient(ellipse,#ffffffc8 0 35%,transparent 63%) no-repeat,
+ linear-gradient(90deg,#3c3c3c40,#ffffff8a,transparent 78%) no-repeat;
  background-size:9px 16px,5px 7px,100% 3px;
  animation-name:komi-foil-scarlet;
 }
@@ -362,31 +362,31 @@
  73%,100%{background-position:98% 125%,83% 120%,0 55%;opacity:.12}
 }
 [data-komi-title-id]:is([data-komi-title-id="title_moon_ronin"],[data-komi-title-id="title_nocturne"],[data-komi-title-id="title_midnight"],[data-komi-title-id="title_last_departure"])::after{
- background:linear-gradient(122deg,transparent 40%,#62b2fb52 45%,#d4f4ffed 47% 49%,#84d1ff28 51%,transparent 62%) 0/80% 100% no-repeat;
+ background:linear-gradient(122deg,transparent 40%,#a8a8a852 45%,#eeeeeeed 47% 49%,#c5c5c528 51%,transparent 62%) 0/80% 100% no-repeat;
  animation-name:komi-foil-blade;
 }
 @keyframes komi-foil-blade{0%,19%{transform:translateX(-115%);opacity:.38}43%{transform:translateX(14%);opacity:.92}67%,100%{transform:translateX(118%);opacity:.07}}
 [data-komi-title-id]:is([data-komi-title-id="title_yokai_whisper"],[data-komi-title-id="title_otaku"])::after{
- background:radial-gradient(ellipse at center,#b16af782,transparent 69%) no-repeat,radial-gradient(ellipse at center,#f6daff59,transparent 69%) no-repeat;
+ background:radial-gradient(ellipse at center,#8d8d8d82,transparent 69%) no-repeat,radial-gradient(ellipse at center,#e6e6e659,transparent 69%) no-repeat;
  background-size:66% 100%,45% 80%;animation-name:komi-foil-yokai;
 }
 @keyframes komi-foil-yokai{0%,100%{background-position:-65% 100%,165% 0;opacity:.34}45%{background-position:94% 0,24% 100%;opacity:.85}70%{background-position:125% 35%,0 90%;opacity:.60}}
 [data-komi-title-id]:is([data-komi-title-id="title_awakening_mode"],[data-komi-title-id="title_marathon"],[data-komi-title-id="title_ongoing"],[data-komi-title-id="title_playerone"])::after{
- background:radial-gradient(circle,#fff3b9e0 0 1px,#ffb3619c 2px,transparent 4px) no-repeat,
- radial-gradient(circle,#fff9d9ea 0 1px,transparent 3.5px) no-repeat,
- linear-gradient(109deg,transparent,#ffc15c64,transparent) no-repeat;
+ background:radial-gradient(circle,#ffffffe0 0 1px,#ffffff9c 2px,transparent 4px) no-repeat,
+ radial-gradient(circle,#f6f6f6ea 0 1px,transparent 3.5px) no-repeat,
+ linear-gradient(109deg,transparent,#ffffff64,transparent) no-repeat;
  background-size:11px 11px,9px 9px,44% 100%;animation-name:komi-foil-ember;
 }
 @keyframes komi-foil-ember{0%,16%{background-position:-12px 98%,-9px 80%,-85% 0;opacity:.4}43%{background-position:73% 23%,45% 55%,49% 0;opacity:.88}76%,100%{background-position:106% 0,114% 16%,182% 0;opacity:.09}}
 [data-komi-title-id]:is([data-komi-title-id="title_sakura_vow"],[data-komi-title-id="title_bloom"],[data-komi-title-id="title_gardenkeeper"])::after{
- background:radial-gradient(ellipse at center,#ffd6eaa8 0 31%,#d888adad 37% 48%,transparent 56%) no-repeat,
- radial-gradient(ellipse at center,#ffbfd7c2 0 31%,transparent 57%) no-repeat;
+ background:radial-gradient(ellipse at center,#ffffffa8 0 31%,#ffffffad 37% 48%,transparent 56%) no-repeat,
+ radial-gradient(ellipse at center,#ffffffc2 0 31%,transparent 57%) no-repeat;
  background-size:10px 5px,7px 4px;animation-name:komi-foil-petals;
 }
 @keyframes komi-foil-petals{0%,16%{background-position:0 -5px,-10px 26%;opacity:.5}48%{background-position:59% 55%,41% 83%;opacity:.86}85%,100%{background-position:111% 120%,100% 105%;opacity:.10}}
 [data-komi-title-id]:is([data-komi-title-id="title_starlight"],[data-komi-title-id="title_cosmic"],[data-komi-title-id="title_stargazer"],[data-komi-title-id="title_pioneer"],[data-komi-title-id="title_legend"])::after{
- background:radial-gradient(circle,#fbf4ffc4 0 1px,#b1a1fb67 2px,transparent 5px) no-repeat,
- radial-gradient(circle,#d4d9ffd9 0 1px,transparent 4px) no-repeat;
+ background:radial-gradient(circle,#f7f7f7c4 0 1px,#b1b1b167 2px,transparent 5px) no-repeat,
+ radial-gradient(circle,#ddddddd9 0 1px,transparent 4px) no-repeat;
  background-size:13px 13px,9px 9px;animation-name:komi-foil-constellation;
 }
 @keyframes komi-foil-constellation{0%,100%{background-position:9% 89%,12% 32%;opacity:.28}45%{background-position:70% 12%,60% 85%;opacity:.86}69%{background-position:93% 48%,97% 67%;opacity:.51}}
@@ -399,31 +399,31 @@
 
 /* Character studies: original signs, restrained highlights, no franchise artwork. */
 [data-komi-title-id="title_gojo_infinity"]{
- --foil-paper:#251b52;--foil-ink:#131326;--foil-edge:#b09af3;--foil-type:#f0e6ff;--foil-glint:#d4bdff;
+ --foil-paper:#252525;--foil-ink:#151515;--foil-edge:#ababab;--foil-type:#ececec;--foil-glint:#cbcbcb;
  --foil-emblem:url('/assets/shop-title-cast/gojo.svg');--foil-speed:6.7s;
 }
 [data-komi-title-id="title_levi_captain"]{
- --foil-paper:#26382e;--foil-ink:#131e18;--foil-edge:#99b7a2;--foil-type:#e6f5eb;--foil-glint:#d2e9db;
+ --foil-paper:#323232;--foil-ink:#1b1b1b;--foil-edge:#adadad;--foil-type:#f0f0f0;--foil-glint:#e2e2e2;
  --foil-emblem:url('/assets/shop-title-cast/levi.svg');--foil-speed:6.4s;
 }
 [data-komi-title-id="title_frieren_bloom"]{
- --foil-paper:#1a433b;--foil-ink:#102620;--foil-edge:#8adbbe;--foil-type:#e2fbef;--foil-glint:#b3eed2;
+ --foil-paper:#383838;--foil-ink:#202020;--foil-edge:#c4c4c4;--foil-type:#f3f3f3;--foil-glint:#dcdcdc;
  --foil-emblem:url('/assets/shop-title-cast/frieren.svg');--foil-speed:8s;
 }
 [data-komi-title-id="title_luffy_dawn"]{
- --foil-paper:#493126;--foil-ink:#251b1c;--foil-edge:#ecad73;--foil-type:#fff2d4;--foil-glint:#ffc17b;
+ --foil-paper:#353535;--foil-ink:#251b1c;--foil-edge:#ffffff;--foil-type:#ffffff;--foil-glint:#ffffff;
  --foil-emblem:url('/assets/shop-title-cast/luffy.svg');--foil-speed:7.5s;
 }
 [data-komi-title-id="title_tanjiro_current"]{
- --foil-paper:#1a4255;--foil-ink:#112431;--foil-edge:#88cbeb;--foil-type:#e6f8ff;--foil-glint:#b2ecff;
+ --foil-paper:#3b3b3b;--foil-ink:#212121;--foil-edge:#bfbfbf;--foil-type:#f5f5f5;--foil-glint:#e1e1e1;
  --foil-emblem:url('/assets/shop-title-cast/tanjiro.svg');--foil-speed:7.1s;
 }
 [data-komi-title-id="title_anya_signal"]{
- --foil-paper:#553045;--foil-ink:#2c1727;--foil-edge:#ecadd0;--foil-type:#ffeaf7;--foil-glint:#f0b8e6;
+ --foil-paper:#3c3c3c;--foil-ink:#1e1e1e;--foil-edge:#ffffff;--foil-type:#f1f1f1;--foil-glint:#ffffff;
  --foil-emblem:url('/assets/shop-title-cast/anya.svg');--foil-speed:7s;
 }
 [data-komi-title-id]:is([data-komi-title-id="title_gojo_infinity"],[data-komi-title-id="title_cosmic"])::after{
- background:radial-gradient(ellipse,#7aaaffb5,transparent 69%) no-repeat,radial-gradient(ellipse,#ff72a1a1,transparent 69%) no-repeat,radial-gradient(ellipse,#a46af4cc,transparent 70%) no-repeat;
+ background:radial-gradient(ellipse,#aaaaaab5,transparent 69%) no-repeat,radial-gradient(ellipse,#ffffffa1,transparent 69%) no-repeat,radial-gradient(ellipse,#8a8a8acc,transparent 70%) no-repeat;
  background-size:35% 95%,35% 95%,45% 96%;animation-name:komi-cast-convergence;
 }
 @keyframes komi-cast-convergence{
@@ -433,27 +433,27 @@
  100%{background-position:123% center,-31% center,50% -120%;opacity:.25}
 }
 [data-komi-title-id]:is([data-komi-title-id="title_levi_captain"],[data-komi-title-id="title_pioneer"])::after{
- background:linear-gradient(129deg,transparent 44%,#e4fff0b7 47%,#b4ebcf60 50%,transparent 54%) no-repeat,linear-gradient(54deg,transparent 43%,#e0f7ff99 46%,transparent 51%) no-repeat;
+ background:linear-gradient(129deg,transparent 44%,#f7f7f7b7 47%,#dadada60 50%,transparent 54%) no-repeat,linear-gradient(54deg,transparent 43%,#f3f3f399 46%,transparent 51%) no-repeat;
  background-size:63% 100%,49% 100%;animation-name:komi-cast-crosscut;
 }
 @keyframes komi-cast-crosscut{0%,16%{background-position:-180% center,220% center;opacity:.22}45%{background-position:57% center,44% center;opacity:.82}75%,100%{background-position:275% center,-168% center;opacity:.18}}
 [data-komi-title-id]:is([data-komi-title-id="title_frieren_bloom"],[data-komi-title-id="title_gardenkeeper"])::after{
- background:repeating-radial-gradient(ellipse at center,transparent 0 12%,#b5f8c170 16% 18%,transparent 21% 24%) no-repeat,radial-gradient(circle,#edffd3b0 1px,transparent 5px) no-repeat;
+ background:repeating-radial-gradient(ellipse at center,transparent 0 12%,#e1e1e170 16% 18%,transparent 21% 24%) no-repeat,radial-gradient(circle,#f5f5f5b0 1px,transparent 5px) no-repeat;
  background-size:75% 210%,18px 18px;animation-name:komi-cast-bloom;
 }
 @keyframes komi-cast-bloom{0%,12%{background-position:17% center,84% 75%;transform:scale(.48);opacity:.24}48%{background-position:53% center,71% 35%;transform:scale(1.01);opacity:.80}100%{background-position:94% center,64% -85%;transform:scale(1.42);opacity:.10}}
 [data-komi-title-id]:is([data-komi-title-id="title_luffy_dawn"],[data-komi-title-id="title_explorer"])::after{
- background:radial-gradient(circle at 50% 50%,#ffe5a2c0 15%,#ed916e8c 29%,transparent 56%) no-repeat,linear-gradient(90deg,transparent,#89cde661,transparent) no-repeat;
+ background:radial-gradient(circle at 50% 50%,#ffffffc0 15%,#ffffff8c 29%,transparent 56%) no-repeat,linear-gradient(90deg,transparent,#c0c0c061,transparent) no-repeat;
  background-size:77% 220%,100% 2px;animation-name:komi-cast-sunrise;
 }
 @keyframes komi-cast-sunrise{0%,10%{background-position:50% -160%,0 88%;opacity:.23}48%{background-position:49% 58%,0 79%;opacity:.82}81%,100%{background-position:44% 104%,0 78%;opacity:.24}}
 [data-komi-title-id]:is([data-komi-title-id="title_tanjiro_current"],[data-komi-title-id="title_ongoing"])::after{
- background:radial-gradient(ellipse at 50% 90%,transparent 34%,#70c4ffc9 47%,#b4f0fdb3 51%,transparent 62%) no-repeat,radial-gradient(ellipse at 50% 90%,transparent 42%,#79dff9a1 48%,transparent 61%) no-repeat;
+ background:radial-gradient(ellipse at 50% 90%,transparent 34%,#b8b8b8c9 47%,#e3e3e3b3 51%,transparent 62%) no-repeat,radial-gradient(ellipse at 50% 90%,transparent 42%,#cacacaa1 48%,transparent 61%) no-repeat;
  background-size:89% 135%,70% 120%;animation-name:komi-cast-wave;
 }
 @keyframes komi-cast-wave{0%,12%{background-position:-530% 25%,-190% 11%;opacity:.26}44%{background-position:44% 18%,25% 9%;opacity:.89}72%,100%{background-position:550% 2%,319% 8%;opacity:.16}}
 [data-komi-title-id]:is([data-komi-title-id="title_anya_signal"],[data-komi-title-id="title_collector"])::after{
- background:repeating-radial-gradient(circle,transparent 0 14%,#f4afd07a 17% 18%,transparent 20% 26%) no-repeat,radial-gradient(circle,#ffe7baa8 0 2px,transparent 5px) no-repeat;
+ background:repeating-radial-gradient(circle,transparent 0 14%,#ffffff7a 17% 18%,transparent 20% 26%) no-repeat,radial-gradient(circle,#ffffffa8 0 2px,transparent 5px) no-repeat;
  background-size:62px 62px,15px 15px;animation-name:komi-cast-thought;
 }
 @keyframes komi-cast-thought{0%,16%{background-position:17% 50%,19% 50%;transform:scale(.74);opacity:.28}45%{background-position:54% 50%,68% 36%;transform:scale(1.18);opacity:.83}78%,100%{background-position:87% 50%,93% 23%;transform:scale(1.43);opacity:.13}}
@@ -500,14 +500,14 @@
 @media(prefers-reduced-motion:reduce){[class*="komi-store-banner-"],[class*="banner-"]{--komi-cover-art:var(--komi-cover-still)}}
 
 /* Painted frame plates share the fitting-room and profile avatar renderer. */
-.komi-store-frame-wave-torii {--wave-rim:url("/assets/shop-frame-illustrations/torii.webp");--wave-accent:radial-gradient(ellipse 9% 14% at 13% 49%,#ffcd75a8,transparent),radial-gradient(ellipse 8% 12% at 89% 53%,#ffbf7694,transparent);--wave-accent-motion:komi-wave-sway;--wave-duration:5.8s;--wave-fx:url("/assets/shop-frame-wave/torii-fx.svg");--wave-fx-motion:komi-wave-mist}
+.komi-store-frame-wave-torii {--wave-rim:url("/assets/shop-frame-illustrations/torii.webp");--wave-accent:radial-gradient(ellipse 9% 14% at 13% 49%,#ffffffa8,transparent),radial-gradient(ellipse 8% 12% at 89% 53%,#ffffff94,transparent);--wave-accent-motion:komi-wave-sway;--wave-duration:5.8s;--wave-fx:url("/assets/shop-frame-wave/torii-fx.svg");--wave-fx-motion:komi-wave-mist}
 .komi-store-frame-wave-origami {--wave-rim:url("/assets/shop-frame-illustrations/origami.webp");--wave-paint-motion:komi-wave-paper;--wave-duration:7.5s}
 .komi-store-frame-wave-raven-wings {--wave-rim:url("/assets/shop-frame-illustrations/raven-wings.webp");--wave-duration:7.2s}
-.komi-store-frame-wave-timekeeper {--wave-rim:url("/assets/shop-frame-illustrations/timekeeper.webp");--wave-accent:linear-gradient(#ebce96,#f8dcaa) 50% 13% / 1.5% 12% no-repeat;--wave-accent-motion:komi-wave-spin;--wave-duration:14s;--wave-ease:linear}
+.komi-store-frame-wave-timekeeper {--wave-rim:url("/assets/shop-frame-illustrations/timekeeper.webp");--wave-accent:linear-gradient(#ffffff,#ffffff) 50% 13% / 1.5% 12% no-repeat;--wave-accent-motion:komi-wave-spin;--wave-duration:14s;--wave-ease:linear}
 .komi-store-frame-wave-golden-koi {--wave-rim:url("/assets/shop-frame-illustrations/golden-koi.webp");--wave-paint-motion:komi-wave-spin;--wave-duration:24s;--wave-ease:linear}
 .komi-store-frame-wave-checkmate {--wave-rim:url("/assets/shop-frame-illustrations/checkmate.webp");--wave-paint-motion:komi-wave-chess;--wave-duration:8.2s}
-.komi-store-frame-wave-sky-smith {--wave-rim:url("/assets/shop-frame-illustrations/sky-smith.webp");--wave-fx:url("/assets/shop-frame-wave/sky-smith-fx.svg");--wave-fx-motion:komi-wave-spark;--wave-accent:radial-gradient(ellipse 13% 14% at 50% 87%,#ffae584f,transparent);--wave-accent-motion:komi-wave-glint}
-.komi-store-frame-wave-kintsugi {--wave-rim:url("/assets/shop-frame-illustrations/kintsugi.webp");--wave-accent:conic-gradient(from -30deg,transparent 4%,#ffe5a34d 15%,transparent 25% 71%,#ffc57a55 78%,transparent 89%);--wave-accent-motion:komi-wave-glint;--wave-duration:7.5s}
+.komi-store-frame-wave-sky-smith {--wave-rim:url("/assets/shop-frame-illustrations/sky-smith.webp");--wave-fx:url("/assets/shop-frame-wave/sky-smith-fx.svg");--wave-fx-motion:komi-wave-spark;--wave-accent:radial-gradient(ellipse 13% 14% at 50% 87%,#ffffff4f,transparent);--wave-accent-motion:komi-wave-glint}
+.komi-store-frame-wave-kintsugi {--wave-rim:url("/assets/shop-frame-illustrations/kintsugi.webp");--wave-accent:conic-gradient(from -30deg,transparent 4%,#ffffff4d 15%,transparent 25% 71%,#ffffff55 78%,transparent 89%);--wave-accent-motion:komi-wave-glint;--wave-duration:7.5s}
 .komi-store-frame-wave-grimoire {--wave-rim:url("/assets/shop-frame-illustrations/grimoire.webp");--wave-paint-motion:komi-wave-paper;--wave-duration:9s}
 .komi-store-frame-wave-crimson-threads {--wave-rim:url("/assets/shop-frame-illustrations/crimson-threads.webp");--wave-paint-motion:komi-wave-tension;--wave-duration:6.5s}
 .komi-store-frame-wave-marionette {--wave-rim:url("/assets/shop-frame-illustrations/marionette.webp");--wave-paint-motion:komi-wave-puppet;--wave-duration:7s;--wave-pivot:50% 16%}
@@ -517,10 +517,10 @@
 .komi-store-frame-wave-last-panel {--wave-rim:url("/assets/shop-frame-illustrations/last-panel.webp");--wave-paint-motion:komi-wave-panel;--wave-duration:5.8s}
 .komi-store-frame-wave-phoenix {--wave-rim:url("/assets/shop-frame-illustrations/phoenix.webp");--wave-paint-motion:komi-wave-rebirth;--wave-duration:7.4s;--wave-pivot:32% 81%;--wave-fx:url("/assets/shop-frame-wave/phoenix-fx.svg");--wave-fx-motion:komi-wave-spark}
 .komi-store-frame-wave-saw {--wave-rim:url("/assets/shop-frame-illustrations/saw.webp");--wave-paint-motion:komi-wave-drive;--wave-duration:6s}
-.komi-store-frame-wave-treasure-compass {--wave-rim:url("/assets/shop-frame-illustrations/treasure-compass.webp");--wave-accent:radial-gradient(ellipse 9% 13% at 50% 11%,#ffe1aa96,transparent),radial-gradient(ellipse 12% 8% at 50% 91%,#cc97595e,transparent);--wave-accent-motion:komi-wave-glint;--wave-duration:8s}
+.komi-store-frame-wave-treasure-compass {--wave-rim:url("/assets/shop-frame-illustrations/treasure-compass.webp");--wave-accent:radial-gradient(ellipse 9% 13% at 50% 11%,#ffffff96,transparent),radial-gradient(ellipse 12% 8% at 50% 91%,#ffffff5e,transparent);--wave-accent-motion:komi-wave-glint;--wave-duration:8s}
 .komi-store-frame-wave-black-feathers {--wave-rim:url("/assets/shop-frame-illustrations/black-feathers.webp");--wave-paint-motion:komi-wave-paper;--wave-duration:10.5s}
 .komi-store-frame-wave-spirit-blade {--wave-rim:url("/assets/shop-frame-illustrations/spirit-blade.webp");--wave-paint-motion:komi-wave-paper;--wave-duration:8.1s}
-.komi-store-frame-wave-night-machine {--wave-rim:url("/assets/shop-frame-illustrations/night-machine.webp");--wave-accent:radial-gradient(ellipse 8% 18% at 90% 61%,#cce87d75,transparent);--wave-accent-motion:komi-wave-signal;--wave-duration:5.2s}
+.komi-store-frame-wave-night-machine {--wave-rim:url("/assets/shop-frame-illustrations/night-machine.webp");--wave-accent:radial-gradient(ellipse 8% 18% at 90% 61%,#d3d3d375,transparent);--wave-accent-motion:komi-wave-signal;--wave-duration:5.2s}
 
 [class*="komi-store-frame-wave-"] {
  position:relative;
@@ -631,7 +631,7 @@
  --wave-parts-motion:komi-wave-spin;
  --wave-parts-duration:17.8s;
  --wave-parts-ease:linear;
- --wave-parts-effect:radial-gradient(ellipse 7% 4% at 12% 21%,transparent 60%,#c2e8dc8c 69%,transparent 79%),radial-gradient(ellipse 7% 4% at 84% 82%,transparent 60%,#caeee496 69%,transparent 79%);
+ --wave-parts-effect:radial-gradient(ellipse 7% 4% at 12% 21%,transparent 60%,#dddddd8c 69%,transparent 79%),radial-gradient(ellipse 7% 4% at 84% 82%,transparent 60%,#e4e4e496 69%,transparent 79%);
  --wave-parts-effect-motion:komi-wave-spin calc(var(--wave-parts-duration) * var(--komi-wave-speed,1)) linear infinite,komi-frame-koi-wake calc(2.3s * var(--komi-wave-speed,1)) ease-in-out infinite;
 }
 .komi-store-frame-wave-timekeeper {
@@ -644,7 +644,7 @@
  --wave-parts-duration:12s;
  --wave-parts-ease:linear;
  --wave-part-b-direction:reverse;
- --wave-parts-effect:linear-gradient(#fff0c1,#a56e3d) 50% 15% / 1.6% 13% no-repeat,linear-gradient(145deg,transparent 45%,#efd08e 49% 58%,transparent 62%) 50% 14% / 5% 6% no-repeat;
+ --wave-parts-effect:linear-gradient(#ffffff,#757575) 50% 15% / 1.6% 13% no-repeat,linear-gradient(145deg,transparent 45%,#ffffff 49% 58%,transparent 62%) 50% 14% / 5% 6% no-repeat;
  --wave-parts-effect-motion:komi-wave-spin calc(24s * var(--komi-wave-speed,1)) steps(24,end) infinite;
 }
 .komi-store-frame-wave-checkmate {
@@ -734,29 +734,29 @@
  isolation:isolate;
 }
 .komi-store-plate-manga-bubble {
- color:#f4e8d4!important;
- background:#282531!important;
- border:2px solid #d9cdbb!important;
+ color:#e8e8e8!important;
+ background:#272727!important;
+ border:2px solid #cecece!important;
  border-radius:20px 20px 20px 5px!important;
- box-shadow:2px 3px 0 #7d697a;
+ box-shadow:2px 3px 0 #707070;
 }
 .komi-store-plate-letter {
- background:repeating-linear-gradient(0deg,#3b2c31 0 13px,#503940 14px 15px)!important;
- color:#f3dfce!important;
- border:1px solid #ad8270!important;
+ background:repeating-linear-gradient(0deg,#303030 0 13px,#3f3f3f 14px 15px)!important;
+ color:#e2e2e2!important;
+ border:1px solid #8a8a8a!important;
  padding-inline-end:25px;
 }
 .komi-store-plate-isekai {
- color:#e7f8ff!important;
- background:linear-gradient(135deg,#172333,#1e3446)!important;
- border:1px solid #77abc5!important;
+ color:#f5f5f5!important;
+ background:linear-gradient(135deg,#222222,#313131)!important;
+ border:1px solid #a2a2a2!important;
  border-radius:5px!important;
 }
-.komi-store-plate-edge {background:#171e25!important;border:1px solid #667483!important}
+.komi-store-plate-edge {background:#1d1d1d!important;border:1px solid #737373!important}
 .komi-store-plate-notebook {
  color:#f4edf7!important;
- background:linear-gradient(90deg,transparent 0 10px,#9b526866 10px 11px,transparent 11px),repeating-linear-gradient(0deg,#241c2b 0 13px,#69527177 14px 15px)!important;
- border:1px solid #887493!important;
+ background:linear-gradient(90deg,transparent 0 10px,#66666666 10px 11px,transparent 11px),repeating-linear-gradient(0deg,#202020 0 13px,#5c5c5c77 14px 15px)!important;
+ border:1px solid #7d7d7d!important;
 }
 :is(.komi-store-plate-manga-bubble,.komi-store-plate-letter,.komi-store-plate-isekai,.komi-store-plate-edge,.komi-store-plate-notebook)::after {
  content:"";
@@ -768,51 +768,51 @@
  pointer-events:none;
  animation:komi-wave-glint calc(3.5s * var(--komi-wave-speed,1)) ease-in-out infinite;
 }
-.komi-store-plate-manga-bubble::after {border-left-color:#baab99;transform:scale(.96)}
-.komi-store-plate-letter::after {inset:auto 8px 6px auto;width:12px;height:12px;border-radius:50%;background:#cf7182}
-.komi-store-plate-isekai::after {border-inline-color:#b9ecff;transform:scale(.95)}
+.komi-store-plate-manga-bubble::after {border-left-color:#acacac;transform:scale(.96)}
+.komi-store-plate-letter::after {inset:auto 8px 6px auto;width:12px;height:12px;border-radius:50%;background:#ffffff}
+.komi-store-plate-isekai::after {border-inline-color:#e2e2e2;transform:scale(.95)}
 .komi-store-plate-edge::after {
  inset:0;
  z-index:0;
  background:
-  linear-gradient(90deg,transparent,#cfebe9,transparent) center top / 65% 1px no-repeat,
-  linear-gradient(90deg,transparent,#9fabc8,transparent) center bottom / 44% 1px no-repeat;
+  linear-gradient(90deg,transparent,#e4e4e4,transparent) center top / 65% 1px no-repeat,
+  linear-gradient(90deg,transparent,#acacac,transparent) center bottom / 44% 1px no-repeat;
  animation-name:komi-wave-edge-sweep;
 }
 @keyframes komi-wave-edge-sweep {0%,100% {opacity:.28;transform:translateX(-12%)} 50% {opacity:1;transform:translateX(12%)}}
-.komi-store-plate-notebook::after {border-bottom-color:#d9b9e6}
+.komi-store-plate-notebook::after {border-bottom-color:#c7c7c7}
 .komi-profile-mascot.komi-store-mascot-pochita {
  background:url("/assets/shop-frame-wave/pochita.svg") center / 125% auto no-repeat!important;
  box-shadow:none!important;
  animation:komi-wave-drift calc(4.4s * var(--komi-wave-speed,1)) ease-in-out infinite;
 }
 .komi-profile-mascot.komi-store-mascot-pochita::before,.komi-profile-mascot.komi-store-mascot-pochita::after {content:none}
-.komi-store-name-red-strokes {color:#ffacac!important;text-shadow:2px -2px #951c3f,-2px 2px #542453}
-.komi-store-name-handwritten {color:#f5d5e4!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.025em}
-.komi-store-icon-gold-seal {color:#ffde95!important;text-shadow:0 0 10px #ffb449}
-.komi-store-icon-shinigami-seal {color:#ecf8ff!important;text-shadow:0 0 10px #a1d7ff}
-.komi-store-icon-digital-seal {color:#cbf777!important;text-shadow:0 0 9px #8cf89a}
+.komi-store-name-red-strokes {color:#ffffff!important;text-shadow:2px -2px #3e3e3e,-2px 2px #363636}
+.komi-store-name-handwritten {color:#dfdfdf!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.025em}
+.komi-store-icon-gold-seal {color:#ffffff!important;text-shadow:0 0 10px #ffffff}
+.komi-store-icon-shinigami-seal {color:#f6f6f6!important;text-shadow:0 0 10px #cfcfcf}
+.komi-store-icon-digital-seal {color:#dcdcdc!important;text-shadow:0 0 9px #d2d2d2}
 .komi-store-showcase-treasure-map {
- background:radial-gradient(ellipse at 30% 60%,#a97a4b88,transparent 70%),repeating-linear-gradient(32deg,#332422 0 10px,#453227 11px 12px)!important;
- border:1px dashed #ccab6b!important;
+ background:radial-gradient(ellipse at 30% 60%,#7f7f7f88,transparent 70%),repeating-linear-gradient(32deg,#272727 0 10px,#353535 11px 12px)!important;
+ border:1px dashed #ffffff!important;
  border-radius:12px;
  padding:10px;
 }
-.komi-store-showcase-treasure-map :is(i,.komi-cinema-poster){border:1px solid #d7ac6c;border-radius:6px}
+.komi-store-showcase-treasure-map :is(i,.komi-cinema-poster){border:1px solid #ffffff;border-radius:6px}
 .komi-wave-treasure-list .profile-main-content {
  padding:clamp(10px,2vw,20px);
- border:1px dashed #bb9869;
+ border:1px dashed #ffffff;
  border-radius:12px;
  background:
-  radial-gradient(ellipse at 76% 12%,#6d4733aa,transparent 46%),
-  repeating-linear-gradient(32deg,#332422 0 10px,#453227 11px 12px);
+  radial-gradient(ellipse at 76% 12%,#4e4e4eaa,transparent 46%),
+  repeating-linear-gradient(32deg,#272727 0 10px,#353535 11px 12px);
 }
-.komi-wave-treasure-list .profile-collection-heading > h3 {color:#f8dfb1}
+.komi-wave-treasure-list .profile-collection-heading > h3 {color:#ffffff}
 :is(.overlay-industrial,.komi-store-overlay-industrial,.overlay-white-spirits,.komi-store-overlay-white-spirits,.overlay-cybernetic,.komi-store-overlay-cybernetic) {
- --wave-banner:repeating-linear-gradient(125deg,#a5434336 0 12px,transparent 13px 25px),radial-gradient(ellipse at 80% 20%,#98493777,transparent 67%);
+ --wave-banner:repeating-linear-gradient(125deg,#5b5b5b36 0 12px,transparent 13px 25px),radial-gradient(ellipse at 80% 20%,#5a5a5a77,transparent 67%);
 }
-:is(.overlay-white-spirits,.komi-store-overlay-white-spirits) {--wave-banner:radial-gradient(circle at 22% 50%,#fff 1px,transparent 2px),radial-gradient(circle at 59% 20%,#eef9ff 1px,transparent 2px),radial-gradient(circle at 83% 68%,#fff 1px,transparent 3px),radial-gradient(ellipse at 70% 35%,#b5d8e063,transparent 50%)}
-:is(.overlay-cybernetic,.komi-store-overlay-cybernetic) {--wave-banner:repeating-linear-gradient(0deg,#deff7133 0 1px,transparent 1px 8px),linear-gradient(98deg,transparent 53%,#b8fa5b70 54%,#3a8b5888 56%,transparent 57%)}
+:is(.overlay-white-spirits,.komi-store-overlay-white-spirits) {--wave-banner:radial-gradient(circle at 22% 50%,#fff 1px,transparent 2px),radial-gradient(circle at 59% 20%,#f7f7f7 1px,transparent 2px),radial-gradient(circle at 83% 68%,#fff 1px,transparent 3px),radial-gradient(ellipse at 70% 35%,#d1d1d163,transparent 50%)}
+:is(.overlay-cybernetic,.komi-store-overlay-cybernetic) {--wave-banner:repeating-linear-gradient(0deg,#e5e5e533 0 1px,transparent 1px 8px),linear-gradient(98deg,transparent 53%,#d5d5d570 54%,#71717188 56%,transparent 57%)}
 :is(.overlay-industrial,.komi-store-overlay-industrial,.overlay-white-spirits,.komi-store-overlay-white-spirits,.overlay-cybernetic,.komi-store-overlay-cybernetic)::after {
  content:"";
  position:absolute;
@@ -822,11 +822,11 @@
  background:var(--wave-banner);
  animation:komi-wave-glint calc(5s * var(--komi-wave-speed,1)) ease-in-out infinite;
 }
-:is(.komi-set-wave-chainsaw,.komi-set-wave-pirate,.komi-set-wave-death,.komi-set-wave-bleach,.komi-set-wave-cyber) {--wave-set-color:#ff825f}
-.komi-set-wave-pirate {--wave-set-color:#e9c278}
-.komi-set-wave-death {--wave-set-color:#c59ce6}
-.komi-set-wave-bleach {--wave-set-color:#bce7fa}
-.komi-set-wave-cyber {--wave-set-color:#c4ed7f}
+:is(.komi-set-wave-chainsaw,.komi-set-wave-pirate,.komi-set-wave-death,.komi-set-wave-bleach,.komi-set-wave-cyber) {--wave-set-color:#ffffff}
+.komi-set-wave-pirate {--wave-set-color:#ffffff}
+.komi-set-wave-death {--wave-set-color:#afafaf}
+.komi-set-wave-bleach {--wave-set-color:#dfdfdf}
+.komi-set-wave-cyber {--wave-set-color:#d5d5d5}
 .komi-wave-synergy {position:relative;isolation:isolate}
 .komi-wave-synergy::before {
  content:"";
@@ -835,12 +835,12 @@
  pointer-events:none;
  z-index:-1;
  border-radius:inherit;
- background:radial-gradient(ellipse at 38% 40%,color-mix(in srgb,var(--wave-set-color,#e6cfec) 38%,transparent),transparent 61%);
+ background:radial-gradient(ellipse at 38% 40%,color-mix(in srgb,var(--wave-set-color,#d8d8d8) 38%,transparent),transparent 61%);
  animation:komi-wave-glint calc(4.5s * var(--komi-wave-speed,1)) ease-in-out infinite;
 }
-.komi-wave-design {position:absolute;inset:-13%;border:2px solid #f9ccb4;border-radius:50%;pointer-events:none;z-index:5}
-.komi-wave-design[data-rim="porcelain"] {border:7px double #f9ded7}
-.komi-wave-design[data-rim="mechanical"] {border:5px dashed #c1d9df}
+.komi-wave-design {position:absolute;inset:-13%;border:2px solid #ffffff;border-radius:50%;pointer-events:none;z-index:5}
+.komi-wave-design[data-rim="porcelain"] {border:7px double #e4e4e4}
+.komi-wave-design[data-rim="mechanical"] {border:5px dashed #d4d4d4}
 .komi-wave-design[data-detail="petals"]::before,.komi-wave-design[data-detail="wings"]::before,.komi-wave-design[data-detail="gears"]::before,.komi-wave-design[data-particles]:not([data-particles="none"])::after {
  content:"";
  position:absolute;
@@ -891,8 +891,8 @@
 #shop.komi-shop-studio .sv9-comment-shot.komi-store-plate-letter::after {
  inset:auto 8px 7px auto;
  z-index:0;
- border:1px solid #a65059;
- background:#b86769;
+ border:1px solid #666666;
+ background:#7b7b7b;
 }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
  :root:not([data-komi-cosmetic-intensity="off"]) #shop.komi-shop-studio .sv3-item:focus-within .sv3-item-scene :is(.sv9-comment-shot,.komi-shop-overlay-layer)::after {
@@ -953,20 +953,20 @@
  isolation:isolate;overflow:hidden
 }
 .komi-shop-mini-swatch:is(.komi-store-card-lantern-window,.komi-store-card-manga-print,.komi-store-card-city-cassette){position:relative}
-.komi-store-card-lantern-window{background:radial-gradient(ellipse at 86% 28%,#544427,#231e17 47%,#161518 84%)!important}
+.komi-store-card-lantern-window{background:radial-gradient(ellipse at 86% 28%,#444444,#1e1e1e 47%,#161518 84%)!important}
 .komi-store-card-manga-print{background:linear-gradient(126deg,#29292e,#131316 64%,#33333a)!important}
-.komi-store-card-city-cassette{background:linear-gradient(135deg,#1c2324,#11191e 52%,#203c38)!important}
+.komi-store-card-city-cassette{background:linear-gradient(135deg,#1c2324,#181818 52%,#353535)!important}
 :is(.komi-store-card-lantern-window,.komi-store-card-manga-print,.komi-store-card-city-cassette)::before{
  content:"";position:absolute;z-index:-1;pointer-events:none;
  right:4%;top:12%;bottom:12%;width:37%;opacity:.72
 }
 .komi-store-card-lantern-window::before{
  background:
-  linear-gradient(#ffc570,#873817) 9% 30%/20% 37% no-repeat,
-  linear-gradient(#ffe29b,#b05a27) 49% 49%/21% 42% no-repeat,
-  linear-gradient(#f2ac50,#713818) 90% 20%/18% 39% no-repeat,
-  repeating-linear-gradient(90deg,#332617 0 2px,transparent 2px 9px);
- filter:drop-shadow(0 0 7px #e6893a90)
+  linear-gradient(#ffffff,#474747) 9% 30%/20% 37% no-repeat,
+  linear-gradient(#ffffff,#686868) 49% 49%/21% 42% no-repeat,
+  linear-gradient(#ffffff,#424242) 90% 20%/18% 39% no-repeat,
+  repeating-linear-gradient(90deg,#272727 0 2px,transparent 2px 9px);
+ filter:drop-shadow(0 0 7px #ffffff90)
 }
 .komi-store-card-manga-print::before{
  background:radial-gradient(circle,#d8d7d969 0 1px,transparent 1.4px) center/4px 4px,
@@ -975,10 +975,10 @@
 }
 .komi-store-card-city-cassette::before{
  background:
-  radial-gradient(circle at 26% 46%,#60e8b9 0 4%,#324740 5% 13%,#a2e8cf 14% 17%,#203a32 18% 22%,transparent 23%),
-  radial-gradient(circle at 73% 46%,#60e8b9 0 4%,#324740 5% 13%,#a2e8cf 14% 17%,#203a32 18% 22%,transparent 23%),
-  repeating-linear-gradient(90deg,#60e8b9 0 3px,#1b2b2b 3px 5px) 50% 86%/73% 8% no-repeat;
- border:1px solid #60e8b979;border-radius:5px
+  radial-gradient(circle at 26% 46%,#c1c1c1 0 4%,#414141 5% 13%,#d4d4d4 14% 17%,#333333 18% 22%,transparent 23%),
+  radial-gradient(circle at 73% 46%,#c1c1c1 0 4%,#414141 5% 13%,#d4d4d4 14% 17%,#333333 18% 22%,transparent 23%),
+  repeating-linear-gradient(90deg,#c1c1c1 0 3px,#272727 3px 5px) 50% 86%/73% 8% no-repeat;
+ border:1px solid #c1c1c179;border-radius:5px
 }
 @media(prefers-reduced-motion:no-preference){
  :is(.profile-avatar-frame:hover,.profile-avatar-frame:focus-within)>.komi-store-card-lantern-window::before,.sv3-fitting .komi-store-card-lantern-window::before{animation:komi-card-lantern-window 1.25s ease-out both}

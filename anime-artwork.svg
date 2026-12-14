@@ -1,4 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1080" preserveAspectRatio="xMidYMid slice">
-  <rect width="720" height="1080" fill="#111116"/>
-  <text x="360" y="540" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif" fill="#fff" fill-opacity=".12" font-size="220" font-weight="600">K</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="night" x2=".65" y2="1"><stop stop-color="#2f2f2f"/><stop offset=".7" stop-color="#1d1d1d"/><stop offset="1" stop-color="#131313"/></linearGradient>
+    <linearGradient id="moon" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#656565"/></linearGradient>
+  </defs>
+  <path fill="url(#night)" d="M0 0h360v540H0z"/>
+  <circle cx="180" cy="246" r="78" fill="url(#moon)"/>
+  <path fill="#2a2a2a" d="M0 330l136-87 72 52 81-72 71 41v276H0z"/>
+  <path fill="#1e1e1e" d="M0 284l174 91 186-101v266H0z"/>
+  <path fill="#141414" d="M0 410l117-56 243 77v109H0z"/>
+  <path fill="#fff" opacity=".55" d="M164 217v58l44-29zM72 105h3v3h-3zM297 134h3v3h-3zM208 84h2v2h-2z"/>
 </svg>

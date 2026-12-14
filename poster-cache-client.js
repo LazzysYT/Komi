@@ -71,14 +71,19 @@
   function homePosterSource(anime, {catalog = false} = {}) {
     const sources = new Set([anime?.poster_url, anime?.posterUrl, anime?.poster,
       anime?.shikimori_poster, anime?.shikimoriPoster, anime?.kodik_poster,
-      anime?.kodikPoster, anime?.cover_url, anime?.coverUrl,
+      anime?.kodikPoster, anime?.cover_url, anime?.coverUrl, anime?.coverImage?.extraLarge, anime?.coverImage?.large,
+      anime?.coverImage?.medium, anime?.image?.original, anime?.image?.preview, anime?.images?.jpg?.large_image_url,
       anime?.banner]);
     const urls = [...new Set([...sources].map(normalizeHomePosterUrl).filter(Boolean))];
     const source = urls.shift();
     if (!source) return {preferred:catalogPosterPlaceholder, direct:'', original:'', alternates:[]};
     const preview = /^https:\/\/shikimori\.(?:one|io)\/system\/animes\/original\/[0-9]+\.jpg(?:\?[0-9]+)?$/i.test(source);
     const rendition = preview ? source.replace('/system/animes/original/', '/system/animes/preview/') : source;
-    const preferred = (catalog ? catalogPosterUrl : cachedPosterUrl)(rendition);
+    // Original covers preserve detail at 2x pixel density. A CDN failure
+    // must not discard the publisher URL or a supplied secondary cover.
+    const nativeCover = !catalog && source.startsWith('https://s4.anilist.co/file/anilistcdn/media/anime/cover/');
+    const preferred = nativeCover ? source : (catalog ? catalogPosterUrl : cachedPosterUrl)(rendition);
+    if (nativeCover) urls.push(catalogPosterUrl(source),cachedPosterUrl(source));
     return {
       preferred, direct:preferred !== rendition ? rendition : '',
       original:preview ? source : '',

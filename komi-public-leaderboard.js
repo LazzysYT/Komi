@@ -1,7 +1,7 @@
 /* Opt-in public leaderboard. Reads only an aggregate RPC, never other users' private tables. */
 (function(root){
   'use strict';
-  const metrics=new Set(['hours','episodes','level']);
+  const metrics=new Set(['hours','episodes','level','anicoin']);
   const api=()=>typeof _supabase!=='undefined'?_supabase:null;
   const user=()=>typeof currentUser!=='undefined'&&currentUser?.authUserId?currentUser.authUserId:null;
   const element=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
@@ -15,6 +15,7 @@
   function format(value,metric){
     if(metric==='hours')return (Number(value.hours)||0).toLocaleString('ru-RU',{maximumFractionDigits:1})+' ч';
     if(metric==='episodes')return (Number(value.episodes)||0).toLocaleString('ru-RU')+' сер.';
+    if(metric==='anicoin')return Number(value.anicoin ?? value.anicoins ?? value.coins).toLocaleString('ru-RU')+' AniCoin';
     return 'Lv. '+(Number(value.level)||1);
   }
   function notice(list,text){
@@ -23,7 +24,7 @@
   }
   function cards(list,rows,metric){
     list.replaceChildren();
-    if(!rows.length){notice(list,'Здесь пока нет участников. Включи участие, чтобы появиться в первом рейтинге Komi.');return;}
+
     rows.forEach((data,index)=>{
       if(!data||!/^[A-Za-z0-9_]{3,48}$/.test(String(data.username||'')))return;
       const link=element('a','komi-leaderboard-person');
@@ -40,6 +41,9 @@
       link.append(info,element('span','komi-leaderboard-value',format(data,metric)));
       list.append(link);
     });
+    if(!list.childElementCount) {
+      notice(list,'Пока никто не поделился статистикой. Войди и стань первым участником рейтинга.');
+    }
   }
   function mount(panel){
     if(!panel||!panel.isConnected||panel.dataset.komiRankMounted)return;
@@ -47,16 +51,25 @@
     const client=api(),rankList=panel.querySelector('#komiLeaderboardDetails');
     const consentBtn=panel.querySelector('[data-komi-rank-consent]');
     const tabs=[...panel.querySelectorAll('[data-komi-rank]')];
-    if(!client||!rankList||!consentBtn)return;
+    if(!rankList||!consentBtn)return;
+
     let metric='hours',consent=false,consentBusy=false,request=0;
     let currentOwner=user();
     const load=async()=>{
       const token=++request;
       notice(rankList,'Загружаем рейтинг…');
-      const {data,error}=await client.rpc('komi_public_leaderboard',{p_metric:metric});
+      if(!client){notice(rankList,'Рейтинг временно недоступен.');return;}
+      const {data,error}=await Promise.resolve()
+        .then(()=>client.rpc('komi_public_leaderboard',{p_metric:metric}))
+        .catch(()=>({error:true}));
       if(token!==request||!panel.isConnected)return;
-      if(error){notice(rankList,'Сейчас не удалось загрузить рейтинг. Попробуй открыть раздел ещё раз.');return}
-      cards(rankList,Array.isArray(data)?data:[],metric);
+      if(error||!Array.isArray(data)){notice(rankList,'Сейчас не удалось загрузить рейтинг. Попробуй открыть раздел ещё раз.');return}
+      const rows=data.filter(row=>row && /^[A-Za-z0-9_]{3,48}$/.test(String(row.username||'')));
+      if(metric==='anicoin' && rows.some(row=>!Number.isFinite(row.anicoin ?? row.anicoins ?? row.coins))){
+        notice(rankList,'Рейтинг AniCoin пока недоступен.');
+        return;
+      }
+      cards(rankList,rows,metric);
     };
     const readConsent=async()=>{
       currentOwner=user();
@@ -82,7 +95,7 @@
     consentBtn.addEventListener('click',async()=>{
       if(consentBusy)return;
       const owner=user();
-      if(!owner){if(typeof openAuthModal==='function')openAuthModal('login');return;}
+      if(!owner){if(consentBtn.dataset.komiClick)return;if(typeof openAuthModal==='function')openAuthModal('login');return;}
       if(owner!==currentOwner){await readConsent();return;}
       consentBusy=true;consentBtn.disabled=true;consentBtn.textContent='Сохраняем…';
       const {error}=consent
@@ -95,7 +108,16 @@
       consentBtn.textContent=consent?'Не участвовать':'Участвовать';
       void load();
     });
-    void load();void readConsent();
+    void load();
+    void readConsent();
   }
-  root.KomiPublicLeaderboard={mount};
+  function guest(){
+    return '<section class="stream-ranking"><h2>Топ пользователей</h2><p>Самые активные зрители</p>'+
+      '<div class="stream-tabs"><button aria-pressed="true" data-komi-rank="hours">По часам</button>'+
+      '<button aria-pressed="false" data-komi-rank="episodes">По сериям</button>'+
+      '<button aria-pressed="false" data-komi-rank="anicoin">По AniCoin</button></div>'+
+      '<div id="komiLeaderboardDetails" aria-live="polite"></div>'+
+      '<button data-komi-rank-consent data-komi-click="friends-login">Войти для участия</button></section>';
+  }
+  root.KomiPublicLeaderboard={mount,guest};
 })(globalThis);

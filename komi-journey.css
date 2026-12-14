@@ -5,7 +5,7 @@
   --journey-panel: var(--komi-surface, #111118);
   --journey-text: #f5f5f5;
   --journey-muted: #b8b8b8;
-  --journey-accent: var(--komi-accent, #FF454F);
+  --journey-accent: var(--komi-accent, #ffffff);
   --journey-ink: var(--journey-bg);
   --journey-border: rgb(255 255 255 / .10);
 }
@@ -29,7 +29,7 @@
 .komi-journey-detail .komi-journey-detail-art img {
   width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover;
   border-color: rgb(255 255 255 / .17);
-  box-shadow: 0 26px 48px -20px #000, 0 12px 44px -18px rgb(255 69 79 / .42), 0 1px 1px rgb(255 255 255 / .15);
+  box-shadow: 0 26px 48px -20px #000, 0 12px 44px -18px rgb(255 255 255 / .42), 0 1px 1px rgb(255 255 255 / .15);
 }
 .komi-journey-detail main article { min-width: 0; }
 .komi-title-metadata { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
@@ -47,10 +47,10 @@
   background: var(--title-status-tint, transparent);
   transition: opacity .3s var(--komi-cinema-ease), background-color .3s var(--komi-cinema-ease);
 }
-.komi-title-status[data-tone="watching"] { --title-status-tint: #FF454F; }
-.komi-title-status[data-tone="planned"] { --title-status-tint: #9147FF; }
-.komi-title-status[data-tone="completed"] { --title-status-tint: #54C4A4; }
-.komi-title-status[data-tone="dropped"] { --title-status-tint: #a6a2b4; }
+.komi-title-status[data-tone="watching"] { --title-status-tint: #ffffff; }
+.komi-title-status[data-tone="planned"] { --title-status-tint: #717171; }
+.komi-title-status[data-tone="completed"] { --title-status-tint: #a5a5a5; }
+.komi-title-status[data-tone="dropped"] { --title-status-tint: #a5a5a5; }
 .komi-title-status[data-tone]:not([data-tone=""])::before { opacity: .25; }
 .komi-journey-detail .komi-title-status {
   border-color: color-mix(in srgb,var(--title-status-tint, #fff) 30%,transparent);
@@ -60,7 +60,7 @@
   min-height: 44px; padding: 0 11px 0 0; font: inherit; background: transparent;
   border: 0; color: inherit; cursor: pointer;
 }
-.komi-title-status:focus-within { outline: 2px solid #FF454F; outline-offset: 3px; }
+.komi-title-status:focus-within { outline: 2px solid #ffffff; outline-offset: 3px; }
 .komi-title-status select:focus-visible { outline: 0; }
 .komi-title-status select option { background: #111118; color: #f5f5f5; }
 .komi-title-status-feedback { margin: 0 0 10px; font-size: .85rem; }
@@ -82,12 +82,12 @@
   display: flex; gap: 8px; align-items: center; height: 100%; padding: 7px;
   border-radius: 10px; border: 1px solid var(--journey-border); text-decoration: none; line-height: 1.3;
 }
-#komiSeoRelations a:hover { border-color: #9147FF; }
-#komiSeoRelations a small { display: block; margin-bottom: 4px; color: #d0adff; font-size: .72rem; }
+#komiSeoRelations a:hover { border-color: #717171; }
+#komiSeoRelations a small { display: block; margin-bottom: 4px; color: #c0c0c0; font-size: .72rem; }
 #komiSeoRelations a strong { font-size: .85rem; overflow-wrap: anywhere; }
 .komi-title-relation-art {
   position: relative; flex: 0 0 36px; aspect-ratio: 2 / 3; display: grid; place-items: center; overflow: hidden;
-  border-radius: 6px; background: linear-gradient(145deg,#2A1C31,#14141C); color: #e3c5f6;
+  border-radius: 6px; background: linear-gradient(145deg,#222222,#14141C); color: #d3d3d3;
 }
 .komi-title-relation-art img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0;
@@ -954,7 +954,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-dot:has(.ko
   display: none;
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #FF454F, #9147FF);
+  background: linear-gradient(90deg, #ffffff, #717171);
   transform: scaleX(0);
   transform-origin: left center;
   pointer-events: none;
@@ -968,10 +968,10 @@ body.komi-media-hub #mainContainer #heroSlider .hero-buttons .komi-hero-party {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  border: 1px solid rgb(145 71 255 / .55);
+  border: 1px solid rgb(113 113 113 / .55);
   background: color-mix(in srgb, var(--komi-social-accent) 23%, var(--komi-surface));
   color: #fff;
-  box-shadow: 0 0 20px rgb(145 71 255 / .35) !important;
+  box-shadow: 0 0 20px rgb(113 113 113 / .35) !important;
   cursor: pointer;
 }
 .komi-hero-party svg {
@@ -1030,11 +1030,11 @@ body.komi-media-hub #mainContainer #heroSlider .hero-buttons .komi-hero-party {
   appearance: none;
   z-index: 1;
   background: rgb(255 255 255 / .18);
-  box-shadow: 0 0 12px rgb(255 69 79 / .24);
+  box-shadow: 0 0 12px rgb(255 255 255 / .24);
 }
 .komi-journey-resume-art progress::-webkit-progress-bar { background: rgb(255 255 255 / .18); }
-.komi-journey-resume-art progress::-webkit-progress-value { background: #FF454F; }
-.komi-journey-resume-art progress::-moz-progress-bar { background: #FF454F; }
+.komi-journey-resume-art progress::-webkit-progress-value { background: #ffffff; }
+.komi-journey-resume-art progress::-moz-progress-bar { background: #ffffff; }
 
 .komi-motion-card .komi-discovery-poster { overflow: hidden; }
 .komi-motion-card { isolation: isolate; }
@@ -1053,7 +1053,7 @@ body.komi-media-hub #mainContainer #heroSlider .hero-buttons .komi-hero-party {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(255 69 79 / .5), inset 0 -18px 28px #0005;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), inset 0 -18px 28px #0005;
   opacity: 0;
   pointer-events: none;
 }
@@ -1302,7 +1302,7 @@ body.komi-media-hub > #komiSearchPanel .komi-search-view-all:is(:hover,:focus-vi
   min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--journey-border);
   border-radius: 9px; background: #111118; color: #eee; flex: 0 0 auto;
 }
-#watchModal .komi-cinema-lights[aria-pressed="true"] { color: #ffd9db; border-color: #FF454F; }
+#watchModal .komi-cinema-lights[aria-pressed="true"] { color: #e2e2e2; border-color: #ffffff; }
 body:has(#watchModal.active) :is(.komi-hub-overlay,.komi-side-nav),
 #watchModal :is(.crunchy-hero-section,.komi-watch-sidebar,.komi-player-heading,.komi-player-support,
   .komi-watch-controls,.komi-watch-playback-notes,.komi-clean-extras,#komiAnimeRelations,#komiAnimeComments,.komi-cinema-toolbar,
@@ -1321,20 +1321,20 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 #watchModal #komiNextEpisode { gap: 5px; }
 #watchModal #watchModalContent .komi-watch-sidebar .komi-episode-number.active,
 #komiMobileSheet .komi-watch-sidebar .komi-episode-number.active {
-  background: rgb(255 69 79 / .15) !important; border-color: #FF454F !important; color: #fff !important;
+  background: rgb(255 255 255 / .15) !important; border-color: #ffffff !important; color: #fff !important;
 }
 #watchModal #watchModalContent .komi-watch-sidebar .komi-episode-number.active::before {
-  background: #FF454F !important;
+  background: #ffffff !important;
 }
 #watchModal .komi-episode-number-grid .komi-episode-watched::after,
 #komiMobileSheet .komi-episode-number-grid .komi-episode-watched::after { content: none; }
 .komi-episode-number.komi-episode-watched { position: relative; }
 #watchModal #watchModalContent .komi-episode-number.komi-episode-watched:not(.active),
 #komiMobileSheet .komi-episode-number.komi-episode-watched:not(.active) {
-  color: #a2a0ac !important; opacity: .8;
+  color: #a2a2a2 !important; opacity: .8;
 }
 .komi-watched-icon {
-  position: absolute; inset: 3px 4px auto auto; width: 13px; height: 13px; color: #a7a3ae;
+  position: absolute; inset: 3px 4px auto auto; width: 13px; height: 13px; color: #a5a5a5;
   pointer-events: none;
 }
 #watchModal .komi-episode-list .komi-watched-icon { inset-block: 50% auto; transform: translateY(-50%); }
@@ -1344,13 +1344,13 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 }
 .komi-track-tabs::before {
   content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px)/2);
-  border: 1px solid rgb(255 69 79 / .45); border-radius: 7px; background: rgb(255 69 79 / .15);
+  border: 1px solid rgb(255 255 255 / .45); border-radius: 7px; background: rgb(255 255 255 / .15);
   transition: transform .32s var(--komi-cinema-ease);
 }
 .komi-track-tabs[data-mode="subtitles"]::before { transform: translateX(100%); }
 .komi-track-tabs .komi-track-tab {
   display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 38px;
-  padding: 3px; background: transparent; border: 0; border-radius: 7px; color: #cac6d1;
+  padding: 3px; background: transparent; border: 0; border-radius: 7px; color: #c8c8c8;
   font: 700 clamp(11px,.9vw,13px)/1.15 system-ui,sans-serif; cursor: pointer;
 }
 .komi-track-tabs .komi-track-tab[aria-pressed="true"] { color: #fff; }
@@ -1377,13 +1377,13 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 /* Watch Party room */
 #watchPartyModal.komi-party-room-active {
   --komi-bg: #09090D; --komi-panel: #111118; --komi-card: #111118;
-  --komi-divider: rgb(255 255 255 / .10); --komi-accent: #9147FF; --komi-accent-hover: #a66aff;
-  --komi-accent-ink: #fff; --komi-hover: #221638; --pt-line: rgb(255 255 255 / .13);
+  --komi-divider: rgb(255 255 255 / .10); --komi-accent: #717171; --komi-accent-hover: #8c8c8c;
+  --komi-accent-ink: #fff; --komi-hover: #1d1d1d; --pt-line: rgb(255 255 255 / .13);
 }
 #watchPartyModal.komi-party-room-active #watchPartyModalContent { background: #09090D !important; }
 #watchPartyModal.komi-party-room-active .komi-party-room-header {
   position: relative !important; flex-wrap: wrap; border: 1px solid var(--komi-divider) !important;
-  background: linear-gradient(112deg,#1f1432,#111118 65%) !important;
+  background: linear-gradient(112deg,#1b1b1b,#111118 65%) !important;
 }
 #watchPartyModal.komi-party-room-active .komi-party-social-panel {
   background: rgb(17 17 24 / .8) !important; backdrop-filter: blur(12px);
@@ -1400,11 +1400,11 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 }
 #watchPartyModal .komi-party-live {
   display: inline-flex; align-items: center; gap: 7px; padding: 4px 8px;
-  border: 1px solid var(--pt-line); border-radius: 99px; background: rgb(145 71 255 / .14);
-  color: #e4ceff; font-size: 11px; line-height: 1.3; letter-spacing: .09em;
+  border: 1px solid var(--pt-line); border-radius: 99px; background: rgb(113 113 113 / .14);
+  color: #dadada; font-size: 11px; line-height: 1.3; letter-spacing: .09em;
 }
 #watchPartyModal .komi-party-live[data-live="true"]::before {
-  content: ""; width: 7px; height: 7px; flex: 0 0 7px; background: #b47dff; border-radius: 50%;
+  content: ""; width: 7px; height: 7px; flex: 0 0 7px; background: #9b9b9b; border-radius: 50%;
   animation: komi-party-pulse 1.7s var(--komi-cinema-ease) infinite;
 }
 @keyframes komi-party-pulse {
@@ -1416,20 +1416,20 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
   display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px 3px 3px;
   border: 1px solid var(--pt-line); border-radius: 99px; background: #111118; font-size: 12px; overflow-wrap: anywhere;
 }
-#watchPartyModal .komi-party-member.is-host { border-color: rgb(145 71 255 / .55); }
+#watchPartyModal .komi-party-member.is-host { border-color: rgb(113 113 113 / .55); }
 .komi-party-member-avatar {
   position: relative; flex: 0 0 22px; width: 22px; height: 22px; display: grid; place-items: center;
-  border-radius: 50%; overflow: hidden; color: #faf4ff; background: #513077; font-size: 10px; font-weight: 700;
+  border-radius: 50%; overflow: hidden; color: #f7f7f7; background: #414141; font-size: 10px; font-weight: 700;
 }
 .komi-party-member-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #watchPartyModal .komi-party-head-actions { flex-wrap: wrap; }
 #watchPartyModal .komi-party-toast { position: absolute; pointer-events: none; }
 #watchPartyModal .komi-party-head-actions :is(button,.modal-close) { display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
 #watchPartyModal #partyCopyInvite {
-  min-height: 44px; padding: 7px 12px; border-radius: 10px; border: 1px solid #9147FF;
-  background: rgb(145 71 255 / .17); color: #f1e5ff; font-size: .82rem; font-weight: 700; cursor: pointer;
+  min-height: 44px; padding: 7px 12px; border-radius: 10px; border: 1px solid #717171;
+  background: rgb(113 113 113 / .17); color: #ebebeb; font-size: .82rem; font-weight: 700; cursor: pointer;
 }
-#watchPartyModal #partyCopyInvite:hover { background: rgb(145 71 255 / .32); }
+#watchPartyModal #partyCopyInvite:hover { background: rgb(113 113 113 / .32); }
 #watchPartyModal #partyPrivateInviteNote { flex-basis: 100%; margin: 0; }
 #watchPartyModal .komi-party-manual-link:not([hidden]) {
   width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--pt-line);
@@ -1437,8 +1437,8 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 }
 #watchPartyModal .komi-party-toast:not(:empty) {
   position: fixed; z-index: 10; inset: auto 18px max(18px,env(safe-area-inset-bottom)) auto;
-  padding: 9px 14px; border: 1px solid rgb(145 71 255 / .55); border-radius: 11px;
-  background: #1e142e; color: #fff; box-shadow: 0 8px 30px #0009;
+  padding: 9px 14px; border: 1px solid rgb(113 113 113 / .55); border-radius: 11px;
+  background: #1a1a1a; color: #fff; box-shadow: 0 8px 30px #0009;
   animation: komi-party-toast-in 240ms var(--komi-cinema-ease) both;
 }
 @keyframes komi-party-toast-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
@@ -1449,7 +1449,7 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 #watchPartyModal .komi-party-reactions-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 #watchPartyModal .komi-party-reaction-float {
   position: absolute; inset: auto calc(8px + var(--party-reaction-offset, 0px)) 14% auto;
-  font-size: clamp(24px, 4vw, 45px); filter: drop-shadow(0 3px 10px #45147f);
+  font-size: clamp(24px, 4vw, 45px); filter: drop-shadow(0 3px 10px #2e2e2e);
   animation: komi-party-reaction-up 1.5s var(--komi-cinema-ease) both;
 }
 @keyframes komi-party-reaction-up {

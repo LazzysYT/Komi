@@ -190,6 +190,22 @@
         const status = String(data?.status || data?.releaseStatus || data?.animeStatus || '');
         return Number(year)>now.getFullYear() || /announced|not yet aired|not_yet_aired|anons|анонс/i.test(status);
     }
+    // A catalogue count is not an episode number (specials and gaps are possible).
+    function posterEpisodeLabel(data, id, type = titleTypeLabel(data)) {
+        if (type === 'Фильм') return type;
+        const counts = episodeInventory(data,id);
+        if (isQuarantinedCvhAnime(id) && !counts.mainCount) return '';
+        const positive = value => (typeof value === 'number' || typeof value === 'string') &&
+            /^[1-9]\d{0,4}$/.test(String(value)) ? Number(value) : 0;
+        const latest = [data?.lastEpisodeNumber,data?.last_episode_number,data?.lastEpisode]
+            .map(positive).find(Boolean);
+        if (latest) return 'Серия ' + latest;
+        const aired = positive(data?.episodesAired ?? data?.episodes_aired);
+        const total = positive(data?.totalEpisodes ?? data?.episodes);
+        if (aired) return aired <= total ? aired + ' / ' + total : 'Серия ' + aired;
+        if (counts.mainCount) return counts.mainCount + ' сер.';
+        return type === 'Сериал' ? 'TV' : ['OVA','ONA','Special'].includes(type) ? type : '';
+    }
     function episodeCardLabel({mainCount, extraCount}, isMovie = false) {
         return [!isMovie && mainCount ? mainCount + ' сер.' : '', extraCount ? (mainCount && !isMovie ? '+ ' : '') + extraCount + ' доп.' : ''].filter(Boolean).join(' ');
     }
@@ -447,7 +463,7 @@
             flush() { return Promise.all([...entries.values()].map(entry => entry.promise)); }
         };
     }
-    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackVoiceChoices, playbackGroupSource, nextEpisodeTranslation, resumeTarget, createWriter};
+    const api = {source, finite, episodeSeason, episodeNumber, seasonEpisodes, episodePresentation, episodeInventory, episodeCardLabel, posterEpisodeLabel, titleReleaseYear, titleTypeLabel, catalogListingWatchable, catalogListingRating, catalogFirstScreen, announcedRelease, isQuarantinedCvhAnime, playableQuarantinedTitleEpisodes, verifiedAdFree, selectPlaybackSource, fallbackPlaybackSource, watchEpisodeSources, playbackAudioLanguage, playbackTrack, playbackVoiceLabel, playbackVoiceIdentity, playbackGroups, playbackVoiceChoices, playbackGroupSource, nextEpisodeTranslation, resumeTarget, createWriter};
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.KomiPlayerCore = api;
 })(globalThis);

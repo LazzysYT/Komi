@@ -164,7 +164,7 @@
   border-radius: 99px;
   background:
     linear-gradient(#d5d5dc,#d5d5dc) left / var(--played) 100% no-repeat,
-    linear-gradient(#737380,#737380) left / var(--buffered) 100% no-repeat,
+    linear-gradient(#757575,#757575) left / var(--buffered) 100% no-repeat,
     #3e3e48;
 }
 .anime-player__track-rail::after {

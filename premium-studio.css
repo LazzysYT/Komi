@@ -86,8 +86,8 @@ h1 span { color: var(--muted); }
 .store-item h3 { margin: 4px 0 0; font-size: 13px; font-weight: 700; }
 .store-item .store-subtitle { font-size: 11px; color: var(--muted); margin: 0; }
 .store-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #27272B; font-size: 17px; font-weight: 800; color: white; overflow: visible; }
-.store-icon.frame-moon,.preview-avatar-frame.frame-moon,.comment-avatar.frame-moon { box-shadow: 0 0 0 3px #d4d8e6,0 0 17px 5px #c0cae577; }
-.store-icon.frame-aurora,.preview-avatar-frame.frame-aurora,.comment-avatar.frame-aurora { box-shadow: 0 0 0 3px #8fdbca,0 0 17px 5px #b5a0e080; }
+.store-icon.frame-moon,.preview-avatar-frame.frame-moon,.comment-avatar.frame-moon { box-shadow: 0 0 0 3px #d9d9d9,0 0 17px 5px #cbcbcb77; }
+.store-icon.frame-aurora,.preview-avatar-frame.frame-aurora,.comment-avatar.frame-aurora { box-shadow: 0 0 0 3px #c7c7c7,0 0 17px 5px #adadad80; }
 .store-icon img { width: 100%;height: 100%;object-fit: cover;border-radius: inherit; }
 .store-title-chip,.earned-title { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; padding: 6px 9px; border: 1px solid rgba(255,255,255,.24); border-radius: 99px; color: white; background: #202024; }
 .store-title-chip { margin: 7px 0 3px; }

@@ -22,13 +22,13 @@ function ordered(markup,parts){
  for(const part of parts){const position=markup.indexOf(part,from);assert.notEqual(position,-1,'Missing/order mismatch for '+part);from=position+part.length;}
 }
 
-test('home puts owner-scoped progress after stable public rails and preserves guest releases',()=>{
+test('home puts owner-scoped progress before fresh releases and preserves guest releases',()=>{
  const discovery=home();
  const markup=discovery.render(input([fresh,inactive,privateTitle],{
   currentUser:{authUserId:'owner-1',username:'alice'},resumeReady:true,
   progress:{alice_103:{season:1,index:0,time:94,duration:1440,updated:123},bob_101:{season:1,index:1,time:104,duration:1440,updated:321}}
  }));
- ordered(markup,['komi-home-hero','komi-home-genres-section','komi-home-updated','id="winter-picks"','komi-home-popular','Продолжить просмотр']);
+ ordered(markup,['komi-home-hero','komi-home-genres-section','Продолжить просмотр','komi-home-updated','id="winter-picks"','komi-home-popular']);
  assert.match(markup,/resumeKomiAnime\('103'\).*Продолжить с 1:34/);
  assert.doesNotMatch(markup,/resumeKomiAnime\('101'\)/);
  const releaseMarkup=markup.slice(markup.indexOf('komi-home-updated'),markup.indexOf('id="winter-picks"'));
@@ -37,6 +37,11 @@ test('home puts owner-scoped progress after stable public rails and preserves gu
  assert.doesNotMatch(releaseMarkup,/Анонс не в выдаче/);
  const guest=discovery.render(input([fresh,privateTitle]));
  assert.doesNotMatch(guest,/Продолжить просмотр/);
+ const guestProgress={'101':{season:2,index:6,episodeNumber:7,time:360,duration:1200,updated:125}};
+ const resumed=discovery.render(input([fresh],{guestProgress}));
+ ordered(resumed,['Продолжить просмотр','Серия 7','value="30"','data-dismiss-resume="101"','Свежие серии']);
+ assert.doesNotMatch(discovery.render(input([fresh],{guestProgress,dismissed:{101:125}})),/Продолжить просмотр/);
+ assert.match(discovery.render(input([fresh],{guestProgress,dismissed:{101:124}})),/Продолжить просмотр/);
  ordered(guest,['komi-home-hero','komi-home-updated','id="winter-picks"']);
 });
 
@@ -165,8 +170,6 @@ test('home calendar defaults to the nearest nonempty local day and preserves exp
  ordered(all,['Next airing','Later this week']);
  assert.doesNotMatch(all,/Outside the week/);
  const notice=releases.renderUpcoming({...base,animeList:[base.animeList[2]]});
- assert.match(notice,/komi-home-calendar-notice[^>]* aria-labelledby="komiHomeUpcomingTitle"/);
- assert.match(notice,/role="status"/);
- assert.doesNotMatch(notice,/data-home-schedule-day|komi-home-calendar-empty/);
- assert.match(releases.renderUpcoming({...base,animeList:[],scheduleError:true}),/Обновить расписание/);
+ assert.equal(notice,'');
+ assert.equal(releases.renderUpcoming({...base,animeList:[],scheduleError:true}),'');
 });

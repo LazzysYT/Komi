@@ -11,10 +11,8 @@ function staticCard(anime, core) {
   if (!/^[1-9][0-9]{0,14}$/.test(id)) return '';
   const name = escape(anime.title || anime.originalTitle || 'Без названия');
   const year = core.titleReleaseYear(anime), type = core.titleTypeLabel(anime);
-  const counts = core.episodeInventory(anime,id);
-  const episode = counts.mainCount || counts.extraCount ? core.episodeCardLabel(counts,type === 'Фильм') :
-    core.announcedRelease(anime,year) ? 'Анонс' : '';
-  const facts = [year,type,episode].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
+  const episode = core.posterEpisodeLabel(anime,id,type);
+  const facts = [year,type].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
   const metadata = escape(facts);
   const score = Number(anime.shikiRating);
   const rating = Number.isFinite(score) && score > 0 && score <= 10 ? score.toFixed(1) : '';
@@ -29,6 +27,7 @@ function staticCard(anime, core) {
     (source.original ? ' data-poster-original="'+escape(source.original)+'"' : '')+
     (source.alternates.length ? ' data-poster-alternates="'+escape(JSON.stringify(source.alternates))+'"' : '')+
     (missingPoster ? ' data-komi-poster-state="fallback" aria-label="Постер недоступен"' : '')+'>'+
+    (episode ? '<span class="stream-episodes">'+escape(episode)+'</span>' : '')+
     (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ '+rating+'</span>' : '')+
     '</span><span class="komi-discovery-copy"><strong>'+name+'</strong> <small>'+metadata+'</small></span></a>'+
     '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div></article>';
@@ -76,10 +75,10 @@ function buildHomeShell() {
   const recommendations = section('home-recommendations');
   const currentYear = section('home-current-year');
   const calendar = section('komiHomeUpcoming');
-  if (!filters || !recommendations || !currentYear || !calendar) throw Error('Missing generated public storefront section');
+  if (!filters || !recommendations || !currentYear) throw Error('Missing generated public storefront section');
   const ids = [recommendations,currentYear].flatMap(part=>[...part.matchAll(/data-komi-anime-id="([0-9]+)"/g)].map(m=>m[1]));
   if (new Set(ids).size !== ids.length) throw Error('Duplicate anime in static shelves');
-  const staticMarkup = [filters,recent,recommendations,currentYear,calendar].join('\n            ');
+  const staticMarkup = [filters,recent,recommendations,currentYear,calendar].filter(Boolean).join('\n            ');
   const staticMarker = /(<!-- komi-static-public-shelves -->)[\s\S]*?(<!-- \/komi-static-public-shelves -->)/;
   if (staticMarker.test(next)) next = next.replace(staticMarker,(_m,start,end)=>start+'\n            '+staticMarkup+'\n            '+end);
   else {

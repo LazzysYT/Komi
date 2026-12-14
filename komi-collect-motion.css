@@ -1,7 +1,7 @@
 :root {
   --collector-ease: cubic-bezier(.22,1,.36,1);
-  --collector-purple: #9147FF;
-  --collector-coral: #FF454F;
+  --collector-purple: #717171;
+  --collector-coral: #ffffff;
 }
 
 /* Profile header and viewing statistics */
@@ -13,16 +13,16 @@
 #profile.komi-profile-studio [data-profile-hero].is-komi-tilt-active .profile-cover > img { transition-duration: 160ms; }
 #profile.komi-profile-studio .komi-profile-avatar-halo {
   position: absolute; inset: -4px; border-radius: inherit; pointer-events: none; overflow: hidden;
-  border: 1px solid rgb(255 69 79 / .64); box-shadow: 0 0 15px rgb(255 69 79 / .25);
+  border: 1px solid rgb(255 255 255 / .64); box-shadow: 0 0 15px rgb(255 255 255 / .25);
 }
 #profile.komi-profile-studio [data-profile-hero]:has(.komi-premium-badge) .komi-profile-avatar-halo {
-  border-color: transparent; box-shadow: 0 0 20px rgb(145 71 255 / .48), 0 0 12px rgb(255 69 79 / .24);
+  border-color: transparent; box-shadow: 0 0 20px rgb(113 113 113 / .48), 0 0 12px rgb(255 255 255 / .24);
   mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
   padding: 2px;
 }
 #profile.komi-profile-studio [data-profile-hero]:has(.komi-premium-badge) .komi-profile-avatar-halo::before {
   content: ""; position: absolute; inset: -25%;
-  background: conic-gradient(from 70deg,#9147FF,#FF454F,#9147FF);
+  background: conic-gradient(from 70deg,#717171,#ffffff,#717171);
   animation: komi-collector-orbit 8s linear infinite;
 }
 @keyframes komi-collector-orbit { to { transform: rotate(1turn); } }
@@ -41,18 +41,18 @@
 }
 #profile .profile-insight-track i {
   display: block; width: 100%; height: 100%; border-radius: inherit;
-  background: linear-gradient(90deg,#ff454f,#ff807c);
+  background: linear-gradient(90deg,#ffffff,#ffffff);
   transform: scaleX(var(--profile-insight,0)); transform-origin: left;
   transition: transform .65s var(--collector-ease);
   animation: komi-insight-fill .72s var(--collector-ease);
 }
-#profile .profile-list-meter[data-profile-meter="1"] .profile-insight-track i { background: linear-gradient(90deg,#39b392,#72edbd); }
-#profile .profile-list-meter[data-profile-meter="2"] .profile-insight-track i { background: linear-gradient(90deg,#9147FF,#c18dff); }
-#profile .profile-list-meter[data-profile-meter="3"] .profile-insight-track i { background: linear-gradient(90deg,#9147FF,#FF454F); }
+#profile .profile-list-meter[data-profile-meter="1"] .profile-insight-track i { background: linear-gradient(90deg,#919191,#c9c9c9); }
+#profile .profile-list-meter[data-profile-meter="2"] .profile-insight-track i { background: linear-gradient(90deg,#717171,#a8a8a8); }
+#profile .profile-list-meter[data-profile-meter="3"] .profile-insight-track i { background: linear-gradient(90deg,#717171,#ffffff); }
 @keyframes komi-insight-fill { from { transform: scaleX(0); } }
 #profile .profile-insight-details {
   grid-column: 1 / -1; display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: end;
-  align-items: center; padding: 3px 12px 0; color: #c6c2d0; font-size: 12px;
+  align-items: center; padding: 3px 12px 0; color: #c5c5c5; font-size: 12px;
 }
 #profile .profile-insight-details button {
   color: inherit; background: transparent; border: 0; padding: 5px 0; min-height: 36px; cursor: pointer;
@@ -71,33 +71,33 @@
 #komiFriendsDrawer .komi-drawer-avatar { position: relative; flex: 0 0 auto; align-self: center; line-height: 0; }
 #komiFriendsDrawer .komi-drawer-online {
   position: absolute; inset: auto -1px -1px auto; width: 12px; height: 12px;
-  border: 2px solid #111118; border-radius: 50%; background: #4add93;
-  box-shadow: 0 0 8px #4add9380;
+  border: 2px solid #111118; border-radius: 50%; background: #b0b0b0;
+  box-shadow: 0 0 8px #b0b0b080;
 }
 #komiFriendsDrawer .komi-drawer-online:not([hidden])::after,
 #komiFriendsDrawer :is(.komi-drawer-live-title,.komi-friend-room-live)::after {
   content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 1px solid currentColor;
   animation: komi-drawer-pulse 1.85s var(--collector-ease) infinite; pointer-events: none;
 }
-#komiFriendsDrawer .komi-drawer-online:not([hidden])::after { color: #57e6a3; }
+#komiFriendsDrawer .komi-drawer-online:not([hidden])::after { color: #bbbbbb; }
 @keyframes komi-drawer-pulse { from { transform: scale(.74); opacity: .76; } to { transform: scale(1.85); opacity: 0; } }
 #komiFriendsDrawer .komi-friends-person:has(.komi-drawer-live) { flex-wrap: wrap; }
 #komiFriendsDrawer .komi-drawer-live {
   flex: 1 0 100%; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 5px;
-  padding: 2px 4px 2px 8px; border-radius: 9px; border: 1px solid rgb(145 71 255 / .42);
-  background: rgb(145 71 255 / .16); color: #e8d6ff;
+  padding: 2px 4px 2px 8px; border-radius: 9px; border: 1px solid rgb(113 113 113 / .42);
+  background: rgb(113 113 113 / .16); color: #e0e0e0;
 }
 #komiFriendsDrawer .komi-drawer-live-title {
   position: relative; overflow-wrap: anywhere; padding-inline-start: 13px; font-size: 12px;
 }
 #komiFriendsDrawer .komi-drawer-live-title::before,
 #komiFriendsDrawer .komi-drawer-live-title::after {
-  position: absolute; inset: .34em auto auto 0; width: 7px; height: 7px; border-radius: 50%; color: #b583ff;
+  position: absolute; inset: .34em auto auto 0; width: 7px; height: 7px; border-radius: 50%; color: #9f9f9f;
 }
-#komiFriendsDrawer .komi-drawer-live-title::before { content: ""; background: #b583ff; }
-#komiFriendsDrawer .komi-friend-room-live { position: relative; background: #9147FF; color: #b583ff; box-shadow: 0 0 10px #9147ff99; }
+#komiFriendsDrawer .komi-drawer-live-title::before { content: ""; background: #9f9f9f; }
+#komiFriendsDrawer .komi-friend-room-live { position: relative; background: #717171; color: #9f9f9f; box-shadow: 0 0 10px #71717199; }
 #komiFriendsDrawer .komi-drawer-live .komi-friend-room-join {
-  flex: 0 1 auto; min-width: 0; padding: 4px 7px; border-color: #9147FF; background: #291943; color: #fff;
+  flex: 0 1 auto; min-width: 0; padding: 4px 7px; border-color: #717171; background: #222222; color: #fff;
 }
 @media (hover:hover) and (pointer:fine) {
   #komiFriendsDrawer .komi-drawer-live .komi-friend-room-join {
@@ -112,8 +112,8 @@
 dialog.komi-pack-stage {
   --pack-screen: min(740px,calc(100vw - 24px)); box-sizing: border-box;
   width: var(--pack-screen); max-width: none; max-height: min(90vh,850px); max-height: min(90dvh,850px);
-  padding: 0; color: #fff; border: 1px solid rgb(145 71 255 / .5); border-radius: 18px;
-  background: #111118; box-shadow: 0 26px 110px #000e, 0 0 30px #9147ff30;
+  padding: 0; color: #fff; border: 1px solid rgb(113 113 113 / .5); border-radius: 18px;
+  background: #111118; box-shadow: 0 26px 110px #000e, 0 0 30px #71717130;
   overscroll-behavior: contain;
 }
 dialog.komi-pack-stage::backdrop { background: rgb(5 4 10 / .82) !important; backdrop-filter: blur(14px) !important; }
@@ -127,7 +127,7 @@ dialog.komi-pack-stage .kc-reel-panel { margin: 0; border: 0; width: 100%; box-s
 .komi-pack-stage .kc-real-pick.is-dealing .kc-foil-table::after,
 .komi-pack-stage .kc-real-pick.is-revealing .kc-pick-burst::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse,#fff8 0,#FF454F55 26%,#9147FF55 48%,transparent 74%);
+  background: radial-gradient(ellipse,#fff8 0,#ffffff55 26%,#71717155 48%,transparent 74%);
   opacity: 0; mix-blend-mode: screen;
   animation: komi-pack-glow .82s calc(var(--kc-pick-elapsed,0ms) + .62s) var(--collector-ease) both;
 }
@@ -151,10 +151,10 @@ dialog.komi-pack-stage .kc-reel-panel { margin: 0; border: 0; width: 100%; box-s
 }
 .sv3-packs-entry {
   display: inline-flex; gap: 7px; align-items: center; justify-content: center;
-  padding: 8px 11px; min-height: 42px; border: 1px solid #9147FF70; border-radius: 9px;
-  color: #ecddff; background: #241738; font-size: 13px; text-decoration: none;
+  padding: 8px 11px; min-height: 42px; border: 1px solid #71717170; border-radius: 9px;
+  color: #e5e5e5; background: #1e1e1e; font-size: 13px; text-decoration: none;
 }
-.sv3-packs-entry:hover { border-color: #9147FF; }
+.sv3-packs-entry:hover { border-color: #717171; }
 
 /* Keep one accessible number at a stable digit width; only visually tween it. */
 :is(#komiHeaderAniCoinValue,[data-shop-wallet],[data-pack-wallet],.anicoin-wallet-number,#premium-store-value) {

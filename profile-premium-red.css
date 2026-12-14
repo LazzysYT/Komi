@@ -3,9 +3,9 @@
  * Existing Supabase selectors, event bindings and catalog styles are unchanged.
  */
 #profile.komi-profile-premium-red{
-  --pr-bg:#09090D;--pr-surface:#14161D;--pr-surface-2:#181B24;
-  --pr-panel:#0E0F13;--pr-accent:#FF454F;--pr-accent-soft:rgba(255,69,79,.12);
-  --pr-ink:#F9F9FB;--pr-muted:#A9AAB5;--pr-border:rgba(255,255,255,.07);
+  --pr-bg:#09090D;--pr-surface:#14161D;--pr-surface-2:#1b1b1b;
+  --pr-panel:#0E0F13;--pr-accent:#ffffff;--pr-accent-soft:rgba(255,255,255,.12);
+  --pr-ink:#F9F9FB;--pr-muted:#ababab;--pr-border:rgba(255,255,255,.07);
   --pr-curve:cubic-bezier(.16,1,.3,1);
   position:relative;width:100%;max-width:1400px!important;min-width:0;overflow:visible;
   margin:0 auto;padding:0 0 28px!important;display:block!important;
@@ -34,7 +34,7 @@
 }
 #profile.komi-profile-premium-red .profile-header-card::before{
   content:""!important;position:absolute;inset:0;z-index:-1;display:block!important;
-  opacity:.35;background:radial-gradient(circle at 85% 18%,rgba(255,69,79,.11),transparent 45%)!important;
+  opacity:.35;background:radial-gradient(circle at 85% 18%,rgba(255,255,255,.11),transparent 45%)!important;
   pointer-events:none;
 }
 #profile.komi-profile-premium-red .profile-header-card::after{
@@ -44,11 +44,11 @@
 }
 #profile.komi-profile-premium-red .profile-cover{
   position:absolute;z-index:-2;inset:0;overflow:hidden;pointer-events:none;
-  background:linear-gradient(110deg,#171722 0%,#292029 55%,#15161C 100%);
+  background:linear-gradient(110deg,#181818 0%,#292029 55%,#15161C 100%);
 }
 #profile.komi-profile-premium-red .profile-cover::before{
   content:"";position:absolute;inset:0;opacity:.38;
-  background:radial-gradient(ellipse at 70% 15%,rgba(255,69,79,.20),transparent 53%),
+  background:radial-gradient(ellipse at 70% 15%,rgba(255,255,255,.20),transparent 53%),
              repeating-linear-gradient(115deg,transparent 0 110px,rgba(255,255,255,.025) 112px 114px,transparent 116px 210px);
   animation:komi-red-cover-drift 20s ease-in-out infinite alternate;
 }
@@ -70,13 +70,13 @@
   transition:border-color .22s,background .22s,transform .22s,box-shadow .22s;
 }
 #profile.komi-profile-premium-red .profile-glass:hover{
-  background:rgba(32,34,42,.87)!important;border-color:rgba(255,69,79,.35)!important;
-  box-shadow:0 8px 22px rgba(0,0,0,.28),0 0 0 1px rgba(255,69,79,.07);
+  background:rgba(32,34,42,.87)!important;border-color:rgba(255,255,255,.35)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.07);
   transform:translateY(-2px);
 }
 #profile.komi-profile-premium-red .profile-share-copied{display:none}
 #profile.komi-profile-premium-red .profile-glass-share.is-copied{
-  background:rgba(255,69,79,.18)!important;border-color:rgba(255,69,79,.4)!important;
+  background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.4)!important;
 }
 #profile.komi-profile-premium-red .profile-glass-share.is-copied .profile-share-default{display:none}
 #profile.komi-profile-premium-red .profile-glass-share.is-copied .profile-share-copied{
@@ -85,8 +85,8 @@
 #profile.komi-profile-premium-red .profile-avatar-frame{
   position:relative!important;z-index:1;align-self:flex-end!important;flex:0 0 96px!important;
   width:96px!important;height:96px!important;padding:4px!important;
-  background:#161721;border:1px solid rgba(255,255,255,.24)!important;border-radius:25px!important;
-  box-shadow:0 8px 32px rgba(0,0,0,.6),0 0 0 3px rgba(255,69,79,.05)!important;
+  background:#181818;border:1px solid rgba(255,255,255,.24)!important;border-radius:25px!important;
+  box-shadow:0 8px 32px rgba(0,0,0,.6),0 0 0 3px rgba(255,255,255,.05)!important;
   display:grid;place-items:center;
 }
 #profile.komi-profile-premium-red .profile-avatar-box{
@@ -94,22 +94,22 @@
   border-radius:20px!important;object-fit:cover!important;border:0!important;margin:0!important;
 }
 #profile.komi-profile-premium-red .profile-avatar-frame[data-frame="red"]{
-  border-color:#FF454F!important;box-shadow:0 8px 32px #0009,0 0 25px rgba(255,69,79,.42)!important;
+  border-color:#ffffff!important;box-shadow:0 8px 32px #0009,0 0 25px rgba(255,255,255,.42)!important;
 }
 #profile.komi-profile-premium-red .profile-avatar-frame[data-frame="red"]::after,
 #profile.komi-profile-premium-red .profile-avatar-frame[data-frame="neon"]::after,
 #profile.komi-profile-premium-red .profile-avatar-frame[data-frame="white"]::after{
   content:"";position:absolute;inset:-5px;border-radius:28px!important;
-  border:1px solid rgba(255,69,79,.72)!important;animation:komi-red-frame-breathe 2.5s ease-in-out infinite!important;
+  border:1px solid rgba(255,255,255,.72)!important;animation:komi-red-frame-breathe 2.5s ease-in-out infinite!important;
 }
 #profile.komi-profile-premium-red .profile-avatar-frame[data-frame="white"]::after{border-color:#fff9!important}
 #profile.komi-profile-premium-red .profile-presence{
   position:absolute;right:-6px;bottom:-5px;z-index:2;width:16px;height:16px;border-radius:50%;
-  background:#3BD781;border:3px solid #101116;box-shadow:0 0 0 3px rgba(59,215,129,.14);
+  background:#a6a6a6;border:3px solid #101116;box-shadow:0 0 0 3px rgba(166,166,166,.14);
 }
 #profile.komi-profile-premium-red .profile-presence.is-online::after{
   content:"";position:absolute;inset:-5px;border-radius:50%;
-  border:1px solid rgba(59,215,129,.5);animation:komi-red-presence-pulse 2.1s ease-out infinite;
+  border:1px solid rgba(166,166,166,.5);animation:komi-red-presence-pulse 2.1s ease-out infinite;
 }
 #profile.komi-profile-premium-red .profile-info-grid{
   position:relative;z-index:1;flex:1!important;width:auto!important;min-width:0;max-width:none!important;
@@ -125,8 +125,8 @@
 }
 #profile.komi-profile-premium-red .profile-title-badge{
   display:inline-flex;align-items:center;white-space:nowrap;max-width:100%;
-  padding:5px 10px;border-radius:999px;background:rgba(255,69,79,.14);
-  border:1px solid rgba(255,69,79,.38);color:#FF98A1;font-size:11px;font-weight:800;
+  padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.38);color:#ffffff;font-size:11px;font-weight:800;
   overflow:hidden;text-overflow:ellipsis;
 }
 #profile.komi-profile-premium-red .profile-title-earned{background:rgba(255,255,255,.10);border-color:#ffffff33;color:#fff}
@@ -143,17 +143,17 @@
   padding:5px 9px!important;background:rgba(16,17,23,.70)!important;color:#CBCBD3!important;
   font-size:11px;font-weight:600;max-width:100%;overflow-wrap:anywhere;
 }
-#profile.komi-profile-premium-red .profile-badge-level{color:#FFD3D6!important;border-color:rgba(255,69,79,.28)!important;background:rgba(255,69,79,.10)!important}
+#profile.komi-profile-premium-red .profile-badge-level{color:#ffffff!important;border-color:rgba(255,255,255,.28)!important;background:rgba(255,255,255,.10)!important}
 #profile.komi-profile-premium-red .profile-wallet-chip{cursor:pointer;color:#fff!important;transition:background .2s,border-color .2s}
-#profile.komi-profile-premium-red .profile-wallet-chip:hover{background:rgba(255,69,79,.15)!important;border-color:rgba(255,69,79,.36)!important}
-#profile.komi-profile-premium-red .komi-level-progress{margin:0!important;max-width:340px;font-size:11px;color:#C4C4CF}
+#profile.komi-profile-premium-red .profile-wallet-chip:hover{background:rgba(255,255,255,.15)!important;border-color:rgba(255,255,255,.36)!important}
+#profile.komi-profile-premium-red .komi-level-progress{margin:0!important;max-width:340px;font-size:11px;color:#c5c5c5}
 #profile.komi-profile-premium-red .komi-level-progress label{display:flex;flex-direction:column;gap:5px;}
 #profile.komi-profile-premium-red .komi-level-progress progress{
-  width:100%;height:5px;border:0;border-radius:99px;overflow:hidden;background:#32333D;accent-color:var(--pr-accent)!important;
+  width:100%;height:5px;border:0;border-radius:99px;overflow:hidden;background:#343434;accent-color:var(--pr-accent)!important;
 }
-#profile.komi-profile-premium-red .komi-level-progress progress::-webkit-progress-bar{background:#32333D;border-radius:99px}
-#profile.komi-profile-premium-red .komi-level-progress progress::-webkit-progress-value{background:#FF454F!important;border-radius:99px}
-#profile.komi-profile-premium-red .komi-level-progress progress::-moz-progress-bar{background:#FF454F!important;border-radius:99px}
+#profile.komi-profile-premium-red .komi-level-progress progress::-webkit-progress-bar{background:#343434;border-radius:99px}
+#profile.komi-profile-premium-red .komi-level-progress progress::-webkit-progress-value{background:#ffffff!important;border-radius:99px}
+#profile.komi-profile-premium-red .komi-level-progress progress::-moz-progress-bar{background:#ffffff!important;border-radius:99px}
 #profile.komi-profile-premium-red .profile-hero-actions{
   position:absolute;z-index:2;right:24px;bottom:20px;
   width:auto!important;display:flex!important;align-items:center;justify-content:flex-end!important;flex-wrap:wrap;gap:8px;
@@ -169,13 +169,13 @@
 }
 #profile.komi-profile-premium-red .profile-hero-action-primary{
   background:var(--pr-accent)!important;border-color:var(--pr-accent)!important;
-  box-shadow:0 8px 22px rgba(255,69,79,.25)!important;color:#fff!important;
+  box-shadow:0 8px 22px rgba(255,255,255,.25)!important;color:#fff!important;
 }
 #profile.komi-profile-premium-red :is(.profile-hero-action,.komi-profile-logout):hover{
-  transform:translateY(-2px)!important;border-color:rgba(255,69,79,.45)!important;
+  transform:translateY(-2px)!important;border-color:rgba(255,255,255,.45)!important;
   box-shadow:0 9px 24px rgba(0,0,0,.30)!important;
 }
-#profile.komi-profile-premium-red .profile-hero-action-primary:hover{background:#FA5660!important;box-shadow:0 10px 24px rgba(255,69,79,.36)!important}
+#profile.komi-profile-premium-red .profile-hero-action-primary:hover{background:#ffffff!important;box-shadow:0 10px 24px rgba(255,255,255,.36)!important}
 #profile.komi-profile-premium-red .profile-settings-box{
   position:relative;max-width:none!important;width:100%;margin:12px 0 0!important;padding:18px 20px!important;
   background:#14161D!important;color:#F9F9FB!important;border:1px solid var(--pr-border)!important;border-radius:18px!important;
@@ -183,7 +183,7 @@
 }
 #profile.komi-profile-premium-red .profile-settings-box.is-open{display:flex!important;flex-direction:column;gap:10px;animation:komi-red-enter .24s var(--pr-curve) both}
 #profile.komi-profile-premium-red .profile-settings-box .form-control{min-height:42px;background:#0E0F13!important;border:1px solid #ffffff22!important;border-radius:12px!important;color:#fff!important}
-#profile.komi-profile-premium-red .profile-settings-box .form-control:focus{border-color:rgba(255,69,79,.55)!important}
+#profile.komi-profile-premium-red .profile-settings-box .form-control:focus{border-color:rgba(255,255,255,.55)!important}
 #profile.komi-profile-premium-red .profile-settings-box .btn-glow{background:var(--pr-accent)!important;border-radius:12px!important;box-shadow:none!important}
 #profile.komi-profile-premium-red .profile-stats-grid{margin:14px 0 0;gap:9px!important;grid-template-columns:repeat(6,minmax(0,1fr));}
 #profile.komi-profile-premium-red .profile-stat-card{
@@ -192,10 +192,10 @@
   transition:background .2s,border-color .2s,transform .2s;
 }
 #profile.komi-profile-premium-red .profile-stat-card.active{
-  background:rgba(255,69,79,.12)!important;border-color:rgba(255,69,79,.5)!important;
+  background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.5)!important;
 }
 #profile.komi-profile-premium-red .profile-stat-card:hover{
-  transform:translateY(-2px);border-color:rgba(255,69,79,.35)!important;
+  transform:translateY(-2px);border-color:rgba(255,255,255,.35)!important;
 }
 #profile.komi-profile-premium-red .profile-stats-grid .stat-num{color:#fff!important;font-weight:800;}
 #profile.komi-profile-premium-red .profile-premium-tabs.komi-profile-tabs{
@@ -212,15 +212,15 @@
 #profile.komi-profile-premium-red .profile-premium-tabs.profile-tabs-ready::before{
   content:"";position:absolute;z-index:0;top:6px;bottom:6px;
   left:var(--profile-pill-left,6px);width:var(--profile-pill-width,86px);
-  background:linear-gradient(135deg,#FF454F,#D93547);border:1px solid rgba(255,255,255,.12);
-  box-shadow:0 3px 12px rgba(255,69,79,.22);border-radius:13px;pointer-events:none;
+  background:linear-gradient(135deg,#ffffff,#ffffff);border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 3px 12px rgba(255,255,255,.22);border-radius:13px;pointer-events:none;
   transition:left .32s var(--pr-curve),width .32s var(--pr-curve);
 }
 #profile.komi-profile-premium-red .profile-premium-tabs .komi-profile-tab{
   position:relative;z-index:1;flex:0 0 auto;min-width:0;min-height:42px;
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   padding:10px 15px!important;border:0!important;border-radius:13px!important;
-  background:transparent!important;color:#B9BAC4!important;
+  background:transparent!important;color:#bbbbbb!important;
   font-size:12px;font-weight:750;white-space:nowrap!important;scroll-snap-align:start;
   transition:color .22s,background .22s,transform .22s;
 }
@@ -244,7 +244,7 @@
   transition:border-color .25s,transform .25s,box-shadow .25s;
 }
 #profile.komi-profile-premium-red .profile-widget:hover{
-  border-color:rgba(255,69,79,.35)!important;transform:translateY(-2px);
+  border-color:rgba(255,255,255,.35)!important;transform:translateY(-2px);
   box-shadow:0 14px 30px rgba(0,0,0,.22)!important;
 }
 #profile.komi-profile-premium-red .profile-widget-heading{
@@ -254,26 +254,26 @@
   margin:0;color:#F9F9FB!important;font:800 15px/1.35 'Plus Jakarta Sans',Inter,sans-serif!important;
   letter-spacing:-.02em;
 }
-#profile.komi-profile-premium-red .profile-caption{color:#A9AAB5!important;font-size:11px;font-weight:650;white-space:nowrap}
+#profile.komi-profile-premium-red .profile-caption{color:#ababab!important;font-size:11px;font-weight:650;white-space:nowrap}
 #profile.komi-profile-premium-red .profile-distribution{
   display:flex;gap:3px;height:12px;width:100%;margin:16px 0 11px!important;
-  overflow:hidden;border-radius:999px!important;background:#252834;
+  overflow:hidden;border-radius:999px!important;background:#292929;
 }
 #profile.komi-profile-premium-red .profile-distribution-part{
   position:relative;display:block;height:100%;min-width:0;min-height:0;border:0!important;
   border-radius:4px!important;padding:0!important;cursor:pointer;
-  background:var(--profile-segment,#FF454F)!important;transition:filter .22s,opacity .22s;
+  background:var(--profile-segment,#ffffff)!important;transition:filter .22s,opacity .22s;
 }
 #profile.komi-profile-premium-red .profile-distribution-part:hover{filter:brightness(1.18)!important}
 #profile.komi-profile-premium-red .profile-distribution-empty{flex:1;background:#2A2B33}
 #profile.komi-profile-premium-red .profile-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:18px}
 #profile.komi-profile-premium-red .profile-legend button{
-  display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#B9BAC4;font-size:10px;
+  display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:#bbbbbb;font-size:10px;
   padding:2px 0;transition:color .2s;min-height:23px;
 }
 #profile.komi-profile-premium-red .profile-legend button:hover{color:#fff}
 #profile.komi-profile-premium-red .profile-legend i{
-  width:7px;height:7px;border-radius:50%;background:var(--profile-segment,#FF454F);
+  width:7px;height:7px;border-radius:50%;background:var(--profile-segment,#ffffff);
 }
 #profile.komi-profile-premium-red .profile-legend b{color:#F4F4F6}
 #profile.komi-profile-premium-red .profile-metrics{
@@ -288,9 +288,9 @@
 #profile.komi-profile-premium-red .profile-metric strong{
   display:block;color:#fff;font-weight:800;font-size:clamp(20px,2vw,27px);line-height:1.15;letter-spacing:-.03em;
 }
-#profile.komi-profile-premium-red .profile-metric:first-child strong{color:#FF6F78}
-#profile.komi-profile-premium-red .profile-metric span{font-size:10px;color:#A9AAB5;line-height:1.4}
-#profile.komi-profile-premium-red .profile-data-note{font-size:10px!important;color:#848795!important;margin:12px 0 0!important}
+#profile.komi-profile-premium-red .profile-metric:first-child strong{color:#ffffff}
+#profile.komi-profile-premium-red .profile-metric span{font-size:10px;color:#ababab;line-height:1.4}
+#profile.komi-profile-premium-red .profile-data-note{font-size:10px!important;color:#888888!important;margin:12px 0 0!important}
 #profile.komi-profile-premium-red .profile-watch-grid{
   display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px!important;
 }
@@ -302,11 +302,11 @@
   transition:background .22s,border-color .22s,transform .22s;
 }
 #profile.komi-profile-premium-red .profile-watch-card:hover{
-  background:#1C1E27!important;border-color:rgba(255,69,79,.35)!important;transform:translateY(-2px);
+  background:#1f1f1f!important;border-color:rgba(255,255,255,.35)!important;transform:translateY(-2px);
 }
 #profile.komi-profile-premium-red .profile-watch-image{
   position:relative;flex:0 0 125px!important;width:125px!important;height:78px!important;
-  border-radius:10px!important;overflow:hidden;background:#242631!important;aspect-ratio:auto!important;
+  border-radius:10px!important;overflow:hidden;background:#272727!important;aspect-ratio:auto!important;
 }
 #profile.komi-profile-premium-red .profile-watch-image img{
   width:100%!important;height:100%!important;object-fit:cover;transition:transform .35s var(--pr-curve);
@@ -314,30 +314,30 @@
 #profile.komi-profile-premium-red .profile-watch-card:hover .profile-watch-image img{transform:scale(1.06)}
 #profile.komi-profile-premium-red .profile-play{
   position:absolute;top:50%;left:50%;display:grid;place-items:center;
-  width:30px;height:30px;border-radius:50%;background:rgba(255,69,79,.92);border:1px solid #ffffff66;
+  width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);border:1px solid #ffffff66;
   color:#fff;font-size:11px;transform:translate(-50%,-50%);box-shadow:0 5px 15px #0005;
 }
 #profile.komi-profile-premium-red .profile-watch-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 #profile.komi-profile-premium-red .profile-watch-info strong{
   display:block;margin:0;color:#F9F9FB;font-size:12px;font-weight:750;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-#profile.komi-profile-premium-red .profile-watch-info small{color:#A9AAB5;font-size:10px;line-height:1.4}
+#profile.komi-profile-premium-red .profile-watch-info small{color:#ababab;font-size:10px;line-height:1.4}
 #profile.komi-profile-premium-red .profile-watch-progress{
   display:block;width:100%;height:4px;margin:2px 0;overflow:hidden;
-  background:#373945;border-radius:99px;
+  background:#3a3a3a;border-radius:99px;
 }
 #profile.komi-profile-premium-red .profile-watch-progress i{
-  display:block;width:100%;height:100%;background:#FF454F;border-radius:99px;
+  display:block;width:100%;height:100%;background:#ffffff;border-radius:99px;
   transform:scaleX(var(--profile-watch-progress,0));transform-origin:left;
 }
 #profile.komi-profile-premium-red .profile-watch-action{
   flex:0 0 34px;display:grid;place-items:center;width:34px;height:34px;
-  border-radius:10px;background:#FF454F1c;color:#FF7780;font-size:19px;
+  border-radius:10px;background:#ffffff1c;color:#ffffff;font-size:19px;
   transition:background .2s,color .2s;
 }
-#profile.komi-profile-premium-red .profile-watch-card:hover .profile-watch-action{background:#FF454F;color:#fff}
+#profile.komi-profile-premium-red .profile-watch-card:hover .profile-watch-action{background:#ffffff;color:#fff}
 #profile.komi-profile-premium-red .profile-text-button{
-  padding:0!important;background:none!important;border:0!important;color:#FF8890!important;font-size:11px;font-weight:750;
+  padding:0!important;background:none!important;border:0!important;color:#ffffff!important;font-size:11px;font-weight:750;
 }
 #profile.komi-profile-premium-red .profile-text-button:hover{color:#fff!important}
 #profile.komi-profile-premium-red .profile-achievements{
@@ -345,7 +345,7 @@
 }
 #profile.komi-profile-premium-red .profile-achievement{
   position:relative;min-height:88px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-  border:1px solid rgba(255,255,255,.07)!important;border-radius:12px!important;background:#1B1D26!important;
+  border:1px solid rgba(255,255,255,.07)!important;border-radius:12px!important;background:#1e1e1e!important;
   transform-style:preserve-3d;overflow:hidden;
   transition:border-color .25s,background .25s,box-shadow .25s,transform .25s;
 }
@@ -355,19 +355,19 @@
   transform:translateX(-40%) rotate(10deg);transition:opacity .3s,transform .6s;
 }
 #profile.komi-profile-premium-red .profile-achievement:hover{
-  border-color:rgba(255,69,79,.42)!important;box-shadow:0 8px 26px rgba(0,0,0,.27);
+  border-color:rgba(255,255,255,.42)!important;box-shadow:0 8px 26px rgba(0,0,0,.27);
 }
 #profile.komi-profile-premium-red .profile-achievement:hover::after{opacity:1;transform:translateX(40%) rotate(10deg)}
-#profile.komi-profile-premium-red .profile-achievement.is-earned{background:radial-gradient(circle at 30% 8%,rgba(255,69,79,.20),transparent 62%),#1D1E28!important;border-color:rgba(255,69,79,.28)!important}
-#profile.komi-profile-premium-red .profile-achievement>span{font-size:26px;line-height:1;color:#FF777F}
-#profile.komi-profile-premium-red .profile-achievement.is-locked>span{color:#656878}
+#profile.komi-profile-premium-red .profile-achievement.is-earned{background:radial-gradient(circle at 30% 8%,rgba(255,255,255,.20),transparent 62%),#1f1f1f!important;border-color:rgba(255,255,255,.28)!important}
+#profile.komi-profile-premium-red .profile-achievement>span{font-size:26px;line-height:1;color:#ffffff}
+#profile.komi-profile-premium-red .profile-achievement.is-locked>span{color:#696969}
 #profile.komi-profile-premium-red .profile-achievement small{
   font-size:10px;line-height:1.3;text-align:center;color:#C5C5CF;overflow-wrap:anywhere;
 }
-#profile.komi-profile-premium-red .profile-achievements-empty{margin:13px 0 0;color:#9DA0AF;font-size:11px}
+#profile.komi-profile-premium-red .profile-achievements-empty{margin:13px 0 0;color:#a1a1a1;font-size:11px}
 #profile.komi-profile-premium-red .profile-shop-link{
   display:block;width:100%;margin:14px 0 0;padding:12px 0 0;border:0;border-top:1px solid #ffffff17;
-  background:transparent;color:#FF8D95;font-size:11px;font-weight:750;text-align:left;
+  background:transparent;color:#ffffff;font-size:11px;font-weight:750;text-align:left;
   transition:color .2s;
 }
 #profile.komi-profile-premium-red .profile-shop-link:hover{color:#fff}
@@ -376,11 +376,11 @@
 }
 #profile.komi-profile-premium-red .profile-favorites a{display:block;min-width:0}
 #profile.komi-profile-premium-red .profile-favorites :is(img,.profile-favorite-missing){
-  width:100%;aspect-ratio:2/3;border-radius:12px!important;background:#292B35;object-fit:cover;
+  width:100%;aspect-ratio:2/3;border-radius:12px!important;background:#2c2c2c;object-fit:cover;
   box-shadow:0 6px 22px rgba(0,0,0,.24);transition:transform .3s var(--pr-curve),box-shadow .3s;
 }
 #profile.komi-profile-premium-red .profile-favorites a:hover img{
-  transform:scale(1.045);box-shadow:0 9px 20px rgba(0,0,0,.35),0 0 0 1px rgba(255,69,79,.36);
+  transform:scale(1.045);box-shadow:0 9px 20px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.36);
 }
 #profile.komi-profile-premium-red .profile-favorites strong{
   display:block;max-width:100%;margin-top:7px;color:#F4F5F7;
@@ -391,22 +391,22 @@
   display:flex;align-items:center;width:100%;padding:8px;gap:9px;
   border:1px solid transparent!important;border-radius:12px!important;background:#0E0F13!important;color:#F3F3F6!important;text-align:left;
 }
-#profile.komi-profile-premium-red .profile-friends-mini button:hover{border-color:rgba(255,69,79,.34)!important;background:#1A1B23!important}
+#profile.komi-profile-premium-red .profile-friends-mini button:hover{border-color:rgba(255,255,255,.34)!important;background:#1A1B23!important}
 #profile.komi-profile-premium-red .profile-friend-avatar{
   display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:12px;
-  background:linear-gradient(135deg,#3B303C,#712C39);color:#fff;
+  background:linear-gradient(135deg,#343434,#3e3e3e);color:#fff;
 }
 #profile.komi-profile-premium-red .profile-friends-mini strong{font-size:11px}
-#profile.komi-profile-premium-red .profile-friends-mini small{color:#9295A3;font-size:10px}
+#profile.komi-profile-premium-red .profile-friends-mini small{color:#969696;font-size:10px}
 #profile.komi-profile-premium-red .profile-genres{display:flex;flex-wrap:wrap;gap:7px}
 #profile.komi-profile-premium-red .profile-genre{
   display:inline-flex;gap:12px;align-items:center;min-height:33px;
-  border-radius:999px;padding:6px 11px;background:#24242F;border:1px solid #ffffff17;
+  border-radius:999px;padding:6px 11px;background:#252525;border:1px solid #ffffff17;
   color:#E1E1E7;font-size:11px;
 }
-#profile.komi-profile-premium-red .profile-genre:hover{border-color:rgba(255,69,79,.35);background:#3A2630}
-#profile.komi-profile-premium-red .profile-genre span{color:#FF8D95}
-#profile.komi-profile-premium-red .profile-empty{color:#9EA0AF;font-size:12px;padding:6px 0;line-height:1.6}
+#profile.komi-profile-premium-red .profile-genre:hover{border-color:rgba(255,255,255,.35);background:#2c2c2c}
+#profile.komi-profile-premium-red .profile-genre span{color:#ffffff}
+#profile.komi-profile-premium-red .profile-empty{color:#a1a1a1;font-size:12px;padding:6px 0;line-height:1.6}
 #profile.komi-profile-premium-red .profile-history-full .profile-watch-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #profile.komi-profile-premium-red .profile-enter{animation:komi-red-enter .24s var(--pr-curve) both}
 #profile.komi-profile-premium-red .profile-layout-grid{
@@ -420,9 +420,9 @@
   border:1px solid var(--pr-border)!important;border-radius:18px!important;background:#14161D!important;padding:18px!important;
 }
 #profile.komi-profile-premium-red .komi-profile-friend{
-  border:1px solid #ffffff18!important;border-radius:999px!important;background:#1B1D27!important;color:#F4F5F7!important;padding:10px 15px!important;
+  border:1px solid #ffffff18!important;border-radius:999px!important;background:#1e1e1e!important;color:#F4F5F7!important;padding:10px 15px!important;
 }
-#profile.komi-profile-premium-red .komi-profile-friend:hover{border-color:rgba(255,69,79,.4)!important}
+#profile.komi-profile-premium-red .komi-profile-friend:hover{border-color:rgba(255,255,255,.4)!important}
 #profile.komi-profile-premium-red .wall-message-item{
   background:#0E0F13!important;border:1px solid #ffffff0e!important;border-radius:12px!important;
 }
@@ -430,10 +430,10 @@
   background:#0E0F13!important;color:#fff!important;border:1px solid #ffffff24!important;border-radius:12px!important;
 }
 #profile.komi-profile-premium-red .profile-wall-section .btn-glow{
-  background:#FF454F!important;border-radius:12px!important;box-shadow:none!important;
+  background:#ffffff!important;border-radius:12px!important;box-shadow:none!important;
 }
 @keyframes komi-red-cover-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(2%,0,0)}}
-@keyframes komi-red-frame-breathe{0%,100%{opacity:.55;box-shadow:0 0 0 rgba(255,69,79,0)}50%{opacity:1;box-shadow:0 0 16px rgba(255,69,79,.42)}}
+@keyframes komi-red-frame-breathe{0%,100%{opacity:.55;box-shadow:0 0 0 rgba(255,255,255,0)}50%{opacity:1;box-shadow:0 0 16px rgba(255,255,255,.42)}}
 @keyframes komi-red-presence-pulse{0%{opacity:1;transform:scale(.55)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes komi-red-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes komi-red-copy-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}

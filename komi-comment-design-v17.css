@@ -13,11 +13,11 @@
  content:"";position:absolute;inset:0 auto 0 0;width:2px;pointer-events:none;z-index:1;background:var(--kc-mark)
 }
 .komi-written-comment:not([class*="komi-store-plate-"])::before{content:none}
-:is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-comment-promoted{--kc-mark:#dbb574;--kc-rim:#8e7d5b}
+:is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-comment-promoted{--kc-mark:#ffffff;--kc-rim:#7d7d7d}
 .komi-written-comment.komi-comment-promoted::before{content:""}
 .komi-written-comment.komi-comment-promoted .komi-comment-promo-label{
  display:inline-flex;margin:7px 9px 8px 11px;min-height:0;padding:3px 7px;
- border-radius:3px;background:#282118;border-color:#6a583c;color:#f4d5a1;line-height:1.35
+ border-radius:3px;background:#222222;border-color:#595959;color:#ffffff;line-height:1.35
 }
 .komi-written-head,
 #watchModal #komiAnimeComments .komi-comment.komi-written-comment .komi-written-head{
@@ -32,7 +32,7 @@
 .komi-written-avatar{
  flex:0 0 24px;display:grid;position:relative;place-items:center;
  width:24px;height:24px;border-radius:50%;overflow:hidden;color:#e8e8e9;background:#313137;
- border:1px solid #b8b8c45c;font:700 10px/1 Manrope,Inter,sans-serif
+ border:1px solid #bababa5c;font:700 10px/1 Manrope,Inter,sans-serif
 }
 .komi-written-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .komi-written-avatar img[hidden]{display:none}
@@ -62,46 +62,46 @@
 /* Each plate is a restrained printing treatment behind the header, not a
    texture over the message, on both the watch page and the shop sample. */
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-store-plate-editor-note{
- --kc-mark:#b2b0a2;--kc-rim:#5b5a51;--kc-heading:#252521;--kc-paper:#181817;
- --kc-etch:repeating-linear-gradient(0deg,transparent 0 5px,#a7a48d40 5px 6px),linear-gradient(90deg,transparent,#89867438)
+ --kc-mark:#afafaf;--kc-rim:#5b5a51;--kc-heading:#252521;--kc-paper:#181817;
+ --kc-etch:repeating-linear-gradient(0deg,transparent 0 5px,#a2a2a240 5px 6px),linear-gradient(90deg,transparent,#84848438)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-store-plate-train-window{
- --kc-mark:#7899ad;--kc-rim:#455d6b;--kc-heading:#19252d;--kc-paper:#151b20;
- --kc-etch:repeating-linear-gradient(90deg,transparent 0 15px,#071724 16px 19px),linear-gradient(180deg,transparent 13%,#517b8b66 14% 60%,transparent 62%)
+ --kc-mark:#949494;--kc-rim:#595959;--kc-heading:#232323;--kc-paper:#1a1a1a;
+ --kc-etch:repeating-linear-gradient(90deg,transparent 0 15px,#151515 16px 19px),linear-gradient(180deg,transparent 13%,#73737366 14% 60%,transparent 62%)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-store-plate-projection-booth{
- --kc-mark:#caaf79;--kc-rim:#69553a;--kc-heading:#2a231b;--kc-paper:#1b1814;
- --kc-etch:repeating-linear-gradient(90deg,transparent 0 4px,#ccae754e 5px 10px,transparent 11px 13px) bottom/100% 4px no-repeat,linear-gradient(100deg,transparent,#9d7c4160)
+ --kc-mark:#ffffff;--kc-rim:#565656;--kc-heading:#242424;--kc-paper:#1b1814;
+ --kc-etch:repeating-linear-gradient(90deg,transparent 0 4px,#ffffff4e 5px 10px,transparent 11px 13px) bottom/100% 4px no-repeat,linear-gradient(100deg,transparent,#7c7c7c60)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment):is(.komi-store-plate-manga,.komi-store-plate-manga-bubble,.komi-store-plate-speech){
- --kc-mark:#dbd4c6;--kc-rim:#6e6a60;--kc-heading:#2b2926;--kc-paper:#191815;
- --kc-etch:radial-gradient(circle,#e6dbc175 1px,transparent 1.3px) center/5px 5px
+ --kc-mark:#d4d4d4;--kc-rim:#6a6a6a;--kc-heading:#2b2926;--kc-paper:#191815;
+ --kc-etch:radial-gradient(circle,#dadada75 1px,transparent 1.3px) center/5px 5px
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-store-plate-letter{
- --kc-mark:#ca7d82;--kc-rim:#674749;--kc-heading:#2b2022;--kc-paper:#1a1617;
- --kc-etch:radial-gradient(circle at 83% 52%,#ba6468 0 7px,#763442 8px 9px,transparent 10px),linear-gradient(143deg,transparent 63%,#97716d70 65% 66%,transparent 68%)
+ --kc-mark:#ffffff;--kc-rim:#4f4f4f;--kc-heading:#232323;--kc-paper:#1a1617;
+ --kc-etch:radial-gradient(circle at 83% 52%,#ffffff 0 7px,#464646 8px 9px,transparent 10px),linear-gradient(143deg,transparent 63%,#7a7a7a70 65% 66%,transparent 68%)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment):is(.komi-store-plate-terminal,.komi-store-plate-isekai){
- --kc-mark:#8fb8a4;--kc-rim:#435d55;--kc-heading:#1a2724;--kc-paper:#151b19;
- --kc-etch:repeating-linear-gradient(90deg,transparent 0 7px,#86adaa53 8px 9px),repeating-linear-gradient(0deg,transparent 0 7px,#698e8057 8px 9px)
+ --kc-mark:#acacac;--kc-rim:#565656;--kc-heading:#232323;--kc-paper:#151b19;
+ --kc-etch:repeating-linear-gradient(90deg,transparent 0 7px,#a3a3a353 8px 9px),repeating-linear-gradient(0deg,transparent 0 7px,#83838357 8px 9px)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment):is(.komi-store-plate-edge,.komi-store-plate-gradient,.komi-store-plate-subtitle){
- --kc-mark:#a4b0c3;--kc-rim:#606874;--kc-heading:#20242b;--kc-paper:#17191e;
- --kc-etch:linear-gradient(123deg,transparent 63%,#b4bfce94 64% 65%,transparent 66% 71%,#7588a076 72% 73%,transparent 74%)
+ --kc-mark:#b0b0b0;--kc-rim:#686868;--kc-heading:#242424;--kc-paper:#17191e;
+ --kc-etch:linear-gradient(123deg,transparent 63%,#bebebe94 64% 65%,transparent 66% 71%,#87878776 72% 73%,transparent 74%)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment).komi-store-plate-notebook{
- --kc-mark:#b39ab5;--kc-rim:#62516a;--kc-heading:#27232b;--kc-paper:#1b181e;
- --kc-etch:linear-gradient(90deg,transparent 50%,#c499b27d 51% 52%,transparent 54%),repeating-linear-gradient(0deg,transparent 0 7px,#a78fa457 8px 9px)
+ --kc-mark:#a4a4a4;--kc-rim:#585858;--kc-heading:#27232b;--kc-paper:#1b181e;
+ --kc-etch:linear-gradient(90deg,transparent 50%,#ffffff7d 51% 52%,transparent 54%),repeating-linear-gradient(0deg,transparent 0 7px,#97979757 8px 9px)
 }
 :is(.komi-written-comment,#watchModal #komiAnimeComments .komi-comment.komi-written-comment):is(.komi-store-plate-seigaiha,.komi-store-plate-rain,.komi-store-plate-window,.komi-store-plate-constellation){
- --kc-mark:#879baf;--kc-rim:#455868;--kc-heading:#202a35;--kc-paper:#161c23;
- --kc-etch:repeating-radial-gradient(ellipse at 68% 110%,transparent 0 6px,#9ab2cd4d 7px 8px,transparent 9px 13px)
+ --kc-mark:#999999;--kc-rim:#565656;--kc-heading:#292929;--kc-paper:#1b1b1b;
+ --kc-etch:repeating-radial-gradient(ellipse at 68% 110%,transparent 0 6px,#b0b0b04d 7px 8px,transparent 9px 13px)
 }
 
 /* A reaction has one identifiable mark. No shimmer or learned hover motion. */
 .komi-written-comment .komi-comment-fx-row{padding:0 11px 9px;margin:0;gap:5px}
 .komi-comment-v17-chip.komi-comment-fx-chip{
- --kc-react:#e7d197;--kc-react-paper:#211d16;--kc-react-ink:#372d1b;
+ --kc-react:#ffffff;--kc-react-paper:#1d1d1d;--kc-react-ink:#2d2d2d;
  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;isolation:isolate;
  flex:none;min-width:39px;min-height:28px;padding:4px 8px;border-radius:7px;
  background:var(--kc-react-paper)!important;border:1px solid #ffffff35!important;
@@ -113,10 +113,10 @@
 }
 button.komi-comment-v17-chip:hover:not(:disabled){background:var(--kc-react-ink)!important;border-color:var(--kc-react)!important}
 button.komi-comment-v17-chip:disabled{opacity:.65;cursor:wait}
-.komi-comment-v17-chip.komi-fx-commentfx-hype{--kc-react:#ffaf80;--kc-react-paper:#291b16;--kc-react-ink:#42291f;--kc-react-motion:komi-discussion-hype;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 1c2 6-3 7-2 11 1-3 4-3 5-7 4 4 5 7 5 10a9 9 0 1 1-18 0c0-3 2-6 4-8 0 3 1 4 2 4C9 7 12 6 13 1Zm0 12c-1 3-4 3-4 5a3 3 0 0 0 6 0c0-2-1-3-2-5Z' fill-rule='evenodd'/%3E%3C/svg%3E")}
-.komi-comment-v17-chip.komi-fx-commentfx-heart{--kc-react:#ffadb9;--kc-react-paper:#2b1b23;--kc-react-ink:#472935;--kc-react-motion:komi-discussion-heart;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5l-9 9Z'/%3E%3C/svg%3E")}
-.komi-comment-v17-chip.komi-fx-commentfx-sparkle{--kc-react:#ffe090;--kc-react-paper:#292318;--kc-react-ink:#40341d;--kc-react-motion:komi-discussion-spark;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m10 2 2.6 6.4L19 11l-6.4 2.6L10 20l-2.6-6.4L1 11l6.4-2.6L10 2Zm8 13 1.1 2.9L22 19l-2.9 1.1L18 23l-1.1-2.9L14 19l2.9-1.1L18 15Zm2-14 1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z'/%3E%3C/svg%3E")}
-.komi-comment-v17-chip.komi-fx-commentfx-twist{--kc-react:#c8b4f7;--kc-react-paper:#211b2c;--kc-react-ink:#38294c;--kc-react-motion:komi-discussion-twist;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 4C11-2 2 5 3 13c1 8 10 10 15 5 5-4 2-11-4-11-3-1-6 1-6 4s3 4 4 3c-3-1-2-4 0-4 3-1 5 2 4 4-2 4-7 4-9 1-3-5 0-11 5-12 3-1 6 0 8 1Z'/%3E%3C/svg%3E")}
+.komi-comment-v17-chip.komi-fx-commentfx-hype{--kc-react:#ffffff;--kc-react-paper:#1e1e1e;--kc-react-ink:#2e2e2e;--kc-react-motion:komi-discussion-hype;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 1c2 6-3 7-2 11 1-3 4-3 5-7 4 4 5 7 5 10a9 9 0 1 1-18 0c0-3 2-6 4-8 0 3 1 4 2 4C9 7 12 6 13 1Zm0 12c-1 3-4 3-4 5a3 3 0 0 0 6 0c0-2-1-3-2-5Z' fill-rule='evenodd'/%3E%3C/svg%3E")}
+.komi-comment-v17-chip.komi-fx-commentfx-heart{--kc-react:#ffffff;--kc-react-paper:#202020;--kc-react-ink:#323232;--kc-react-motion:komi-discussion-heart;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5l-9 9Z'/%3E%3C/svg%3E")}
+.komi-comment-v17-chip.komi-fx-commentfx-sparkle{--kc-react:#ffffff;--kc-react-paper:#232323;--kc-react-ink:#343434;--kc-react-motion:komi-discussion-spark;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m10 2 2.6 6.4L19 11l-6.4 2.6L10 20l-2.6-6.4L1 11l6.4-2.6L10 2Zm8 13 1.1 2.9L22 19l-2.9 1.1L18 23l-1.1-2.9L14 19l2.9-1.1L18 15Zm2-14 1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z'/%3E%3C/svg%3E")}
+.komi-comment-v17-chip.komi-fx-commentfx-twist{--kc-react:#c2c2c2;--kc-react-paper:#1f1f1f;--kc-react-ink:#313131;--kc-react-motion:komi-discussion-twist;--kc-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 4C11-2 2 5 3 13c1 8 10 10 15 5 5-4 2-11-4-11-3-1-6 1-6 4s3 4 4 3c-3-1-2-4 0-4 3-1 5 2 4 4-2 4-7 4-9 1-3-5 0-11 5-12 3-1 6 0 8 1Z'/%3E%3C/svg%3E")}
 .komi-react-glyph{width:16px;height:16px;display:inline-grid;place-items:center;flex:none;font-style:normal;position:relative}
 @supports (mask: url("") ){
  .komi-react-glyph{font-size:0;background:currentColor;mask:var(--kc-glyph) center/contain no-repeat}

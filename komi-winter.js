@@ -15,8 +15,8 @@
   const preferenceKey = 'komi-winter-snow';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width: 767px)');
-  let enabled = true;
-  try { enabled = localStorage.getItem(preferenceKey) !== 'off'; } catch {}
+  let enabled = false;
+  try { enabled = localStorage.getItem(preferenceKey) === 'on'; } catch {}
 
   function updateSnow() {
     const limited = reducedMotion.matches || window.KomiMobileMotion?.limited();

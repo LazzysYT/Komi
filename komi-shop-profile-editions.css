@@ -1,12 +1,12 @@
 /* Profile editions: color belongs to the cosmetic, not the shop interface. */
 
 /* Nicktype: retain readable solid text where text clipping is unavailable. */
-.komi-store-name-sunset-credits {color:#ffd3a9!important;letter-spacing:.04em;text-shadow:0 1px 8px #fa9d5a60}
-.komi-store-name-aurora-ink {color:#b1ffed!important;letter-spacing:.015em;text-shadow:0 1px 8px #a3a0ff68}
-.komi-store-name-blueprint {color:#b8ddff!important;letter-spacing:.035em;text-decoration:underline dotted #92c6ff;text-underline-offset:.26em}
-.komi-store-name-sakura-letter {color:#ffc5de!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.035em;text-shadow:0 1px 8px #ff8ebd5c}
-.komi-store-name-sunset-credits {--edition-nick-ink:linear-gradient(105deg,#ffc5a0 6%,#fff3d2 31%,#ffd18c 48%,#ffb899 68%,#ffe2ae 87%)}
-.komi-store-name-aurora-ink {--edition-nick-ink:linear-gradient(115deg,#9ffae7,#bae7ff 30%,#e2ceff 56%,#fff0fc 71%,#a7fee0)}
+.komi-store-name-sunset-credits {color:#ffffff!important;letter-spacing:.04em;text-shadow:0 1px 8px #ffffff60}
+.komi-store-name-aurora-ink {color:#eaeaea!important;letter-spacing:.015em;text-shadow:0 1px 8px #adadad68}
+.komi-store-name-blueprint {color:#d9d9d9!important;letter-spacing:.035em;text-decoration:underline dotted #c1c1c1;text-underline-offset:.26em}
+.komi-store-name-sakura-letter {color:#ffffff!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.035em;text-shadow:0 1px 8px #ffffff5c}
+.komi-store-name-sunset-credits {--edition-nick-ink:linear-gradient(105deg,#ffffff 6%,#ffffff 31%,#ffffff 48%,#ffffff 68%,#ffffff 87%)}
+.komi-store-name-aurora-ink {--edition-nick-ink:linear-gradient(115deg,#e2e2e2,#dfdfdf 30%,#d9d9d9 56%,#f5f5f5 71%,#e5e5e5)}
 @supports (background-clip:text) {
  :is(.komi-store-name-sunset-credits,.komi-store-name-aurora-ink) {
   background-image:var(--edition-nick-ink);
@@ -26,30 +26,30 @@
  position:relative;isolation:isolate;min-width:0;
 }
 .komi-store-plate-editor-note {
- color:#faede0!important;
+ color:#eeeeee!important;
  background:
-  linear-gradient(90deg,#a86d35 0 3px,transparent 3px),
-  radial-gradient(ellipse at 90% -25%,#5d3a2366,transparent 62%),
-  repeating-linear-gradient(0deg,#2d251f 0 16px,#48382c 16px 17px)!important;
- border:1px solid #a07a50!important;
+  linear-gradient(90deg,#747474 0 3px,transparent 3px),
+  radial-gradient(ellipse at 90% -25%,#3f3f3f66,transparent 62%),
+  repeating-linear-gradient(0deg,#262626 0 16px,#3a3a3a 16px 17px)!important;
+ border:1px solid #7e7e7e!important;
  border-radius:5px 14px 14px 5px!important;
 }
 .komi-store-plate-train-window {
- color:#e5f6ff!important;
+ color:#f3f3f3!important;
  background:
-  radial-gradient(ellipse at 95% 115%,#a9732d50,transparent 65%),
-  repeating-linear-gradient(112deg,transparent 0 16px,#87cae512 17px 18px,transparent 19px 31px),
-  linear-gradient(125deg,#111e30,#254558)!important;
- border:1px solid #76a7ba!important;
+  radial-gradient(ellipse at 95% 115%,#77777750,transparent 65%),
+  repeating-linear-gradient(112deg,transparent 0 16px,#bdbdbd12 17px 18px,transparent 19px 31px),
+  linear-gradient(125deg,#1d1d1d,#404040)!important;
+ border:1px solid #9e9e9e!important;
  border-radius:14px!important;
- box-shadow:inset 0 0 0 3px #10182270;
+ box-shadow:inset 0 0 0 3px #17171770;
 }
 .komi-store-plate-projection-booth {
- color:#ffe9ee!important;
+ color:#efefef!important;
  background:
-  radial-gradient(circle,#de8695 1.4px,transparent 1.7px) left 4px top 3px / 11px 5px repeat-x,
-  linear-gradient(145deg,#35202e,#211b24 75%)!important;
- border:1px solid #a65770!important;
+  radial-gradient(circle,#ffffff 1.4px,transparent 1.7px) left 4px top 3px / 11px 5px repeat-x,
+  linear-gradient(145deg,#272727,#211b24 75%)!important;
+ border:1px solid #6d6d6d!important;
  border-radius:9px!important;
  box-shadow:inset 0 0 0 5px #211b248a;
 }
@@ -59,20 +59,20 @@
 
 /* Match profile, fitting room and mini swatch progress indicators. */
 .komi-store-xp-projection-film {
- --edition-xp-track:#332720;
- --edition-xp-fill:repeating-linear-gradient(90deg,#ffcc80 0 8px,#7a4c26 8px 10px,#e5a65c 10px 14px,#332720 14px 16px);
- --edition-xp-edge:#795630;
+ --edition-xp-track:#292929;
+ --edition-xp-fill:repeating-linear-gradient(90deg,#ffffff 0 8px,#525252 8px 10px,#ffffff 10px 14px,#292929 14px 16px);
+ --edition-xp-edge:#595959;
 }
 .komi-store-xp-star-chart {
- --edition-xp-track:#272539;
- --edition-xp-fill:radial-gradient(circle,#faf0ff 1.4px,transparent 1.8px) center / 13px 7px repeat-x,
-  repeating-linear-gradient(90deg,#b390f4 0 12px,#463650 12px 13px);
- --edition-xp-edge:#7464a0;
+ --edition-xp-track:#282828;
+ --edition-xp-fill:radial-gradient(circle,#f4f4f4 1.4px,transparent 1.8px) center / 13px 7px repeat-x,
+  repeating-linear-gradient(90deg,#a5a5a5 0 12px,#3d3d3d 12px 13px);
+ --edition-xp-edge:#707070;
 }
 .komi-store-xp-rainfall-meter {
- --edition-xp-track:#12303b;
- --edition-xp-fill:repeating-linear-gradient(122deg,#aeefe8 0 4px,#67bfd9 4px 8px,#5d9bb7 8px 10px);
- --edition-xp-edge:#417b89;
+ --edition-xp-track:#2a2a2a;
+ --edition-xp-fill:repeating-linear-gradient(122deg,#dedede 0 4px,#adadad 4px 8px,#909090 8px 10px);
+ --edition-xp-edge:#6f6f6f;
 }
 :is(.komi-store-xp-projection-film,.komi-store-xp-star-chart,.komi-store-xp-rainfall-meter).komi-shop-xp-swatch,
 :is(.komi-store-xp-projection-film,.komi-store-xp-star-chart,.komi-store-xp-rainfall-meter) progress,
@@ -105,16 +105,16 @@
 
 /* Same three favorite titles, three different display cases. */
 .komi-store-showcase-manga-triptych {
- --edition-shelf-edge:#d1c9bc;--edition-shelf-fill:linear-gradient(135deg,#262526,#101113);
- --edition-poster-edge:#bbafa5;--edition-poster-fill:repeating-linear-gradient(135deg,#423e3d 0 2px,#2f2c2e 2px 4px);
+ --edition-shelf-edge:#c9c9c9;--edition-shelf-fill:linear-gradient(135deg,#262526,#101113);
+ --edition-poster-edge:#b1b1b1;--edition-poster-fill:repeating-linear-gradient(135deg,#423e3d 0 2px,#2f2c2e 2px 4px);
 }
 .komi-store-showcase-neon-marquee {
- --edition-shelf-edge:#bfa0fa;--edition-shelf-fill:radial-gradient(ellipse at 50% 0,#563576,#171427 75%);
- --edition-poster-edge:#8bded0;--edition-poster-fill:linear-gradient(145deg,#514278,#143f45);
+ --edition-shelf-edge:#b3b3b3;--edition-shelf-fill:radial-gradient(ellipse at 50% 0,#454545,#171717 75%);
+ --edition-poster-edge:#c8c8c8;--edition-poster-fill:linear-gradient(145deg,#4d4d4d,#353535);
 }
 .komi-store-showcase-library-shelf {
- --edition-shelf-edge:#af8154;--edition-shelf-fill:linear-gradient(0deg,#583422 0 9%,#231a18 10%,#3d2d27);
- --edition-poster-edge:#e1b57a;--edition-poster-fill:repeating-linear-gradient(90deg,#673f31 0 8px,#563125 8px 10px);
+ --edition-shelf-edge:#868686;--edition-shelf-fill:linear-gradient(0deg,#3a3a3a 0 9%,#1c1c1c 10%,#303030);
+ --edition-poster-edge:#ffffff;--edition-poster-fill:repeating-linear-gradient(90deg,#474747 0 8px,#383838 8px 10px);
 }
 :is(.komi-store-showcase-manga-triptych,.komi-store-showcase-neon-marquee,.komi-store-showcase-library-shelf) {
  border:1px solid var(--edition-shelf-edge);
@@ -134,10 +134,10 @@
 }
 .komi-store-showcase-manga-triptych :is(.komi-shop-favorite-list,.komi-cinema-poster) img {filter:grayscale(1) contrast(1.07)}
 .komi-store-showcase-neon-marquee :is(.komi-shop-favorite-list a,.komi-cinema-poster,i) {
- box-shadow:inset 0 0 14px #7fd6dc39,0 0 5px #a886dc70
+ box-shadow:inset 0 0 14px #c2c2c239,0 0 5px #99999970
 }
 .komi-store-showcase-library-shelf :is(.komi-shop-favorite-list a,.komi-cinema-poster,i) {
- box-shadow:inset 0 -4px #724734,0 2px #171013;border-radius:4px 7px 3px 3px
+ box-shadow:inset 0 -4px #4f4f4f,0 2px #171013;border-radius:4px 7px 3px 3px
 }
 :is(.komi-store-showcase-manga-triptych,.komi-store-showcase-neon-marquee,.komi-store-showcase-library-shelf) .komi-shop-favorite-list a:focus-visible {
  outline:2px solid #fff;outline-offset:2px
@@ -155,11 +155,11 @@
 /* A soft reflection on interaction, with no moving text or hit target. */
 .komi-store-plate-train-window::after {
  content:"";position:absolute;inset:2px;pointer-events:none;z-index:-1;border-radius:inherit;
- background:linear-gradient(112deg,transparent 35%,#b0eaff24,transparent 65%) 0 0/200% 100% no-repeat;opacity:0
+ background:linear-gradient(112deg,transparent 35%,#dfdfdf24,transparent 65%) 0 0/200% 100% no-repeat;opacity:0
 }
 /* Optional activity, still distinguishable with motion disabled. */
-.komi-fx-commentfx-sparkle {--edition-reaction:#ffdc91;color:#ffdc91!important;background:radial-gradient(ellipse,#68481a,#251e19)!important}
-.komi-fx-commentfx-twist {--edition-reaction:#e5c0ff;color:#e5c0ff!important;background:radial-gradient(ellipse,#4a366f,#231a39)!important}
+.komi-fx-commentfx-sparkle {--edition-reaction:#ffffff;color:#ffffff!important;background:radial-gradient(ellipse,#4a4a4a,#1f1f1f)!important}
+.komi-fx-commentfx-twist {--edition-reaction:#d1d1d1;color:#d1d1d1!important;background:radial-gradient(ellipse,#424242,#202020)!important}
 :is(.komi-fx-commentfx-sparkle,.komi-fx-commentfx-twist).komi-comment-fx-chip {
  border-color:var(--edition-reaction)
 }
@@ -167,11 +167,11 @@
  box-shadow:0 0 0 1px var(--edition-reaction)
 }
 @keyframes komi-edition-title-pan {0%,100%{background-position:8% 50%}50%{background-position:92% 50%}}
-@keyframes komi-edition-sakura-ink {0%,100%{text-shadow:0 1px 4px #ff8ebd60}50%{text-shadow:0 1px 9px #ff8ebd95}}
+@keyframes komi-edition-sakura-ink {0%,100%{text-shadow:0 1px 4px #ffffff60}50%{text-shadow:0 1px 9px #ffffff95}}
 @keyframes komi-edition-reaction-star {0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 @keyframes komi-edition-reaction-swirl {0%{transform:rotate(0)}100%{transform:rotate(1turn)}}
 @keyframes komi-edition-window-light {0%{opacity:0;background-position:0 0}50%{opacity:.9}100%{opacity:0;background-position:100% 0}}
-@keyframes komi-edition-chip-glow {0%,100%{box-shadow:0 0 0 1px var(--edition-reaction)}50%{box-shadow:0 0 0 1px var(--edition-reaction),0 0 10px #dbbefc70}}
+@keyframes komi-edition-chip-glow {0%,100%{box-shadow:0 0 0 1px var(--edition-reaction)}50%{box-shadow:0 0 0 1px var(--edition-reaction),0 0 10px #cdcdcd70}}
 @media(prefers-reduced-motion:no-preference) {
  :root:not([data-komi-cosmetic-intensity="off"]) .komi-store-name-sunset-credits {animation:komi-edition-title-pan calc(7s * var(--komi-wave-speed,1)) ease-in-out infinite}
  :root:not([data-komi-cosmetic-intensity="off"]) .komi-store-name-aurora-ink {animation:komi-edition-title-pan calc(9s * var(--komi-wave-speed,1)) ease-in-out infinite reverse}

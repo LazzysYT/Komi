@@ -301,9 +301,9 @@
 }
 #watchPartyModal .komi-party-sync-notice[data-mode="limited"],
 #watchPartyModal .komi-party-sync-notice[data-mode="missing"] {
-  border-color:#8b413d;
-  background:rgba(74,22,22,.3);
-  color:#ffcaca;
+  border-color:#525252;
+  background:rgba(34,34,34,.3);
+  color:#ffffff;
 }
 
 
