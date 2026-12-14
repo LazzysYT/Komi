@@ -323,6 +323,7 @@ body #mainContainer .komi-home-storefront #komiHomeFilters {
 body #mainContainer #komiHomeFilters :is(.komi-home-filter-bar,.komi-home-filter-scroll,.komi-home-filter-row,.komi-home-filter-pill,summary) {
   margin-block:0!important;padding-block:0!important;min-height:0!important;height:32px!important;
 }
+body #mainContainer #komiHomeFilters .komi-home-genre-options :is(.komi-home-filter-row,.komi-home-filter-pill) {height:auto!important;min-height:40px!important}
 body #mainContainer .komi-home-storefront .komi-home-updated {margin-block:0 22px!important;padding-block:0!important}
 body #mainContainer .komi-home-updated .komi-home-heading {margin-block:0 6px!important;padding-block:0!important;min-height:0!important}
 body #mainContainer .komi-home-updated .komi-home-heading h2 {font-size:23px!important}

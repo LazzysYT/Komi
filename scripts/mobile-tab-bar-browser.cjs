@@ -112,7 +112,7 @@ async function assertCanonicalRoute(page,pathname,view){
       await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await page.waitForFunction(()=>document.querySelector('.komi-hub-tools-panel').scrollTop>40);
       assert.equal(await page.evaluate(()=>scrollY),scrollBefore,'Swipe must scroll the menu, not the collection');
-      await menu.locator('.stream-settings summary').tap();
+      await menu.locator('.stream-settings summary').press('Enter');
       const sound=menu.locator('#komiSoundToggle');
       await sound.tap();
       assert.equal(await sound.getAttribute('aria-pressed'),'true');

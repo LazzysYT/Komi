@@ -71,7 +71,7 @@ const root=path.join(__dirname,'..');
     assert.equal(href.searchParams.get('genre'),await mood.getAttribute('data-komi-mood-genre'),
       'A native genre link must carry its chosen filter');
    }
-   assert.equal(await page.locator('#komiStaticMoodTitle').textContent(),'Жанры');
+   assert.equal(await page.locator('#komiStaticMoodTitle').textContent(),'Выбери настроение на вечер');
    assert.equal(await storefront.locator('select, .komi-catalog-tools, .komi-catalog-category-pills').count(),0);
    assert.equal(await page.locator('#komiHomeQuickFilters, #anime-grid').count(),0);
    const noJsLink=storefront.locator('footer a.komi-home-catalog-link');

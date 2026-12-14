@@ -423,7 +423,7 @@ async function checkNotifications(page) {
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
      const top=page.locator('.komi-journey-nav');
-     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки']);
+     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Коллекции']);
      assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
@@ -571,12 +571,12 @@ async function checkNotifications(page) {
      const desktop = document.querySelector('#komiSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
      desktop.click();
-     const muted = desktop.getAttribute('aria-pressed');
+     const enabledSound = desktop.getAttribute('aria-pressed');
      const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
      const stored = localStorage.getItem('komi.ui.sound.enabled');
      desktop.click();
      const restored = desktop.getAttribute('aria-pressed');
-     return {socials, initial, muted, soundButtons, stored, restored};
+     return {socials, initial, enabledSound, soundButtons, stored, restored};
    });
    await quickDialog.getByRole('button',{name:'Закрыть',exact:true}).click();
    assert.deepEqual(uiPolish.socials.map(x=>x.label), ['TikTok', 'Telegram']);
@@ -585,11 +585,11 @@ async function checkNotifications(page) {
    assert.ok(Math.abs(uiPolish.socials[1].top - uiPolish.socials[0].top) < 1 &&
              uiPolish.socials[1].left >= uiPolish.socials[0].right + 2,
              'Telegram and TikTok must share a row without overlap');
-   assert.equal(uiPolish.initial, 'true');
-   assert.equal(uiPolish.muted, 'false');
+   assert.equal(uiPolish.initial, 'false');
+   assert.equal(uiPolish.enabledSound, 'true');
    assert.equal(uiPolish.soundButtons, 1);
-   assert.equal(uiPolish.stored, 'off');
-   assert.equal(uiPolish.restored, 'true');
+   assert.equal(uiPolish.stored, 'on');
+   assert.equal(uiPolish.restored, 'false');
 
    if (width === 1440) {
      await quickTrigger.click();

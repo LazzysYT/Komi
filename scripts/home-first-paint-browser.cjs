@@ -466,7 +466,7 @@ const make=(id,year,score)=>({
     await page.keyboard.press('Tab');
     await heroDots.first().focus();
     assert.equal(await heroDots.first().evaluate(el=>el.matches(':focus-visible')),true);
-    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(250, 250, 250)');
+    assert.equal(await heroDots.first().evaluate(el=>getComputedStyle(el).outlineColor),'rgb(255, 255, 255)');
     await page.emulateMedia({reducedMotion:'no-preference'});
     await assertMarker(0);
     await page.evaluate(()=>document.documentElement.classList.remove('komi-winter'));
