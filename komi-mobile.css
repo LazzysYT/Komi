@@ -176,7 +176,7 @@ html[data-komi-motion="limited"] #mainContainer #heroSlider .hero-slide .komi-ho
   --layout-active: var(--komi-surface, #181820);
   --layout-ink: var(--komi-ink, #f4f4f6);
   --layout-muted: var(--komi-muted, #9ca3af);
-  --layout-label: #52525b;
+  --layout-label: var(--komi-caption, #96969F);
   --layout-nav-ink: var(--komi-muted, #909090);
   --layout-line: var(--komi-divider, rgb(255 255 255 / .07));
   --layout-popover-line: rgb(255 255 255 / .10);

@@ -8,7 +8,7 @@ const path=require('node:path');
 const {transformSync}=require('esbuild');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
-const names=['komi.production.css','app-main.js','komi-home-boot.js','komi-ads-loader.js','komi-watch-compact-v6.css','komi-hero-senku.css','komi-icon-rail.css','komi-pill-system.css','home-discovery.js','home-release-shelves.js','komi-home-seed.js','komi-living-profile.css','komi-shop-catalog.js','komi-shop-v3.js','komi-profile-extras-loader.js','komi-profile-extras.js','komi-profile-extras-catalog.js'];
+const names=['streaming.css','komi-collection.css','komi-shop-v5.css','komi-shop-v6-goods.css','profile-studio.css','komi-bottom-nav.css','komi.production.css','app-main.js','komi-home-boot.js','komi-ads-loader.js','komi-watch-compact-v6.css','komi-hero-senku.css','komi-icon-rail.css','komi-pill-system.css','home-discovery.js','home-release-shelves.js','komi-home-seed.js','komi-living-profile.css','komi-shop-catalog.js','komi-shop-v3.js','komi-profile-extras-loader.js','komi-profile-extras.js','komi-profile-extras-catalog.js'];
 const pending=[];
 async function build(){
 try {
@@ -35,7 +35,11 @@ try {
   const overrides=require('./build-override-css.cjs').readOverrides(root,startup.html);
   const overrideInput=path.join(root,overrides.name),overrideOutput=overrideInput+'.komi-min.tmp';
   pending.push({input:overrideInput,output:overrideOutput});
-  fs.writeFileSync(overrideOutput,overrides.css);
+  const compact=transformSync(overrides.css,{
+    loader:'css',minifyWhitespace:true,target:'esnext',charset:'utf8',legalComments:'inline'
+  }).code;
+  if(!compact.trim())throw Error('Empty component stylesheet');
+  fs.writeFileSync(overrideOutput,compact);
   const marker='<meta name="komi-turnstile-sitekey" content="">';
   if(overrides.html.split(marker).length!==2)throw Error('Missing or duplicate Turnstile configuration');
   const feedEnabled=process.env.KOMI_HOME_FEED_ENABLED==='1';

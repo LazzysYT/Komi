@@ -5,7 +5,7 @@ on:
     paths:
       - 'index.html'
       - '*.js'
-      - '*.css'
+      - '**/*.css'
       - 'scripts/minify-static.cjs'
       - 'scripts/build-first-paint.cjs'
       - 'scripts/build-startup.cjs'
@@ -16,6 +16,9 @@ on:
       - 'api/_seo.js'
       - 'vercel.json'
       - '.github/workflows/komi-v8-lighthouse.yml'
+  push:
+    branches: [main]
+    paths: ['**/*.css', 'index.html', 'scripts/*css.cjs', 'scripts/minify-static.cjs']
   workflow_dispatch:
 permissions:
   contents: read

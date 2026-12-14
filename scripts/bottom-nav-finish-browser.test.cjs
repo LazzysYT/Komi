@@ -24,11 +24,11 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    assert.equal(await nav.count(),1);
    const controls=nav.locator(':scope > :is(a,button)');
    assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label'))),
-    width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party']);
+    width<768?['Главная','Каталог','Списки','Коллекции','Профиль']:['Главная','Каталог','Мои списки','Коллекции','Watch Party']);
    assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
    assert.deepEqual(await p.locator('#komiMasthead').evaluate(el=>{
     const css=getComputedStyle(el,'::before');return [css.backgroundColor,css.borderBottomColor,css.backdropFilter];
-   }),['rgba(11, 11, 16, 0.9)','rgba(255, 255, 255, 0.07)','blur(12px)']);
+   }),['rgba(11, 11, 16, 0.9)','rgba(255, 255, 255, 0.08)','blur(12px)']);
    // Only one primary navigation is exposed at a time. Secondary routes
    // are in the account dialog rather than a second primary drawer.
    assert.equal(await p.locator('#komiLayoutMenu').isVisible(),false);
@@ -48,7 +48,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     await p.keyboard.press(key);
     await search.waitFor();
     assert.equal(await p.evaluate(()=>document.activeElement.id),'searchInput');
-    assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
+    assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
     await p.keyboard.press('Escape');
     await search.waitFor({state:'hidden'});
    }
@@ -56,7 +56,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    if(width<768){
     const home=nav.getByRole('link',{name:'Главная'});
     assert.deepEqual(await home.evaluate(el=>[getComputedStyle(el,'::before').height,
-      getComputedStyle(el.querySelector('svg')).color]),['2px','rgb(244, 244, 246)']);
+      getComputedStyle(el.querySelector('svg')).color]),['2px','rgb(255, 255, 255)']);
     assert.ok((await nav.boundingBox()).y>800);
     await nav.getByRole('button',{name:'Профиль',exact:true}).tap();
     await p.locator('#authModal.active').waitFor();
