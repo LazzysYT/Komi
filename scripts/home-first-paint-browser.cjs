@@ -164,7 +164,7 @@ const make=(id,year,score)=>({
         assert.ok(footer.visible&&footer.height>0,label+': the native public footer must remain available');
         assert.ok(footer.top>=footer.viewport-1,
           label+': public footer must stay below the first '+viewport.width+'px viewport while app-main is held');
-        assert.deepEqual(footer.links,['/','/catalog','/schedule','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi']);
+        assert.deepEqual(footer.links,['/','/catalog','/schedule','/#mine','/collection','/shop','/premium.html','/about','/contacts','/partners','/security','/copyright','https://t.me/+X9yUQPEBldo2MzNi','https://www.tiktok.com/@komi_animeofficial']);
       }
     }finally{await page.setViewportSize(original);}
   };

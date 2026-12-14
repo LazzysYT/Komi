@@ -1743,8 +1743,8 @@ body:has(#mainAppLayoutContainer > #watchModal.komi-watch-page.active) .komi-win
 }
 #watchModal.komi-watch-page #watchModalContent .komi-watch-stage.komi-cinema-v7 {
   --komi-watch-gap: clamp(14px, 1.7vw, 30px);
-  /* Give the player all remaining width. The mobile rule stacks the rail. */
-  grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 340px) !important;
+  /* Reserve room for the heading and controls below a 16:9 player. */
+  grid-template-columns: minmax(0, min(calc(100% - clamp(280px, 24vw, 340px) - var(--komi-watch-gap)), max(25rem, calc((100dvh - 310px) * 16 / 9)))) clamp(280px, 24vw, 340px) !important;
   column-gap: var(--komi-watch-gap) !important;
   grid-template-rows: auto auto auto auto !important;
   justify-content: center;

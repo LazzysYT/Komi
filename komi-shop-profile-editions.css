@@ -1,12 +1,12 @@
 /* Profile editions: color belongs to the cosmetic, not the shop interface. */
 
 /* Nicktype: retain readable solid text where text clipping is unavailable. */
-.komi-store-name-sunset-credits {color:#ffffff!important;letter-spacing:.04em;text-shadow:0 1px 8px #ffffff60}
-.komi-store-name-aurora-ink {color:#eaeaea!important;letter-spacing:.015em;text-shadow:0 1px 8px #adadad68}
-.komi-store-name-blueprint {color:#d9d9d9!important;letter-spacing:.035em;text-decoration:underline dotted #c1c1c1;text-underline-offset:.26em}
-.komi-store-name-sakura-letter {color:#ffffff!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.035em;text-shadow:0 1px 8px #ffffff5c}
-.komi-store-name-sunset-credits {--edition-nick-ink:linear-gradient(105deg,#ffffff 6%,#ffffff 31%,#ffffff 48%,#ffffff 68%,#ffffff 87%)}
-.komi-store-name-aurora-ink {--edition-nick-ink:linear-gradient(115deg,#e2e2e2,#dfdfdf 30%,#d9d9d9 56%,#f5f5f5 71%,#e5e5e5)}
+.komi-store-name-sunset-credits {color:#ffd3a9!important;letter-spacing:.04em;text-shadow:0 1px 8px #fa9d5a60}
+.komi-store-name-aurora-ink {color:#b1ffed!important;letter-spacing:.015em;text-shadow:0 1px 8px #a3a0ff68}
+.komi-store-name-blueprint {color:#b8ddff!important;letter-spacing:.035em;text-decoration:underline dotted #92c6ff;text-underline-offset:.26em}
+.komi-store-name-sakura-letter {color:#ffc5de!important;font-family:Georgia,serif!important;font-style:italic;letter-spacing:.035em;text-shadow:0 1px 8px #ff8ebd5c}
+.komi-store-name-sunset-credits {--edition-nick-ink:linear-gradient(105deg,#ffc5a0 6%,#fff3d2 31%,#ffd18c 48%,#ffb899 68%,#ffe2ae 87%)}
+.komi-store-name-aurora-ink {--edition-nick-ink:linear-gradient(115deg,#9ffae7,#bae7ff 30%,#e2ceff 56%,#fff0fc 71%,#a7fee0)}
 @supports (background-clip:text) {
  :is(.komi-store-name-sunset-credits,.komi-store-name-aurora-ink) {
   background-image:var(--edition-nick-ink);

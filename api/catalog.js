@@ -167,8 +167,17 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
       '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
   }
-  if (lead) page = page.replace('<head>', '<head><link rel="preload" as="image" href="' +
-    html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
+  if (lead) {
+    // Discover both above-fold images before the inline critical stylesheet.
+    // The lead alone uses the priority cache and a high scheduling hint.
+    const covers = rows.slice(0,EAGER_POSTER_WINDOW)
+      .map(row=>homePosterSource(row.data, {catalog:true}).preferred).filter(isExternalPoster);
+    const preload = (url,priority) => '<link rel="preload" as="image" href="' + html(url) +
+      '"' + (priority ? ' fetchpriority="high"' : '') + ' referrerpolicy="no-referrer">';
+    const second = covers[1];
+    page = page.replace('<head>', () => '<head>' + preload(lead,true) +
+      (second && second!==lead ? preload(second,false) : ''));
+  }
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);

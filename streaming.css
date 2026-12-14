@@ -222,7 +222,7 @@ body #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-a
 }
 body #mainContainer .komi-poster-card .komi-poster-actions svg {width:19px!important;height:19px!important;display:block!important}
 body #mainContainer .komi-poster-card .komi-poster-actions .komi-catalog-watch span {display:none!important}
-body #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-actions .stream-more {position:absolute!important;inset:auto 6px 8px auto!important}
+body #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-actions .stream-more {position:absolute!important;z-index:5;inset:auto 6px 8px auto!important}
 @media(hover:hover) and (pointer:fine){
   body #mainContainer .komi-poster-card:not([data-komi-saved-card]) .komi-poster-actions button.stream-more {display:none!important}
 }
@@ -387,10 +387,10 @@ body #mainContainer .stream-resume-item .stream-dismiss {position:absolute!impor
   body #mainContainer #heroSlider .hero-slide .komi-hub-title-text {font-size:clamp(24px,7vw,30px)!important}
   body #mainContainer #heroSlider .hero-slide .hero-buttons {display:flex!important;gap:4px!important}
   @media(max-width:359px) {
-    body #mainContainer #heroSlider .hero-slide .hero-buttons .komi-hub-play svg {display:none}
+    body #mainContainer #heroSlider .hero-slide .hero-buttons .komi-hub-play svg {display:none!important}
   }
   body #mainContainer #heroSlider .hero-buttons .stream-plan {width:42px!important;height:42px!important;flex-basis:42px!important}
-  body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info) {padding-inline:10px!important;font-size:13px!important}
+  body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info) {padding-inline:clamp(5px,calc(15vw - 43px),10px)!important;font-size:13px!important}
   body #mainContainer .komi-home-updated .komi-home-heading {gap:5px!important}
   body #mainContainer .komi-home-updated .komi-home-heading h2 {font-size:20px!important}
   body #mainContainer .komi-home-updated .komi-home-release-actions {justify-content:flex-start!important;gap:15px!important}
