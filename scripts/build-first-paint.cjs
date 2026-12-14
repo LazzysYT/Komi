@@ -72,7 +72,12 @@ function trimInitialSelectors(root) {
 function makeCritical(css,postcss){
   const root=postcss.parse(css);
   trimInitialSelectors(root);
-  root.walkRules(rule=>{if(isFeatureRule(rule))rule.remove();});
+  root.walkRules(rule=>{
+    if(isFeatureRule(rule)) return rule.remove();
+    // The catalog gets its own critical sheet. Keep all shared poster and
+    // toolbar styles, deferring only descendants of its results grid.
+    if(rule.selectors.every(s=>/#komiCatalogGrid\b|#catalog\.komi-catalog-v6\s/.test(s) && !/:(?:not|has|is|where)\(/.test(s)) && !keepsHiddenState(rule)) rule.remove();
+  });
   // Do not remove at-rules: layer ordering and declarations must survive.
   return root.toString();
 }
