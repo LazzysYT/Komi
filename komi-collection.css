@@ -1030,7 +1030,7 @@
 
 /* Pick-and-keep and the layered card inspector are scoped to the collection. */
 .kc-page,.kc-hero-view{
- --kc-collection-bg:#09090d;--kc-collection-surface:#151515;
+ --kc-collection-bg:var(--komi-bg);--kc-collection-surface:var(--komi-card);
  --kc-collection-violet:#717171;--kc-collection-highlight:#ffffff;
  --kc-collection-display:Montserrat,Inter,sans-serif
 }
@@ -1206,7 +1206,7 @@
 }
 @media (max-width:450px){
  .kc-page .kc-tabs{display:grid;grid-template-columns:.85fr 1fr 1.15fr}
- .kc-page .kc-tabs button{padding-inline:4px;font-size:11px;line-height:1.18}
+ .kc-page .kc-tabs button{padding-inline:4px;font-size:13px;line-height:1.18}
 }
 @media (prefers-reduced-motion:reduce){
  .kc-inspect-frame,.kc-inspect-frame>div{transform:none}

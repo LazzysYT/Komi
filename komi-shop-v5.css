@@ -1,7 +1,7 @@
 /* Shop studio: one layout owner, shared monochrome tokens, real cosmetic previews. */
 #shop.komi-shop-studio{
  --shop-bg:var(--komi-bg);--shop-card:var(--komi-card);--shop-raised:var(--komi-panel);--shop-active:var(--komi-hover);--shop-fg:var(--komi-ink);--shop-muted:var(--komi-muted);--shop-line:var(--komi-divider);--shop-scroll:#636363;
- box-sizing:border-box;min-width:0;width:100%;max-width:1680px;margin:0 auto;background:var(--shop-bg);color:var(--shop-fg);padding:24px clamp(16px,2.1vw,36px) 100px;font:400 16px/1.5 Inter,Manrope,system-ui,sans-serif;
+ box-sizing:border-box;min-width:0;width:100%;max-width:1680px;margin:0 auto;background:var(--shop-bg);color:var(--shop-fg);padding:16px clamp(16px,2.1vw,32px) 100px;font:400 16px/1.5 Inter,Manrope,system-ui,sans-serif;
 }
 #shop.komi-shop-studio *,#shop.komi-shop-studio *::before,#shop.komi-shop-studio *::after{box-sizing:border-box}
 #shop.komi-shop-studio [hidden]{display:none!important}
@@ -423,7 +423,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 }
 
 /* Shop cards r3. Presentation only; cosmetics keep their own colors and styles. */
-#shop.komi-shop-studio .sv3-item{border-radius:16px;padding:10px;background:var(--shop-card);gap:0;min-width:0}
+#shop.komi-shop-studio .sv3-item{border-radius:var(--komi-radius-card);padding:12px;background:var(--shop-card);gap:0;min-width:0}
 #shop.komi-shop-studio .sv3-item:hover{background:var(--shop-raised);border-color:#ffffff38}
 #shop.komi-shop-studio .sv3-item-badges{justify-content:flex-end;top:17px;left:17px;right:17px;z-index:2}
 #shop.komi-shop-studio .sv3-item-scene{height:174px;min-height:174px;padding:27px 10px 40px;background:#1C1C21;border-radius:14px}
@@ -474,7 +474,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 @media(min-width:1360px){#shop.komi-shop-studio .sv3-product-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:980px){#shop.komi-shop-studio .sv3-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#shop.komi-shop-studio .sv7-collection-rail{grid-template-columns:repeat(2,minmax(0,1fr))}#shop.komi-shop-studio .sv3-fitting:not(.has-content){display:none!important}}
 @media(max-width:767px){
- #shop.komi-shop-studio .sv3-item{padding:7px;border-radius:15px}
+ #shop.komi-shop-studio .sv3-item{padding:8px;border-radius:12px}
  #shop.komi-shop-studio .sv3-item-scene{height:140px;min-height:140px;padding:24px 7px 35px;border-radius:12px}
  #shop.komi-shop-studio .sv3-item-scene :is(.komi-coin-frame,.sv3-shape){height:62px!important;width:62px!important;max-width:62px;max-height:62px}
  #shop.komi-shop-studio .sv3-item-badges{top:12px;left:12px;right:12px}
@@ -624,7 +624,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 #shop.komi-shop-studio .sv3-item:has([data-komi-title-id="title_anya_signal"]) .sv9-plate{background:radial-gradient(ellipse at center,#373737,#1d1720 78%)}
 
 /* Fitting refresh: product-first tools; colour belongs to the object on display. */
-#mainContainer > #shop.komi-shop-studio > header.sv3-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(170px,260px);gap:9px;margin-bottom:12px!important}
+#mainContainer > #shop.komi-shop-studio > header.sv3-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(170px,260px);gap:12px;margin-bottom:16px!important}
 #shop.komi-shop-studio .sv3-heading{display:flex;align-items:center;gap:10px}
 #shop.komi-shop-studio .sv3-heading>svg{flex:none;color:#ededed}
 #shop.komi-shop-studio .sv3-topbar .sv7-search{min-height:44px;padding-inline:11px;border-radius:12px}
@@ -757,7 +757,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
  #shop.komi-shop-studio .sv3-item-copy{padding-inline:8px}
  #shop.komi-shop-studio .sv3-item-actions{margin-inline:6px}
  #shop.komi-shop-studio .sv3-item-actions:has(.komi-shop-gift-button){position:static;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:4px}
- #shop.komi-shop-studio .sv3-item-actions .komi-shop-gift-button{position:absolute;z-index:3;inset:7px 7px auto auto;width:38px;height:38px;min-height:38px}
+ #shop.komi-shop-studio .sv3-item-actions .komi-shop-gift-button{position:absolute;z-index:3;inset:7px 7px auto auto;width:44px;height:44px;min-height:44px}
  #shop.komi-shop-studio .sv3-item:has(.komi-shop-gift-button) .sv3-owned{inset-block-start:41px}
  #shop.komi-shop-studio .sv3-item-actions :is(.sv15-preview-button,.sv3-primary-buy){padding-inline:3px;min-height:44px}
  #shop.komi-shop-studio .sv15-preview-button svg{display:none}
