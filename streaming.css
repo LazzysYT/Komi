@@ -67,7 +67,6 @@ html body.komi-media-hub,body.komi-media-hub #mainContainer,.komi-media-hub #mai
 body.komi-media-hub #komiMasthead {
   background:rgba(9,9,13,.93)!important;backdrop-filter:blur(12px);border-bottom:var(--stream-line)!important;
 }
-body #komiMasthead #komiHeaderAniCoin {display:none!important}
 body #komiMasthead .komi-journey-nav {
   display:flex!important;flex-flow:row nowrap!important;gap:3px!important;
   width:auto!important;min-width:0!important;background:none!important;border:none!important;box-shadow:none!important;
@@ -87,11 +86,11 @@ body #komiMasthead #komiSearchTrigger {background:var(--stream-panel)!important;
   body #komiMasthead :is(.komi-masthead-start,.komi-top-account) {flex:0 0 auto!important;width:auto!important;min-width:0!important}
   body #komiMasthead .komi-journey-nav > :is(a,button) span {display:inline!important}
 }
-@media(min-width:1250px){
+@media(min-width:1440px){
   body #komiMasthead #komiSearchTrigger {width:308px!important;max-width:none!important;gap:7px!important}
   body #komiMasthead #komiSearchTrigger .komi-top-search-label {display:block!important;color:var(--stream-muted)!important;font-weight:500!important}
 }
-@media(min-width:768px) and (max-width:1249px){
+@media(min-width:768px) and (max-width:1439px){
   body #komiMasthead #komiSearchTrigger {width:38px!important}
   body #komiMasthead #komiSearchTrigger :is(span,kbd),body #komiMasthead #komiJourneyAccount span {display:none!important}
   body #komiMasthead .komi-journey-nav > :is(a,button) {padding:0 clamp(4px,1vw,10px)!important;font-size:13px!important}
@@ -109,7 +108,7 @@ body #komiMasthead #komiSearchTrigger {background:var(--stream-panel)!important;
 }
 @media(min-width:768px) {
   body #mainContainer .komi-home-hero #heroSlider {
-    height:clamp(480px,56vh,580px)!important;min-height:0!important;
+    height:var(--home-feature-height,clamp(456px,62svh,672px))!important;min-height:0!important;
   }
   body #mainContainer .komi-home-hero #heroSlider .hero-slide {
     padding-top:54px!important;padding-bottom:78px!important;
@@ -117,7 +116,7 @@ body #komiMasthead #komiSearchTrigger {background:var(--stream-panel)!important;
 }
 @media(max-width:767px) {
   body #mainContainer .komi-home-hero #heroSlider {
-    height:clamp(295px,36.75svh,450px)!important;min-height:0!important;
+    height:clamp(348px,45svh,420px)!important;min-height:0!important;
   }
 }
 body #mainContainer .komi-home-storefront > .komi-home-hero {
@@ -397,7 +396,7 @@ body #mainContainer .stream-resume-item .stream-dismiss {position:absolute!impor
   #komiStatusFeedback {inset:auto 14px calc(78px + env(safe-area-inset-bottom)) auto}
   body #mainContainer #heroSlider .hero-slide {padding-block:36px 18px!important}
   body #mainContainer #heroSlider .komi-hub-carousel-controls {top:8px!important;bottom:auto!important}
-  body #mainContainer #heroSlider .hero-slide .komi-hub-title-text {font-size:clamp(21px,6vw,28px)!important}
+  body #mainContainer #heroSlider .hero-slide .komi-hub-title-text {font-size:clamp(24px,7vw,30px)!important}
   body #mainContainer #heroSlider .hero-slide .hero-buttons {display:flex!important;gap:7px!important}
   body #mainContainer #heroSlider .hero-buttons .stream-plan {width:42px!important;height:42px!important;flex-basis:42px!important}
   body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info) {padding-inline:10px!important;font-size:13px!important}

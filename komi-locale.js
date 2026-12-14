@@ -114,7 +114,7 @@
           button.lang=code;
           button.dataset.lang=code;
           button.textContent=code==='uk'?'UA':'RU';
-          button.setAttribute('aria-label',code==='uk'?'Українська':'Русский');
+          button.setAttribute('aria-label',code==='uk'?'UA · Українська':'RU · Русский');
           button.addEventListener('click',()=>setLanguage(code));
           group.append(button);
         }

@@ -65,11 +65,15 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     await p.locator('#komiJourneyAccount').tap();
     const account=p.locator('#komiQuickAccess[open]');
     assert.equal(await account.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible(),true);
-    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(12, 12, 16, 0.9)');
-    await account.locator('#komiSoundToggle').click();
-    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'off');
-    await account.locator('#komiSoundToggle').click();
-    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'on');
+    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
+    await account.locator('.stream-settings summary').click();
+    const sound=account.locator('#komiSoundToggle');
+    assert.equal(await sound.getAttribute('aria-pressed'),'false');
+    for(const value of ['on','off']){
+     await sound.click();
+     assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),value);
+     assert.equal(await sound.getAttribute('aria-pressed'),String(value==='on'));
+    }
     await p.keyboard.press('Escape');
     await account.waitFor({state:'hidden'});
    }
