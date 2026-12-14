@@ -194,7 +194,7 @@
     function posterEpisodeLabel(data, id, type = titleTypeLabel(data)) {
         if (type === 'Фильм') return type;
         const counts = episodeInventory(data,id);
-        if (isQuarantinedCvhAnime(id) && !counts.mainCount) return '';
+        if (isQuarantinedCvhAnime(id) && !counts.mainCount) return announcedRelease(data,titleReleaseYear(data)) ? 'Анонс' : '';
         const positive = value => (typeof value === 'number' || typeof value === 'string') &&
             /^[1-9]\d{0,4}$/.test(String(value)) ? Number(value) : 0;
         const latest = [data?.lastEpisodeNumber,data?.last_episode_number,data?.lastEpisode]
@@ -204,6 +204,7 @@
         const total = positive(data?.totalEpisodes ?? data?.episodes);
         if (aired) return aired <= total ? aired + ' / ' + total : 'Серия ' + aired;
         if (counts.mainCount) return counts.mainCount + ' сер.';
+        if (announcedRelease(data,titleReleaseYear(data))) return 'Анонс';
         return type === 'Сериал' ? 'TV' : ['OVA','ONA','Special'].includes(type) ? type : '';
     }
     function episodeCardLabel({mainCount, extraCount}, isMovie = false) {

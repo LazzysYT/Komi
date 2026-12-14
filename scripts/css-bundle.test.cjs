@@ -10,7 +10,7 @@ test('generated bundle leads the explicit, versioned mobile override cascade',()
   const head=fs.readFileSync(path.join(root,'index.html'),'utf8').split('</head>')[0];
   const local=[...head.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="(\/[^"]+)"/g)]
     .map(match=>match[1].split('?')[0]);
-  const expected=['/komi.production.css','/komi-pill-system.css'];
+  const expected=['/streaming.css','/komi.production.css','/komi-pill-system.css'];
   if (head.includes('href="/komi-icon-rail.css')) expected.push('/komi-icon-rail.css');
    expected.push('/komi-collection.css','/komi-shop-v5.css','/komi-living-profile.css','/komi-shop-v6-goods.css','/komi-shop-profile-editions.css');
   expected.push('/button-animations.css','/komi-genre-moods.css','/komi-watch-shared-cards.css','/komi-watch-compact-v6.css','/komi-hero-senku.css','/profile-studio.css','/komi-profile-display-v17.css','/komi-comment-design-v17.css','/public-info.css','/komi-guest-audit.css','/komi-party-menu.css','/komi-browse.css','/home-cinema.css','/komi-journey.css','/komi-collect-motion.css','/komi-mobile.css','/friends-obsidian.css','/player-profile-obsidian.css','/party-obsidian.css','/cards-obsidian.css','/komi-catalog-surfaces.css','/komi-bottom-nav.css');

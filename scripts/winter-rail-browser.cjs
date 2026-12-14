@@ -70,6 +70,7 @@ function routeOffline(route) {
       const friendsButton = page.getByRole('button', { name: 'Люди и друзья', exact: true });
       await menuTrigger.click();
       await jump.waitFor();
+      await page.locator('#komiQuickAccess .stream-settings summary').click();
       const snowToggle = page.getByRole('button', {name:'Снегопад'});
       const flakes = snow.locator('.komi-winter-flake');
       if (width === 320) {

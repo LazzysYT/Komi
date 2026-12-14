@@ -171,5 +171,5 @@ test('home calendar defaults to the nearest nonempty local day and preserves exp
  assert.doesNotMatch(all,/Outside the week/);
  const notice=releases.renderUpcoming({...base,animeList:[base.animeList[2]]});
  assert.equal(notice,'');
- assert.equal(releases.renderUpcoming({...base,animeList:[],scheduleError:true}),'');
+ assert.match(releases.renderUpcoming({...base,animeList:[],scheduleError:true}),/Обновить расписание/);
 });

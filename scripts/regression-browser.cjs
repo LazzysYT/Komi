@@ -347,7 +347,7 @@ async function checkNotifications(page) {
      render();
    });
    const homeMoods=page.locator('.komi-home-storefront .komi-home-genres-section a.komi-home-filter-pill');
-   assert.equal(await homeMoods.count(),8,'Home must render all eight mood links');
+   assert.equal(await homeMoods.count(),10,'Home must render all ten mood links');
    assert.equal(await homeMoods.evaluateAll(nodes=>nodes.every(node=>node.tagName==='A')),true,
      'Genre navigation must use keyboard-accessible native links');
    assert.equal(await page.locator('.komi-home-storefront .komi-catalog-tools, #komiHomeQuickFilters, #komiCatalogGrid').count(),0,
@@ -393,6 +393,7 @@ async function checkNotifications(page) {
      const field=el.getBoundingClientRect(), glass=wrapper.getBoundingClientRect(), left=icon.getBoundingClientRect(), right=clear.getBoundingClientRect();
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
+       fieldStyle:[style.borderTopWidth,style.outlineStyle,style.boxShadow,style.backgroundColor],
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
        focused:document.activeElement===el && (shell.outlineStyle==='solid' && parseFloat(shell.outlineWidth)>=2 || shell.borderTopColor==='rgb(245, 245, 245)'),
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,

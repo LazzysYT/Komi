@@ -164,7 +164,7 @@ const make=(id,year,score)=>({
         assert.ok(footer.visible&&footer.height>0,label+': the native public footer must remain available');
         assert.ok(footer.top>=footer.viewport-1,
           label+': public footer must stay below the first '+viewport.width+'px viewport while app-main is held');
-        assert.deepEqual(footer.links,['/','/catalog','/schedule','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi']);
+        assert.deepEqual(footer.links,['/','/catalog','/schedule','/#mine','/collection','/shop','/premium.html','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi']);
       }
     }finally{await page.setViewportSize(original);}
   };
@@ -295,10 +295,10 @@ const make=(id,year,score)=>({
     const release=page.locator('.komi-home-updated:not([data-komi-fresh-placeholder])');
     await release.waitFor();
     await assertColorArtwork(release.locator('.komi-home-release-poster').first(),'Fresh release poster');
-    const liveRailHeight=await release.locator('.komi-home-release-rail').evaluate(n=>n.getBoundingClientRect().height);
+    const liveRailHeight=await release.locator('#home-recent-rail').evaluate(n=>n.getBoundingClientRect().height);
     assert.ok(Math.abs(liveRailHeight-reservedRailHeight)<=2,JSON.stringify({reservedRailHeight,liveRailHeight}));
-    assert.equal(await release.locator('.komi-home-release-card').first().getAttribute('href'),'/anime/49');
-    assert.equal(await release.locator('.komi-release-watch').first().getAttribute('href'),'/anime/49?season=2&episode=7#player');
+    assert.equal(await release.locator('a.komi-discovery-card').first().getAttribute('href'),'/anime/49');
+    assert.equal(await release.locator('[data-stream-episode-href]').first().getAttribute('data-stream-episode-href'),'/anime/49?season=2&episode=7#player');
     assert.equal(await release.evaluate(node=>getComputedStyle(node).contentVisibility),'visible');
     assert.deepEqual(await page.locator('.komi-home-storefront').evaluate(home=>{
       const kinds=['komi-home-hero','komi-home-continue','komi-home-updated','komi-home-winter',

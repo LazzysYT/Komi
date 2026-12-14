@@ -36,7 +36,7 @@ const UID='00000000-0000-4000-8000-000000000001';
     komiEpisodeProgress={};
     komiResumeReadyUid=uid;
     render();
-    const landmarks=()=>['.komi-home-genres-section','.komi-home-popular'].map(selector=>
+    const landmarks=()=>['.komi-home-hero','.komi-home-genres-section'].map(selector=>
       document.querySelector(selector)?.getBoundingClientRect().top ?? null);
     const before=landmarks();
     komiEpisodeProgress=Object.fromEntries(full.map(a=>[
@@ -54,9 +54,9 @@ const UID='00000000-0000-4000-8000-000000000001';
   assert.equal(await shelf.locator('.komi-journey-resume-card').count(),6);
   const positions=await shelf.evaluate(node=>({
     top:node.getBoundingClientRect().top, viewport:innerHeight,
-    afterPublic:!!(document.querySelector('.komi-home-popular')?.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
+    afterPublic:!!(document.querySelector('.komi-home-genres-section')?.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
   }));
-  assert.ok(positions.afterPublic && positions.top>=positions.viewport,JSON.stringify(positions));
+  assert.ok(positions.afterPublic && positions.top>movement.after[1] && positions.top<positions.viewport,JSON.stringify(positions));
   const readProgress=()=>page.evaluate(()=>window.KomiHomeDiscovery.recentProgress({
     currentUser,progress:komiEpisodeProgress,resumePreview:komiResumePreview,
     resumeReady:komiHomeCatalogReady&&komiResumeReadyUid===currentUser.authUserId
@@ -67,24 +67,25 @@ const UID='00000000-0000-4000-8000-000000000001';
     'Saved episode 6','Saved episode 5','Saved episode 4',
     'Saved episode 3','Saved episode 2','Saved episode 1'
   ]);
-  const widget=page.locator('#komiHomeHeroResume');
-  assert.equal(await widget.isVisible(),false,'No private Hero card on mobile');
+  const heroResume=page.locator('#komiHomeHeroResume');
+  const widget=shelf.locator('.komi-journey-resume-card').first();
+  assert.equal(await heroResume.isVisible(),false,'No private Hero card on mobile');
   await page.evaluate(()=>{window.fixtureActiveHeroImage=document.querySelector('#heroSlider .hero-slide.active img');});
   await page.setViewportSize({width:1440,height:900});
   await widget.getByText('Saved episode 6').waitFor();
   assert.equal(await widget.locator('progress').getAttribute('value'),'24');
-  assert.equal(await widget.getByRole('button').getAttribute('data-komi-onclick'),"resumeKomiAnime('6')");
+  assert.equal(await widget.getAttribute('data-komi-onclick'),"resumeKomiAnime('6')");
   assert.equal(await page.evaluate(()=>window.fixtureActiveHeroImage === document.querySelector('#heroSlider .hero-slide.active img')),
-    true,'Revealing the Hero widget must not replace the active image');
+    true,'Resizing the resume rail must not replace the active image');
   const position=await widget.evaluate(node=>({
-    bottom:node.getBoundingClientRect().bottom,
-    controls:document.querySelector('#heroSlider .komi-hub-carousel-controls').getBoundingClientRect().top
+    top:node.getBoundingClientRect().top,
+    controls:document.querySelector('#heroSlider .komi-hub-carousel-controls').getBoundingClientRect().bottom
   }));
-  assert.ok(position.bottom<position.controls,JSON.stringify(position));
+  assert.ok(position.top>position.controls,JSON.stringify(position));
   await page.locator('#komiHomePublicParty').evaluate(node=>{node.hidden=false;});
-  assert.equal(await widget.isVisible(),false,'An open room takes precedence over the resume card');
+  assert.equal(await heroResume.isVisible(),false,'The hero must leave room for an open party');
   await page.locator('#komiHomePublicParty').evaluate(node=>{node.hidden=true;});
-  assert.equal(await widget.isVisible(),true,'The resume card returns when the room disappears');
+  assert.equal(await widget.isVisible(),true,'The resume rail remains available when the room disappears');
   await page.evaluate(uid=>{
     komiHomeCatalogReady=false;
     komiHomePreviewCatalog=animeList.slice(0,2);
@@ -108,6 +109,6 @@ const UID='00000000-0000-4000-8000-000000000001';
   assert.equal(await shelf.count(),0,'Changing accounts must not restore the home rail');
   assert.equal(await widget.isVisible(),false,'Do not show account A on account B');
   assert.equal(errors.length,0,'Page errors: '+errors.join(';'));
-  console.log('PASS owner-only resume survives hydration below the first 375px viewport');
+  console.log('PASS owner-only resume survives hydration on the first 375px viewport');
  } finally{await context.close();await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
