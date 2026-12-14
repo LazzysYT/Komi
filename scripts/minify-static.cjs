@@ -32,7 +32,13 @@ try {
   const index=path.join(root,'index.html'),builtIndex=index+'.komi-min.tmp';
   const publicSiteKey=(process.env.KOMI_TURNSTILE_SITE_KEY||'').trim();
   if(publicSiteKey&&!/^[A-Za-z0-9_-]{10,128}$/.test(publicSiteKey))throw Error('Invalid public Turnstile site key');
-  const overrides=require('./build-override-css.cjs').readOverrides(root,startup.html);
+  // Hash the bytes we serve. Keep the original order while shrinking the
+  // render-blocking overrides shared by home and the catalog.
+  const overrides=require('./build-override-css.cjs').prepareOverrides(startup.html,file=>
+    transformSync(fs.readFileSync(path.join(root,file),'utf8'),{
+      loader:'css',sourcefile:file,minifyWhitespace:true,minifySyntax:true,
+      target:['chrome100','safari15','firefox100'],charset:'utf8',legalComments:'inline'
+    }).code);
   const overrideInput=path.join(root,overrides.name),overrideOutput=overrideInput+'.komi-min.tmp';
   pending.push({input:overrideInput,output:overrideOutput});
   fs.writeFileSync(overrideOutput,overrides.css);

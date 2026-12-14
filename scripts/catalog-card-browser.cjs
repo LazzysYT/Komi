@@ -87,7 +87,7 @@ const style=node=>{
    const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width,height:850}});
    await plain.route('https://**/*',r=>r.abort());
    await plain.goto(base);
-   const homeStyle=await plain.locator('.komi-discovery-card').first().evaluate(style);
+   const homeStyle=await plain.locator('a.komi-discovery-card').first().evaluate(style);
    assert.deepEqual(homeStyle,['2 / 3','12px','15px','7px']);
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
