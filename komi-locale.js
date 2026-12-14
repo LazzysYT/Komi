@@ -1,7 +1,7 @@
 (function(root) {
   'use strict';
   const server = typeof module === 'object' && module.exports;
-  const uk = server ? require('./komi-uk') : root.KomiUkrainian || {};
+  let uk = server ? require('./komi-uk') : root.KomiUkrainian || {};
   const attributes = ['aria-label','aria-description','aria-valuetext','title','placeholder','alt'];
   const plural = new Intl.PluralRules('uk');
   function field(data, names) {
@@ -121,7 +121,13 @@
         host.prepend(group);
       }
       group.setAttribute('aria-label',language==='uk'?'Мова інтерфейсу':'Язык интерфейса');
-      for(const button of group.children) button.setAttribute('aria-pressed',String(button.dataset.lang===language));
+      for(const button of group.children) {
+        button.setAttribute('aria-pressed',String(button.dataset.lang===language));
+        if(button.dataset.lang==='uk'){
+          button.removeAttribute('title');
+          button.setAttribute('aria-busy',String(loading && requested==='uk'));
+        }
+      }
     }
   }
   const observer=new MutationObserver(changes=>{
@@ -146,14 +152,43 @@
       subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes
     });
   }
+  // Static information pages already supply the dictionary. On the app
+  // shell request it once, only for a saved or explicitly selected locale.
+  let loading=false, requested=language;
+  function requestDictionary() {
+    if(loading)return;
+    loading=true;
+    const script=document.createElement('script');
+    script.src='/komi-uk.js?v=20261214-polish';
+    script.onload=script.onerror=()=>{
+      loading=false;
+      script.remove();
+      if(root.KomiUkrainian) uk=root.KomiUkrainian;
+      if(requested!=='uk')return;
+      if(root.KomiUkrainian) setLanguage('uk');
+      else {
+        controls();
+        for(const button of document.querySelectorAll('[data-komi-language] [data-lang="uk"]')){
+          button.title='Не вдалося завантажити переклад. Спробуйте ще раз.';
+        }
+      }
+    };
+    document.head.append(script);
+    controls();
+  }
   function setLanguage(value) {
     if(value!=='uk'&&value!=='ru')return;
+    requested=value;
+    if(value==='uk'&&!root.KomiUkrainian){requestDictionary();return;}
     language=value;
     remember();
     paint();
     root.dispatchEvent(new Event('komi-language-change'));
   }
   root.KomiLocale=Object.freeze({setLanguage,media,t:text=>language==='uk'?translate(text):text,get language(){return language;}});
-  if(language==='uk'||document.documentElement.lang==='uk') {remember();paint();}
+  if(language==='uk'&&!root.KomiUkrainian){
+    language='ru';
+    requestDictionary();
+  } else if(language==='uk'||document.documentElement.lang==='uk') {remember();paint();}
   else controls();
 })(globalThis);
