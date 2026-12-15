@@ -52,9 +52,9 @@
     const saved=cookie||localStorage.getItem(key)||localStorage.getItem(legacy);
     if(saved==='uk'||saved==='ru') language=saved;
   } catch {}
-  function remember() {
-    try { localStorage.setItem(key,language);localStorage.setItem(legacy,language); } catch {}
-    try { document.cookie='komi_lang='+language+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); } catch {}
+  function remember(choice=language) {
+    try { localStorage.setItem(key,choice);localStorage.setItem(legacy,choice); } catch {}
+    try { document.cookie='komi_lang='+choice+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); } catch {}
   }
 
   // Keep the exact source on each node. Translated labels never become keys,
@@ -179,7 +179,12 @@
   function setLanguage(value) {
     if(value!=='uk'&&value!=='ru')return;
     requested=value;
-    if(value==='uk'&&!root.KomiUkrainian){requestDictionary();return;}
+    if(value==='uk'&&!root.KomiUkrainian){
+      // An immediate navigation must already request the Ukrainian SSR page.
+      remember(value);
+      requestDictionary();
+      return;
+    }
     language=value;
     remember();
     paint();
@@ -187,7 +192,7 @@
   }
   root.KomiLocale=Object.freeze({setLanguage,media,t:text=>language==='uk'?translate(text):text,get language(){return language;}});
   if(language==='uk'&&!root.KomiUkrainian){
-    language='ru';
+    language=document.documentElement.lang==='uk'?'uk':'ru';
     requestDictionary();
   } else if(language==='uk'||document.documentElement.lang==='uk') {remember();paint();}
   else controls();

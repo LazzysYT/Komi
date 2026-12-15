@@ -29,7 +29,10 @@ test('RU skips dictionary, UA can retry, cancel and restore after reload', async
     await page.waitForSelector('[data-lang=uk][title]');
     await ua.click();
     await ua.click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('komi_lang')), 'uk');
+    assert.ok((await page.context().cookies()).some(c=>c.name==='komi_lang'&&c.value==='uk'));
     await page.locator('[data-lang=ru]').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('komi_lang')), 'ru');
     release();
     await page.waitForFunction(() => !!window.KomiUkrainian);
     assert.equal(await page.locator('p').innerText(), 'Добавить в планы');
