@@ -990,10 +990,9 @@
 @keyframes komi-card-city-cassette{0%{background-size:auto,auto,40% 4%;opacity:.33}36%{background-size:auto,auto,73% 13%;opacity:.9}57%{background-size:auto,auto,59% 6%}100%{background-size:auto,auto,73% 8%;opacity:.72}}
 
 body.komi-media-hub #mainContainer #shop.komi-shop-studio.komi-sv16 {
-  & .sv3-topbar { gap: 12px; }
   & #anicoin-title { letter-spacing: -.035em; }
   & :is(.sv7-facets button,.sv14-categories button,#sv7Search,.sv3-price-notice,.sv14-controls button) {
-    border-radius: 6px !important;
+    border-radius: var(--komi-radius-control) !important;
     box-shadow: none !important;
   }
   & .sv7-facets:not(:focus-within) { mask-image: linear-gradient(to left,transparent,#000 15px); }

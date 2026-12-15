@@ -1166,7 +1166,7 @@
 .kc-inspect-scene::before{
  content:'';position:absolute;inset:-7%;opacity:.52;
  background:radial-gradient(ellipse at 35% 44%,var(--kc-scene-ink),transparent 62%);
- animation:none
+ animation:kc-scene-drift 8s ease-in-out 1 both
 }
 .kc-theme-ghoul .kc-inspect-scene::before{
  opacity:.67;background:url('/assets/collection/tokyo-rain.webp') 64% center / cover
@@ -1175,7 +1175,7 @@
 .kc-hero-view .kc-inspect-portrait img{
  width:94%;height:83%;object-fit:contain;
  filter:drop-shadow(0 0 12px color-mix(in srgb,var(--kc-tier),transparent 52%));
- animation:none
+ animation:kc-portrait-breath 5s ease-in-out 1 both
 }
 .kc-inspect-foil{
  transform:translateZ(32px);mix-blend-mode:color-dodge;opacity:.59;
@@ -1349,12 +1349,12 @@
  .kc-page .kc-card.kc-ambient-visible:not(.kc-flipped) .kc-weather-flow::before,
  .kc-result .kc-card-ambient .kc-weather-flow::before,
  .kc-real-pick.is-revealing .kc-card-ambient .kc-weather-flow::before{
-  animation:none
+  animation:kc-weather-travel var(--kc-weather-speed) linear both
  }
  .kc-page .kc-card.kc-ambient-visible:not(.kc-flipped) .kc-weather-flow::after,
- .kc-real-pick.is-revealing .kc-card-ambient .kc-weather-flow::after{animation:none}
- .kc-hero-stage .kc-weather-flow::before{animation:none}
- .kc-hero-stage .kc-weather-flow::after{animation:none}
+ .kc-real-pick.is-revealing .kc-card-ambient .kc-weather-flow::after{animation:kc-weather-light 4.6s ease-in-out both}
+ .kc-hero-stage .kc-weather-flow::before{animation:kc-weather-travel var(--kc-weather-speed) linear 1 both}
+ .kc-hero-stage .kc-weather-flow::after{animation:kc-weather-light 6.4s ease-in-out 1 both}
  .kc-background-paused .kc-weather-flow::before,.kc-background-paused .kc-weather-flow::after,
  .kc-background-paused .kc-inspect-scene::before,
  .kc-background-paused :is(.kc-world-backdrop,.kc-land-motion,.kc-land-hero,.kc-scene-wash,.kc-scene-dust){

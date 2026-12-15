@@ -114,6 +114,13 @@ body.komi-media-hub #mainContainer .komi-home-storefront {
 body.komi-media-hub #komiMasthead {
   background:rgba(9,9,13,.93)!important;backdrop-filter:none;border-bottom:var(--stream-line)!important;
 }
+/* Reserve the locale switch until its buttons mount. */
+#komiMasthead .komi-top-account:not(:has([data-komi-language]))::before {
+  content:"";flex:0 0 68px;
+}
+@media (max-width:480px) {
+  #komiMasthead .komi-top-account:not(:has([data-komi-language]))::before {flex-basis:56px}
+}
 body #komiMasthead .komi-journey-nav {
   display:flex!important;flex-flow:row nowrap!important;gap:3px!important;
   width:auto!important;min-width:0!important;background:rgb(255 255 255 / .08)!important;border:none!important;box-shadow:none!important;

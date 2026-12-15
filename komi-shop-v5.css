@@ -696,7 +696,7 @@ body.komi-media-hub:has(#shop.komi-shop-studio) #sideFriendsBtn :is(.komi-hub-co
 #shop.komi-shop-studio .sv3-item-actions .sv3-primary-buy{background:var(--shop-active)!important;color:var(--shop-fg)!important;border:1px solid var(--shop-line)!important}
 #shop.komi-shop-studio .sv3-item-actions .sv3-primary-buy:hover:not(:disabled){background:#35353e!important}
 @media(max-width:767px){
- #mainContainer > #shop.komi-shop-studio > header.sv3-topbar{grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-bottom:9px!important}
+ #mainContainer > #shop.komi-shop-studio > header.sv3-topbar{grid-template-columns:minmax(0,1fr) auto;gap:12px;margin-bottom:9px!important}
  #shop.komi-shop-studio .sv3-topbar .sv7-search{grid-column:1/-1}
  #shop.komi-shop-studio .sv3-heading>p:last-child{display:none}
  #shop.komi-shop-studio .sv7-browse-head{gap:6px}

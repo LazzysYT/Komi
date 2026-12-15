@@ -65,7 +65,7 @@
         }
         /* The hidden home fallback is still matched by :has() until hydration.
            Reserve the inner-page inset from the shop's first frame. */
-        html[data-komi-shop-route="true"] body.komi-media-hub #mainContainer { padding-top: 68px; }
+        html[data-komi-shop-route="true"] body.komi-media-hub #mainContainer { padding-top: var(--komi-space-sm, 8px); }
         html[data-komi-shop-route="true"][data-komi-shop-anchor="true"] body.komi-media-hub #mainContainer { padding-top: 0; }
         html:not([data-komi-shop-preview="true"]) .komi-static-shop [data-shop-first-paint-notice] { display: none !important; }
         #shop.komi-static-shop { box-sizing: border-box; width: 100%; min-width: 0; padding: 24px clamp(14px, 3vw, 36px) 88px; color: #fafafa; background: #050505; }
