@@ -751,7 +751,7 @@ body.komi-media-hub .komi-home-hero #heroSlider .hero-slide p.komi-hub-descripti
   font-size: 16px !important; line-height: 1.55 !important; color: #d0d0d0 !important;
 }
 body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button) {
-  border-radius: 10px !important; font-weight: 600 !important; font-size: 15px !important;
+  border-radius: var(--komi-radius-pill) !important; font-weight: 600 !important; font-size: 15px !important;
   min-height: 46px !important; box-shadow: none !important;
 }
 body.komi-media-hub .komi-home-hero #heroSlider .hero-buttons :is(a,button):is(:hover,:active) { transform: none !important; }
