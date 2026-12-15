@@ -236,7 +236,7 @@
     const status = context.recentFailed ? 'Не удалось обновить список серий.' :
       context.recentReady ? 'Недавно добавленных серий пока нет.' : 'Проверяем новые серии…';
     const rail = entries.length ? recentCards(entries, context) :
-      '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
+      '<div id="home-recent-rail" class="komi-home-rail komi-home-release-rail komi-home-release-state" role="status"><div class="komi-discovery-card" aria-hidden="true"><span class="komi-discovery-poster"></span><span class="komi-discovery-copy"></span></div><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2><p class="komi-home-subtitle">Только что вышли у популярных онгоингов</p></div>' +
@@ -259,7 +259,17 @@
     const choice = context.selectedDay === '' || weekEntries.some(({day}) => day === context.selectedDay) ? context.selectedDay : undefined;
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
-    if (!weekEntries.length) return '';
+    if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) return '';
+    if (!weekEntries.length) {
+      const status = context.scheduleLoading ? 'Загружаем расписание…' :
+        context.scheduleError ? 'Не удалось обновить расписание.' : 'Расписание ближайших серий обновляется автоматически';
+      const retry = context.scheduleLoading || context.scheduleError
+        ? '<button type="button" class="komi-home-all komi-home-schedule-refresh" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
+          (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + ' aria-label="Обновить расписание">Обновить</button>' : '';
+      return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice" tabindex="-1"' + choiceAttribute +
+        ' aria-labelledby="komiHomeUpcomingTitle"><h2 class="komi-home-calendar-notice-title" id="komiHomeUpcomingTitle">Календарь серий</h2>' +
+        '<p role="status">' + status + '</p>' + retry + '</section>';
+    }
     const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
     const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
     const availableDays = new Set(weekEntries.map(({day}) => day));
@@ -302,7 +312,11 @@
     const template = document.createElement('template');
     template.innerHTML = renderUpcoming({...context, selectedDay:context.selectedDay ?? previous?.dataset.selectedDay});
     const next = template.content.firstElementChild;
-    if (!next) { previous?.remove(); return null; }
+    if (!next) {
+      previous?.remove();
+      if (focused) container.querySelector('.komi-home-catalog-link')?.focus({preventScroll:true});
+      return null;
+    }
     if (previous) previous.replaceWith(next);
     else container.insertBefore(next, footer || null);
     if (focused) (next.querySelector(dayFocused

@@ -11,7 +11,7 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
         await focusPage.route('https://**/*',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
         await focusPage.goto(base,{waitUntil:'domcontentloaded'});
         await focusPage.waitForFunction(()=>typeof openFriendsDrawer==='function');
-        await focusPage.evaluate(()=>openFriendsDrawer());
+        await focusPage.evaluate(()=>{currentUser={username:'test',authUserId:'fixture'};openFriendsDrawer()});
         const search=focusPage.getByRole('searchbox',{name:'Поиск по нику'});
         const close=focusPage.locator('#komiFriendsDrawer .komi-friends-close');
         await close.focus();

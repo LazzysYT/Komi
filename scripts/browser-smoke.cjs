@@ -11,7 +11,7 @@ function measureHomeGenres() {
   const trigger = section?.querySelector('.komi-home-genre-menu > summary');
   const popup = section?.querySelector('.komi-home-genre-options');
   const cards = [...(moods?.querySelectorAll('.komi-home-filter-pill') || [])];
-  if (!moods || !bar || !trigger || !popup || cards.length !== 8) return { ok:false, cards:cards.length };
+  if (!moods || !bar || !trigger || !popup || cards.length !== 10) return { ok:false, cards:cards.length };
   const barBox = bar.getBoundingClientRect(), popupBox = popup.getBoundingClientRect(), triggerBox = trigger.getBoundingClientRect();
   const moodsBox = moods.getBoundingClientRect();
   const boxes = cards.map(card => card.getBoundingClientRect());

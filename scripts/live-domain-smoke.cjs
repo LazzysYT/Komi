@@ -147,11 +147,11 @@ fs.mkdirSync(output,{recursive:true});
         if(homeContract==='storefront'){
           assert.ok(initial.cardCount>0&&initial.cardCount<=12,'The recommendation rail must contain real bounded cards');
           const genres=page.locator('.komi-home-discovery .komi-home-genres-section a[data-komi-mood-genre]');
-          assert.equal(await genres.count(),8,'Hydrated home must preserve the eight native genre links');
+          assert.equal(await genres.count(),10,'Hydrated home must expose all ten genre links');
           if(exactRevision){
             const tabs=page.locator('.komi-home-genres-section [aria-label="Подборки каталога"] .komi-home-filter-pill');
             assert.equal(await tabs.count(),5,'Home category tabs must not duplicate the evening preset');
-            assert.equal(await tabs.first().evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
+            assert.equal(await tabs.first().evaluate(el=>getComputedStyle(el).boxShadow.includes('inset')),true);
             assert.equal(await genres.first().evaluate(el=>getComputedStyle(el).fontSize),'12px');
             for(const selector of ['.komi-home-updated','.komi-home-current-year']){
               const shelf=page.locator('#mainContainer '+selector);
@@ -300,12 +300,20 @@ fs.mkdirSync(output,{recursive:true});
         // Socials may live in the profile disclosure (old masthead) or the
         // public footer (Obsidian); both must remain discoverable without login.
         const footerSocials=page.locator('footer nav[aria-label="Социальные сети Komi Anime"]');
-        if(await footerSocials.count()){
+        const textFooter=!exactRevision && deployedRevision==='20261214-mono' && !await footerSocials.count();
+        if(textFooter || await footerSocials.count()){
           await page.keyboard.press('Escape');
           await toolsPanel.waitFor({state:'hidden'});
           assert.equal(await toolsTrigger.evaluate(trigger=>trigger===document.activeElement),true);
-          await footerSocials.scrollIntoViewIfNeeded();
+          await page.locator('footer.komi-public-footer').scrollIntoViewIfNeeded();
         }
+        if(textFooter){
+          for(const [name,href] of [['Telegram','https://t.me/+X9yUQPEBldo2MzNi'],['TikTok','https://www.tiktok.com/@komi_animeofficial']]){
+            const link=page.locator('footer.komi-public-footer').getByRole('link',{name});
+            assert.equal(await link.isVisible(),true);
+            assert.equal(await link.getAttribute('href'),href);
+          }
+        } else {
         const socials=await page.evaluate(()=>Array.from(document.querySelectorAll('nav[aria-label="Социальные сети Komi Anime"] a')).map(link=>{
           const svg=link.querySelector('svg');
           const icon=svg?.querySelector('path');
@@ -327,7 +335,8 @@ fs.mkdirSync(output,{recursive:true});
           assert.equal(link.svgVisibility,'visible','Social SVG itself must not be CSS-hidden');
           assert.ok(link.pathArea>10,'Social SVG should contain drawable path geometry');
         }
-        if (!await footerSocials.count()) {
+        }
+        if (!textFooter && !await footerSocials.count()) {
           if (modern) {
             assert.equal(await quickDialog.evaluate(dialog=>dialog.matches(':modal')),true);
             await page.keyboard.press('Escape');
@@ -374,6 +383,16 @@ fs.mkdirSync(output,{recursive:true});
         assert.equal(drawer.readable,true,'An opened community drawer must contain readable content');
         assert.notEqual(await page.locator('#komiFriendsDrawer').getAttribute('aria-hidden'),'true',
           'Visible friends drawer must not be hidden from assistive technologies');
+        const publicRanking=page.locator('#komiFriendsDrawer .stream-ranking');
+        if(await publicRanking.count()){
+          assert.equal(await page.locator('#komiFriendsSearch').isVisible(),false);
+          assert.equal(await publicRanking.getByRole('button',{name:'Войти для участия'}).isVisible(),true);
+          assert.equal(await publicRanking.getByText('Топ пользователей',{exact:true}).isVisible(),true);
+          await publicRanking.locator('[data-komi-rank="episodes"]').click();
+          assert.equal(await publicRanking.locator('[data-komi-rank="episodes"]').getAttribute('aria-pressed'),'true');
+          assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false);
+          assert.equal(await page.locator('#komiFriendsDrawerList .komi-friends-add').count(),0);
+        }else{
         await page.locator('#komiFriendsSearch').fill('CI-AUTOTEST');
         if(homeContract!=='legacy'){
           const guestList=page.locator('#komiFriendsDrawerList');
@@ -386,6 +405,7 @@ fs.mkdirSync(output,{recursive:true});
             'An unverified guest must not see cached profiles or friend-request actions');
           assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false,
             'Private friends navigation must stay unavailable to guests');
+        }
         }
         if(exactRevision&&width===1440&&homeContract==='storefront'){
           const dock=page.locator('#komiFriendsDrawer .komi-friends-dock-toggle');

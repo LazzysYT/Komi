@@ -87,14 +87,14 @@ const style=node=>{
    const plain=await browser.newPage({javaScriptEnabled:false,viewport:{width,height:850}});
    await plain.route('https://**/*',r=>r.abort());
    await plain.goto(base);
-   const homeStyle=await plain.locator('.komi-discovery-card').first().evaluate(style);
+   const homeStyle=await plain.locator('a.komi-discovery-card').first().evaluate(style);
    assert.deepEqual(homeStyle,['2 / 3','12px','15px','7px']);
    await plain.goto(base+'/catalog');
    const stat=plain.locator('.komi-catalog-card').first();
    assert.deepEqual(await stat.evaluate(style),homeStyle);
    assert.equal(await stat.locator('small').textContent(),'2026 · Фильм');
    assert.equal(await stat.locator('a.komi-discovery-card').getAttribute('href'),'/anime/4001');
-   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
+   assert.equal(await plain.locator('[data-komi-anime-id="4002"] small').textContent(),'2026 · Сериал · 64 сер.');
    await plain.close();
    const page=await browser.newPage({viewport:{width,height:900},hasTouch:touch,isMobile:touch});
    const errors=[];
@@ -112,7 +112,8 @@ const style=node=>{
    assert.equal(await list.count(),touch?24:48);
    assert.deepEqual(await first.evaluate(style),homeStyle);
    assert.equal(await first.locator('small').textContent(),'2026 · Фильм');
-   assert.equal(await list.filter({has:page.locator('a.komi-discovery-card[href="/anime/4002"]')}).locator('small').textContent(),'2026 · Сериал · 64 сер. + 4 доп.');
+   assert.equal(await list.filter({has:page.locator('a.komi-discovery-card[href="/anime/4002"]')}).locator('small').textContent(),'2026 · Сериал');
+   assert.equal(await list.locator('[href="/anime/4002"] .stream-episodes').textContent(),'64 сер.');
    assert.ok(await list.locator('a.komi-discovery-card[href="/anime/4002"]').evaluate(link=>{
      const title=link.querySelector('strong');
      const metadata=link.querySelector('small');
@@ -134,6 +135,13 @@ const style=node=>{
    assert.equal(await first.locator('[data-komi-quick-open]').count(),1);
    assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
    const signIn=first.getByRole('button',{name:/Войти, чтобы добавить в список/});
+   async function showActions(card){
+     if (touch) {
+       const more=card.locator('[data-komi-card-actions]');
+       if (!await card.evaluate(el=>el.classList.contains("komi-actions-open")) && await more.isVisible()) await more.tap();
+     } else await card.hover();
+   }
+   await showActions(first);
    await signIn.click();
    assert.equal(await first.locator('[data-komi-quick-status]').count(),0);
    await page.locator('#authModal.active').waitFor();
@@ -147,6 +155,7 @@ const style=node=>{
      userAnimeStatuses[currentUser.username]={};
      window.KomiCardStatus.refresh();
    });
+   await showActions(first);
    await quick.click();
    const menu=first.getByRole('group',{name:/Выбрать статус/});
    assert.equal(await quick.getAttribute('aria-expanded'),'true');
@@ -160,11 +169,12 @@ const style=node=>{
    await quick.press('Enter');
    assert.equal(await menu.isVisible(),true);
    await page.keyboard.press('Escape');
-   assert.equal(await quick.evaluate(el=>el===document.activeElement),true);
+   assert.equal(await first.evaluate(el=>el.contains(document.activeElement)),true);
    if (touch) {
+     await showActions(first);
      await watch.waitFor();
-     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 44]);
-     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+     assert.deepEqual(await watch.evaluate(playAppearance), ['50%', await page.evaluate(()=>Math.floor(Math.max(32,Math.min(innerWidth*.09,40))*64)/64)]);
+     assert.match(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),/^linear-gradient/);
      assert.equal(await first.locator('a.komi-discovery-card').locator('button,a').count(),0);
      if (await watch.getAttribute('href')) {
        assert.equal(await watch.getAttribute('href'),'/anime/4001#player');
@@ -179,13 +189,13 @@ const style=node=>{
      await watch.waitFor();
      await page.keyboard.press('Tab');
      assert.equal(await watch.evaluate(link=>link===document.activeElement),true);
-     assert.deepEqual(await watch.evaluate(playAppearance), ['10px', 40]);
-     assert.equal(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+     assert.deepEqual(await watch.evaluate(playAppearance), ['50%', 40]);
+     assert.match(await overlay.evaluate(node=>getComputedStyle(node).backgroundImage),/^linear-gradient/);
      assert.equal(await watch.evaluate(node=>{
        const b=node.getBoundingClientRect();
        const art=node.closest('.komi-poster-card').querySelector('.komi-discovery-poster').getBoundingClientRect();
-       return b.right <= art.right && b.bottom <= art.bottom && b.x > art.x + art.width / 2;
-     }),true,'Quick play stays in the poster corner, outside its main click target');
+       return b.right <= art.right && b.bottom <= art.bottom && b.x >= art.x;
+     }),true,'Quick play stays inside the poster bounds');
      // The photo's edge stays clickable while the overlay is visible.
      await first.locator('.komi-discovery-poster').hover({position:{x:12,y:56}});
      await watch.waitFor();
@@ -297,6 +307,7 @@ const style=node=>{
      grid.insertAdjacentHTML('beforeend',renderKomiCatalogCard(animeList[0]));
    });
    const copies=page.locator('#komiCatalogGrid [data-komi-anime-id="4001"]');
+   await showActions(copies.first());
    await copies.first().locator('[data-komi-quick-open]').click();
    await copies.first().getByRole('button',{name:'В планах',exact:true}).click();
    await page.waitForFunction(()=>document.querySelectorAll('#komiCatalogGrid [data-komi-status-kind="planned"]').length===2);
@@ -356,8 +367,8 @@ const style=node=>{
    await search.press('ArrowDown');
    assert.equal(await page.evaluate(()=>document.activeElement.dataset.komiSearchAnimeId),'4001');
    await page.keyboard.press('ArrowUp');
-   assert.equal(await search.evaluate(el=>document.activeElement===el),true);
-   await search.press('ArrowDown');
+   assert.equal(await dialog.locator('button.search-dropdown-item').last().evaluate(el=>document.activeElement===el),true);
+   await page.keyboard.press('ArrowDown');
    if(process.env.KOMI_CAPTURE) await page.screenshot({path:process.env.KOMI_CAPTURE+'-search-'+width+'.png'});
    await page.keyboard.press('Enter');
    await page.waitForURL(base+'/anime/4001');

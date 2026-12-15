@@ -7227,7 +7227,16 @@ async function komiLoadCatalogPages() {
             const catalogWatchEpisodes = KomiPlayerCore.playableQuarantinedTitleEpisodes(
                 Array.isArray(anime.episodes) ? anime.episodes : [],anime.id);
             const streams = window.KomiStreams;
-            const streamRows = streams ? await streams.read(_supabase, anime) : [];
+            let streamRows = streams ? await streams.read(_supabase, anime) : [];
+            if (requestToken !== komiDetailOpenToken) return;
+            if (streams && !streamRows.length && !watchOptions?.skipStream) {
+                const number = Number(requestedEpisodeNumber) || KomiPlayerCore.episodeNumber(catalogWatchEpisodes[selectedEpIdx] || {}) || 1;
+                const updated = await Promise.race([
+                    streams.request(_supabase, anime, number),
+                    new Promise(resolve => setTimeout(() => resolve(false), 1800))
+                ]);
+                if (updated) streamRows = await streams.read(_supabase, anime);
+            }
             if (requestToken !== komiDetailOpenToken) return;
             const {episodes:watchEpisodes, streamFor} = streams
                 ? streams.catalogEpisodes(catalogWatchEpisodes, streamRows, anime.id)
@@ -7431,10 +7440,7 @@ async function komiLoadCatalogPages() {
                     : KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {preferredAudioLanguage:audioLanguage}).name)
                 : '';
             const isExternalPlayer = !streamEpisode && komiPlayerKind(activeUrl) === 'embed';
-            if (isExternalPlayer && !episodeStream &&
-                KomiPlayerCore.playbackGroups({[selectedSource]:activeUrl}, [selectedSource]).some(group => group.key === 'kodik')) {
-                void streams?.request(_supabase, anime);
-            }
+            if (streamRows.length && !episodeStream) void streams?.request(_supabase, anime, displayNumber);
             const sourceOffer = sourcePlan.strictBlocked ? KomiPlayerCore.selectPlaybackSource(sources, {
                 requestedSource:matchedSourceRequest, preferredSource:effectivePreference, preferredAudioLanguage:audioLanguage
             }) : null;

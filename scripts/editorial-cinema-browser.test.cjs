@@ -41,7 +41,7 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
    window.setAnimeStatus=(animeId,status)=>{window.chosen={animeId,status};};
   },sample);
   const nav=p.getByRole('navigation',{name:'Основная навигация'});
-  a.equal(await nav.locator(':scope > :is(a,button) > svg').count(),hasTouch ? 5 : 4);
+  a.equal(await nav.locator(':scope > :is(a,button) > svg').count(),5);
   const navBox=await nav.boundingBox();
   if(hasTouch){ a.ok(navBox.y>800,JSON.stringify(navBox)); a.ok(navBox.y+navBox.height>=929); }
   else a.ok(navBox.y<100);
@@ -51,11 +51,11 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   a.equal(await hero.locator('[data-komi-hero-counter]').textContent(),'01 / 05');
   a.ok(await hero.locator('.hero-slide.active .hero-meta').evaluate(el=>!!(el.compareDocumentPosition(el.parentElement.querySelector('h2'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   a.equal(await hero.locator('.hero-slide.active .line-clamp-3').count(),1);
-  a.equal(await hero.locator('.hero-slide.active .komi-hub-description').evaluate(el=>getComputedStyle(el).webkitLineClamp),'3');
+  a.equal(await hero.locator('.hero-slide.active .komi-hub-description').evaluate(el=>getComputedStyle(el).webkitLineClamp),'2');
   a.equal(await hero.locator('[data-komi-quick-status]').count(),0);
-  const heroToggle=hero.locator('.hero-slide.active [data-komi-quick-open]');
+  const heroToggle=hero.locator('.hero-slide.active [data-plan-id]');
   await heroToggle.click();
-  await hero.locator('.hero-slide.active [data-komi-quick-status="В планах"]').click();
+
   a.equal((await p.evaluate(()=>window.chosen)).status,'В планах');
   await p.keyboard.press('Control+k');
   await p.locator('#searchInput').fill('Белый свет над городом');
@@ -105,17 +105,19 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   const rect=await thumb.boundingBox();
   a.ok(Math.abs(rect.width/rect.height-2/3)<.015);
   a.equal(await card.locator('.komi-discovery-rating').textContent(),'★ 9.1');
-  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 · Сериал · 8 сер.');
+  a.equal(await card.locator('.komi-discovery-copy small').textContent(),'2026 · Сериал');
+  a.equal(await card.locator('.stream-episodes').textContent(),'8 сер.');
   const missing=p.locator('.komi-editorial-card[data-komi-anime-id="990002"] img');
   await p.waitForFunction(()=>document.querySelector('.komi-editorial-card[data-komi-anime-id="990002"] img')?.dataset.komiPosterState==='fallback');
   a.ok((await missing.getAttribute('src')).endsWith('/anime-artwork.svg'));
   const panel=card.locator('.komi-poster-overlay');
   const toggle=card.getByRole('button',{name:'В список: Белый свет над городом'});
+  await card.scrollIntoViewIfNeeded();
+  if(hasTouch) await card.locator("[data-komi-card-actions]").tap(); else await card.hover();
   await toggle.waitFor();
   a.equal(await card.locator('[data-komi-quick-status]').count(),0);
-  await p.mouse.move(1,1);
-  await card.scrollIntoViewIfNeeded();
-  a.equal(await panel.evaluate(el=>Number(getComputedStyle(el).opacity)),hasTouch ? 1 : 0);
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.komi-editorial-card[data-komi-anime-id="990001"] .komi-poster-overlay')).opacity==="1");
+  a.equal(await panel.evaluate(el=>Number(getComputedStyle(el).opacity)),1);
   if(!hasTouch){
    await card.locator('a.komi-discovery-card').hover();
    await panel.getByRole('button',{name:/Смотреть/}).waitFor();
@@ -130,6 +132,8 @@ test('editorial hero and cards preserve navigation, quick actions and artwork on
   await card.getByRole('button',{name:'Смотрю',exact:true}).click();
   a.equal(await card.locator('[data-komi-quick-status]').count(),0);
   a.deepEqual(await p.evaluate(()=>window.chosen),{animeId:'990001',status:'Смотрю'});
+  if(!hasTouch) await card.locator('.komi-discovery-poster').hover();
+  else if(!await toggle.isVisible()) await card.locator('[data-komi-card-actions]').tap();
   await toggle.click();
   await p.keyboard.press('Escape');
   a.equal(await toggle.getAttribute('aria-expanded'),'false');
@@ -177,7 +181,7 @@ test('selected list statuses stay visible without hover and use the same menu on
    await p.mouse.move(1,1);
    const c=id=>p.locator('.komi-editorial-card[data-komi-anime-id="'+id+'"]');
    const pin=id=>c(id).locator('[data-komi-poster-status] button[data-komi-quick-open]');
-   const expected=[['990001','watching','Смотрю','rgba(9, 9, 13, 0.8)'],['990002','planned','В планах','rgba(9, 9, 13, 0.8)'],['990003','completed','Просмотрено','rgba(9, 9, 13, 0.8)']];
+   const expected=[['990001','watching','Смотрю','rgba(16, 17, 24, 0.88)'],['990002','planned','В планах','rgba(16, 17, 24, 0.88)'],['990003','completed','Просмотрено','rgba(16, 17, 24, 0.88)']];
    for(const [id,kind,label,color] of expected){
     const tile=c(id),toggle=pin(id);
     await toggle.waitFor();
@@ -188,10 +192,10 @@ test('selected list statuses stay visible without hover and use the same menu on
     a.equal(await toggle.evaluate(el=>Number(getComputedStyle(el).opacity)),1);
     a.equal(await tile.locator('[data-komi-quick-open]').count(),1);
     const rect=await toggle.boundingBox(),rating=await tile.locator('.komi-discovery-rating').boundingBox();
-    a.deepEqual([rect.width,rect.height],[32,32]);
+    a.ok(rect.width>=32 && rect.width<=40 && rect.width===rect.height);
     a.equal(intersects(rect,rating),false,JSON.stringify({width,id,rect,rating}));
     const poster=await tile.locator('.komi-discovery-poster').boundingBox();
-    a.equal(intersects(rect,poster),false,'selected status must not cover resting artwork');
+    a.ok(rect.x>=poster.x && rect.y>=poster.y && rect.y+rect.height<=poster.y+poster.height+1);
    }
    const tile=c('990001'),toggle=pin('990001'),url=p.url();
    await (hasTouch?toggle.tap():toggle.click());
@@ -208,6 +212,7 @@ test('selected list statuses stay visible without hover and use the same menu on
    await menu.getByRole('button',{name:'Убрать из списка'}).click();
    a.equal(p.url(),url);
    const plus=tile.getByRole('button',{name:'В список: Белый свет над городом'});
+   if(hasTouch) await tile.locator("[data-komi-card-actions]").tap(); else await tile.hover();
    await plus.waitFor();
    a.equal(await plus.getAttribute('data-komi-status-kind'),null);
    a.equal(await plus.locator('path').getAttribute('d'),'M12 5v14M5 12h14');
@@ -279,12 +284,17 @@ test('fresh episode and title cards share list status without taking over playba
     };
     render();
    },{id,title});
-   const fresh=p.locator('.komi-home-updated .komi-episode-status-card[data-komi-anime-id="'+id+'"]');
-   const link=fresh.locator('a.komi-home-release-card');
+   const fresh=p.locator('.komi-home-updated .komi-poster-card[data-komi-anime-id="'+id+'"]');
+   const link=fresh.locator('a.komi-discovery-card');
    const ordinary=p.locator('.komi-home-winter .komi-editorial-card[data-komi-anime-id="'+id+'"]');
    await link.waitFor();
    a.equal(await link.getAttribute('href'),'/anime/'+id);
-   const watch=fresh.locator('a.komi-release-watch');
+   const reveal=async()=>{
+    if(!hasTouch) return link.hover();
+    if(!await fresh.evaluate(el=>el.classList.contains("komi-actions-open"))) await fresh.locator('[data-komi-card-actions]').tap();
+   };
+   await reveal();
+   const watch=fresh.locator('a.komi-catalog-watch');
    a.equal(await watch.getAttribute('href'),'/anime/'+id+'?season=2&episode=8#player');
    a.equal(await watch.getAttribute('aria-label'),'Смотреть: '+title+' · Серия 8');
    const recommended=p.locator('.komi-home-popular');
@@ -294,6 +304,7 @@ test('fresh episode and title cards share list status without taking over playba
    await p.locator('.komi-home-winter').scrollIntoViewIfNeeded();
    await ordinary.waitFor();
    await fresh.scrollIntoViewIfNeeded();
+   await reveal();
    const before=p.url();
    const plus=fresh.getByRole('button',{name:'В список: '+title,exact:true});
    const menu=fresh.getByRole('group',{name:'Выбрать статус'});
@@ -317,7 +328,7 @@ test('fresh episode and title cards share list status without taking over playba
    await Promise.all([fresh,ordinary].map(el=>el.locator('[data-komi-status-kind]').waitFor({state:'detached'})));
    a.deepEqual(await p.evaluate(()=>window.freshStatusCalls),[[id,'Смотрю'],[id,'']]);
    a.equal(p.url(),before);
-   if(hasTouch) await watch.tap();
+   if(hasTouch) {await reveal(); await watch.tap();}
    else {
     await link.focus();
     a.ok(await watch.isVisible(),'Focusing the title reveals the episode action');

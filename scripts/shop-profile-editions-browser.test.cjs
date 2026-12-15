@@ -54,7 +54,7 @@ test('profile editions surface only after pricing and have visibly distinct, acc
    await want('Письмо сакуры');
    assert.equal(await animation(tile('name_sakura_letter').locator('.komi-store-name-sakura-letter')),'komi-edition-sakura-ink');
    await want('Чертёж');
-   assert.match(await tile('name_blueprint').locator('.komi-store-name-blueprint').evaluate(el=>getComputedStyle(el).color),/184, 221, 255/);
+   assert.match(await tile('name_blueprint').locator('.komi-store-name-blueprint').evaluate(el=>getComputedStyle(el).color),/217, 217, 217/);
    await want('Окно ночного поезда');
    const plate=tile('plate_train_window').locator('.komi-written-comment');
    assert.match(await plate.locator('.komi-written-body').innerText(),/тишины/);
@@ -100,7 +100,7 @@ test('profile editions surface only after pricing and have visibly distinct, acc
    await page.emulateMedia({reducedMotion:'no-preference'});
    await page.evaluate(()=>KomiShopCatalog.setMotion('intensity','off'));
    assert.equal(await animation(name),'none');
-   assert.equal(await name.evaluate(el=>getComputedStyle(el).webkitTextFillColor),'rgb(255, 211, 169)');
+   assert.equal(await name.evaluate(el=>getComputedStyle(el).webkitTextFillColor),'rgb(255, 255, 255)');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    if(process.env.KOMI_V17_QA_DIR&&width!==320){
     if(width<=980)await page.locator('[data-sv14-close]').click();

@@ -167,6 +167,12 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
       '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
   }
+  // On a two-column phone the second cover can be the LCP image. Discover
+  // its native medium rendition before parsing the inline catalog stylesheet.
+  const second=ordered && rows.length>1 && homePosterSource(rows[1].data,{catalog:true}).preferred;
+  if (lead && second && second.startsWith(NATIVE_MEDIUM_COVER) && lead!==leadPoster(second)) {
+    page=page.replace('<head>','<head><link rel="preload" as="image" media="(max-width: 767px)" href="'+html(second)+'" fetchpriority="high" referrerpolicy="no-referrer">');
+  }
   if (lead) page = page.replace('<head>', '<head><link rel="preload" as="image" href="' +
     html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;

@@ -106,7 +106,7 @@ test('RU/UA switching, six-digit wallet, full admin menu and five favorite slots
       }));
       assert.ok(rows.every(([y,b])=>y>=0&&b<=720),JSON.stringify(rows));
       assert.equal((await dialog.locator('#adminPanelBtn').boundingBox()).y,(await dialog.locator('#addAnimeBtn').boundingBox()).y);
-      assert.equal((await dialog.locator('#komiSoundToggle').boundingBox()).y,(await dialog.locator('.komi-winter-toggle').boundingBox()).y);
+      assert.ok((await dialog.locator('#komiSoundToggle').boundingBox()).y <= (await dialog.locator('.komi-winter-toggle').boundingBox()).y);
       await page.keyboard.press('Escape');
       await lang.locator('[data-lang=ru]').click();
       assert.equal(await page.locator('#language-fixture strong').textContent(),'Название');

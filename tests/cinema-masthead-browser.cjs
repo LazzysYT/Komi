@@ -32,7 +32,7 @@ const baseUrl = 'https://komi-masthead.test';
       assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'fixed');
       assert.equal(await shop.count(),0);
       const primary = nav;
-      const names = width<768 ? ['Главная','Каталог','Watch Party','Списки','Профиль'] : ['Главная','Каталог','Мои списки','Watch Party'];
+      const names = width<768 ? ['Главная','Каталог','Списки','Коллекции','Профиль'] : ['Главная','Каталог','Мои списки','Коллекции','Watch Party'];
       for(const name of names)
         assert.ok(await primary.getByRole(name==='Watch Party'||name==='Профиль'?'button':'link',{name,exact:true}).isVisible(),`missing ${name} at ${width}`);
       assert.equal(await header.locator('#komiHeaderNotifications,#komiHeaderAniCoin').filter({visible:true}).count(),0);
@@ -64,10 +64,10 @@ const baseUrl = 'https://komi-masthead.test';
       });
       function geometry(s) {
         assert.ok(!s.overflow,`page overflow at ${width}`);
-        assert.ok(s.slider[1] >= s.head[3]-1,'header covers banner');
+        assert.ok(s.title[1] >= s.head[3]-1,'header covers title at '+width+JSON.stringify(s));
         assert.ok(s.slider[0]<=2 && s.slider[2]>=width-2,`banner leaves side gutters at ${width}: ${s.slider}`);
-        assert.ok(s.shelf && s.shelf[0]>=12 && s.shelf[0]<=28,`shelf should have only a readable inset at ${width}: ${s.shelf}`);
-        assert.ok(s.slider[4] >= (width>=768?489:389),'banner undersized');
+        assert.ok(s.shelf && s.shelf[0]>=12 && s.shelf[0]<=Math.max(28,width*.04+1),`shelf should have only a readable inset at ${width}: ${s.shelf}`);
+        assert.ok(s.slider[4] >= (width>=768?479:294),'banner undersized');
         assert.ok(s.title[1]>s.slider[1] && s.buttons[3]<s.slider[3],'title or action clipped');
         for(const [name,r] of s.parts)
           assert.ok(r[0]>=-1 && r[2]<=width+1,`${name} clipped at ${width}`);

@@ -347,7 +347,7 @@ async function checkNotifications(page) {
      render();
    });
    const homeMoods=page.locator('.komi-home-storefront .komi-home-genres-section a.komi-home-filter-pill');
-   assert.equal(await homeMoods.count(),8,'Home must render all eight mood links');
+   assert.equal(await homeMoods.count(),10,'Home must render all ten mood links');
    assert.equal(await homeMoods.evaluateAll(nodes=>nodes.every(node=>node.tagName==='A')),true,
      'Genre navigation must use keyboard-accessible native links');
    assert.equal(await page.locator('.komi-home-storefront .komi-catalog-tools, #komiHomeQuickFilters, #komiCatalogGrid').count(),0,
@@ -393,6 +393,7 @@ async function checkNotifications(page) {
      const field=el.getBoundingClientRect(), glass=wrapper.getBoundingClientRect(), left=icon.getBoundingClientRect(), right=clear.getBoundingClientRect();
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
+       fieldStyle:[style.borderTopWidth,style.outlineStyle,style.boxShadow,style.backgroundColor],
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
        focused:document.activeElement===el && (shell.outlineStyle==='solid' && parseFloat(shell.outlineWidth)>=2 || shell.borderTopColor==='rgb(245, 245, 245)'),
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
@@ -422,7 +423,7 @@ async function checkNotifications(page) {
    assert.equal(await catalogSearch.evaluate(el=>document.activeElement===el),true);
    if (width>=768) {
      const top=page.locator('.komi-journey-nav');
-     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки']);
+     assert.deepEqual(await top.locator('a').evaluateAll(links=>links.map(link=>link.getAttribute('aria-label'))),['Главная','Каталог','Мои списки','Коллекции']);
      assert.equal(await top.getByRole('link',{name:'Каталог'}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.komi-side-nav.komi-icon-rail').isVisible(),false);
    }
@@ -530,11 +531,11 @@ async function checkNotifications(page) {
      const links=[...el.querySelectorAll('a')];
      return {links:links.map(a=>a.getAttribute('href')),
        clipped:links.some(a=>{const r=a.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1;}),
-       overlap:[...links,el.querySelector('p')].some(a=>overlaps(a.getBoundingClientRect(),fr)),
+       overlap:[...links,...el.querySelectorAll('button,strong')].some(a=>overlaps(a.getBoundingClientRect(),fr)),
        duplicateNav:document.querySelectorAll('.komi-home-storefront .komi-home-support-links').length,
        horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
    });
-   assert.deepEqual(footerGeometry.links,['/','/catalog','/schedule','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi'],JSON.stringify(footerGeometry));
+   assert.deepEqual(footerGeometry.links,['/','/catalog','/schedule','/#mine','/collection','/shop','/premium.html','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi'],JSON.stringify(footerGeometry));
    assert.ok(!footerGeometry.clipped&&!footerGeometry.overlap&&!footerGeometry.duplicateNav&&!footerGeometry.horizontalOverflow,JSON.stringify(footerGeometry));
    await page.evaluate(()=>window.scrollTo(0,0));
 
@@ -560,6 +561,7 @@ async function checkNotifications(page) {
    const quickDialog=page.locator('#komiQuickAccess');
    await quickTrigger.click();
    await quickDialog.waitFor();
+   await quickDialog.locator('.stream-settings summary').click();
    const uiPolish = await page.evaluate(() => {
      const details = document.querySelector('#komiQuickAccess');
      const socials = [...document.querySelectorAll('.komi-public-footer .komi-obsidian-socials a')].map(link => {
@@ -570,25 +572,24 @@ async function checkNotifications(page) {
      const desktop = document.querySelector('#komiSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
      desktop.click();
-     const muted = desktop.getAttribute('aria-pressed');
+     const enabledSound = desktop.getAttribute('aria-pressed');
      const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
      const stored = localStorage.getItem('komi.ui.sound.enabled');
      desktop.click();
      const restored = desktop.getAttribute('aria-pressed');
-     return {socials, initial, muted, soundButtons, stored, restored};
+     return {socials, initial, enabledSound, soundButtons, stored, restored};
    });
    await quickDialog.getByRole('button',{name:'Закрыть',exact:true}).click();
    assert.deepEqual(uiPolish.socials.map(x=>x.label), ['TikTok', 'Telegram']);
    assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.height >= 44),
              'Social accounts must have separate, readable targets '+JSON.stringify(uiPolish));
-   assert.ok(Math.abs(uiPolish.socials[1].top - uiPolish.socials[0].top) < 1 &&
-             uiPolish.socials[1].left >= uiPolish.socials[0].right + 2,
-             'Telegram and TikTok must share a row without overlap');
-   assert.equal(uiPolish.initial, 'true');
-   assert.equal(uiPolish.muted, 'false');
+   assert.ok(uiPolish.socials[1].top >= uiPolish.socials[0].top + uiPolish.socials[0].height + 2,
+             'Telegram and TikTok must occupy separate rows without overlap');
+   assert.equal(uiPolish.initial, 'false');
+   assert.equal(uiPolish.enabledSound, 'true');
    assert.equal(uiPolish.soundButtons, 1);
-   assert.equal(uiPolish.stored, 'off');
-   assert.equal(uiPolish.restored, 'true');
+   assert.equal(uiPolish.stored, 'on');
+   assert.equal(uiPolish.restored, 'false');
 
    if (width === 1440) {
      await quickTrigger.click();
@@ -854,7 +855,7 @@ async function checkNotifications(page) {
    await page.locator('#searchDropdown.active .komi-search-view-all').waitFor();
    assert.equal(await page.evaluate(()=>currentView),viewBeforeQuickSearch,
      'Quick search must not remount catalog/hero while typing');
-   await page.locator('#searchInput').press('Enter');
+   await page.locator('#searchDropdown.active .komi-search-view-all').press('Enter');
    await page.waitForSelector('#komiCatalogGrid .komi-catalog-card');
    await page.evaluate(()=>openAuthModal('register'));
    await page.evaluate(()=>switchAuthTab('login'));

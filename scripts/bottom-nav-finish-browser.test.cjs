@@ -24,7 +24,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    assert.equal(await nav.count(),1);
    const controls=nav.locator(':scope > :is(a,button)');
    assert.deepEqual(await controls.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label'))),
-    width<768?['Главная','Каталог','Watch Party','Списки','Профиль']:['Главная','Каталог','Мои списки','Watch Party']);
+    width<768?['Главная','Каталог','Списки','Коллекции','Профиль']:['Главная','Каталог','Мои списки','Коллекции','Watch Party']);
    assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
    assert.deepEqual(await p.locator('#komiMasthead').evaluate(el=>{
     const css=getComputedStyle(el,'::before');return [css.backgroundColor,css.borderBottomColor,css.backdropFilter];
@@ -48,7 +48,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     await p.keyboard.press(key);
     await search.waitFor();
     assert.equal(await p.evaluate(()=>document.activeElement.id),'searchInput');
-    assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
+    assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
     await p.keyboard.press('Escape');
     await search.waitFor({state:'hidden'});
    }
@@ -56,7 +56,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    if(width<768){
     const home=nav.getByRole('link',{name:'Главная'});
     assert.deepEqual(await home.evaluate(el=>[getComputedStyle(el,'::before').height,
-      getComputedStyle(el.querySelector('svg')).color]),['2px','rgb(244, 244, 246)']);
+      getComputedStyle(el.querySelector('svg')).color]),['2px','rgb(255, 255, 255)']);
     assert.ok((await nav.boundingBox()).y>800);
     await nav.getByRole('button',{name:'Профиль',exact:true}).tap();
     await p.locator('#authModal.active').waitFor();
@@ -65,11 +65,12 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     await p.locator('#komiJourneyAccount').tap();
     const account=p.locator('#komiQuickAccess[open]');
     assert.equal(await account.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible(),true);
-    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(12, 12, 16, 0.9)');
-    await account.locator('#komiSoundToggle').click();
-    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'off');
+    assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
+    await account.locator('.stream-settings summary').click();
     await account.locator('#komiSoundToggle').click();
     assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'on');
+    await account.locator('#komiSoundToggle').click();
+    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'off');
     await p.keyboard.press('Escape');
     await account.waitFor({state:'hidden'});
    }

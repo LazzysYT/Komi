@@ -129,6 +129,17 @@ test('the eager AniList cover uses the shared poster cache for the smaller rendi
   });
 });
 
+test('mobile catalog discovers the second visible AniList cover in the head',async()=>{
+  const base='https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/';
+  await withRows([posterRow(42,base+'bx42-cover.jpg'),posterRow(43,base+'bx43-cover.jpg')],async()=>{
+    const res=response();
+    await handler({method:'GET',url:'/catalog',query:{}},res);
+    const url=base.replace('/large/','/medium/')+'bx43-cover.jpg';
+    assert.ok(res.body.split('</head>')[0].includes('media="(max-width: 767px)" href="'+url+'"'));
+    assert.ok(catalogPosters(res.body)[1].includes('src="'+url+'"'));
+  });
+});
+
 test('people and search crawlers receive the same catalog document', async () => {
   await withRows(sample, async () => {
     const human = response(), crawler = response();
