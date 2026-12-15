@@ -76,24 +76,30 @@ jobs:
             curl -fsS http://127.0.0.1:8765/catalog -o /dev/null
             "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" https://komianime.online/catalog "${args[@]}" --output-path=./lighthouse-results/production-catalog.json
             "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" http://127.0.0.1:8765/catalog "${args[@]}" --output-path=./lighthouse-results/candidate-catalog.json
+            # Each CLI invocation launches a fresh profile against the same captured data.
+            for run in 2 3; do
+              "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" http://127.0.0.1:8765/ "${args[@]}" --output-path="./lighthouse-results/candidate-$run.json"
+              "$RUNNER_TEMP/komi-lh/node_modules/.bin/lighthouse" http://127.0.0.1:8765/catalog "${args[@]}" --output-path="./lighthouse-results/candidate-catalog-$run.json"
+            done
           fi
           node <<'NODE'
           const fs=require('node:fs');
           const out=['## Lighthouse '+process.env.DEVICE,'','Local candidate tests the release configuration using minification, gzip and one live public feed response fetched before Lighthouse. This isolates browser performance; Vercel latency and headers require a separate protected-preview audit.','', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |','| --- | ---: | ---: | ---: | ---: |'];
           let candidateScore,candidateCls;
-          for(const name of ['production','candidate']){
+          const mobile=process.env.DEVICE==='mobile';
+          for(const name of ['production','candidate',...(mobile?['candidate-2','candidate-3']:[])]){
             const r=JSON.parse(fs.readFileSync('lighthouse-results/'+name+'.json','utf8'));
             if(r.runtimeError || !Number.isFinite(r.categories?.performance?.score)) throw Error(name+': no valid performance result');
             const score=Math.round(r.categories.performance.score*100);
             const a=r.audits;
             out.push('| '+name+' | '+score+' | '+Math.round(a['largest-contentful-paint'].numericValue)+' | '+Math.round(a['total-blocking-time'].numericValue)+' | '+a['cumulative-layout-shift'].numericValue.toFixed(3)+' |');
-            if(name==='candidate') {
+            if(name.startsWith('candidate')) {
               const requests=a['network-requests']?.details?.items||[];
               const feed=requests.filter(item=>item.url?.startsWith('http://127.0.0.1:8765/api/home-feed?'));
               if(feed.length!==1 || feed[0].statusCode!==200 || requests.some(item=>item.url?.includes('/rest/v1/komi_catalog_cards?')))
                 throw Error('Expected one bounded feed response and no full catalog requests on initial home');
-              candidateScore=score;
-              candidateCls=a['cumulative-layout-shift'].numericValue;
+              candidateScore=Math.min(candidateScore ?? 100,score);
+              candidateCls=Math.max(candidateCls ?? 0,a['cumulative-layout-shift'].numericValue);
               console.log('Largest potential savings (ms):', Object.values(a).filter(x=>Number.isFinite(x.details?.overallSavingsMs)&&x.details.overallSavingsMs>0).sort((x,y)=>y.details.overallSavingsMs-x.details.overallSavingsMs).slice(0,8).map(x=>({id:x.id,ms:Math.round(x.details.overallSavingsMs)})));
               console.log('Largest network resources:', (a['network-requests']?.details?.items||[]).filter(x=>Number.isFinite(x.transferSize)).sort((x,y)=>y.transferSize-x.transferSize).slice(0,8).map(x=>({url:String(x.url).split('?')[0],bytes:x.transferSize})));
             }
@@ -101,15 +107,18 @@ jobs:
           let catalogScore;
           if(process.env.DEVICE==='mobile'){
             out.push('', '## Catalog (mobile)', '', '| Target | Performance | LCP (ms) | TBT (ms) | CLS |', '| --- | ---: | ---: | ---: | ---: |');
-            for(const name of ['production-catalog','candidate-catalog']){
+            for(const name of ['production-catalog','candidate-catalog','candidate-catalog-2','candidate-catalog-3']){
               const r=JSON.parse(fs.readFileSync('lighthouse-results/'+name+'.json','utf8'));
               if(r.runtimeError || !Number.isFinite(r.categories?.performance?.score) || new URL(r.finalDisplayedUrl||r.finalUrl).pathname!=='/catalog') throw Error(name+': no valid catalog result');
               const score=Math.round(r.categories.performance.score*100),a=r.audits;
               out.push('| '+name+' | '+score+' | '+Math.round(a['largest-contentful-paint'].numericValue)+' | '+Math.round(a['total-blocking-time'].numericValue)+' | '+a['cumulative-layout-shift'].numericValue.toFixed(3)+' |');
-              if(name==='candidate-catalog')catalogScore=score;
+              if(name.startsWith('candidate-catalog')){
+                catalogScore=Math.min(catalogScore ?? 100,score);
+                candidateCls=Math.max(candidateCls,a['cumulative-layout-shift'].numericValue);
+              }
             }
           }
-          out.push('', 'Target: 90+ (candidate home and mobile catalog), mobile home CLS ≤ 0.05. Local scores are not verified production scores.');
+          out.push('', 'Target: 90+ (candidate home and mobile catalog), mobile CLS ≤ 0.05 on both pages for every run. Local scores are not verified production scores.');
           const report=out.join('\n')+'\n';
           console.log(report);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
