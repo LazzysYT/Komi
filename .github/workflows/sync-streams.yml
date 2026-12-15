@@ -47,7 +47,7 @@ jobs:
 
       - name: Resolve missing episodes from approved external HLS APIs
         if: always() && !cancelled()
-        run: npm run sync:resolve-all -- --due --limit 12 --apply
+        run: npm run sync:resolve-all -- --light --due --limit 4 --apply
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
