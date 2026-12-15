@@ -1368,6 +1368,27 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
   #watchModal #watchModalContent .komi-watch-source .komi-track-field .komi-filtered-track { height: 100%; }
 }
 
+/* Shared Komi chrome for provider iframes. Never overlay the provider's
+   controls or change the sizing and fullscreen behavior of its viewport. */
+#watchModal .player-wrapper.komi-external-playback-frame:not(:fullscreen),
+#watchPartyModal.komi-party-room-active .komi-external-playback-frame:not(:fullscreen) {
+  background: #09090d !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+.komi-external-playback-frame iframe { background: #09090d; }
+.komi-external-playback-frame iframe:focus-visible {
+  outline: 2px solid #e3e3e8;
+  outline-offset: -3px;
+}
+#watchModal .komi-watch-provider-access strong {
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 6px;
+  padding: 0 7px;
+  background: #111116;
+  color: #f4f4f6;
+  font-weight: 600;
+}
+
 /* Watch Party room */
 #watchPartyModal.komi-party-room-active {
   --pt-line: rgb(255 255 255 / .13);

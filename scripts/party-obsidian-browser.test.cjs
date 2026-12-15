@@ -121,6 +121,14 @@ test('Watch Party Obsidian: genuine sync, grayscale stack, safe copy, responsive
             await page.selectOption('#partyDubbing',{label:'Embed · внешний плеер'});
             assert.equal(await badge.textContent(),'ВНЕШНИЙ ПЛЕЕР');
             assert.equal(await badge.getAttribute('data-live'),'false');
+            const externalScreen=page.locator('#partyPlayerFrame.komi-external-playback-frame');
+            assert.equal(await externalScreen.locator('iframe').getAttribute('aria-describedby'),'partySyncMode');
+            assert.equal(await externalScreen.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
+            assert.match(await page.locator('#partySyncMode').textContent(),/Запуск, пауза и перемотка внешнего плеера не синхронизируются/);
+            await page.selectOption('#partyDubbing',{label:'Direct'});
+            await badge.getByText('LIVE SYNC',{exact:true}).waitFor();
+            assert.equal(await externalScreen.count(),0);
+            assert.equal(await page.locator('#partyEmbedElement').isVisible(),false);
             await page.close();
         }
     } finally {await browser.close();}

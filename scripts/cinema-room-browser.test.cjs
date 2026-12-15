@@ -71,6 +71,14 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   await frame.waitFor();
   assert.equal(await allow.count(),0,'ordinary iframe opens immediately when no verified option exists');
   assert.equal(await p.locator('video#animeVideoPlayer').count(),0);
+  const externalShell=p.locator('.player-wrapper.komi-external-playback-frame');
+  assert.equal(await externalShell.locator('iframe').count(),1);
+  assert.equal(await externalShell.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
+  assert.equal(await frame.getAttribute('aria-describedby'),'komiExternalPlaybackNotice');
+  const externalNotice=p.locator('#komiExternalPlaybackNotice');
+  assert.equal(await externalNotice.getByText('Возможна реклама',{exact:true}).isVisible(),true);
+  assert.equal(await externalNotice.locator('strong').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
+  await p.frameLocator('.komi-external-playback-frame iframe').getByRole('button',{name:'Начать просмотр'}).waitFor();
   const [head,player,strip]=await Promise.all([heading.evaluate(layout),frame.evaluate(layout),dock.evaluate(layout)]);
   const layoutInOrder=head.bottom<=player.top+1&&player.bottom<=strip.top+1;
   assert.ok(layoutInOrder,JSON.stringify({width,head,player,strip}));
@@ -162,6 +170,8 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
     await openWatchModal('5114',1,0,'Озвучка AniLibria');
   });
   assert.equal(await frame.count(),0,'an approved stream outranks the old external preference');
+  assert.equal(await externalShell.count(),0);
+  assert.equal(await externalNotice.count(),0);
   assert.equal(await p.locator('#komiWatchSourceSelect').inputValue(),'Без рекламы · Тест');
   const native=p.locator('#animeVideoPlayer');
   await p.waitForFunction(()=>document.querySelector('#animeVideoPlayer')?.readyState>=1);
