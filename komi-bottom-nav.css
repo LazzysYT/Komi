@@ -33,13 +33,13 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
     justify-content: center; align-items: center; gap: 4px;
     min-width: 0; min-height: 44px; padding: 3px 0 0;
     color: var(--layout-nav-ink) !important; background: transparent !important;
-    border: 0; border-radius: 6px; text-decoration: none; white-space: nowrap;
+    border: 0; border-radius: 22px; text-decoration: none; white-space: nowrap;
     font: 650 clamp(10px,2.65vw,12px)/1.15 system-ui,sans-serif;
   }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav svg { width: 20px; height: 20px; flex: 0 0 20px; }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav > :is([aria-current],[aria-pressed="true"]) {
     color: var(--layout-ink) !important;
-    background: var(--layout-active) !important;
+    background: transparent !important;
   }
   .komi-bottom-nav > :is([aria-current],[aria-pressed="true"])::before {
     content: ""; position: absolute; inset: 0 50% auto auto; transform: translateX(50%);
@@ -88,4 +88,77 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
   body #komiMasthead .komi-top-account:has(#komiHeaderAniCoin:not([hidden])) {
     gap: 2px !important;
   }
+}
+
+@media(max-width: 767px) {
+  body #komiMasthead .komi-bottom-nav {
+    background: rgb(17 17 22 / .96) !important;
+    border-top: 1px solid rgb(255 255 255 / .08);
+    box-shadow: none !important;
+  }
+  body #komiMasthead .komi-bottom-nav > :is(a,button) {
+    border-radius: 22px !important;
+    background: transparent !important;
+    font-weight: 550;
+    gap: 4px;
+  }
+
+}
+
+/* The track stays put while its highlight follows the current route. */
+#komiMasthead :is(.komi-journey-nav,.komi-bottom-nav) {
+  isolation: isolate;
+  --fluid-radius: 999px;
+  --fluid-ease: cubic-bezier(.2,.85,.25,1);
+}
+#komiMasthead :is(.komi-journey-nav,.komi-bottom-nav)[data-fluid]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  left: 0;
+  top: var(--fluid-y);
+  width: var(--fluid-width);
+  height: var(--fluid-height);
+  transform: translateX(var(--fluid-x));
+  border-radius: var(--fluid-radius);
+  background: rgb(255 255 255 / .16);
+}
+#komiMasthead :is(.komi-journey-nav,.komi-bottom-nav) > :is(a,button) > span {
+  transform: scale(.98);
+}
+#komiMasthead :is(.komi-journey-nav,.komi-bottom-nav) > :is([aria-current=page],[aria-pressed=true]) > span {
+  transform: scale(1);
+}
+@media (max-width:767px) {
+  body #komiMasthead > .komi-bottom-nav {
+    --fluid-radius: 22px;
+    padding-block: 5px calc(5px + env(safe-area-inset-bottom,0px));
+  }
+  #komiMasthead .komi-bottom-nav::before {
+    content: "";
+    position: absolute;
+    inset: 2px 1px calc(2px + env(safe-area-inset-bottom,0px));
+    background: rgb(255 255 255 / .08);
+    border-radius: 23px;
+    pointer-events: none;
+    z-index: -2;
+  }
+}
+@supports (transition-timing-function: linear(0,1)) {
+  /* Damped spring, stiffness 380, damping 34, mass .75. */
+  #komiMasthead :is(.komi-journey-nav,.komi-bottom-nav) {
+    --fluid-ease: linear(0,.061,.19,.334,.47,.59,.689,.765,.826,.872,.906,.932,.951,.965,.975,.982,.987,.991,.994,.996,1);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #komiMasthead :is(.komi-journey-nav,.komi-bottom-nav)[data-fluid]::after {
+    transition: transform .36s var(--fluid-ease), width .36s var(--fluid-ease);
+  }
+  #komiMasthead :is(.komi-journey-nav,.komi-bottom-nav) > :is(a,button) > span {
+    transition: transform .28s cubic-bezier(.32,.72,0,1);
+  }
+}
+@media (forced-colors:active) {
+  #komiMasthead [data-fluid]::after { outline: 2px solid Highlight; outline-offset: -2px; }
 }

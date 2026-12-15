@@ -150,7 +150,7 @@
     return '<button type="button" class="stream-plan" data-plan-id="' + animeId +
       '" aria-label="' + label + '" title="' + label + '" aria-pressed="' + Boolean(status) +
       '" data-komi-onclick="toggleHeroAnimeList(\'' + animeId + '\')">' +
-      (status ? homeIcon('check') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>') +
+      (status ? homeIcon('check') : homeIcon('plus')) +
       '</button>';
   }
   function hero(slides, context) {
@@ -210,7 +210,7 @@
           '<p class="komi-hub-description line-clamp-3"' + (ukDescription?' data-komi-uk="'+escape(ukDescription)+'"':'') + (description ? '' : ' hidden') + '>' + escape(description) + '</p>' +
           '<div class="hero-buttons">' +
           (playable ? '<a class="komi-hub-play" href="' + route + '#player">' + playSvg + '<span>Смотреть</span></a>' : '') +
-          '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span></a>' +
+          '<a class="komi-hub-info" href="' + route + '"><span>Подробнее</span>' + homeIcon('info') + '</a>' +
           planButton(animeId, context.statuses?.[animeId]) +
           (playable ? '<a class="komi-hero-party" href="/?watch-party=1&amp;title=' + animeId + '" aria-label="Watch Party">' + homeIcon('tv') + '<span>Watch Party</span></a>' : '') +
           '</div></div></article>';

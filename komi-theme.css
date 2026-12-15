@@ -1,21 +1,27 @@
 /* Shared interface colors for the app shell and standalone Komi pages. */
 :root {
   --komi-deep: #050507;
-  --komi-caption: #96969F;
-  --komi-radius-control: 12px;
-  --komi-radius-card: 16px;
-  --komi-radius-dialog: 20px;
+  --komi-caption: #8A8A93;
+  --komi-radius-control: 7px;
+  --komi-radius-card: 9px;
+  --komi-radius-dialog: 12px;
   --komi-gap: 16px;
   --komi-hit: 44px;
   --komi-z-dock: 2;
   color-scheme: dark;
   --komi-bg: #09090D;
-  --komi-surface: #18181F;
+  /* DiagonalLines: 1px strokes on a small, static tile behind the content. */
+  --komi-diagonal-color: rgb(202 202 202 / .045);
+  --komi-diagonal-spacing: 10px;
+  --komi-diagonal-lines: repeating-linear-gradient(45deg,
+    var(--komi-diagonal-color) 0 1px, transparent 1px 50%);
+
+  --komi-surface: #111116;
   --komi-card: #111116;
   --komi-panel: var(--komi-surface);
   --komi-hover: #222229;
-  --komi-ink: #FAFAFA;
-  --komi-muted: #B5B5BF;
+  --komi-ink: #F5F5F7;
+  --komi-muted: #8A8A93;
   --komi-divider: rgb(255 255 255 / .08);
   --komi-line: rgb(255 255 255 / .22);
   --komi-accent: #FAFAFA;
@@ -25,6 +31,10 @@
   --komi-floating: rgb(24 24 31 / .96);
   --komi-scrim: rgb(0 0 0 / .58);
   background: var(--komi-bg);
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  :root { --komi-diagonal-lines: none; }
 }
 
 img[data-komi-poster-state="loading"] {

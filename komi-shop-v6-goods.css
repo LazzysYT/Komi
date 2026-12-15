@@ -988,3 +988,39 @@
 @keyframes komi-card-lantern-window{0%{clip-path:inset(0 96% 0 0);opacity:.25}37%{clip-path:inset(0 58% 0 0)}64%{clip-path:inset(0 25% 0 0)}100%{clip-path:inset(0);opacity:.72}}
 @keyframes komi-card-manga-print{0%{transform:skewY(-22deg) scaleX(.35);transform-origin:right center;opacity:.3}100%{transform:none;opacity:.72}}
 @keyframes komi-card-city-cassette{0%{background-size:auto,auto,40% 4%;opacity:.33}36%{background-size:auto,auto,73% 13%;opacity:.9}57%{background-size:auto,auto,59% 6%}100%{background-size:auto,auto,73% 8%;opacity:.72}}
+
+body.komi-media-hub #mainContainer #shop.komi-shop-studio.komi-sv16 {
+  & .sv3-topbar { gap: 12px; }
+  & #anicoin-title { letter-spacing: -.035em; }
+  & :is(.sv7-facets button,.sv14-categories button,#sv7Search,.sv3-price-notice,.sv14-controls button) {
+    border-radius: 6px !important;
+    box-shadow: none !important;
+  }
+  & .sv7-facets:not(:focus-within) { mask-image: linear-gradient(to left,transparent,#000 15px); }
+  & .sv3-product-grid .sv3-item {
+    min-width: 0;
+    border: 1px solid rgb(255 255 255 / .08) !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    background: #111116 !important;
+    transition: border-color .18s;
+    & .sv3-item-scene { border-radius: 6px !important; }
+    & .sv3-unit-price { font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+    & .sv3-item-copy h3 { overflow-wrap: anywhere; line-height: 1.25; }
+    & .sv7-item-kind { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    & .sv3-item-actions > button {
+      min-width: 0 !important; border-radius: 6px !important; box-shadow: none !important;
+      white-space: normal; overflow-wrap: anywhere;
+    }
+    &:hover { border-color: rgb(255 255 255 / .23) !important; }
+    @media(max-width: 560px) {
+      & .sv3-item-actions {
+        display: grid !important; grid-template-columns: minmax(0,1fr) !important;
+        gap: 5px !important; height: auto !important;
+      }
+      & .sv3-item-actions > button { width: 100% !important; font-size: 12px !important; padding: 5px !important; }
+      & .sv3-item-copy h3 { font-size: 14px !important; }
+      & .sv7-item-kind { font-size: 12px !important; }
+    }
+  }
+}

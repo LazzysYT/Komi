@@ -220,8 +220,17 @@ test('real episode route uses the shared header and preserves episode, source an
         rect(secondRow.locator('.komi-deck-more > summary')),rect(firstRow),rect(secondRow)
       ]);
       assert.ok(videoBox.b<=first.y+1 && first.b<=actions.y+1,JSON.stringify({width,videoBox,first,actions}));
-      assert.ok(provider.r<=tabs.x+1 && tabs.r<=voice.x+1 && voice.r<=prev.x+1 && prev.r<=next.x+1,JSON.stringify({width,provider,tabs,voice,prev,next}));
-      assert.ok([provider,tabs,voice,prev,next].every(box=>Math.abs(box.y-provider.y)<2),JSON.stringify({width,provider,tabs,voice,prev,next}));
+      if(width<=480) {
+        const geometry=JSON.stringify({width,provider,tabs,voice,prev,next});
+        assert.ok(provider.r<=prev.x+1 && prev.r<=next.x+1 && next.r<=first.r+1,geometry);
+        assert.ok([prev,next].every(box=>Math.abs(box.y-provider.y)<2),geometry);
+        assert.ok(Math.max(provider.b,prev.b,next.b)<=Math.min(tabs.y,voice.y)+1,geometry);
+        assert.ok(tabs.r<=voice.x+1 && voice.r<=first.r+1 && Math.abs(tabs.y-voice.y)<2,geometry);
+        assert.ok(provider.w>=140 && voice.w>=140 && voice.b<=first.b+1,geometry);
+      } else {
+        assert.ok(provider.r<=tabs.x+1 && tabs.r<=voice.x+1 && voice.r<=prev.x+1 && prev.r<=next.x+1,JSON.stringify({width,provider,tabs,voice,prev,next}));
+        assert.ok([provider,tabs,voice,prev,next].every(box=>Math.abs(box.y-provider.y)<2),JSON.stringify({width,provider,tabs,voice,prev,next}));
+      }
       const [listButton,favoriteButton,togetherButton]=await Promise.all([
         rect(secondRow.locator('.komi-status-picker > summary')),
         rect(secondRow.locator('.komi-compact-favorite')),

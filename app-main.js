@@ -7226,7 +7226,7 @@ async function komiLoadCatalogPages() {
             closeWatchModal(true, true);
             const requestToken = komiDetailOpenToken;
             const watchBack = '<a class="komi-watch-title-back" href="/anime/' + encodeURIComponent(anime.id) +
-                '" aria-label="К карточке аниме">‹ <span>К аниме</span></a>';
+                '" aria-label="К карточке аниме"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#chevron-left"/></svg><span>К аниме</span></a>';
             const showWatchPending = (body, message) => {
                 body.innerHTML = '<div class="komi-cinema-pending">' + watchBack + '<div class="komi-cinema-pending-screen"><p role="status">' +
                     escapeFriendHtml(message) + '</p></div></div>';
@@ -7559,7 +7559,7 @@ async function komiLoadCatalogPages() {
                                 ${shikiRating === '—' ? '' : '<span class="komi-title-rating">★ ' + escapeFriendHtml(shikiRating) + '</span>'}
                                 <span style="background:var(--bg-input); padding:2px 6px; border-radius:5px; font-size:10px; border:1px solid var(--border);">${escapeFriendHtml((Array.isArray(anime.genres) ? anime.genres : []).join(', '))}</span>
                                 <span style="background:var(--bg-input); padding:2px 6px; border-radius:5px; font-size:10px; border:1px solid var(--border);">${escapeFriendHtml(anime.year || '—')}</span>
-                                <button class="btn-secondary" style="padding:3px 8px; font-size:10px;" data-komi-onclick="playSound(); toggleFavorite('${anime.id}', 'Любимые')">★ ${userFavCategory ? 'В избранном' : 'В избранное'}</button>
+                                <button class="btn-secondary" style="padding:3px 8px; font-size:10px;" data-komi-onclick="playSound(); toggleFavorite('${anime.id}', 'Любимые')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#bookmark"/></svg> ${userFavCategory ? 'В избранном' : 'В избранное'}</button>
                                 ${partySourceAvailable ? '<button type="button" class="btn-glow-secondary" id="komiWatchDetailsParty" style="padding:3px 8px; font-size:10px;"> Party</button>' : ''}
                             </div>
                         </div>

@@ -57,7 +57,7 @@ function watchEntry(row, title, description, animeUrl) {
   const seed = Buffer.byteLength(entry) <= 160000
     ? '<script type="application/json" id="komiWatchEntryData">'+entry+'</script>' : '';
   const cover = '<div id="komiWatchEntry" data-komi-watch-preview><div class="komi-watch-entry-heading">'+
-    '<a class="komi-watch-title-back" href="/anime/'+id+'" aria-label="К карточке аниме">‹ <span>К аниме</span></a>'+
+    '<a class="komi-watch-title-back" href="/anime/'+id+'" aria-label="К карточке аниме"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#chevron-left"/></svg><span>К аниме</span></a>'+
     '<h1 id="komiWatchEntryTitle" tabindex="-1">'+html(title)+'</h1><span class="komi-watch-entry-meta" aria-hidden="true"></span>'+
     '</div><div class="komi-watch-entry-grid"><span class="komi-watch-entry-screen" aria-hidden="true"></span></div>';
   const noScript = '<noscript><h1>'+html(title)+'</h1><p>Для просмотра нужен JavaScript.</p><a href="/anime/'+id+'">К аниме</a></noscript>';
@@ -72,7 +72,7 @@ function watchEntry(row, title, description, animeUrl) {
 }
 function notFound(req,res) {
   res.setHeader('X-Robots-Tag','noindex, follow');
-  const page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><link rel="stylesheet" href="/komi-theme.css?v=20261214-obsidian-v2"><meta name="robots" content="noindex,follow"><title>Аниме не найдено — KomiAnime</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box}body{background:var(--komi-bg);color:#fff;font:16px/1.5 system-ui;margin:0;padding:24px}main{max-width:540px;margin:12vh auto;padding:24px;background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:24px}h1{font-size:clamp(24px,6vw,38px);margin:12px 0}p{color:var(--komi-muted)}a,button,input{font:inherit}a,button{display:inline-flex;align-items:center;justify-content:center;background:var(--komi-accent);color:var(--komi-accent-ink);padding:12px 16px;border-radius:12px;border:0;text-decoration:none;font-weight:700}a.secondary{background:var(--komi-panel);color:white}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{min-width:0;flex:1 1 180px;padding:12px;border:1px solid var(--komi-line);border-radius:12px;color:white;background:var(--komi-panel)}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:var(--komi-muted)}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--komi-accent);outline-offset:3px}</style></head><body><main><small>KomiAnime · 404</small><h1>Аниме не найдено</h1><p>Возможно, ссылка устарела или тайтл ещё не добавлен. Найди его по названию в каталоге.</p><form action="/catalog" method="get"><input type="search" name="q" aria-label="Название аниме" placeholder="Название аниме" maxlength="120"><button type="submit">Найти</button></form><nav><a href="/catalog">В каталог</a><a class="secondary" href="/">На главную</a></nav></main></body></html>';
+  const page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><link rel="stylesheet" href="/komi-theme.css?v=20261215-lines"><meta name="robots" content="noindex,follow"><title>Аниме не найдено — KomiAnime</title><link rel="icon" href="/icon.svg"><style>*{box-sizing:border-box}body{background:var(--komi-bg);color:#fff;font:16px/1.5 system-ui;margin:0;padding:24px}main{max-width:540px;margin:12vh auto;padding:24px;background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:24px}h1{font-size:clamp(24px,6vw,38px);margin:12px 0}p{color:var(--komi-muted)}a,button,input{font:inherit}a,button{display:inline-flex;align-items:center;justify-content:center;background:var(--komi-accent);color:var(--komi-accent-ink);padding:12px 16px;border-radius:12px;border:0;text-decoration:none;font-weight:700}a.secondary{background:var(--komi-panel);color:white}form{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}input{min-width:0;flex:1 1 180px;padding:12px;border:1px solid var(--komi-line);border-radius:12px;color:white;background:var(--komi-panel)}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:var(--komi-muted)}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--komi-accent);outline-offset:3px}</style></head><body><main><small>KomiAnime · 404</small><h1>Аниме не найдено</h1><p>Возможно, ссылка устарела или тайтл ещё не добавлен. Найди его по названию в каталоге.</p><form action="/catalog" method="get"><input type="search" name="q" aria-label="Название аниме" placeholder="Название аниме" maxlength="120"><button type="submit">Найти</button></form><nav><a href="/catalog">В каталог</a><a class="secondary" href="/">На главную</a></nav></main></body></html>';
   return require('./_locale').sendPage(req,res,404,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
 }
 module.exports = async function animePage(req,res) {
@@ -218,7 +218,7 @@ module.exports = async function animePage(req,res) {
     const richTitle = html(share?.title || title+' — KomiAnime');
     const desc = html(metaDescription);
     const page = `<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09090D"><link rel="stylesheet" href="/komi-theme.css?v=20261214-obsidian-v2">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09090D"><link rel="stylesheet" href="/komi-theme.css?v=20261215-lines">
 <meta name="komi-anime-id" content="${rawId}"><script async src="/anime-watch-bridge.js?v=20261213-studio-voices"></script>
 <style>.komi-stream-voices:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}.komi-stream-voices>span{padding:3px 7px;border-radius:5px;background:#111116;color:#f3f3f5;font-size:.75rem;overflow-wrap:anywhere}</style>
 <title>${richTitle}</title><meta name="description" content="${desc}">
@@ -228,7 +228,7 @@ module.exports = async function animePage(req,res) {
 <link rel="stylesheet" href="/komi-mobile.css?v=20261214-obsidian-v2">
     <link rel="stylesheet" href="/player-profile-obsidian.css?v=20261214-obsidian-v2">
 <link rel="stylesheet" href="/komi-bottom-nav.css?v=20261214-obsidian-v2">
-<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261214-obsidian-v2">
+<link rel="stylesheet" href="/komi-title-obsidian.css?v=20261215-lines">
 <link rel="stylesheet" href="/komi-comments.css?v=20261207-monochrome-title">
 <link rel="stylesheet" href="/komi-catalog-surfaces.css?v=20261214-obsidian-v2">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU">

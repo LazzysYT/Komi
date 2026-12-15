@@ -45,7 +45,12 @@ test('compact card actions fit a narrow two-column shop, preserve preview and sh
      const box=selector=>card.querySelector(selector).getBoundingClientRect(), id=card.dataset.itemId;
      const art=box('.sv3-item-scene'),plate=box('.sv9-plate'),sample=card.querySelector('.sv9-plate').firstElementChild.getBoundingClientRect(),
       tryBtn=box('.sv15-preview-button'),buy=box('.sv3-primary-buy'),gift=box('.komi-shop-gift-button');
-     if(art.height>146||tryBtn.height<44||buy.height<44||Math.abs(tryBtn.top-buy.top)>1||tryBtn.right>buy.left)failures.push(id+' actions');
+     const stacked=innerWidth<=560;
+     const misplaced=stacked
+      ? tryBtn.bottom>buy.top || Math.abs(tryBtn.left-buy.left)>1 || Math.abs(tryBtn.right-buy.right)>1
+      : Math.abs(tryBtn.top-buy.top)>1 || tryBtn.right>buy.left;
+     const bounds=card.getBoundingClientRect();
+     if(art.height>146||tryBtn.height<44||buy.height<44||misplaced||tryBtn.left<bounds.left-1||buy.right>bounds.right+1||buy.bottom>bounds.bottom+1)failures.push(id+' actions');
      if(plate.top<art.top-1||plate.bottom>art.bottom+1||sample.top<plate.top-1||sample.bottom>plate.bottom+1)failures.push(id+' art '+JSON.stringify([art,plate,sample].map(n=>[n.top,n.height]))+' '+card.querySelector('.sv9-plate').firstElementChild.className);
      if(widthAtCard()&&gift.bottom>tryBtn.top)failures.push(id+' gift');
      function widthAtCard(){return innerWidth<=767;}

@@ -432,8 +432,8 @@
     view.className = 'komi-episode-view-toggle';
     view.setAttribute('role','group');
     view.setAttribute('aria-label','Режим отображения серий');
-    const gridButton = button('▦ Сетка','', 'Показать серии сеткой');
-    const listButton = button('☷ Список','', 'Показать серии списком');
+    const gridButton = button('Сетка','', 'Показать серии сеткой');
+    const listButton = button('Список','', 'Показать серии списком');
     gridButton.dataset.view = 'grid';
     listButton.dataset.view = 'list';
     context.viewButtons = [gridButton,listButton];
@@ -583,7 +583,7 @@
     hud.className = 'komi-native-hud';
     const episodeTitle = document.createElement('strong');
     episodeTitle.textContent = context.title + ' · Сезон ' + context.season + ' · Серия ' + (settings.displayNumber || context.index + 1);
-    const hudNext = button('Следующая серия →','','Следующая серия');
+    const hudNext = button('Следующая серия','','Следующая серия');
     hudNext.disabled = !context.hasNext;
     hudNext.addEventListener('click', () => {
       if (context.hasNext && currentContext(context) && typeof root.openWatchModal === 'function')

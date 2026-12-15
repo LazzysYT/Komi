@@ -46,9 +46,11 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
       assert.equal(m.clamp,'2',String(width)); assert.equal(m.overflow,'hidden');
       assert.ok(m.height<=m.max&&m.scroll>m.height, JSON.stringify({width,m}));
       const controls=await page.locator('#heroSlider .hero-slide.active .komi-hub-info').evaluateAll(nodes=>
-        nodes.map(node=>({blur:getComputedStyle(node).backdropFilter,background:getComputedStyle(node).backgroundColor})));
+        nodes.map(node=>({primary:node.matches(':first-child'),blur:getComputedStyle(node).backdropFilter,background:getComputedStyle(node).backgroundColor})));
       assert.ok(controls.length>0);
-      assert.ok(controls.every(({blur,background})=>width<768 ? blur==='none' && background==='rgba(255, 255, 255, 0.11)' : blur.includes('blur(')),
+      assert.ok(controls.every(({primary,blur,background})=>
+        (width<768 ? blur==='none' : blur.includes('blur(')) &&
+        background===(primary ? 'rgb(255, 255, 255)' : 'rgba(255, 255, 255, 0.11)')),
         JSON.stringify({width,controls}));
       const tabs=page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       assert.equal(await tabs.count(),5);

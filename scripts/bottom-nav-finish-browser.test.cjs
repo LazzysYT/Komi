@@ -85,7 +85,18 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     ++komiCatalogRevision;
     currentUser={username:'nav-fixture',authUserId:'nav-fixture'};
    });
-   await nav.getByRole('link',{name:'Каталог',exact:true}).click();
+   await nav.getByRole('link',{name:'Главная'}).focus();
+   await p.keyboard.press('ArrowRight');
+   assert.equal(await p.evaluate(()=>document.activeElement.dataset.komiRoute),'catalog');
+   assert.equal(await nav.locator('[aria-current]').getAttribute('data-komi-route'),'home');
+   await p.keyboard.press('Space');
+   assert.ok(await nav.evaluate(bar=>{
+     const item=bar.querySelector('[aria-current]');
+     const highlight=getComputedStyle(bar,'::after');
+     return highlight.transitionDuration==='0s' && highlight.content!=='none' &&
+       Math.abs(new DOMMatrix(highlight.transform).m41-item.offsetLeft)<1 &&
+       Math.abs(parseFloat(highlight.width)-item.offsetWidth)<1;
+   }),'Reduced motion must position the highlight immediately');
    assert.equal(await nav.getByRole('link',{name:'Каталог',exact:true}).getAttribute('aria-current'),'page');
    await p.evaluate(async()=>{
     komiSessionResolved=true;

@@ -239,8 +239,8 @@
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2><p class="komi-home-subtitle">Только что вышли у популярных онгоингов</p></div>' +
       '<div class="komi-home-release-actions"><a class="komi-home-all stream-calendar" href="/schedule" aria-label="Календарь серий">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>Календарь</a>' +
-      '<a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated">Все обновления <span aria-hidden="true">→</span></a></div>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>Календарь</a>' +
+      '<a class="komi-home-all" href="/catalog?collection=recent&amp;sort=updated">Все обновления <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/assets/navigation-icons.svg#arrow-right"/></svg></a></div>' +
       (entries.length && context.railControls ? context.railControls('home-recent-rail', 'Прокрутка свежих серий') : '') + '</div>' +
       rail + '</section>';
   }

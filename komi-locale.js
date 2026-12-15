@@ -159,7 +159,7 @@
     if(loading)return;
     loading=true;
     const script=document.createElement('script');
-    script.src='/komi-uk.js?v=20261214-polish';
+    script.src='/komi-uk.js?v=20261215-flower';
     script.onload=script.onerror=()=>{
       loading=false;
       script.remove();

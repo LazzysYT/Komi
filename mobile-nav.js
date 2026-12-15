@@ -6,6 +6,90 @@
   const party = document.getElementById('watchPartyModal');
   const routes = [...header.querySelectorAll(':is(.komi-journey-nav,.komi-bottom-nav,.komi-layout-navigation-links) > :is(a,button)')];
   if (/Mac|iPhone|iPad/.test(navigator.platform || '')) document.documentElement.classList.add('komi-mac-shortcut');
+  // Keep native links (including modifier clicks) and let the router own selection.
+  const bars = [...header.querySelectorAll('.komi-journey-nav,.komi-bottom-nav')];
+  function alignIndicator(bar) {
+    const active = bar.querySelector(':scope > :is([aria-current="page"],[aria-pressed="true"])');
+    if (!active || !active.offsetWidth) {
+      bar.removeAttribute('data-fluid');
+      return;
+    }
+    const {offsetLeft:x, offsetTop:y, offsetWidth:width, offsetHeight:height} = active;
+    for (const [key,value] of Object.entries({x,y,width,height})) {
+      bar.style.setProperty('--fluid-' + key, value + 'px');
+    }
+    bar.setAttribute('data-fluid','');
+  }
+  const resize = new ResizeObserver(entries => {
+    for (const bar of new Set(entries.map(({target}) => target.closest('nav')))) alignIndicator(bar);
+  });
+  for (const bar of bars) {
+    resize.observe(bar);
+    for (const item of bar.children) resize.observe(item);
+    bar.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const items = [...bar.querySelectorAll(':scope > :is(a,button):not([disabled])')].filter(item => item.offsetWidth);
+      const i = items.indexOf(event.target.closest('a,button'));
+      if (i < 0) return;
+      const next = {ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:items.length-1};
+      if (Object.hasOwn(next,event.key)) {
+        event.preventDefault();
+        items[(next[event.key]+items.length)%items.length].focus({preventScroll:true});
+      } else if (event.key === ' ' && items[i].matches('a')) {
+        event.preventDefault();
+        if (!event.repeat) items[i].click();
+      }
+    });
+  }
+  const flower = document.getElementById('komiFlower');
+  function initFlower(nav) {
+    const trigger = nav.querySelector('button');
+    const actions = nav.querySelector('[role="menu"]');
+    const items = [...actions.children];
+    function toggle(open, restore = false) {
+      trigger.setAttribute('aria-expanded', String(open));
+      trigger.setAttribute('aria-label', open
+        ? (document.documentElement.lang.startsWith('uk') ? 'Закрити меню' : 'Закрыть меню')
+        : nav.getAttribute('aria-label'));
+      actions.inert = !open;
+      if (open) items[0].focus({preventScroll:true});
+      else if (restore) trigger.focus({preventScroll:true});
+    }
+    trigger.addEventListener('click', () => toggle(actions.inert));
+    actions.addEventListener('click', event => {
+      const item = event.target.closest('[role="menuitem"]');
+      if (!item) return toggle(false,true);
+      toggle(false,true);
+      if (item.dataset.flowerRoute && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && typeof navigate === 'function') {
+        event.preventDefault();
+        navigate(item.dataset.flowerRoute);
+      }
+    });
+    nav.addEventListener('keydown', event => {
+      if (actions.inert) return;
+      const i = items.indexOf(event.target);
+      const keys = {ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:items.length-1};
+      if (event.key === 'Escape') toggle(false,true);
+      else if (event.key === ' ' && items[i]?.matches('a')) items[i].click();
+      else if (Object.hasOwn(keys,event.key)) items[(keys[event.key]+items.length)%items.length].focus({preventScroll:true});
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    const outside = event => {
+      if (!actions.inert && !nav.contains(event.target)) toggle(false);
+    };
+    document.addEventListener('pointerdown',outside,true);
+    document.addEventListener('focusin',outside);
+    nav.addEventListener('focusout',event=>{
+      if (event.relatedTarget && !nav.contains(event.relatedTarget)) toggle(false);
+    });
+    return visible => {
+      nav.hidden = !visible;
+      if (!visible && !actions.inert) toggle(false);
+    };
+  }
+  const showFlower = flower && initFlower(flower);
   function syncSelectedTabs() {
     const pathView = location.pathname === '/catalog' ? 'catalog' : location.pathname === '/profile' ? 'profile'
       : location.pathname === '/shop' ? 'shop' : location.pathname === '/' && location.hash === '#mine' ? 'mine'
@@ -20,6 +104,8 @@
         control.setAttribute('aria-current','page');
       } else control.removeAttribute('aria-current');
     });
+    showFlower?.(view === 'home' && !partyOpen);
+    bars.forEach(alignIndicator);
   }
   window.KomiMobileNav = {syncSelectedTabs};
   if (party) new MutationObserver(syncSelectedTabs).observe(party,{attributes:true,attributeFilter:['class']});

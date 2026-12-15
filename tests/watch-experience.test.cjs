@@ -58,6 +58,7 @@ function watchFixture(episodes, options = {}) {
   const context = vm.createContext({
     URL, URLSearchParams, console, setTimeout: () => 1, clearTimeout() {},
     document: {
+      addEventListener() {},
       getElementById: id => elements.get(id) || null,
       querySelector: selector => selector === 'link[data-komi-deferred-style="watch"]' ? watchStyle
         : selector === '#watchModalContent .player-wrapper iframe' ? frame : null,

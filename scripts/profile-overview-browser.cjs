@@ -6,7 +6,7 @@ const css=['komi.production.css','profile-premium-mono.css','profile-studio.css'
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.KOMI_CHROME?{executablePath:process.env.KOMI_CHROME}:{})});
  try{
-  for(const width of [1280,900,390,320]){
+  for(const width of [1440,1280,900,390,375,320]){
    const page=await browser.newPage({viewport:{width,height:900}});
    await page.setContent(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><body style="background:#09090b;color:white"><section id="profile" class="komi-profile-studio komi-profile-premium-mono" data-profile-user="owner"></section>`);
    await page.addScriptTag({content:'window.userFavorites={owner:{}};window.userProfiles={};window.komiAchievements=()=>({achievements:[]});'+read('profile-premium.js')});
@@ -41,6 +41,6 @@ const css=['komi.production.css','profile-premium-mono.css','profile-studio.css'
    assert.equal(await page.getByRole('heading',{name:'Любимые аниме'}).count(),0);
    await page.close();
   }
-  console.log('PASS profile overview layout at 1280, 900, 390, 320px; old shortcuts and owner visibility preserved');
+  console.log('PASS profile overview layout at 1440, 1280, 900, 390, 375, 320px; old shortcuts and owner visibility preserved');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

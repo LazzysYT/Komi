@@ -83,7 +83,7 @@
 
     const topActions = document.createElement('div');
     topActions.className = 'komi-v4-top-actions';
-    const drawerButton = button('☷ Серии', 'komi-v4-pill komi-v4-drawer', 'Показать или скрыть список серий');
+    const drawerButton = button('Серии', 'komi-v4-pill komi-v4-drawer', 'Показать или скрыть список серий');
     drawerButton.addEventListener('click', async () => {
       if (!stillCurrent(ctx)) return;
       const leavingFullscreen = document.fullscreenElement === wrapper;
