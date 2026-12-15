@@ -185,9 +185,9 @@ async function testWatchPage(local, width) {
       await menu.locator('.komi-quick-heading [data-komi-quick-close]').click();
       const locale = page.locator('.komi-top-account > [data-komi-language]');
       await locale.locator('[data-lang=uk]').click();
-      assert.equal(await page.locator('html').getAttribute('lang'),'uk');
+      await page.waitForFunction(lang=>document.documentElement.lang===lang,'uk');
       await locale.locator('[data-lang=ru]').click();
-      assert.equal(await page.locator('html').getAttribute('lang'),'ru');
+      await page.waitForFunction(lang=>document.documentElement.lang===lang,'ru');
     }
     await page.evaluate(() => window.openPlayerTestEpisode(0));
     await page.waitForFunction(() => document.querySelector('#komiNativeStream video')?.duration > 15);
@@ -417,7 +417,36 @@ async function testSeparateVoices(local) {
     await Promise.all([swapTo('master'),select.selectOption('0')]);
     await page.waitForFunction(()=>{const v=document.querySelector('#komiNativeStream video');return v&&!v.paused&&!v.seeking&&v.readyState>=2&&v.currentTime>=6.7&&v.currentTime<10;});
     assert.ok(await video.evaluate((v,old)=>v===old,before));
-    console.log((usingWebKit?'WebKit':'Chromium')+': separate UA/RU HLS preserves video element, seek position, paused and playing state');
+    await Promise.all([swapTo('alternate'),select.selectOption({label:'Amanogawa'})]);
+    await video.evaluate(v=>v.pause());
+    const mount = (testCase, expected) => Promise.all([
+      page.waitForRequest(request=>{
+        const url=new URL(request.url());
+        return url.pathname.endsWith('.m3u8') && url.searchParams.get('voicefixture')===testCase;
+      }),
+      page.evaluate(async (fixture)=>{
+        window.komiSavedVoiceProbe?.unmount();
+        const node=document.querySelector('#komiSavedVoiceProbe') ?? document.body.appendChild(document.createElement('div'));
+        node.id='komiSavedVoiceProbe';
+        const src=id=>location.origin+'/__player_test/'+id+'.m3u8?voicefixture='+fixture;
+        const ru={lang:'ru',studio_name:'Студийная Банда',is_default:true};
+        const alt=fixture==='missing' ? {lang:'ja',studio_name:'Оригинал'} :
+          {lang:'uk',studio_name:fixture==='different'?'Melvoice':'Amanogawa'};
+        const engine=await window.KomiStreams.load();
+        window.komiSavedVoiceProbe=engine.mount(node,{
+          title:'Saved voice fixture',progressKey:false,restoreSeparateVoice:fixture!=='party',
+          episode:{id:'voice-'+fixture,episode_number:2,master_m3u8_url:src('master'),
+            episode_voices:[ru,{...alt,stream_url:src('alternate')}]},
+        });
+      },testCase),
+    ]).then(([request])=>assert.ok(new URL(request.url()).pathname.endsWith('/'+expected+'.m3u8'),testCase+': first requested manifest'));
+    await mount('exact','alternate');
+    await mount('different','alternate');
+    await mount('missing','master');
+    await mount('after-missing','alternate');
+    await mount('party','master');
+    await page.evaluate(()=>window.komiSavedVoiceProbe?.unmount());
+    console.log((usingWebKit?'WebKit':'Chromium')+': separate UA/RU preserves seek/play state, restores saved language on the next episode, and keeps Watch Party source');
   }catch(error){
     console.error('Separate HLS trace:',JSON.stringify(await page.evaluate(()=>window.separateHlsTrace?.()).catch(()=>null)));
     console.error('Separate HLS requests:',JSON.stringify(mediaRequests.slice(-40)));
@@ -429,14 +458,17 @@ try {
   await generateMedia();
   const local = await startServer();
   browser = await (usingWebKit ? webkit : chromium).launch(usingWebKit ? { headless: true } : {
-    headless: true, args: ['--autoplay-policy=no-user-gesture-required'],
+    headless: true, executablePath:process.env.KOMI_CHROMIUM||undefined,
+    args: ['--autoplay-policy=no-user-gesture-required'],
   });
-  for (const width of [320, 375, 1280]) await testWatchPage(local, width);
-  assert.ok(responses.some(item => item.path.endsWith('.wasm') && item.status === 200));
-  assert.ok(responses.some(item => item.path.endsWith('.ass') && item.status === 200));
-  assert.ok(responses.some(item => item.path.endsWith('master.m3u8') && [200, 206].includes(item.status)));
-  assert.ok(responses.every(item => item.status < 400), JSON.stringify(responses));
-  await testParty(local);
+  if (!process.argv.includes('--separate-voices-only')) {
+    for (const width of [320, 375, 1280]) await testWatchPage(local, width);
+    assert.ok(responses.some(item => item.path.endsWith('.wasm') && item.status === 200));
+    assert.ok(responses.some(item => item.path.endsWith('.ass') && item.status === 200));
+    assert.ok(responses.some(item => item.path.endsWith('master.m3u8') && [200, 206].includes(item.status)));
+    assert.ok(responses.every(item => item.status < 400), JSON.stringify(responses));
+    await testParty(local);
+  }
   await testSeparateVoices(local);
   if (publicSite) await testPublishedCatalogue();
 } finally {

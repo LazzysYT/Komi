@@ -1091,7 +1091,7 @@ async function enterParty(room) {
                         streamSurface.hidden = false;
                         streamPlayer = streams.mount(module,streamSurface,{
                             episode:option.streamEpisode, title:'Видеоплеер Watch Party',
-                            locked:!host, lockSpeed:true,
+                            locked:!host, lockSpeed:true, restoreSeparateVoice:false,
                             onPlay:publishRoomVideo, onPause:publishRoomVideo, onSeek:publishRoomVideo,
                             onVideo(target) { video = target; bindRoomVideo(target,true); },
                             onError:() => markMediaError(option)

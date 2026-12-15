@@ -103,6 +103,7 @@ async function* mediaFiles(root, directory = '') {
 }
 
 const managedStorageLimit = 850_000_000;
+const r2StorageLimit = 9_000_000_000;
 
 export function r2Storage(env) {
   try {
@@ -113,12 +114,13 @@ export function r2Storage(env) {
 }
 
 export function storageLimitBytes(env) {
-  const managed = env.MEDIA_S3_BUCKET === 'komi-self-hosted' && !r2Storage(env);
+  const cap = r2Storage(env) ? r2StorageLimit :
+    env.MEDIA_S3_BUCKET === 'komi-self-hosted' ? managedStorageLimit : null;
   const raw = env.MEDIA_MAX_STORAGE_GB?.trim();
-  if (!raw) return managed ? managedStorageLimit : null;
+  if (!raw) return cap;
   const bytes = Math.floor(Number(raw) * 1_000_000_000);
   if (!Number.isSafeInteger(bytes) || bytes < 1) throw new Error('MEDIA_MAX_STORAGE_GB must be a positive storage limit');
-  return managed ? Math.min(bytes,managedStorageLimit) : bytes;
+  return cap === null ? bytes : Math.min(bytes,cap);
 }
 
 export class MediaStorageCapacityError extends Error {
@@ -196,7 +198,10 @@ function objectStorage(env, supabase, cdn, rotateStorage, expectedMaster) {
         if (incoming > limit) throw new MediaStorageCapacityError('This episode would exceed MEDIA_MAX_STORAGE_GB');
         const objects = await listMediaObjects(client,bucket,abortSignal);
         if (bucket === 'komi-self-hosted') assertStorageWithinLimit(objects,limit);
-        if (rotateStorage && bucket === 'komi-self-hosted') {
+        // The original rotation candidate list can remove the only
+        // playable copy. R2 remains fail-closed until it has an atomically
+        // selected and verified external replacement for each eviction.
+        if (rotateStorage && bucket === 'komi-self-hosted' && !r2Storage(env)) {
           await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal,keepMaster:expectedMaster},objects,incoming,limit);
         }
         if ([...objects.values()].reduce((total,size)=>total+size,incoming) > limit)

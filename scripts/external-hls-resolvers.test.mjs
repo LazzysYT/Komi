@@ -125,9 +125,12 @@ test('catalog preview skips protected episodes without any publication',async()=
   assert.equal(result.checked,1);
   assert.equal(result.written,0);
 });
-test('only an exact R2 endpoint removes the Supabase storage limit',()=>{
+test('only an exact R2 endpoint uses a hard 9 GB ceiling instead of the Supabase limit',()=>{
   const env={MEDIA_S3_BUCKET:'komi-self-hosted',MEDIA_S3_ENDPOINT:'https://'+'1'.repeat(32)+'.r2.cloudflarestorage.com'};
-  assert.equal(storageLimitBytes(env),null);
+  assert.equal(storageLimitBytes(env),9_000_000_000);
+  assert.equal(storageLimitBytes({...env,MEDIA_MAX_STORAGE_GB:'10'}),9_000_000_000);
+  assert.equal(storageLimitBytes({...env,MEDIA_MAX_STORAGE_GB:'4.5'}),4_500_000_000);
+  assert.equal(storageLimitBytes({...env,MEDIA_S3_ENDPOINT:env.MEDIA_S3_ENDPOINT+'/unexpected'}),850_000_000);
   for(const suffix of ['.invalid','/path','?endpoint=bad']) assert.equal(r2Storage({...env,MEDIA_S3_ENDPOINT:env.MEDIA_S3_ENDPOINT+suffix}),false);
 });
 
