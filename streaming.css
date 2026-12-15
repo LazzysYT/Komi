@@ -1,4 +1,20 @@
 @layer streaming {
+  body #mainContainer button.komi-moving-selection[aria-pressed=true],
+  body :is(#watchModal,#komiFriendsDrawer) button.komi-moving-selection[aria-pressed=true] {
+    position:relative;
+    isolation:isolate;
+    background:transparent!important;
+    transition:none!important;
+  }
+  body button.komi-moving-selection[aria-pressed=true]::before {
+    content:""!important;
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    background:var(--selection-fill);
+    z-index:-1;
+    pointer-events:none;
+  }
 /* Monochrome controls, independent of the color of the original artwork. */
 body.komi-media-hub {
   --primary:#ffffff!important;--accent:#ffffff!important;--text-muted:#8a8a93!important;

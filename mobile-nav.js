@@ -41,6 +41,39 @@
       }
     });
   }
+  // Filter rows can be replaced by the route renderer. Animate only the
+  // new marker, keeping labels and focus targets in their final positions.
+  const groups = ['.komi-home-filter-scroll .komi-home-filter-row', '.komi-catalog-quick-chips',
+    '.kc-tabs', '.komi-comments-thread-switch', '.komi-friends-tabs'];
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('button[aria-pressed]');
+    if (!button || button.disabled || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const selector = groups.find(group => button.parentElement?.matches(group));
+    if (!selector) return;
+    const previous = button.parentElement.querySelector(':scope > [aria-pressed="true"]');
+    if (!previous || previous === button) return;
+    const from = previous.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      const next = document.querySelector(selector + ' > button[aria-pressed="true"]');
+      if (!next || !next.offsetWidth || !next.animate) return;
+      const to = next.getBoundingClientRect();
+      if (Math.abs(to.top - from.top) > 12 || Math.abs(to.left - from.left) < 1) return;
+      const fill = getComputedStyle(next).backgroundColor;
+      next.style.setProperty('--selection-fill',fill);
+      next.classList.add('komi-moving-selection');
+      const motion = next.animate([
+        {transform:'translateX(' + (from.left-to.left) + 'px) scaleX(' + from.width/to.width + ')'},
+        {transform:'none'}
+      ], {duration: parseFloat(getComputedStyle(next).getPropertyValue('--komi-slide')) || 200,
+        easing:'cubic-bezier(.22,.75,.24,1)', pseudoElement:'::before'});
+      const clear = () => {
+        next.classList.remove('komi-moving-selection');
+        next.style.removeProperty('--selection-fill');
+      };
+      motion.onfinish = motion.oncancel = clear;
+    });
+  }, true);
+
   const flower = document.getElementById('komiFlower');
   function initFlower(nav) {
     const trigger = nav.querySelector('button');
