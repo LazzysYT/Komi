@@ -35,6 +35,11 @@ body #komiHomeFilters .komi-home-filter-scroll .komi-home-filter-pill[aria-press
   color:#fff!important;background:#303038!important;
 }
 body #komiHomeFilters .komi-home-filter-scroll .komi-home-filter-row {gap:4px!important}
+@media (max-width:360px) {
+  body #komiHomeFilters .komi-home-filter-scroll .komi-home-filter-pill {
+    padding-inline:8px!important;font-size:12px!important;
+  }
+}
 body #komiHomeFilters .komi-home-filter-scroll .komi-home-filter-pill:hover {color:white!important}
 body #mainContainer #heroSlider .hero-slide .hero-buttons :is(button,a) {
   border-radius:var(--komi-radius-pill)!important;

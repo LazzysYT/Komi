@@ -70,6 +70,10 @@ img[data-komi-poster-state="fallback"] {
 }
 .komi-discovery-poster .komi-missing-cover::before {
   content: "K";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   font: 850 clamp(28px, 4vw, 46px)/1 var(--komi-font);
   color: #656570;
 }

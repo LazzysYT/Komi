@@ -44,6 +44,17 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 .info-nav a:active { transform: scale(.96); }
 .info-nav .info-nav-catalog { border: 1px solid var(--info-border); color: var(--info-fg); margin-left: 8px; }
 .info-main { padding-bottom: 72px; }
+.info-main.info-error {
+  max-width: 580px;
+  margin-block: clamp(48px, 14svh, 180px);
+  padding: clamp(20px, 5vw, 44px);
+  background: var(--komi-card);
+  border: 1px solid var(--komi-divider);
+  border-radius: var(--komi-radius-dialog);
+}
+.info-error h1 { font: var(--komi-section); margin: 24px 0 0; }
+.info-error p { color: var(--komi-muted); margin: 12px 0 0; }
+.info-error nav { display: flex; flex-wrap: wrap; gap: var(--komi-space-sm); }
 .info-intro { padding: 56px 0 48px; max-width: 820px; }
 .info-intro-compact { padding-bottom: 48px; }
 .info-eyebrow { margin: 0 0 18px; color: var(--info-muted); font-size: 13px; font-weight: 650; letter-spacing: .025em; }
