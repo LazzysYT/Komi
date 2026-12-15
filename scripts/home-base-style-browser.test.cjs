@@ -59,7 +59,7 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
   }finally{await browser.close();}
 });
 
-test('daily SSR warms full styles after Hero decode, or immediately on intent',{skip:!built,timeout:45000},async()=>{
+test('daily SSR uses only critical base CSS until real input',{skip:!built,timeout:45000},async()=>{
   const html=require('../api/home.js').renderDailyHome(fs.readFileSync(path.join(root,'index.html'),'utf8'));
   assert.match(html,/data-komi-home-base-href="\/komi\.production\.css[^"]*"/);
   assert.match(html,/<noscript><link rel="stylesheet" href="\/komi\.production\.css/);
@@ -92,9 +92,15 @@ test('daily SSR warms full styles after Hero decode, or immediately on intent',{
         if(earlyIntent){
           await page.keyboard.press('Tab');
           assert.match(await cosmetics.getAttribute('href'), /^\/komi-living-profile\.css/);
-        }else releaseHero();
+        }else {
+          releaseHero();
+          await page.locator('.komi-home-hero').waitFor();
+          await page.evaluate(()=>window.KomiHeroDaily.firstImage?.promise);
+          assert.deepEqual(await state(),{held:true,media:'print',critical:true});
+          await page.keyboard.press('Tab');
+        }
         await page.waitForFunction(()=>!!document.querySelector('link[data-komi-deferred-style="base"]')?.sheet);
-        assert.deepEqual(await state(),{held:false,media:earlyIntent?'all':'print',critical:!earlyIntent});
+        assert.deepEqual(await state(),{held:false,media:'all',critical:false});
         releaseHero();
         await page.locator('.komi-home-hero').waitFor();
       }finally{releaseHero();await page.close();}

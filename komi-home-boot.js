@@ -486,13 +486,9 @@
     if (observer) observer.disconnect();
     if (timer !== null) clearTimeout(timer);
     document.removeEventListener?.('readystatechange',paintDailyPreview);
-    const warmBase = () => {
-      if (typeof requestAnimationFrame === 'function')
-        requestAnimationFrame(() => requestAnimationFrame(requestHomeBaseStyle));
-      else setTimeout(requestHomeBaseStyle,0);
-    };
-    if (firstImage) void firstImage.promise.then(warmBase);
-    else warmBase();
+    // The full base sheet is inactive on the storefront. Do not download or
+    // parse its duplicate CSS just because the Hero finished decoding.
+    // Direct routes and the first real input already request its URL.
     if (isHomeEntry()) {
       if (firstImage) void firstImage.promise.then(ready=>{ if (ready && isHomeEntry()) activateFontsAfterPaint(); else activateFonts(); });
       else activateFontsAfterPaint();
