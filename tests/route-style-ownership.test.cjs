@@ -18,9 +18,11 @@ test('daily home keeps shared cosmetics and reserves four feature style slots', 
 
 test('catalog critical CSS retains shared alternatives and negations', () => {
   const css = makeCatalogCritical(
+    '.komi-language-switch>button{height:32px}' +
     '#watchModal .komi-card,#catalog .komi-card{color:white}' +
     '.komi-home-storefront .komi-poster-card{color:red}' +
     ':not(#heroSlider) .komi-card{color:blue}', require('postcss'));
+  assert.match(css, /\.komi-language-switch>button/);
   assert.doesNotMatch(css, /watchModal|storefront/);
   assert.match(css, /#catalog .komi-card/);
   assert.match(css, /:not\(#heroSlider\)/);
