@@ -104,8 +104,16 @@ async function* mediaFiles(root, directory = '') {
 
 const managedStorageLimit = 850_000_000;
 
+export function r2Storage(env) {
+  try {
+    const url=new URL(env.MEDIA_S3_ENDPOINT);
+    return url.protocol==='https:' && !url.username && !url.password && !url.port && !url.search && !url.hash &&
+      url.pathname==='/' && /^[a-f0-9]{32}(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com$/.test(url.hostname);
+  } catch { return false; }
+}
+
 export function storageLimitBytes(env) {
-  const managed = env.MEDIA_S3_BUCKET === 'komi-self-hosted';
+  const managed = env.MEDIA_S3_BUCKET === 'komi-self-hosted' && !r2Storage(env);
   const raw = env.MEDIA_MAX_STORAGE_GB?.trim();
   if (!raw) return managed ? managedStorageLimit : null;
   const bytes = Math.floor(Number(raw) * 1_000_000_000);
@@ -280,7 +288,7 @@ export async function publishEpisode(job, env = process.env, {
   const prefix = posix.join('self-hosted', String(job.episode.anime_id), String(job.episode.episode_number), randomUUID());
   const master = new URL(`${prefix}/master.m3u8`, cdn).href;
   try {
-    const built = await buildMultiVoiceHls({ videoPath: job.videoPath, voices: job.voices, outputDir: output });
+    const built = await buildMultiVoiceHls({ videoPath: job.videoPath, voices: job.voices, outputDir: output, compact: r2Storage(env) });
     const subtitles = [];
     for (const [index, subtitle] of job.subtitles.entries()) {
       const file = `subtitles/${index + 1}.ass`;
@@ -301,6 +309,20 @@ export async function publishEpisode(job, env = process.env, {
     };
     const afterUpload = async () => {
       await checkMaster(master);
+      if (protectSelfHosted && r2Storage(env)) {
+        const {data:existing,error:readError}=await supabase.from('anime_episodes').select('id,source_type')
+          .eq('anime_id',job.episode.anime_id).eq('episode_number',job.episode.episode_number).maybeSingle();
+        if(readError) throw Error('Cannot verify R2 publication target');
+        if(existing?.source_type==='self_hosted') return {skipped:true};
+        if(existing){
+          const extra=built.voices.filter(v=>v.lang==='uk').map(v=>({episode_id:existing.id,studio_name:v.studio_name,
+            lang:'uk',is_default:false,stream_url:master,source_type:'self_hosted'}));
+          if(!extra.length) return {skipped:true};
+          const {error}=await supabase.from('episode_voices').upsert(extra,{onConflict:'episode_id,studio_name,lang',ignoreDuplicates:true});
+          if(error) throw Error('Cannot append R2 voice');
+          return {episodeId:existing.id,master,voices:extra.length,subtitles:0};
+        }
+      }
       const { data, error } = await supabase.rpc('publish_self_hosted_episode', {
         p_episode: { ...job.episode, master_m3u8_url: master },
         p_voices: built.voices,

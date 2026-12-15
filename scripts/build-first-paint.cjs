@@ -59,9 +59,25 @@ function isFeatureRule(rule){
       (descendantScope.test(s)||featureScope.test(s));
   });
 }
+// Retired layouts have no elements in the current SSR or client markup.
+const legacyLayout = /\.komi-(?:catalog-v[45]|side-nav|icon-rail|header-left)\b/;
+function trimInitialSelectors(root) {
+  root.walkRules(rule=>{
+    if (!legacyLayout.test(rule.selector)) return;
+    const live = rule.selectors.filter(s=>!legacyLayout.test(s) || /:(?:not|is|where|has)\(/.test(s));
+    if(live.length) rule.selectors=live;
+    else rule.remove();
+  });
+}
 function makeCritical(css,postcss){
   const root=postcss.parse(css);
-  root.walkRules(rule=>{if(isFeatureRule(rule))rule.remove();});
+  trimInitialSelectors(root);
+  root.walkRules(rule=>{
+    if(isFeatureRule(rule)) return rule.remove();
+    // The catalog gets its own critical sheet. Keep all shared poster and
+    // toolbar styles, deferring only descendants of its results grid.
+    if(rule.selectors.every(s=>/#komiCatalogGrid\b|#catalog\.komi-catalog-v6\s/.test(s) && !/:(?:not|has|is|where)\(/.test(s)) && !keepsHiddenState(rule)) rule.remove();
+  });
   // Do not remove at-rules: layer ordering and declarations must survive.
   return root.toString();
 }
@@ -75,10 +91,15 @@ const documentSelector = /^(?::root|\*|html|body|body\.komi-media-hub|(?:body(?:
 const otherPageAncestor = /(?:^|[ >])(?:#(?:heroSlider|watchModal)|\.komi-home-(?:storefront|discovery|hero|popular|updated|winter))[\w.-]*(?=[ >])/;
 function makeCatalogCritical(css,postcss) {
   const root=postcss.parse(css);
+  trimInitialSelectors(root);
   root.walkRules(rule=>{
     if (rule.parent.type==='atrule' && /keyframes$/i.test(rule.parent.name)) return;
+    // Interior controls of closed dialogs are styled by the input-triggered cascade.
+    const interior = /(?:#komi(?:MobileSheet|QuickAccess|SearchPanel)|\.komi-hub-tools-panel)(?:[.#][\w-]+)*(?:\s+|>)/;
+    const preserve=keepsHiddenState(rule);
     const relevant=rule.selectors.filter(selector=>{
       if (!/[()+~]/.test(selector) && otherPageAncestor.test(selector)) return false;
+      if (!preserve && interior.test(selector)) return false;
       return documentSelector.test(selector.trim()) || catalogSelector.test(selector) || /\.stream-(?:episodes|more|party)\b/.test(selector);
     });
     if (relevant.length) rule.selectors=relevant;
@@ -103,7 +124,9 @@ function buildFirstPaint(root){
   const check=makeCritical(sample,postcss);
   if(check.includes('only-watch')||check.includes('only-shop')||!check.includes('display:none')||!check.includes('.home')||!check.includes('.sibling'))throw Error('Critical CSS filter self-check failed');
   const full=fs.readFileSync(path.join(root,'komi.production.css'),'utf8');
-  const first=makeCritical(full,postcss);
+  const first=require('esbuild').transformSync(makeCritical(full,postcss),{
+    loader:'css',minifyWhitespace:true,minifySyntax:true,target:['chrome100','safari15','firefox100'],charset:'utf8',legalComments:'inline'
+  }).code;
   const original=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const match=original.match(/<link rel="stylesheet" href="\/komi\.production\.css\?v=[^"]+">/);
   if(!match)throw Error('Expected source stylesheet link missing');
@@ -114,7 +137,7 @@ function buildFirstPaint(root){
   const catalog=makeCatalogCritical(blockingStyles.map(([,file])=>
     file==='komi.production.css' ? full : fs.readFileSync(path.join(root,file),'utf8')).join('\n'),postcss);
   const {code:compactCatalog}=require('esbuild').transformSync(catalog,{
-    loader:'css',minifyWhitespace:true,target:'esnext',charset:'utf8',legalComments:'inline'
+    loader:'css',minifyWhitespace:true,minifySyntax:true,target:['chrome100','safari15','firefox100'],charset:'utf8',legalComments:'inline'
   });
   fs.writeFileSync(path.join(root,'komi.catalog-first-paint.css'),compactCatalog);
   const tag='<link rel="stylesheet" href="'+firstHref+'" data-komi-first-paint>\n    '+match[0].replace('>',' media="print" data-komi-deferred-style="base">')+'\n    <noscript><link rel="stylesheet" href="'+href+'"></noscript>';

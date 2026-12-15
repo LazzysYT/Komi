@@ -1,2 +1,5 @@
 [functions.lava-premium-webhook]
 verify_jwt = false
+
+[functions.resolve-episode]
+verify_jwt = true

@@ -257,6 +257,24 @@
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
 
+    if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) return '';
+    if (!weekEntries.length) {
+      const status = context.scheduleLoading ? 'Загружаем расписание…' :
+        context.scheduleError ? 'Не удалось обновить расписание.' : 'Расписание ближайших серий обновляется автоматически';
+      const retry = context.scheduleLoading || context.scheduleError
+        ? '<button type="button" class="komi-home-all komi-home-schedule-refresh" data-komi-onclick="loadKomiEpisodeSchedule(true)"' +
+          (context.scheduleLoading ? ' disabled aria-busy="true"' : '') + ' aria-label="Обновить расписание">Обновить</button>' : '';
+      return '<section id="komiHomeUpcoming" class="komi-feature-section komi-home-upcoming komi-home-calendar-notice" tabindex="-1"' + choiceAttribute +
+        ' aria-labelledby="komiHomeUpcomingTitle"><h2 class="komi-home-calendar-notice-title" id="komiHomeUpcomingTitle">Календарь серий</h2>' +
+        '<p role="status">' + status + '</p>' + retry + '</section>';
+    }
+    const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
+    const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+    const availableDays = new Set(weekEntries.map(({day}) => day));
+    const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
+      dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
+        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '"' + (availableDays.has(days[index]) ? '' : ' disabled') + '>' +
+        escape(weekday.format(date)) + '</button>').join('');
     const entries = [];
     const limit = boundedLimit(context);
     for (const {entry,day} of weekEntries) {
@@ -269,19 +287,6 @@
     const status = context.scheduleLoading ? 'Загружаем расписание…' : context.scheduleError ?
       'Не удалось обновить расписание. Попробуйте ещё раз.' :
       selected ? 'На выбранный день пока нет подтверждённых дат.' : 'На ближайшую неделю пока нет подтверждённых дат.';
-    if (!weekEntries.length) {
-      const busy = context.scheduleLoading || context.scheduleError;
-      return '<section id="komiHomeUpcoming" class="komi-home-upcoming komi-home-calendar-notice komi-feature-section" tabindex="-1" aria-label="Календарь серий">' +
-        '<p role="status">' + (busy ? status : 'Расписание ближайших серий обновляется автоматически.') + '</p>' +
-        (busy ? refresh : '<a class="komi-home-all" href="/schedule">Календарь серий</a>') + '</section>';
-    }
-    const weekday = new Intl.DateTimeFormat('ru-RU', {weekday:'short'});
-    const dateLabel = new Intl.DateTimeFormat('ru-RU', {weekday:'long', day:'numeric', month:'long'});
-    const availableDays = new Set(weekEntries.map(({day}) => day));
-    const buttons = '<button type="button" data-home-schedule-day="" aria-pressed="' + !selected + '">Все</button>' +
-      dates.map((date, index) => '<button type="button" data-home-schedule-day="' + days[index] + '" aria-label="' +
-        escape(dateLabel.format(date)) + '" aria-pressed="' + (selected === days[index]) + '"' + (availableDays.has(days[index]) ? '' : ' disabled') + '>' +
-        escape(weekday.format(date)) + '</button>').join('');
     const content = entries.length ? cards(entries, context, true) :
       '<div class="komi-home-calendar-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>' +
       '<p role="status">' + status + '</p>' + refresh + '</div>';
@@ -299,13 +304,17 @@
     if (!container) return null;
     const document = container.ownerDocument;
     const previous = container.querySelector('#komiHomeUpcoming');
-    const footer = container.querySelector('.stream-benefits') || container.querySelector('.komi-home-browse-footer');
+    const footer = container.querySelector('.stream-benefits, .komi-home-browse-footer');
     const focused = previous?.contains(document.activeElement) ? document.activeElement : null;
     const dayFocused = focused?.hasAttribute('data-home-schedule-day');
     const template = document.createElement('template');
     template.innerHTML = renderUpcoming({...context, selectedDay:context.selectedDay ?? previous?.dataset.selectedDay});
     const next = template.content.firstElementChild;
-    if (!next) { previous?.remove(); return null; }
+    if (!next) {
+      previous?.remove();
+      if (focused) container.querySelector('.komi-home-catalog-link')?.focus({preventScroll:true});
+      return null;
+    }
     if (previous) previous.replaceWith(next);
     else container.insertBefore(next, footer || null);
     if (focused) (next.querySelector(dayFocused

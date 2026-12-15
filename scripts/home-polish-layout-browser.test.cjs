@@ -55,14 +55,11 @@ test('polished homepage clamps the full synopsis and keeps fallback and calendar
       const active=tabs.and(page.locator('[aria-pressed="true"]'));
       assert.equal(await active.count(),1);
       assert.equal(await active.innerText(),'Обновления');
-      const tab=await active.evaluate(e=>({line:getComputedStyle(e).borderBottomWidth,color:getComputedStyle(e).borderBottomColor}));
-      assert.deepEqual(tab,{line:'2px',color:'rgb(255, 255, 255)'});
+      assert.notEqual(await active.evaluate(e=>getComputedStyle(e).boxShadow),'none');
       const genre=await page.locator('[aria-label="Жанры"] .komi-home-filter-pill').first().evaluate(e=>({font:getComputedStyle(e).fontSize,radius:getComputedStyle(e).borderRadius}));
       assert.equal(genre.font,'13px'); assert.notEqual(genre.radius,'0px');
       const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
-      assert.equal(await notice.getByRole('status').textContent(),'Расписание ближайших серий обновляется автоматически.');
-      assert.ok((await notice.boundingBox()).height<=48);
-      assert.equal(await notice.locator('button').count(),0);
+      assert.equal(await notice.count(),0);
       const poster=page.locator('.komi-discovery-poster');
       const styles=await poster.evaluate(e=>({content:getComputedStyle(e,'::before').content,
         imageOpacity:getComputedStyle(e.firstElementChild).opacity,background:getComputedStyle(e).backgroundColor}));

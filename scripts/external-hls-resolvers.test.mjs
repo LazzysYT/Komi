@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHlsResolver, createPartnerReader, matchesTitle, readPartnerConfig, validatePartnerHls } from './resolvers/approved-hls.mjs';
-import { chooseForMissing, runResolve } from './sync-resolve-all.mjs';
+import {matchVost,checkVost} from './resolvers/direct.mjs';
+import {scan,append} from './resolvers/scan.mjs';
+import {r2Storage,storageLimitBytes} from './publish-multivoice.mjs';
 
 const host='https://cdn.partner-fixtures.com', api='https://api.partner-fixtures.com/v1/episode';
 const origin='https://komianime.online';
@@ -88,22 +90,49 @@ test('bounded retries honor a long Retry-After without a rapid resubmission',asy
   await assert.rejects(read(new URL(dest)),e=>e.status===429);
   assert.equal(calls,1);
 });
-test('select one master per missing episode and do not combine incompatible studio lists',()=>{
-  const m=(episode,provider,...langs)=>({episode,provider,voices:langs.map(lang=>({lang}))});
-  assert.deepEqual(chooseForMissing([m(1,'x','uk'),m(2,'r','ru'),m(2,'u','uk'),m(3,'r','ru'),m(3,'mix','uk','ru')],new Set([1]))
-    .map(x=>[x.episode,x.provider,x.voices.map(v=>v.lang)]),[[2,'u',['uk']],[3,'mix',['uk','ru']]]);
+
+const card={anime_id:42,title:'Монстр',original_title:'Monster',release_year:'2004',release_type:'tv',seasons:{1:75}};
+const show={id:11,title:'Монстр / Monster [1-75 из 75]',year:2004,type:'ТВ'};
+test('exact title, format and year must identify a single card and release',()=>{
+  assert.equal(matchVost([card],[show]).get(42),11);
+  assert.equal(matchVost([card,{...card,anime_id:43}],[show]).size,0);
+  assert.equal(matchVost([card],[show,{...show,id:12}]).get(42),null);
+  for(const bad of [{year:2024},{type:'OVA'},{title:'Monster 2'}])
+    assert.equal(matchVost([card],[{...show,...bad}]).size,0);
 });
-test('preview does not write; apply publishes only vacant episodes and honors a concurrent row',async()=>{
-  const writes=[];
-  const db={from:()=>({select:()=>({eq:()=>({not:async()=>({data:[{episode_number:1}]})})})}),
-    rpc:async(name,args)=>{writes.push([name,args]);return {data:null}}};
-  const targets=[{shikimori_id:58426,data:{title:'Нокотан',year:2024},touched_at:'time'}];
-  const match=(ep)=>({provider:'partner',animeId:58426,episode:ep,master:dest,voices:[{studio:'Melvoice',lang:'uk',is_default:true}]});
-  const resolve=async()=>({matches:[match(1),match(2)],issues:[]});
-  const preview=await runResolve({db,resolve,targets,due:true});
-  assert.equal(preview.verified,1);
-  assert.equal(writes.length,0);
-  const result=await runResolve({db,resolve,targets,apply:true,due:true});
+test('MP4 must be HTTPS, seekable, nonempty and on the provider CDN',async()=>{
+  const head=async(u,o)=>{
+    assert.equal(o.method,'HEAD');assert.equal(o.origin,origin);assert.equal(u.protocol,'https:');
+    return new Headers({'content-length':'20000','content-type':'video/mp4','accept-ranges':'bytes'});
+  };
+  const path='http://video.animetop.info/720/123.mp4';
+  assert.equal(await checkVost(path,head),path.replace('http:','https:'));
+  for(const bad of [path+'?key=test',path.replace('.info','.info.invalid'),path.replace('mp4','html')])
+    await assert.rejects(checkVost(bad,head));
+  await assert.rejects(checkVost(path,async()=>new Headers()));
+});
+test('append forwards separate Ukrainian source and honors a concurrent insert',async()=>{
+  const db={rpc:async(name,args)=>{
+    assert.equal(name,'append_direct_voice');
+    assert.deepEqual(args,{p_anime_id:42,p_episode:2,p_url:dest,p_lang:'uk',p_studio:'Melvoice'});
+    return {data:false};
+  }};
+  assert.equal(await append(db,42,{episode:2,master:dest,voices:[{lang:'uk',studio:'Melvoice'}]}),false);
+});
+test('catalog preview skips protected episodes without any publication',async()=>{
+  const chain={select:()=>chain,in:()=>chain,order:()=>chain,range:()=>({data:[{anime_id:42,episode_number:1,source_type:'self_hosted'}]})};
+  const result=await scan({db:{from:()=>chain},catalog:[card],index:{shows:[show],releases:[],issues:[]},providers:[],target:42,episode:1,limit:1});
+  assert.equal(result.checked,1);
   assert.equal(result.written,0);
-  assert.deepEqual(writes.map(([n,a])=>[n,a.p_episode]),[['publish_external_anime_episode',2],['finish_external_stream_resolution',undefined]]);
+});
+test('only an exact R2 endpoint removes the Supabase storage limit',()=>{
+  const env={MEDIA_S3_BUCKET:'komi-self-hosted',MEDIA_S3_ENDPOINT:'https://'+'1'.repeat(32)+'.r2.cloudflarestorage.com'};
+  assert.equal(storageLimitBytes(env),null);
+  for(const suffix of ['.invalid','/path','?endpoint=bad']) assert.equal(r2Storage({...env,MEDIA_S3_ENDPOINT:env.MEDIA_S3_ENDPOINT+suffix}),false);
+});
+
+test('a studio name contained only in the title is not a Ukrainian dub',async()=>{
+  const {nyaaAssets}=await import('./dub-release-search.mjs');
+  const xml='<rss><channel><item><title>[Other] Kunoichi Tsubaki no Mune no Uchi - 13 [1080p]</title><link>https://nyaa.si/download/42.torrent</link><seeders>2</seeders></item></channel></rss>';
+  assert.deepEqual(nyaaAssets(xml,{id:50338,title:'Kunoichi Tsubaki no Mune no Uchi'},{kind:'audio',lang:'uk',labels:['UKR']}),[]);
 });

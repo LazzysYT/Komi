@@ -20,9 +20,9 @@ function fixture(){
   schedule:new Map(),now:Date.parse('2026-12-07T12:00:00Z')};
  return {scope,context,animeList,render:()=>scope.KomiHomeDiscovery.render(context)};
 }
-test('guest home presents quick filters, distinct shelves and a calendar without a full catalogue grid',()=>{
+test('guest home presents quick filters, distinct shelves without an empty calendar or full catalogue grid',()=>{
  const f=fixture(),html=f.render();
- const order=['komi-home-hero','komi-home-genres-section','komi-home-popular','komi-home-current-year','komi-home-upcoming','komi-home-browse-footer'];
+ const order=['komi-home-hero','komi-home-genres-section','komi-home-popular','komi-home-current-year','komi-home-browse-footer'];
  const offsets=order.map(value=>html.indexOf(value));
  assert.ok(offsets.every((value,index)=>value>=0 && (!index || value>offsets[index-1])));
  assert.doesNotMatch(html,/komi-home-continue|komi-hub-resume|komi-resume-loading|komiLeaderboard|komi-hub-catalog-preview|class="anime-grid"|Все фильтры|Войдите/);
@@ -30,7 +30,7 @@ test('guest home presents quick filters, distinct shelves and a calendar without
  assert.match(html,/<h2 id="home-current-year-title">Аниме 2026<\/h2>/);
  assert.match(html,/class="komi-home-filter-pill" aria-pressed="true"[^>]*>Все аниме/);
  assert.match(html,/class="komi-home-filter-pill" aria-pressed="false"[^>]*>На один вечер/);
- assert.match(html,/komi-home-calendar-notice/);
+ assert.doesNotMatch(html,/komi-home-calendar-notice|komi-home-upcoming/);
  assert.doesNotMatch(html,/Популярное прямо сейчас|Топ зрителей/);
 });
 test('winter keeps its collection and controls without an extra editorial card',()=>{

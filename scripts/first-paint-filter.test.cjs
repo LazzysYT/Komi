@@ -80,3 +80,14 @@ test('keyframe rules are never filtered, including inside nested at-rules',()=>{
     type:'atrule',name:'media',parent:{type:'root'}
   })),true);
 });
+
+test('first paint omits retired catalog layouts and preserves live selector branches',()=>{
+  const {makeCritical,makeCatalogCritical}=require('./build-first-paint.cjs');
+  const css='.komi-catalog-v4 .old,.komi-catalog-v6 .new{color:red}.komi-side-nav .old{width:25px}#komiQuickAccess .hidden{display:none}';
+  for(const filter of [makeCritical,makeCatalogCritical]){
+    const first=filter(css,require('postcss'));
+    assert.match(first,/\.komi-catalog-v6/);
+    assert.match(first,/display:none/);
+    assert.doesNotMatch(first,/\.old/);
+  }
+});

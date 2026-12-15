@@ -90,7 +90,7 @@ test('catalog HTML prioritizes exactly one poster within the two eager card slot
       const posters = catalogPosters(res.body);
       assert.equal(posters.length, 24);
       assertLoading(posters, [0, 1], [0]);
-      const hints = [...res.body.matchAll(/<link rel="preload" as="image" href="([^"]+)"[^>]*>/g)];
+      const hints = [...res.body.matchAll(/<link rel="preload" as="image" (?:media="[^"]+" )?href="([^"]+)"[^>]*>/g)];
       assert.deepEqual(hints.map(m=>m[1]),posters.slice(0,2).map(tag=>tag.match(/src="([^"]+)"/)[1]));
       assert.equal(hints.filter(m=>m[0].includes('fetchpriority="high"')).length,1);
       assert.match(posters[0], /src="https:\/\/wsrv\.nl\/\?url=/);
@@ -129,6 +129,17 @@ test('the eager AniList cover uses the shared poster cache for the smaller rendi
     assert.ok(posters[0].includes('src="'+cached+'"'));
     assert.ok(posters[0].includes('data-poster-direct="'+cover+'"'));
     assert.ok(res.headers.link.includes(cached));
+  });
+});
+
+test('mobile catalog discovers the second visible AniList cover in the head',async()=>{
+  const base='https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/';
+  await withRows([posterRow(42,base+'bx42-cover.jpg'),posterRow(43,base+'bx43-cover.jpg')],async()=>{
+    const res=response();
+    await handler({method:'GET',url:'/catalog',query:{}},res);
+    const url=base.replace('/large/','/medium/')+'bx43-cover.jpg';
+    assert.ok(res.body.split('</head>')[0].includes('media="(max-width: 767px)" href="'+url+'"'));
+    assert.ok(catalogPosters(res.body)[1].includes('src="'+url+'"'));
   });
 });
 

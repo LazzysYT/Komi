@@ -70,7 +70,7 @@ async function segmentBandwidth(directory) {
   return Math.max(...bitrates);
 }
 
-export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
+export async function buildMultiVoiceHls({ videoPath, voices, outputDir, compact=false }) {
   const renditions = normalizeVoices(voices);
   const destination = resolve(outputDir);
   const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
@@ -92,10 +92,12 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir }) {
       !Number.isSafeInteger(video?.height) || video.height <= 0 || !Number.isFinite(duration) || duration <= 0) {
     throw new HlsVideoInputError('Use a video with valid dimensions and a finite duration');
   }
-  const encoding = videoEncodingArgs(video, file.size);
+  const encoding = videoEncodingArgs(video, compact ? Infinity : file.size);
   const transcode = encoding[1] !== 'copy';
-  const width = transcode ? Math.ceil(video.width / 2) * 2 : video.width;
-  const height = transcode ? Math.ceil(video.height / 2) * 2 : video.height;
+  const ratio=compact ? Math.min(1,720/video.height,1280/video.width) : 1;
+  const width = transcode ? Math.ceil(video.width*ratio/2)*2 : video.width;
+  const height = transcode ? Math.ceil(video.height*ratio/2)*2 : video.height;
+  if(compact) encoding[encoding.indexOf('-vf')+1]='scale='+width+':'+height;
 
   await mkdir(dirname(destination), { recursive: true });
   const stage = await mkdtemp(join(dirname(destination), `.${basename(destination)}-`));

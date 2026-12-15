@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
       - run: npm ci
       - name: Import episodes
@@ -46,10 +46,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
       - name: Resolve missing episodes from approved external HLS APIs
-        if: vars.KOMI_EXTERNAL_HLS_ENABLE_WRITES == '1' && github.event.schedule != '17 3 * * *' && inputs.full_catalog != true
-        run: npm run sync:resolve-all -- --due --apply
+        if: always() && !cancelled()
+        run: npm run sync:resolve-all -- --due --limit 12 --apply
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           KOMI_EXTERNAL_HLS_ENABLE_WRITES: '1'
+          MEDIA_DUB_FEEDS: ${{ secrets.MEDIA_DUB_FEEDS }}
           KOMI_EXTERNAL_HLS_APIS: ${{ secrets.KOMI_EXTERNAL_HLS_APIS }}

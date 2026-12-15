@@ -162,9 +162,7 @@ test('schedule opens directly, filters by local day and retains known dates afte
       // A week with no dates includes neither an empty filter bar nor the
       // large retry panel after a successful empty upstream response.
       const notice=page.locator('#komiHomeUpcoming.komi-home-calendar-notice');
-      await notice.getByRole('status').filter({hasText:'Расписание ближайших серий обновляется автоматически'}).waitFor();
-      assert.equal(await notice.getByRole('button').count(),0);
-      assert.ok(await notice.evaluate(el=>el.getBoundingClientRect().height <= 48));
+      await page.locator('#komiHomeUpcoming').waitFor({state:'detached'});
       await page.close();
     }
   } finally { await browser.close(); }

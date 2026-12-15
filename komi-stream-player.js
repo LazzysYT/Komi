@@ -106,13 +106,20 @@
         };
     }
 
-    async function request(client, anime) {
+    async function request(client, anime, episode=1) {
         const id = Number(anime?.shikimoriId || anime?.id);
         if (!client || !Number.isSafeInteger(id) || id < 1 || requested.get(id) > Date.now()) return;
         if (requested.size >= 256) requested.delete(requested.keys().next().value);
         requested.set(id, Date.now() + 300000);
         try {
-            await client.rpc('request_anime_stream', {p_shikimori_id:id, p_title:String(anime.title || '').slice(0, 240)});
+            const result = await client.rpc('request_anime_stream', {p_shikimori_id:id, p_title:String(anime.title || '').slice(0, 240)});
+            if (result?.error || !client.functions?.invoke || !Number.isSafeInteger(episode) || episode<1) return false;
+            if (!(await client.auth?.getSession?.())?.data?.session) return false;
+            const {data} = await client.functions.invoke('resolve-episode?id='+id+'&episode='+episode, {body:{}});
+            if (data?.published) {
+                pending.delete(Number(anime.id)+':'+id);
+                return true;
+            }
         } catch {
             // The reserve player remains available if the queue cannot be reached.
         }

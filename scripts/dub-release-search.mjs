@@ -151,7 +151,11 @@ export function nyaaAssets(xml, card, search) {
     const isVideo = search.kind === 'video';
     const group = raw.match(/^\[([^\]]+)\]/)?.[1];
     if (isVideo && (!videoGroups.some(label=>normalName(label)===normalName(group)) || !/\b1080p\b/i.test(raw))) return [];
-    const titleTokens = ' ' + normalName(raw) + ' ';
+    let titleTokens = ' ' + normalName(raw) + ' ';
+    // A studio name may also be a word in the title (e.g. Tsubaki).
+    if(search.lang==='uk') for(const name of cardAliases(card).map(normalName).sort((a,b)=>b.length-a.length)){
+      if(name) titleTokens=titleTokens.replace(' '+name+' ',' ');
+    }
     const hasLabel = label=>titleTokens.includes(' '+normalName(label)+' ');
     const named = search.lang==='uk' ? ukrainianStudios.filter(([,labels])=>labels.some(hasLabel)) : [];
     if (!isVideo && !search.labels.some(hasLabel) && !named.length) return [];

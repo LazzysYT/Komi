@@ -173,7 +173,7 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     // The lead alone uses the priority cache and a high scheduling hint.
     const covers = rows.slice(0,EAGER_POSTER_WINDOW)
       .map(row=>homePosterSource(row.data, {catalog:true}).preferred).filter(isExternalPoster);
-    const preload = (url,priority) => '<link rel="preload" as="image" href="' + html(url) +
+    const preload = (url,priority) => '<link rel="preload" as="image" ' + (priority ? '' : 'media="(max-width: 767px)" ') + 'href="' + html(url) +
       '"' + (priority ? ' fetchpriority="high"' : '') + ' referrerpolicy="no-referrer">';
     const second = covers[1];
     page = page.replace('<head>', () => '<head>' + preload(lead,true) +
