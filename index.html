@@ -161,8 +161,8 @@
     @media(max-width:990px){html.komi-watch-entry #komiWatchEntry[data-komi-watch-preview]{--entry-header:102px}}
     @media(max-width:767px){html.komi-watch-entry #komiWatchEntry[data-komi-watch-preview]{--entry-header:55px}.komi-watch-entry-grid{grid-template-columns:minmax(0,1fr)}}
     /* Delay layout and painting of distant shelves without hiding or removing them. */
-    @supports(content-visibility:auto){.komi-home-discovery>.komi-home-shelf:not(.komi-home-continue),.komi-home-discovery>.komi-feature-section,.komi-home-discovery>.komi-home-browse-footer{content-visibility:auto;contain-intrinsic-size:auto 340px}}
-    @media(max-width:767px){@supports(content-visibility:auto){.komi-home-discovery>.komi-home-shelf:not(.komi-home-continue),.komi-home-discovery>.komi-feature-section{contain-intrinsic-size:auto 300px}}}
+    @supports(content-visibility:auto){.komi-home-discovery>.komi-home-shelf:not(.komi-home-continue,.komi-journey-resume),.komi-home-discovery>.komi-feature-section:not(.komi-journey-resume),.komi-home-discovery>.komi-home-browse-footer{content-visibility:auto;contain-intrinsic-size:auto 340px}}
+    @media(max-width:767px){@supports(content-visibility:auto){.komi-home-discovery>.komi-home-shelf:not(.komi-home-continue,.komi-journey-resume),.komi-home-discovery>.komi-feature-section:not(.komi-journey-resume){contain-intrinsic-size:auto 300px}}}
     </style>
     <script src="/komi-home-boot.js?v=20261214-watch-cascade-intent-daily-webp-v2-routes"></script>
     <!-- Give the daily artwork first priority, then resolve legacy entry routes. -->
@@ -171,7 +171,7 @@
     <script defer src="/komi-ads-loader.js?v=20261207-watch-catalog-shop-engagement"></script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg">
     <!-- Single local CSS bundle; original profile/media-hub cascade retained. -->
-    <link rel="stylesheet" href="/streaming.css?v=20261214-obsidian-v2-filters">
+    <link rel="stylesheet" href="/streaming.css?v=20261215-home-rails">
     <link rel="stylesheet" href="/komi.production.css?v=20261214-obsidian-v2">
     <link rel="stylesheet" href="/komi-pill-system.css?v=20261203-palette">
     <link rel="stylesheet" href="/komi-collection.css?v=20261214-collection-obsidian-v2" media="print" data-komi-collection-style>
@@ -191,7 +191,7 @@
     <link rel="stylesheet" href="/komi-guest-audit.css?v=20261214-mono">
     <link rel="stylesheet" href="/komi-party-menu.css?v=20261205-party-chat-recovery">
     <link rel="stylesheet" href="/komi-browse.css?v=20261214-mono">
-    <link rel="stylesheet" href="/home-cinema.css?v=20261214-obsidian-v2">
+    <link rel="stylesheet" href="/home-cinema.css?v=20261215-home-rails">
     <link rel="stylesheet" href="/komi-journey.css?v=20261214-obsidian-v2">
     <link rel="stylesheet" href="/komi-collect-motion.css?v=20261214-mono">
     <link rel="stylesheet" href="/komi-mobile.css?v=20261214-obsidian-v2">
@@ -539,11 +539,11 @@
     <script defer src="./player-source-preferences.js?v=20261130-stable-home"></script>
     <script defer src="./komi-genre-moods.js?v=20261214-obsidian-v2"></script>
     <script defer src="./anime-description.js?v=20261209-home-synopsis-home-catalog"></script>
-    <script defer src="./home-release-shelves.js?v=schedule-20261214-obsidian-v2"></script>
+    <script defer src="./home-release-shelves.js?v=20261215-home-rails"></script>
     <script defer src="./komi-mobile-motion.js?v=20261205-obsidian"></script>
     <script defer src="./mobile-nav.js?v=20261207-layout-navigation"></script>
     <script defer src="/komi-winter.js?v=stream-20261214"></script>
-    <script defer src="./home-discovery.js?v=20261214-obsidian-v2"></script>
+    <script defer src="./home-discovery.js?v=20261215-home-rails"></script>
     <script defer src="./komi-home-snapshot.js?v=20261214-mono"></script>
     <script defer src="./komi-resume-cache.js?v=20261205-motion"></script>
     <script defer src="./komi-collect-motion.js?v=20261206-editorial-interactions"></script>

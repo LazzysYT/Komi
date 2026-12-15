@@ -319,14 +319,15 @@
       const seconds = Math.max(0,Math.floor(Number(p.time)||0));
       const clock = Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
       const completed = !unfinished(p) && p.duration > 0;
-      const pct = completed ? 100 : p.duration > 0 ? Math.min(100,Math.round(100 * seconds/p.duration)) : seconds ? 50 : 0;
+      const pct = completed ? 100 : p.duration > 0 ? Math.min(100,Math.round(100 * seconds/p.duration)) : 0;
       const card = '<button type="button" class="komi-journey-resume-card" data-komi-anime-id="' + id(anime) + '"' +
         ' data-komi-onclick="resumeKomiAnime(\'' + id(anime) + '\')">' +
         '<span class="komi-journey-resume-art"><img src="' + escape(image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' +
-        (backup ? ' data-poster-direct="' + escape(backup) + '"' : '') + ' data-komi-onerror="komiCardPosterFallback(this)">' +
+        (backup ? ' data-poster-direct="' + escape(backup) + '"' : '') +
+        ' width="112" height="68" data-komi-onerror="komiCardPosterFallback(this)">' +
         '<span class="komi-resume-episode">Серия ' + number + '</span>' +
         '<span class="komi-resume-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>' +
-        '<progress aria-label="Прогресс просмотра" max="100" value="' + pct + '"></progress></span>' +
+        (p.duration > 0 ? '<progress aria-label="Прогресс просмотра" max="100" value="' + pct + '"></progress>' : '') + '</span>' +
         '<strong>' + escape(anime.title) + '</strong><small>Сезон ' + Number(p.season) + ' · ' +
         (completed ? 'Просмотрено' : seconds ? 'Продолжить с ' + clock : 'Продолжить') + '</small></button>';
       if (history) return card;
@@ -336,8 +337,8 @@
     });
     return '<section class="komi-home-shelf komi-feature-section komi-journey-resume">' +
       '<div class="komi-home-heading"><div><h2>' + (history ? 'История просмотра' : 'Продолжить просмотр') + '</h2><p class="komi-home-subtitle">Недавно открытые серии</p></div>' +
-      (history ? '' : '<a class="komi-home-all" href="/#mine">История</a>') +
-      '</div><div class="komi-journey-resume-grid">' + cards.join('') + '</div></section>';
+      (history || cards.length < 2 ? '' : railControls('home-resume-rail', 'Прокрутка продолжения просмотра')) +
+      '</div><div class="komi-journey-resume-grid"' + (history ? '' : ' id="home-resume-rail"') + '>' + cards.join('') + '</div></section>';
   }
 
   const releaseDate = anime => /^(\d{4})-(\d{2})/.exec(String(anime.airedOn ?? anime.aired_on ?? anime.airDate ?? ''));
@@ -900,6 +901,8 @@
   });
   let initialWinterLink = root.location?.hash === '#' + winterShelfId;
   function afterRender(container, loadReleaseStill) {
+    const resumeRail = container.querySelector('#home-resume-rail');
+    if (resumeRail) mountRail(resumeRail);
     const recentRail = container.querySelector('#home-recent-rail');
     if (recentRail) {
       mountRail(recentRail);

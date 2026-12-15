@@ -115,19 +115,20 @@
   }
   function image(anime, context, directLoad = false) {
     const compact = typeof context.posterSource === 'function' ? context.posterSource(anime) : null;
-    const candidate = compact?.preferred || (typeof context.artwork === 'function'
+    const candidate = compact?.preferred && compact.preferred !== '/anime-artwork.svg' ? compact.preferred : (typeof context.artwork === 'function'
       ? context.artwork({poster:anime.poster || anime.banner, banner:''}) : anime.poster || anime.banner);
-    let source = '/anime-artwork.svg';
-    if (typeof candidate === 'string' && (/^https:\/\/[^\s"'<>]+$/i.test(candidate) || /^\/(?!\/)[^\s"'<>]*$/.test(candidate)))
-      source = candidate;
+    const valid = value => typeof value === 'string' && /^(?:https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*)$/i.test(value)
+      && value !== '/anime-artwork.svg';
+    const source = [candidate, anime.banner, anime.poster].find(valid) || '/anime-artwork.svg';
+    const alternates = [...new Set([...(Array.isArray(compact?.alternates) ? compact.alternates : []), anime.banner])]
+      .filter(value => value !== source && valid(value));
     const deferred = !directLoad && source !== '/anime-artwork.svg';
     return '<img class="komi-home-release-poster"' +
       (deferred ? ' data-komi-lazy-src="' + escape(source) + '"'
         : ' src="' + escape(source) + '"') +
       (source !== '/anime-artwork.svg' ? ' data-komi-release-poster' : ' data-komi-poster-state="fallback"') +
       (!directLoad ? ' data-komi-home-poster' : '') +
-      (Array.isArray(compact?.alternates) && compact.alternates.length
-        ? ' data-poster-alternates="' + escape(JSON.stringify(compact.alternates)) + '"' : '') +
+      (alternates.length ? ' data-poster-alternates="' + escape(JSON.stringify(alternates)) + '"' : '') +
       ' width="80" height="120" alt="" loading="lazy" decoding="async" fetchpriority="low"' +
       (typeof compact?.direct === 'string' && /^https:\/\//i.test(compact.direct) ? ' data-poster-direct="' + escape(compact.direct) + '"' : '') +
       (typeof compact?.original === 'string' && /^https:\/\//i.test(compact.original) ? ' data-poster-original="' + escape(compact.original) + '"' : '') +
@@ -163,7 +164,7 @@
       const name = escape(anime.title || anime.originalTitle || 'Без названия');
       const uk = root.KomiLocale?.media(anime).title;
       return '<li class="komi-editorial-card komi-episode-status-card" data-komi-anime-id="' + entry.id +
-        '"><a class="komi-home-release-card" href="/anime/' + entry.id + '" data-komi-anime-id="' + entry.id + '" data-komi-release-art="">' +
+        '"><a class="komi-home-release-card" href="/anime/' + entry.id + '" data-komi-anime-id="' + entry.id + '" data-komi-release-art="' + escape(entry.still || '') + '">' +
         '<span class="komi-home-release-cover">' + image(anime,context) + '</span>' +
         '<span class="komi-home-release-copy"><strong' + (uk ? ' data-komi-uk="' + escape(uk) + '"' : '') + '>' + name + '</strong>' +
         '<span class="komi-home-release-episode">' + label + '</span>' +

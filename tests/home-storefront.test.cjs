@@ -359,10 +359,11 @@ test('home selection replaces only the first shelf and restores releases',()=>{
  assert.equal(render(),original);
 });
 
-test('history shows completion, elapsed fraction and missing duration estimate',()=>{
+test('history shows known progress and elapsed time without inventing unknown completion',()=>{
  const {scope,context}=fixture();
  context.guestProgress=Object.fromEntries([[100,100],[25,100],[10,0]].map(([time,duration],i)=>
    [String(i+1),{time,duration,index:0,season:1,updated:10-i}]));
  const html=scope.KomiHomeDiscovery.renderResume(context,true);
- assert.deepEqual([...html.matchAll(/<progress[^>]*value="(\d+)"/g)].map(m=>m[1]),['100','25','50']);
+ assert.deepEqual([...html.matchAll(/<progress[^>]*value="(\d+)"/g)].map(m=>m[1]),['100','25']);
+ assert.match(html,/Продолжить с 0:10/);
 });
