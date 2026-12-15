@@ -8211,7 +8211,7 @@ async function komiLoadCatalogPages() {
         // short head start before downloading the full catalog. User input,
         // catalog routes and deep links bypass the wait.
         const initialCatalogPromise = new Promise(resolve => {
-            let started=false, timer=0;
+            let started=false, timer=0, abortCompact=null;
             const events=['pointerdown','keydown','focusin','popstate','hashchange'];
             const image=document.querySelector('.komi-home-discovery .hero-slide.active .komi-hub-hero-art');
             const dailyImage=window.KomiHeroDaily?.firstImage;
@@ -8220,6 +8220,7 @@ async function komiLoadCatalogPages() {
                 started=true;
                 komiStartCatalogFromHomeFeed=null;
                 clearTimeout(timer);
+                abortCompact?.();
                 for(const event of events) window.removeEventListener(event,start,true);
                 image?.removeEventListener('load',start);
                 image?.removeEventListener('error',start);
@@ -8233,7 +8234,11 @@ async function komiLoadCatalogPages() {
                 komiHomeFeedMode=true;
                 komiStartCatalogFromHomeFeed=start;
                 const controller=new AbortController();
-                timer=setTimeout(()=>{controller.abort();start();},1800);
+                // Allow useful edge responses to arrive without starting a
+                // competing full scan. An explicit intent or failure still
+                // falls back immediately; only a hung response gets this limit.
+                abortCompact=()=>controller.abort();
+                timer=setTimeout(start,3500);
                 void loadKomiHomeFeed(controller.signal).then(feed=>{
                     if (started || currentView!=='home' || currentUser) return;
                     clearTimeout(timer);
