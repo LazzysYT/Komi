@@ -1039,8 +1039,8 @@
  font-family:var(--kc-collection-display)
 }
 .kc-page .kc-header .kc-count{width:auto;display:inline-flex;white-space:nowrap}
-.kc-page .kc-tabs button{min-height:44px}
-.kc-page .kc-tabs button[aria-pressed=true]{border-color:#a9a9a9;box-shadow:inset 0 -2px 0 var(--kc-collection-violet)}
+.kc-page .kc-tabs button{min-height:var(--komi-hit);padding-block:8px;font:var(--komi-label)}
+.kc-page .kc-tabs button[aria-pressed=true]{border-color:transparent;box-shadow:none}
 .kc-my-album .kc-filters{display:none}
 .kc-page .kc-lock b{margin-left:.25em;font:800 13px/1 var(--kc-collection-display)}
 .kc-card-group{font-size:11px;line-height:1.25;color:#cdcdcd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1104,7 +1104,7 @@
 .kc-pack-error{color:#ffffff}
 @media (prefers-reduced-motion:no-preference){
  .kc-pick-arena:not(.is-revealing) .kc-pick-card:not(:disabled) .kc-pick-back{
-  animation:kc-fan-float 3.5s ease-in-out infinite;animation-delay:calc(var(--kc-fan-offset) * .21s)
+  animation:none
  }
  .kc-pick-arena.kc-real-pick.is-revealing .kc-pick-card.is-chosen{
   opacity:1;z-index:3;animation:kc-pick-promote 1.48s cubic-bezier(.23,.61,.21,1) both
@@ -1166,7 +1166,7 @@
 .kc-inspect-scene::before{
  content:'';position:absolute;inset:-7%;opacity:.52;
  background:radial-gradient(ellipse at 35% 44%,var(--kc-scene-ink),transparent 62%);
- animation:kc-scene-drift 8s ease-in-out infinite alternate
+ animation:none
 }
 .kc-theme-ghoul .kc-inspect-scene::before{
  opacity:.67;background:url('/assets/collection/tokyo-rain.webp') 64% center / cover
@@ -1175,7 +1175,7 @@
 .kc-hero-view .kc-inspect-portrait img{
  width:94%;height:83%;object-fit:contain;
  filter:drop-shadow(0 0 12px color-mix(in srgb,var(--kc-tier),transparent 52%));
- animation:kc-portrait-breath 5s ease-in-out infinite alternate
+ animation:none
 }
 .kc-inspect-foil{
  transform:translateZ(32px);mix-blend-mode:color-dodge;opacity:.59;
@@ -1349,12 +1349,12 @@
  .kc-page .kc-card.kc-ambient-visible:not(.kc-flipped) .kc-weather-flow::before,
  .kc-result .kc-card-ambient .kc-weather-flow::before,
  .kc-real-pick.is-revealing .kc-card-ambient .kc-weather-flow::before{
-  animation:kc-weather-travel var(--kc-weather-speed) linear both
+  animation:none
  }
  .kc-page .kc-card.kc-ambient-visible:not(.kc-flipped) .kc-weather-flow::after,
- .kc-real-pick.is-revealing .kc-card-ambient .kc-weather-flow::after{animation:kc-weather-light 4.6s ease-in-out both}
- .kc-hero-stage .kc-weather-flow::before{animation:kc-weather-travel var(--kc-weather-speed) linear infinite}
- .kc-hero-stage .kc-weather-flow::after{animation:kc-weather-light 6.4s ease-in-out infinite}
+ .kc-real-pick.is-revealing .kc-card-ambient .kc-weather-flow::after{animation:none}
+ .kc-hero-stage .kc-weather-flow::before{animation:none}
+ .kc-hero-stage .kc-weather-flow::after{animation:none}
  .kc-background-paused .kc-weather-flow::before,.kc-background-paused .kc-weather-flow::after,
  .kc-background-paused .kc-inspect-scene::before,
  .kc-background-paused :is(.kc-world-backdrop,.kc-land-motion,.kc-land-hero,.kc-scene-wash,.kc-scene-dust){

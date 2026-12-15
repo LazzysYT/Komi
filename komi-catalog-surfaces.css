@@ -867,7 +867,7 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     margin-inline-end: .55em;
   }
   .komi-home-hero .hero-buttons :is(.komi-hub-play, .komi-hub-info, .komi-hero-party) {
-    border-radius: var(--komi-radius-control) !important;
+    border-radius: var(--komi-radius-pill) !important;
     border-color: transparent !important;
     box-shadow: var(--browse-light) !important;
   }
@@ -875,11 +875,11 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     background: white !important;
     color: #09090d !important;
   }
-  .komi-home-hero .komi-hub-play:hover { box-shadow: 0 0 24px #fff3 !important; }
+  .komi-home-hero .komi-hub-play:hover { box-shadow: none !important; }
   @media (min-width: 768px) {
     .komi-home-hero :is(.komi-hub-info, .komi-hero-party) {
       background: rgb(255 255 255 / .1) !important;
-      backdrop-filter: blur(8px) !important;
+      backdrop-filter: none !important;
     }
   }
   .komi-home-hero :is(.komi-hub-info, .komi-hero-party):hover { background: #fff3 !important; }

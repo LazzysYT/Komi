@@ -885,7 +885,7 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 .komi-catalog-search
 @media(prefers-reduced-motion:no-preference) {
   #searchDropdown .komi-search-poster:not([data-komi-cover-ready])::before {
     content:""; position:absolute; inset:0; background:#202029; opacity:.25;
-    animation:komi-poster-pulse 1.7s ease-in-out infinite; pointer-events:none;
+    animation:none; pointer-events:none;
   }
 }
 #searchDropdown .komi-search-poster img { display:block; width:100%; height:100%; object-fit:cover; }

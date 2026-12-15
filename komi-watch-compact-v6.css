@@ -988,10 +988,10 @@
 #watchModal #komiAnimeComments .komi-comments-episode-label[hidden] {display:none!important;}
 #watchModal #komiAnimeComments .komi-comments-thread-switch {
   margin:0;padding:3px;gap:3px;
-  background:#171719;border:1px solid var(--discussion-border);border-radius:11px;
+  background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:var(--komi-radius-pill);
 }
 #watchModal #komiAnimeComments .komi-comments-thread-switch button {
-  min-height:34px;padding:7px 11px;border-radius:7px;
+  min-height:40px;padding:7px 14px;border-radius:var(--komi-radius-pill);
   border:1px solid transparent;background:transparent!important;color:var(--discussion-muted)!important;
 }
 #watchModal #komiAnimeComments .komi-comments-thread-switch button[aria-pressed="true"] {
@@ -1245,7 +1245,7 @@
   min-height:58px!important;background:#141417!important;border-color:#222226!important;
 }
 #watchModal .komi-watch-sidebar .komi-episode-list .komi-episode-number.active{
-  background:#242427!important;border-color:#ccccd0!important;
+  background:var(--komi-accent)!important;color:var(--komi-bg)!important;border-color:transparent!important;
 }
 #watchModal .komi-watch-sidebar .komi-episode-list .komi-episode-thumb[data-preview-kind="unavailable"]{
   background:radial-gradient(ellipse at 28% 25%,#2a2a30,#141417 75%)!important;

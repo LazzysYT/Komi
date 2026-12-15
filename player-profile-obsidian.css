@@ -103,10 +103,13 @@ body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-
 }
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]),
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]) :is(.komi-list-label,strong,small,.komi-watched-icon) {
-  color: rgb(255 255 255 / .35) !important;
+  color: var(--komi-muted) !important;
 }
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"]) {
-  background: #fafafa !important; color: #050505 !important; border-color: #fafafa !important; font-weight: 600 !important;
+  background: var(--komi-accent) !important; color: var(--komi-bg) !important;
+  border-color: var(--komi-accent) !important; font-weight: 700 !important;
+  border-radius: var(--komi-radius-control) !important;
+  scroll-margin-block: var(--komi-gap);
 }
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"]) :is(.komi-list-label,strong,small,.komi-watched-icon) {
   color: #050505 !important;
@@ -122,8 +125,10 @@ body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-
 /* Store surfaces and controls. Avoid filtering product artwork or user-provided graphics. */
 body #shop.komi-shop-v3 :is(.sv3-topbar,.sv3-toolbar,.sv3-item,.sv3-fitting),
 body #profile.komi-profile-studio :is(.komi-profile-panel,.komi-profile-section,.komi-profile-insights) {
-  background-color: #0d0d0d !important;
-  border-color: rgb(255 255 255 / .08) !important;
+  background-color: var(--komi-card) !important;
+  border-color: var(--komi-divider) !important;
+  border-radius: var(--komi-radius-card) !important;
+  overflow-wrap: anywhere;
 }
 body #shop.komi-shop-v3 :is(.sv7-select,.sv3-try-btn,.sv3-wallet-actions button,.sv3-category-tabs button):not([aria-pressed="true"]) {
   color: #ededed; border-color: rgb(255 255 255 / .15); background: #161616;

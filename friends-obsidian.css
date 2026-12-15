@@ -1,6 +1,6 @@
 /* Only the People drawer: now-playing state is supplied by the privacy-filtered presence RPC. */
 body.komi-media-hub #komiFriendsDrawer { color: #fafafa; }
-body.komi-media-hub #komiFriendsDrawer :is(.komi-friend-rooms-section,.komi-friends-person) { background: var(--komi-card) !important; }
+body.komi-media-hub #komiFriendsDrawer :is(.komi-friend-rooms-section,.komi-friends-person) { background: var(--komi-card) !important; border-radius:var(--komi-radius-card); transition:background-color var(--komi-hover-time); }
 body.komi-media-hub #komiFriendsDrawer .komi-friends-person:hover { background: var(--komi-hover) !important; }
 #komiFriendsDrawer .komi-drawer-avatar { position: relative; flex: 0 0 auto; align-self: center; line-height: 0; }
 #komiFriendsDrawer .komi-drawer-online {

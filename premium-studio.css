@@ -3,7 +3,7 @@
   color-scheme: dark;
   --bg: var(--komi-bg);
   --surface: var(--komi-card);
-  --raised: var(--komi-panel);
+  --raised: var(--komi-hover);
   --border: var(--komi-divider);
   --border-hover: rgba(255,255,255,.22);
   --text: var(--komi-ink);
@@ -30,7 +30,7 @@ main, .topbar { max-width: 1380px; margin: 0 auto; }
 .header-actions a { text-decoration: none; font-size: 13px; font-weight: 600; }
 .subtle-link { color: var(--muted); }
 .subtle-link:hover { color: white; }
-.back { border: 1px solid var(--border); padding: 10px 13px; border-radius: 11px; }
+.back { border: 1px solid var(--border); padding: 12px 18px; border-radius: var(--komi-radius-pill); }
 .back:hover { background: var(--raised); border-color: var(--border-hover); }
 main { padding: 40px clamp(16px,3.4vw,44px) 128px; }
 .intro { margin-bottom: 29px; }
@@ -44,7 +44,7 @@ h1 span { color: var(--muted); }
 .access-tag { flex: none; max-width: 320px; padding: 9px 13px; border: 1px solid var(--border); background: var(--surface); border-radius: 30px; color: var(--soft); font-size: 12px; font-weight: 600; }
 .studio-layout { display: grid; grid-template-columns: minmax(0, 62fr) minmax(320px, 38fr); align-items: start; gap: 20px; }
 .studio-controls { display: grid; gap: 20px; min-width: 0; }
-.surface { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: clamp(20px,2.3vw,30px); min-width: 0; }
+.surface { background: var(--surface); border: 1px solid var(--border); border-radius: var(--komi-radius-dialog); padding: clamp(18px,2.5vw,36px); min-width: 0; }
 .section-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
 .section-heading h2,.preview-heading h2 { font-size: clamp(20px,2vw,24px); margin: 8px 0 8px; font-weight: 700; }
 .section-heading p { margin: 0; max-width: 530px; color: var(--muted); font-size: 12.5px; line-height: 1.65; }
