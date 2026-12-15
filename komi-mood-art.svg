@@ -8,6 +8,8 @@
   <view id="sports" viewBox="360 160 360 160"/>
   <view id="isekai" viewBox="720 160 360 160"/>
   <view id="mind" viewBox="1080 160 360 160"/>
+  <view id="daily" viewBox="0 320 360 160"/>
+  <view id="drama" viewBox="360 320 360 160"/>
   <defs>
     <linearGradient id="sky" x2="1" y2=".65"><stop stop-color="#1c1c21"/><stop offset="1" stop-color="#83838c"/></linearGradient>
     <rect id="panel" width="360" height="160" fill="url(#sky)"/>
@@ -71,5 +73,18 @@
     <path fill="#e5e5eb" d="M218 76q63-66 128 0-65 66-128 0z"/>
     <circle cx="282" cy="76" r="23" fill="#414149"/><circle cx="282" cy="76" r="12" fill="#25252c"/>
     <circle cx="288" cy="70" r="4" fill="#fafafd"/>
+  </g>
+  <g transform="translate(0 320)">
+    <use href="#panel"/>
+    <circle cx="271" cy="47" r="28" fill="#dddde5"/>
+    <path fill="#34343c" d="M0 140V85l72-41 80 45 38-22 70 40 45-32 55 33v52H0z"/>
+    <path fill="#191920" d="M0 150l149-44 65 18 66-38 80 49v25H0z"/>
+    <path fill="none" stroke="#d5d5df" stroke-width="3" d="M154 41q11-9 21 0 10-9 21 0m-8-14q7-6 14 0 7-6 14 0"/>
+  </g>
+  <g transform="translate(360 320)">
+    <use href="#panel"/>
+    <path fill="#e6e6ed" d="M178 84q56-104 132-15l-36-2-27 13-31-5z"/>
+    <path stroke="#e6e6ed" stroke-width="4" fill="none" d="M239 25l10 100q-3 15-15 0"/>
+    <path stroke="#c2c2ce" stroke-width="2" opacity=".65" d="M130 0l-32 70m66-40-23 50m-8 8-24 56m103-142-12 27m-11 70-17 41m128-50-19 48m75-123-24 55m5 18-16 38"/>
   </g>
 </svg>

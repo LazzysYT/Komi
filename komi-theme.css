@@ -1,20 +1,28 @@
 /* Shared interface colors for the app shell and standalone Komi pages. */
 :root {
+  --komi-deep: #050507;
+  --komi-caption: #96969F;
+  --komi-radius-control: 12px;
+  --komi-radius-card: 16px;
+  --komi-radius-dialog: 20px;
+  --komi-gap: 16px;
+  --komi-hit: 44px;
+  --komi-z-dock: 2;
   color-scheme: dark;
-  --komi-bg: #050505;
-  --komi-surface: #0D0D0D;
-  --komi-card: #0D0D0D;
+  --komi-bg: #09090D;
+  --komi-surface: #18181F;
+  --komi-card: #111116;
   --komi-panel: var(--komi-surface);
-  --komi-hover: #161616;
+  --komi-hover: #222229;
   --komi-ink: #FAFAFA;
-  --komi-muted: #b8b8b8;
+  --komi-muted: #B5B5BF;
   --komi-divider: rgb(255 255 255 / .08);
-  --komi-line: rgb(255 255 255 / .28);
+  --komi-line: rgb(255 255 255 / .22);
   --komi-accent: #FAFAFA;
   --komi-social-accent: #FAFAFA;
   --komi-accent-hover: color-mix(in srgb, var(--komi-accent), white 14%);
   --komi-accent-ink: var(--komi-bg);
-  --komi-floating: rgb(13 13 13 / .96);
+  --komi-floating: rgb(24 24 31 / .96);
   --komi-scrim: rgb(0 0 0 / .58);
   background: var(--komi-bg);
 }
@@ -35,6 +43,21 @@ img[data-komi-poster-state="fallback"] {
   object-position: center !important;
 }
 
+.komi-missing-cover { display: none; }
+.komi-discovery-poster img[data-komi-poster-state="fallback"] + .komi-missing-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: hidden;
+  background: linear-gradient(150deg,var(--komi-panel),var(--komi-deep));
+  color: var(--komi-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: 600 14px/1.4 Manrope,Inter,sans-serif;
+}
+
 @keyframes komi-poster-shimmer {
   to { background-position: 0 0; }
 }
@@ -44,6 +67,13 @@ img[data-komi-poster-state="fallback"] {
 }
 
 @layer komi-glass {
+  :where(a,button,input,select,textarea,summary,[tabindex]):not(#searchInput):focus-visible {
+    outline: 2px solid var(--komi-ink) !important;
+    outline-offset: 2px;
+  }
+  :where(.komi-quick-dialog,.komi-journey-list-dialog,.komi-checkout-dialog) {
+    border-radius: var(--komi-radius-dialog);
+  }
   /* Use the neutral palette for interface elements, not a compositing filter
      on page, dialog or artwork containers. Posters keep their source colors. */
   :where(.komi-icon-rail .komi-side-account) {

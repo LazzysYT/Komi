@@ -90,6 +90,9 @@ test('catalog HTML prioritizes exactly one poster within the two eager card slot
       const posters = catalogPosters(res.body);
       assert.equal(posters.length, 24);
       assertLoading(posters, [0, 1], [0]);
+      const hints = [...res.body.matchAll(/<link rel="preload" as="image" (?:media="[^"]+" )?href="([^"]+)"[^>]*>/g)];
+      assert.deepEqual(hints.map(m=>m[1]),posters.slice(0,2).map(tag=>tag.match(/src="([^"]+)"/)[1]));
+      assert.equal(hints.filter(m=>m[0].includes('fetchpriority="high"')).length,1);
       assert.match(posters[0], /src="https:\/\/wsrv\.nl\/\?url=/);
       assert.match(posters[0], /data-poster-direct="https:\/\/shikimori\.io\//);
     }

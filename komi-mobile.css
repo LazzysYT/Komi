@@ -170,50 +170,38 @@ html[data-komi-motion="limited"] #mainContainer #heroSlider .hero-slide .komi-ho
 /* Obsidian & Porcelain. Do not filter page containers or recolor artwork,
    cosmetic previews, reactions, or user-created profile decorations. */
 :root {
-  --layout-bg: #09090d;
+  --layout-bg: var(--komi-bg, #09090d);
   --layout-chrome: rgb(11 11 16 / .9);
-  --layout-popover: #121218;
-  --layout-active: #181820;
-  --layout-ink: #f4f4f6;
-  --layout-muted: #9ca3af;
-  --layout-label: #52525b;
-  --layout-nav-ink: #909090;
-  --layout-line: rgb(255 255 255 / .07);
+  --layout-popover: var(--komi-surface, #121218);
+  --layout-active: var(--komi-surface, #181820);
+  --layout-ink: var(--komi-ink, #f4f4f6);
+  --layout-muted: var(--komi-muted, #9ca3af);
+  --layout-label: var(--komi-caption, #96969F);
+  --layout-nav-ink: var(--komi-muted, #909090);
+  --layout-line: var(--komi-divider, rgb(255 255 255 / .07));
   --layout-popover-line: rgb(255 255 255 / .10);
   --layout-metal: rgb(255 255 255 / .06);
   --layout-metal-line: rgb(255 255 255 / .12);
   --layout-metal-ink: #e4e4e7;
   --layout-shadow: 0 25px 50px -12px rgb(0 0 0 / .7);
   color-scheme: dark;
-  --obs-background: #050505;
-  --obs-panel: #0d0d0d;
-  --obs-hover: #161616;
-  --obs-white: #fafafa;
-  --obs-border: rgb(255 255 255 / .08);
+  --obs-background: var(--komi-bg, #050505);
+  --obs-panel: var(--komi-card, #0d0d0d);
+  --obs-hover: var(--komi-hover, #161616);
+  --obs-white: var(--komi-ink, #fafafa);
+  --obs-border: var(--komi-divider, rgb(255 255 255 / .08));
   --obs-header-height: 70px;
   --obs-header-top: env(safe-area-inset-top, 0px);
-  --komi-bg: var(--obs-background);
-  --komi-surface: var(--obs-panel);
-  --komi-card: var(--obs-panel);
-  --komi-panel: var(--obs-panel);
-  --komi-hover: var(--obs-hover);
-  --komi-ink: var(--obs-white);
-  --komi-divider: var(--obs-border);
-  --komi-accent: var(--obs-white);
-  --komi-social-accent: var(--obs-white);
-  --komi-accent-ink: var(--obs-background);
-  --komi-accent-hover: #eee;
-  --komi-floating: rgb(13 13 13 / .96);
   accent-color: var(--obs-white);
   background: var(--obs-background);
 }
 body {
-  --journey-bg: #050505;
-  --journey-panel: #0d0d0d;
+  --journey-bg: var(--komi-bg, #050505);
+  --journey-panel: var(--komi-card, #0d0d0d);
   --journey-accent: #fafafa;
   --hub-accent: #fafafa;
   --shop-accent: #fafafa;
-  --shop-active: #161616;
+  --shop-active: var(--komi-hover);
   --komi-accent: #fafafa;
   --komi-social-accent: #fafafa;
   --komi-text: #fafafa;
@@ -470,17 +458,9 @@ body #komiMasthead a:focus-visible, body #komiMasthead button:focus-visible, .ko
   }
 }
 :where(main, #watchModal, #watchPartyModal, .komi-info-page) {
-  --komi-bg: #050505;
-  --komi-surface: #0d0d0d;
-  --komi-card: #0d0d0d;
-  --komi-panel: #0d0d0d;
-  --komi-hover: #161616;
-  --komi-accent: #fafafa;
-  --komi-social-accent: #fafafa;
-  --komi-accent-ink: #050505;
-  --shop-bg: #050505;
-  --shop-panel: #0d0d0d;
-  --shop-active: #161616;
+  --shop-bg: var(--komi-bg);
+  --shop-panel: var(--komi-card);
+  --shop-active: var(--komi-hover);
   --watch-bg: #050505;
   --watch-panel: #0d0d0d;
 }
@@ -856,7 +836,7 @@ body.komi-media-hub #mainContainer #heroSlider .hero-meta > span {
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
   color: #fafafa;
-  font-size: clamp(1.85rem, 3.2vw, 3rem) !important;
+
   font-weight: 760;
   letter-spacing: -.05em;
   line-height: 1.015;
@@ -1094,8 +1074,8 @@ body .komi-episode-status-card [data-komi-card-panel] {
 body .komi-episode-status-card .komi-release-watch {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 8px;
   background: #111116;
@@ -1155,6 +1135,7 @@ body .komi-episode-status-card .komi-card-quick-menu button:focus-visible {
 @media (hover: none), (pointer: coarse) {
   body .komi-episode-status-card [data-komi-card-panel]:not(:empty) {
     inset: 8px auto auto 8px;
+    pointer-events: auto;
     visibility: visible;
     opacity: 1;
   }
@@ -1170,11 +1151,5 @@ body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav {
   body #mainAppLayoutContainer > #komiMasthead .komi-journey-nav > :is(a,button),
   body > .komi-standalone-header .komi-journey-nav > a {
     font-size:clamp(11px,1vw,13px);gap:4px;
-  }
-}
-
-@media (max-width: 767px) {
-  body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-    font-size: clamp(1.55rem, 7.5vw, 1.85rem) !important;
   }
 }

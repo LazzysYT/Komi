@@ -70,7 +70,7 @@ function routeOffline(route) {
       const friendsButton = page.getByRole('button', { name: 'Люди и друзья', exact: true });
       await menuTrigger.click();
       await jump.waitFor();
-      await page.locator('#komiQuickAccess .stream-settings summary').click();
+      await page.locator('details:has(.komi-winter-toggle):not([open]) > summary').click();
       const snowToggle = page.getByRole('button', {name:'Снегопад'});
       const flakes = snow.locator('.komi-winter-flake');
       if (width === 320) {
@@ -78,6 +78,7 @@ function routeOffline(route) {
         assert.equal(await flakes.count(),0);
       } else {
         assert.equal(await snowToggle.getAttribute('aria-pressed'),'false');
+        assert.equal(await flakes.count(),0);
         await snowToggle.click();
         assert.equal(await snowToggle.getAttribute('aria-pressed'),'true');
         assert.equal(await flakes.count(),width<768?6:12);
@@ -98,7 +99,7 @@ function routeOffline(route) {
       await friendsButton.click();
       const drawer = page.locator('#komiFriendsDrawer');
       await drawer.getByText('Аккаунтов онлайн: 5').waitFor();
-      assert.equal(await drawer.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 24)');
+      assert.equal(await drawer.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(24, 24, 31)');
       await drawer.getByRole('button', { name: 'Закрыть' }).click();
       assert.equal(await friendsButton.evaluate(element => document.activeElement === element), true);
       if (width === 1274) {

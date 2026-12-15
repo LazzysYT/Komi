@@ -143,10 +143,10 @@ test('schedule opens directly, filters by local day and retains known dates afte
       assert.equal(requests,beforeDayChange,'Selecting a weekday uses the loaded dates');
       await days.getByRole('button',{name:'Все',exact:true}).click();
       assert.equal(await calendar.locator('.komi-home-release-card').count(),2);
-      const fresh = page.locator('.komi-home-updated .komi-poster-card[data-komi-anime-id="43"] img');
-      await page.locator('.komi-home-updated .komi-poster-card[data-komi-anime-id="43"]').scrollIntoViewIfNeeded();
+      const fresh = page.locator('.komi-home-updated .komi-home-release-card[data-komi-anime-id="43"] img');
+      await page.locator('.komi-home-updated .komi-home-release-card[data-komi-anime-id="43"]').scrollIntoViewIfNeeded();
       await page.waitForFunction(() => {
-        const img = document.querySelector('.komi-home-updated .komi-poster-card[data-komi-anime-id="43"] img');
+        const img = document.querySelector('.komi-home-updated .komi-home-release-card[data-komi-anime-id="43"] img');
         return img?.src.startsWith('https://shikimori.io/') && img.naturalWidth > 0;
       });
       assert.equal(await fresh.getAttribute('data-komi-lazy-src'),null);

@@ -71,13 +71,10 @@ body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy {
 body.komi-media-hub #mainContainer .komi-poster-card .komi-discovery-copy strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--komi-mono-text);
   font-weight: 500;
   line-height: 1.32;
-  min-height: 2.64em;
-  max-height: 2.64em;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -725,11 +722,16 @@ body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 :is(.komi-catalog-ba
 body #mainContainer #catalog .form-control:focus-visible {outline:2px solid white!important;outline-offset:2px}
 @media(min-width:961px){
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ #komiCatalogGrid.komi-catalog-card-grid:not([data-komi-view="compact"]) {
-    grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:18px!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:var(--komi-gap)!important;
   }
 }
 @media(min-width:1240px){
   body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ #komiCatalogGrid.komi-catalog-card-grid:not([data-komi-view="compact"]) {grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+@media(min-width:1640px){
+  body.komi-media-hub #mainContainer #catalog.komi-catalog-v6 ~ #komiCatalogGrid.komi-catalog-card-grid:not([data-komi-view="compact"]) {
+    grid-template-columns:repeat(auto-fill,minmax(208px,1fr))!important;
+  }
 }
 body #mainContainer #komiCatalogGrid .komi-discovery-copy strong,
 body #mainContainer .komi-journey-library .komi-journey-resume-card strong {
@@ -783,10 +785,10 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
    declarations take precedence over the older route-specific overrides. */
 @layer komi-glass {
   :root {
-    --browse-canvas: #09090d;
-    --browse-panel: #111116;
-    --browse-hover: #181820;
-    --browse-muted: #a1a1aa;
+    --browse-canvas: var(--komi-bg, #09090d);
+    --browse-panel: var(--komi-card, #111116);
+    --browse-hover: var(--komi-hover, #181820);
+    --browse-muted: var(--komi-muted, #a1a1aa);
     --browse-glass: rgb(12 12 16 / .8);
     --browse-light: inset 0 1px 0 rgb(255 255 255 / .07);
   }
@@ -860,7 +862,7 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
     margin-inline-end: .55em;
   }
   .komi-home-hero .hero-buttons :is(.komi-hub-play, .komi-hub-info, .komi-hero-party) {
-    border-radius: 999px !important;
+    border-radius: var(--komi-radius-control) !important;
     border-color: transparent !important;
     box-shadow: var(--browse-light) !important;
   }
@@ -872,7 +874,7 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
   @media (min-width: 768px) {
     .komi-home-hero :is(.komi-hub-info, .komi-hero-party) {
       background: rgb(255 255 255 / .1) !important;
-      backdrop-filter: blur(16px) !important;
+      backdrop-filter: blur(8px) !important;
     }
   }
   .komi-home-hero :is(.komi-hub-info, .komi-hero-party):hover { background: #fff3 !important; }
@@ -898,7 +900,7 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
   #komiCatalogMobileFilters, #catalog .komi-catalog-quick-chips button:not([aria-pressed=true]) {
     background-color: var(--browse-panel) !important;
     border-color: transparent !important;
-    border-radius: 999px !important;
+    border-radius: var(--komi-radius-control) !important;
     box-shadow: var(--browse-light) !important;
   }
   #catalog .komi-catalog-search:focus-within, #catalog .komi-catalog-basic :is(select,button):hover,

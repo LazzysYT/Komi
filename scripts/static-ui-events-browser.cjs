@@ -63,9 +63,14 @@ async function assertCanonicalRoute(page,pathname,view){
   assert.equal(await page.locator('#komiFriendsMyTab').isVisible(),false,
     'Anonymous visitors should not see the personal friends tab');
   assert.equal(await page.locator('#komiFriendsAllTab').isVisible(),false);
-  const ranking=page.locator('#komiFriendsDrawer [data-komi-rank="episodes"]');
-  await ranking.click();
-  assert.equal(await ranking.getAttribute('aria-pressed'),'true');
+  await page.locator('#komiFriendsDrawer [data-komi-rank="hours"]').click();
+  await page.evaluate(()=>{
+    currentUser={username:'eventFixture',authUserId:'00000000-0000-4000-8000-000000000001'};
+    renderFriendsDrawer();
+  });
+  await page.locator('#komiFriendsAllTab').click();
+  assert.equal(await page.locator('#komiFriendsAllTab').evaluate(el=>el.classList.contains('active')),true);
+  await page.evaluate(()=>{currentUser=null;renderFriendsDrawer();});
   await page.locator('.komi-friends-close').click();
   assert.equal(await page.locator('#komiFriendsDrawer').evaluate(el=>el.classList.contains('open')),false);
   assert.equal(await page.locator('#komiJourneyAccount').getAttribute('aria-label'),'Профиль');

@@ -276,7 +276,7 @@
             watch.className = 'komi-catalog-watch';
             if (mode === 'link') watch.href = card.dataset.streamEpisodeHref || '/anime/' + id + '#player';
             else watch.dataset.komiCardPlay = id;
-            watch.setAttribute('aria-label','Смотреть: ' + name + (card.dataset.streamEpisodeHref ? ' · ' + card.querySelector('.stream-episodes').textContent : ''));
+            watch.setAttribute('aria-label','Смотреть: ' + name);
             const label = document.createElement('span');
             label.textContent = 'Смотреть';
             watch.append(icon('M8 5v14l11-7z',true),label);
@@ -447,11 +447,13 @@
     document.addEventListener('keydown', event => {
         const host = event.target.closest?.('.komi-card-quick');
         if (event.key === 'Escape' && host?.classList.contains('is-open')) {
-            closeMenus();
-            event.stopPropagation();
+            // Restore focus before removing the popover so :focus-within
+            // keeps the trigger visible even when the pointer has moved.
             const origin = host.komiMenuOrigin || host.querySelector('[data-komi-quick-open]');
             origin?.focus({preventScroll:true});
-            if (document.activeElement !== origin) host.closest('.komi-editorial-card')?.querySelector('a.komi-discovery-card')?.focus({preventScroll:true});
+            closeMenus();
+            event.stopPropagation();
+            if (origin && document.activeElement !== origin) origin.focus({preventScroll:true});
             return;
         }
         if (event.key === 'Escape') {

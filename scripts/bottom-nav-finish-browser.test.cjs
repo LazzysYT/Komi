@@ -28,7 +28,7 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
    assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(9, 9, 13)');
    assert.deepEqual(await p.locator('#komiMasthead').evaluate(el=>{
     const css=getComputedStyle(el,'::before');return [css.backgroundColor,css.borderBottomColor,css.backdropFilter];
-   }),['rgba(11, 11, 16, 0.9)','rgba(255, 255, 255, 0.07)','blur(12px)']);
+   }),['rgba(11, 11, 16, 0.9)','rgba(255, 255, 255, 0.08)','blur(12px)']);
    // Only one primary navigation is exposed at a time. Secondary routes
    // are in the account dialog rather than a second primary drawer.
    assert.equal(await p.locator('#komiLayoutMenu').isVisible(),false);
@@ -67,10 +67,13 @@ test('mobile dock has five direct routes, visible focus and clear pagination; de
     assert.equal(await account.getByRole('link',{name:'Магазин AniCoin',exact:true}).isVisible(),true);
     assert.equal(await account.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 17, 22)');
     await account.locator('.stream-settings summary').click();
-    await account.locator('#komiSoundToggle').click();
-    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'on');
-    await account.locator('#komiSoundToggle').click();
-    assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),'off');
+    const sound=account.locator('#komiSoundToggle');
+    assert.equal(await sound.getAttribute('aria-pressed'),'false');
+    for(const value of ['on','off']){
+     await sound.click();
+     assert.equal(await p.evaluate(()=>localStorage.getItem('komi.ui.sound.enabled')),value);
+     assert.equal(await sound.getAttribute('aria-pressed'),String(value==='on'));
+    }
     await p.keyboard.press('Escape');
     await account.waitFor({state:'hidden'});
    }

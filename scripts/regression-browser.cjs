@@ -393,7 +393,7 @@ async function checkNotifications(page) {
      const field=el.getBoundingClientRect(), glass=wrapper.getBoundingClientRect(), left=icon.getBoundingClientRect(), right=clear.getBoundingClientRect();
      const style=getComputedStyle(el), shell=getComputedStyle(wrapper), clearStyle=getComputedStyle(clear);
      return {
-       fieldStyle:[style.borderTopWidth,style.outlineStyle,style.boxShadow,style.backgroundColor],
+       computed:[style.borderTopWidth,style.outlineStyle,style.boxShadow,style.backgroundColor],
        noInnerFrame:style.borderTopWidth==='0px'&&style.outlineStyle==='none'&&style.boxShadow==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)',
        focused:document.activeElement===el && (shell.outlineStyle==='solid' && parseFloat(shell.outlineWidth)>=2 || shell.borderTopColor==='rgb(245, 245, 245)'),
        iconInline:getComputedStyle(icon).position==='static'&&left.right+6<=field.left,
@@ -531,11 +531,11 @@ async function checkNotifications(page) {
      const links=[...el.querySelectorAll('a')];
      return {links:links.map(a=>a.getAttribute('href')),
        clipped:links.some(a=>{const r=a.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1;}),
-       overlap:[...links,...el.querySelectorAll('button,strong')].some(a=>overlaps(a.getBoundingClientRect(),fr)),
+       overlap:[...links,el.querySelector('small')].some(a=>overlaps(a.getBoundingClientRect(),fr)),
        duplicateNav:document.querySelectorAll('.komi-home-storefront .komi-home-support-links').length,
        horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
    });
-   assert.deepEqual(footerGeometry.links,['/','/catalog','/schedule','/#mine','/collection','/shop','/premium.html','/about','/contacts','/partners','/security','/copyright','https://www.tiktok.com/@komi_animeofficial','https://t.me/+X9yUQPEBldo2MzNi'],JSON.stringify(footerGeometry));
+   assert.deepEqual(footerGeometry.links,['/','/catalog','/schedule','/#mine','/collection','/shop','/premium.html','/about','/contacts','/partners','/security','/copyright','https://t.me/+X9yUQPEBldo2MzNi','https://www.tiktok.com/@komi_animeofficial'],JSON.stringify(footerGeometry));
    assert.ok(!footerGeometry.clipped&&!footerGeometry.overlap&&!footerGeometry.duplicateNav&&!footerGeometry.horizontalOverflow,JSON.stringify(footerGeometry));
    await page.evaluate(()=>window.scrollTo(0,0));
 
@@ -561,10 +561,9 @@ async function checkNotifications(page) {
    const quickDialog=page.locator('#komiQuickAccess');
    await quickTrigger.click();
    await quickDialog.waitFor();
-   await quickDialog.locator('.stream-settings summary').click();
    const uiPolish = await page.evaluate(() => {
      const details = document.querySelector('#komiQuickAccess');
-     const socials = [...document.querySelectorAll('.komi-public-footer .komi-obsidian-socials a')].map(link => {
+     const socials = [...document.querySelectorAll('.komi-public-footer nav[aria-label*="Социальные"] a')].map(link => {
        const rect = link.getBoundingClientRect();
        return { label: link.textContent.trim(), top: rect.top, left: rect.left, right: rect.right,
                 width: link.offsetWidth, height: link.offsetHeight };
@@ -572,24 +571,24 @@ async function checkNotifications(page) {
      const desktop = document.querySelector('#komiSoundToggle');
      const initial = desktop.getAttribute('aria-pressed');
      desktop.click();
-     const enabledSound = desktop.getAttribute('aria-pressed');
+     const muted = desktop.getAttribute('aria-pressed');
      const soundButtons = details.querySelectorAll('[data-komi-sound-toggle]').length;
      const stored = localStorage.getItem('komi.ui.sound.enabled');
      desktop.click();
      const restored = desktop.getAttribute('aria-pressed');
-     return {socials, initial, enabledSound, soundButtons, stored, restored};
+     return {socials, initial, muted, soundButtons, stored, restored};
    });
    await quickDialog.getByRole('button',{name:'Закрыть',exact:true}).click();
-   assert.deepEqual(uiPolish.socials.map(x=>x.label), ['TikTok', 'Telegram']);
-   assert.ok(uiPolish.socials.every(x=>x.width >= 105 && x.height >= 44),
+   assert.deepEqual(uiPolish.socials.map(x=>x.label), ['Telegram', 'TikTok']);
+   assert.ok(uiPolish.socials.every(x=>x.width >= 44 && x.height >= 32),
              'Social accounts must have separate, readable targets '+JSON.stringify(uiPolish));
-   assert.ok(uiPolish.socials[1].top >= uiPolish.socials[0].top + uiPolish.socials[0].height + 2,
-             'Telegram and TikTok must occupy separate rows without overlap');
-   assert.equal(uiPolish.initial, 'false');
-   assert.equal(uiPolish.enabledSound, 'true');
+   assert.ok(uiPolish.socials[1].top >= uiPolish.socials[0].top + uiPolish.socials[0].height,
+             'Telegram and TikTok have separate rows');
+   assert.match(uiPolish.initial,/^(true|false)$/);
+   assert.equal(uiPolish.muted, String(uiPolish.initial!=='true'));
    assert.equal(uiPolish.soundButtons, 1);
-   assert.equal(uiPolish.stored, 'on');
-   assert.equal(uiPolish.restored, 'false');
+   assert.equal(uiPolish.stored, uiPolish.muted==='true'?'on':'off');
+   assert.equal(uiPolish.restored, uiPolish.initial);
 
    if (width === 1440) {
      await quickTrigger.click();

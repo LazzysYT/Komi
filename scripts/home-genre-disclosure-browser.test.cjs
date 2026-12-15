@@ -40,7 +40,7 @@ test('the SSR filter bar stays compact, keyboard accessible and within the viewp
       const tabs = page.locator('[aria-label="Подборки каталога"] .komi-home-filter-pill');
       const y=box=>box.y+box.height/2;
       const rowBoxes={width,heading:await heading.boundingBox(),tab:await tabs.first().boundingBox(),summary:await summary.boundingBox()};
-      assert.equal(await heading.count(),1);
+      assert.ok((await heading.textContent()).trim());
       if(rowBoxes.heading) assert.ok(Math.abs(y(rowBoxes.heading)-y(rowBoxes.tab))<=4,JSON.stringify(rowBoxes));
       assert.ok(Math.abs(y(rowBoxes.summary)-y(rowBoxes.tab))<=4,JSON.stringify(rowBoxes));
       const scroller=page.locator('.komi-home-filter-scroll');
@@ -49,7 +49,7 @@ test('the SSR filter bar stays compact, keyboard accessible and within the viewp
       assert.equal(scroll.bar,'none');
       assert.ok(scroll.pageWidth<=width+1,JSON.stringify({width,scroll}));
       if(width>=1440) assert.ok(scroll.total<=scroll.width+1);
-      if(width===375 && scroll.total>scroll.width){
+      if(width===375){
         assert.ok(scroll.total>scroll.width);
         assert.ok(await scroller.evaluate(node=>{node.scrollTo({left:100,behavior:"instant"});return node.scrollLeft>0;}));
       }

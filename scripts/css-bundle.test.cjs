@@ -74,7 +74,7 @@ test('V4 sticker styles are retained in the same one-file production cascade',()
  const css=fs.readFileSync(path.join(root,'komi.production.css'),'utf8');
  const shop=fs.readFileSync(path.join(root,'komi-shop-v3.css'),'utf8');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- assert.ok(css.includes(shop.trimEnd()));
+ assert.ok(normalizeNewlines(css).includes(normalizeNewlines(shop).trimEnd()));
  assert.match(css,/\.sv4-feature-grid/);
  assert.match(css,/\.sv4-perk-badge/);
  const revision=html.match(/<meta name="komi-ui-revision" content="([^"]+)"/)?.[1];

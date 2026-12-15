@@ -1,7 +1,7 @@
 (function(root) {
   'use strict';
   const server = typeof module === 'object' && module.exports;
-  const uk = server ? require('./komi-uk') : root.KomiUkrainian || {};
+  let uk = server ? require('./komi-uk') : root.KomiUkrainian || {};
   const attributes = ['aria-label','aria-description','aria-valuetext','title','placeholder','alt'];
   const plural = new Intl.PluralRules('uk');
   function field(data, names) {
@@ -52,9 +52,9 @@
     const saved=cookie||localStorage.getItem(key)||localStorage.getItem(legacy);
     if(saved==='uk'||saved==='ru') language=saved;
   } catch {}
-  function remember() {
-    try { localStorage.setItem(key,language);localStorage.setItem(legacy,language); } catch {}
-    try { document.cookie='komi_lang='+language+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); } catch {}
+  function remember(choice=language) {
+    try { localStorage.setItem(key,choice);localStorage.setItem(legacy,choice); } catch {}
+    try { document.cookie='komi_lang='+choice+'; Max-Age=31536000; Path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); } catch {}
   }
 
   // Keep the exact source on each node. Translated labels never become keys,
@@ -114,14 +114,20 @@
           button.lang=code;
           button.dataset.lang=code;
           button.textContent=code==='uk'?'UA':'RU';
-          button.setAttribute('aria-label',code==='uk'?'Українська':'Русский');
+          button.setAttribute('aria-label',code==='uk'?'UA · Українська':'RU · Русский');
           button.addEventListener('click',()=>setLanguage(code));
           group.append(button);
         }
         host.prepend(group);
       }
       group.setAttribute('aria-label',language==='uk'?'Мова інтерфейсу':'Язык интерфейса');
-      for(const button of group.children) button.setAttribute('aria-pressed',String(button.dataset.lang===language));
+      for(const button of group.children) {
+        button.setAttribute('aria-pressed',String(button.dataset.lang===language));
+        if(button.dataset.lang==='uk'){
+          button.removeAttribute('title');
+          button.setAttribute('aria-busy',String(loading && requested==='uk'));
+        }
+      }
     }
   }
   const observer=new MutationObserver(changes=>{
@@ -146,14 +152,48 @@
       subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes
     });
   }
+  // Static information pages already supply the dictionary. On the app
+  // shell request it once, only for a saved or explicitly selected locale.
+  let loading=false, requested=language;
+  function requestDictionary() {
+    if(loading)return;
+    loading=true;
+    const script=document.createElement('script');
+    script.src='/komi-uk.js?v=20261214-polish';
+    script.onload=script.onerror=()=>{
+      loading=false;
+      script.remove();
+      if(root.KomiUkrainian) uk=root.KomiUkrainian;
+      if(requested!=='uk')return;
+      if(root.KomiUkrainian) setLanguage('uk');
+      else {
+        controls();
+        for(const button of document.querySelectorAll('[data-komi-language] [data-lang="uk"]')){
+          button.title='Не вдалося завантажити переклад. Спробуйте ще раз.';
+        }
+      }
+    };
+    document.head.append(script);
+    controls();
+  }
   function setLanguage(value) {
     if(value!=='uk'&&value!=='ru')return;
+    requested=value;
+    if(value==='uk'&&!root.KomiUkrainian){
+      // An immediate navigation must already request the Ukrainian SSR page.
+      remember(value);
+      requestDictionary();
+      return;
+    }
     language=value;
     remember();
     paint();
     root.dispatchEvent(new Event('komi-language-change'));
   }
   root.KomiLocale=Object.freeze({setLanguage,media,t:text=>language==='uk'?translate(text):text,get language(){return language;}});
-  if(language==='uk'||document.documentElement.lang==='uk') {remember();paint();}
+  if(language==='uk'&&!root.KomiUkrainian){
+    language=document.documentElement.lang==='uk'?'uk':'ru';
+    requestDictionary();
+  } else if(language==='uk'||document.documentElement.lang==='uk') {remember();paint();}
   else controls();
 })(globalThis);

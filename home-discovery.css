@@ -568,7 +568,6 @@ body > header > .header-inner{
   margin: 0;
   color: var(--komi-pill-white, #fff);
   font: 800 clamp(22px, 2.2vw, 28px)/1.2 Inter, Manrope, sans-serif;
-  letter-spacing: -.025em;
 }
 .komi-media-hub .komi-home-storefront .komi-home-subtitle {
   margin: 6px 0 0;

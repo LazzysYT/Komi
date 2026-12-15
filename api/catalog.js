@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {CANONICAL, html, plainText, read, send} = require('./_seo');
 const {homePosterSource, posterApiUrl} = require('../poster-cache-client');
-const {posterEpisodeLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, catalogListingWatchable} = require('../player-core');
+const {posterEpisodeLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, catalogListingWatchable, announcedRelease, episodeInventory, episodeCardLabel} = require('../player-core');
 
 const TITLE = 'Каталог аниме — сериалы и фильмы | KomiAnime';
 const DESCRIPTION = 'Каталог KomiAnime: аниме-сериалы, фильмы, OVA и ONA. Ищите по названию, выбирайте жанр и год, смотрите информацию о сериях и сохраняйте тайтлы в свой список.';
@@ -70,9 +70,9 @@ function card(row, source, eager, high, interactive) {
   const deferred = interactive && !eager && isExternalPoster(image);
   const imageAttribute = deferred ? 'data-komi-poster-src' : 'src';
   const scriptlessCover = interactive && hasMediumCover ? original : deferred ? image : '';
-  const episodeCount = /^\d+ сер\.$/.test(episodeText) ? episodeText : '';
-  const metadata = [year, type, episodeCount].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
   const watchReady = catalogListingWatchable(data,row.shikimori_id);
+  const episodeCount = type === 'Фильм' ? '' : episodeCardLabel(episodeInventory(data,row.shikimori_id));
+  const metadata = [year, type, !watchReady && announcedRelease(data,year) ? 'Анонс' : episodeCount].map(value=>String(value ?? '').trim()).filter(Boolean).join(' · ');
   return '<article class="komi-catalog-card' + (interactive ? ' komi-motion-card' : '') +
     ' komi-editorial-card komi-poster-card" data-komi-anime-id="' + row.shikimori_id + '"' +
     (interactive && watchReady ? ' data-komi-card-watch="link"' : '') +
@@ -85,6 +85,7 @@ function card(row, source, eager, high, interactive) {
     + (source.original ? ' data-poster-original="' + html(source.original) + '"' : '')
     + (source.alternates.length ? ' data-poster-alternates="' + html(JSON.stringify(source.alternates)) + '"' : '')
     + (preferred === '/anime-artwork.svg' ? ' data-komi-poster-state="fallback"' : '') + ' data-komi-catalog-poster' + (scriptlessCover?' data-komi-scriptless-cover':'') + '>'
+    + '<span class="komi-missing-cover" aria-hidden="true"' + (ukTitle?' data-komi-uk="'+html(ukTitle)+'"':'') + '>' + html(name) + '</span>'
     + (scriptlessCover ? '<noscript><img src="' + html(scriptlessCover) + '" width="240" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></noscript>' : '')
     + (episodeText ? '<span class="stream-episodes">'+html(episodeText)+'</span>' : '')
     + (rating ? '<span class="komi-discovery-rating" aria-hidden="true">★ ' + rating + '</span>' : '')
@@ -167,14 +168,17 @@ function render(rows, indexable, ordered, checkingDub = false, lead = '') {
     page = page.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
       '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
   }
-  // On a two-column phone the second cover can be the LCP image. Discover
-  // its native medium rendition before parsing the inline catalog stylesheet.
-  const second=ordered && rows.length>1 && homePosterSource(rows[1].data,{catalog:true}).preferred;
-  if (lead && second && second.startsWith(NATIVE_MEDIUM_COVER) && lead!==leadPoster(second)) {
-    page=page.replace('<head>','<head><link rel="preload" as="image" media="(max-width: 767px)" href="'+html(second)+'" fetchpriority="high" referrerpolicy="no-referrer">');
+  if (lead) {
+    // Discover both above-fold images before the inline critical stylesheet.
+    // The lead alone uses the priority cache and a high scheduling hint.
+    const covers = rows.slice(0,EAGER_POSTER_WINDOW)
+      .map(row=>homePosterSource(row.data, {catalog:true}).preferred).filter(isExternalPoster);
+    const preload = (url,priority) => '<link rel="preload" as="image" ' + (priority ? '' : 'media="(max-width: 767px)" ') + 'href="' + html(url) +
+      '"' + (priority ? ' fetchpriority="high"' : '') + ' referrerpolicy="no-referrer">';
+    const second = covers[1];
+    page = page.replace('<head>', () => '<head>' + preload(lead,true) +
+      (second && second!==lead ? preload(second,false) : ''));
   }
-  if (lead) page = page.replace('<head>', '<head><link rel="preload" as="image" href="' +
-    html(lead) + '" fetchpriority="high" referrerpolicy="no-referrer">');
   const main = /(<main\s+id="mainContainer"[^>]*>)[\s\S]*?(<\/main>)/i;
   if (!main.test(page)) throw new Error('Catalog app shell is unavailable');
   page = page.replace(main, (_match, open, close) => open + catalogMarkup(rows, ordered, checkingDub) + close);

@@ -31,28 +31,15 @@
 
 /* Header layout fix: social links and privileged actions share one in-flow group,
    never independently layer over one another. */
-body > header > .header-inner {
-  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
-  align-items: center;
-}
 .header-inner .komi-header-left {
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  min-width: 0;
-  justify-self: start;
 }
 .header-inner .komi-header-left .komi-social-links {
-  position: static;
   left: auto;
   top: auto;
-  transform: none;
   grid-column: auto;
   flex: 0 0 auto;
-  margin: 0;
 }
 .header-inner .komi-header-left .nav-actions {
   position: relative;

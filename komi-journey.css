@@ -3,11 +3,11 @@
   --komi-cinema-ease: cubic-bezier(.22, 1, .36, 1);
   --journey-bg: var(--komi-bg, #09090D);
   --journey-panel: var(--komi-surface, #111118);
-  --journey-text: #f5f5f5;
-  --journey-muted: #b8b8b8;
+  --journey-text: var(--komi-ink, #f5f5f5);
+  --journey-muted: var(--komi-muted, #b8b8b8);
   --journey-accent: var(--komi-accent, #ffffff);
   --journey-ink: var(--journey-bg);
-  --journey-border: rgb(255 255 255 / .10);
+  --journey-border: var(--komi-divider, rgb(255 255 255 / .10));
 }
 
 /* Title page */
@@ -18,7 +18,7 @@
 }
 .komi-title-backdrop img {
   width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: center 33%;
-  border: 0; opacity: .25; filter: blur(40px); transform: scale(1.12);
+  border: 0; opacity: .28; filter: blur(12px); transform: scale(1.05);
 }
 .komi-title-backdrop::after {
   content: ""; position: absolute; inset: 0;
@@ -115,7 +115,6 @@ body.komi-media-hub #mainAppLayoutContainer,
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) {
   margin-inline: 0 !important;
   --home-inset: var(--journey-inset);
-  --home-feature-height: clamp(355px,48vh,440px);
 }
 body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
   --journey-header-height: 64px;
@@ -383,7 +382,6 @@ body.komi-journey-detail { background: var(--journey-bg); color: var(--journey-t
   body.komi-media-hub { --journey-inset: 14px; }
   body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero)) { --home-feature-height: clamp(350px,46svh,396px); }
   body.komi-media-hub #mainAppLayoutContainer:has(> #mainContainer) > header.komi-hub-overlay[aria-label] {
-    grid-template-columns: minmax(0,1fr) auto auto !important;
     gap: 7px;
     padding-block: 5px 8px !important;
   }
@@ -485,7 +483,6 @@ body.komi-media-hub #mainAppLayoutContainer > .komi-hub-overlay::before {
   padding: 0 9px;
   border: 0;
   border-radius: 9px;
-  color: var(--journey-muted);
   background: transparent;
   font: 700 13px/1.15 Inter,system-ui,sans-serif;
   cursor: pointer;
@@ -530,7 +527,7 @@ body.komi-media-hub .komi-quick-dialog .komi-hub-tools-panel > :is(.komi-quick-h
 
 body.komi-media-hub #mainAppLayoutContainer:has(#mainContainer :is(.komi-home-storefront,.komi-boot-hero,.komi-seo-spotlight)) {
   padding-inline: 0 !important;
-  --home-feature-height: clamp(480px, calc(94svh - 198px), 820px);
+  --home-feature-height: clamp(480px, 66svh, 720px);
   --home-inset: max(clamp(14px, 1.25vw, 24px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 body.komi-media-hub #mainContainer .komi-home-hero {
@@ -555,9 +552,6 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide::befo
   background:
     linear-gradient(90deg,rgb(9 9 13 / .96),rgb(9 9 13 / .88) 19%,rgb(9 9 13 / .62) 40%,transparent 72%),
     linear-gradient(0deg,var(--journey-bg) 2%,rgb(9 9 13 / .68) 14%,transparent 48%) !important;
-}
-body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .hero-slide .komi-hub-title-text {
-  font-size: clamp(35px,4.2vw,64px) !important;
 }
 body.komi-media-hub #mainContainer .komi-home-hero #heroSlider .komi-home-hero-content {
   width: min(650px, 58%);
@@ -1376,9 +1370,7 @@ body:has(#watchModal.active.komi-lights-off) :is(.komi-hub-overlay,.komi-side-na
 
 /* Watch Party room */
 #watchPartyModal.komi-party-room-active {
-  --komi-bg: #09090D; --komi-panel: #111118; --komi-card: #111118;
-  --komi-divider: rgb(255 255 255 / .10); --komi-accent: #717171; --komi-accent-hover: #8c8c8c;
-  --komi-accent-ink: #fff; --komi-hover: #1d1d1d; --pt-line: rgb(255 255 255 / .13);
+  --pt-line: rgb(255 255 255 / .13);
 }
 #watchPartyModal.komi-party-room-active #watchPartyModalContent { background: #09090D !important; }
 #watchPartyModal.komi-party-room-active .komi-party-room-header {

@@ -156,24 +156,21 @@
   }
   function recentCards(entries, context) {
     const dayFormat = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short'});
-    return '<div class="komi-home-rail" id="home-recent-rail">' + entries.map(entry => {
+    return '<ul class="komi-home-release-rail" id="home-recent-rail">' + entries.map(entry => {
       const anime = entry.anime;
-      const core = context.core || root.KomiPlayerCore;
-      const metadata = [context.year?.(anime) || core?.titleReleaseYear(anime),
-        context.type?.(anime) || core?.titleTypeLabel(anime)].filter(Boolean).join(' · ');
-      const score = Number(anime.shikiRating);
       const date = new Date(entry.date);
-      return '<article class="komi-catalog-card komi-editorial-card komi-poster-card" data-komi-anime-id="' + entry.id +
-        '" data-komi-card-watch="link" data-stream-episode-href="' + escape(entry.href) + '">' +
-        '<div class="komi-poster-card-body"><a class="komi-discovery-card" href="/anime/' + entry.id + '">' +
-        '<span class="komi-discovery-poster">' + image(anime,context) +
-        (score > 0 && score <= 10 ? '<span class="komi-discovery-rating">★ ' + score.toFixed(1) + '</span>' : '') +
-        '<span class="stream-episodes">Серия ' + entry.number + '</span></span>' +
-        '<span class="komi-discovery-copy"><strong>' + escape(anime.title) + '</strong>' +
-        '<small>' + escape(metadata) + '</small>' +
-        '<time class="komi-a11y-text" datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
-        '<div class="komi-poster-actions"><div class="komi-poster-overlay" data-komi-card-panel></div></div></div></article>';
-    }).join('') + '</div>';
+      const label = (entry.season ? 'Сезон ' + entry.season + ' · ' : '') + 'Серия ' + entry.number;
+      const name = escape(anime.title || anime.originalTitle || 'Без названия');
+      const uk = root.KomiLocale?.media(anime).title;
+      return '<li class="komi-editorial-card komi-episode-status-card" data-komi-anime-id="' + entry.id +
+        '"><a class="komi-home-release-card" href="/anime/' + entry.id + '" data-komi-anime-id="' + entry.id + '" data-komi-release-art="">' +
+        '<span class="komi-home-release-cover">' + image(anime,context) + '</span>' +
+        '<span class="komi-home-release-copy"><strong' + (uk ? ' data-komi-uk="' + escape(uk) + '"' : '') + '>' + name + '</strong>' +
+        '<span class="komi-home-release-episode">' + label + '</span>' +
+        '<time datetime="' + date.toISOString() + '">Добавлена ' + escape(dayFormat.format(date)) + '</time></span></a>' +
+        '<div class="komi-release-actions"><div data-komi-card-panel><a class="komi-release-watch" href="' + escape(entry.href) +
+        '" aria-label="Смотреть ' + name + ' · ' + label + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 4v16l14-8z"/></svg></a></div></div></li>';
+    }).join('') + '</ul>';
   }
 
   // Keep the portrait until the frame has decoded and its dimensions are
@@ -236,7 +233,7 @@
     const status = context.recentFailed ? 'Не удалось обновить список серий.' :
       context.recentReady ? 'Недавно добавленных серий пока нет.' : 'Проверяем новые серии…';
     const rail = entries.length ? recentCards(entries, context) :
-      '<div id="home-recent-rail" class="komi-home-rail komi-home-release-rail komi-home-release-state" role="status"><div class="komi-discovery-card" aria-hidden="true"><span class="komi-discovery-poster"></span><span class="komi-discovery-copy"></span></div><p>' + status + '</p></div>';
+      '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2><p class="komi-home-subtitle">Только что вышли у популярных онгоингов</p></div>' +
@@ -259,6 +256,7 @@
     const choice = context.selectedDay === '' || weekEntries.some(({day}) => day === context.selectedDay) ? context.selectedDay : undefined;
     const selected = choice ?? weekEntries[0]?.day ?? '';
     const choiceAttribute = choice === undefined ? '' : ' data-selected-day="' + choice + '"';
+
     if (!weekEntries.length && !context.scheduleLoading && !context.scheduleError) return '';
     if (!weekEntries.length) {
       const status = context.scheduleLoading ? 'Загружаем расписание…' :

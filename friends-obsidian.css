@@ -1,17 +1,17 @@
 /* Only the People drawer: now-playing state is supplied by the privacy-filtered presence RPC. */
 body.komi-media-hub #komiFriendsDrawer { color: #fafafa; }
-body.komi-media-hub #komiFriendsDrawer :is(.komi-friend-rooms-section,.komi-friends-person) { background: #0d0d0d !important; }
-body.komi-media-hub #komiFriendsDrawer .komi-friends-person:hover { background: #161616 !important; }
+body.komi-media-hub #komiFriendsDrawer :is(.komi-friend-rooms-section,.komi-friends-person) { background: var(--komi-card) !important; }
+body.komi-media-hub #komiFriendsDrawer .komi-friends-person:hover { background: var(--komi-hover) !important; }
 #komiFriendsDrawer .komi-drawer-avatar { position: relative; flex: 0 0 auto; align-self: center; line-height: 0; }
 #komiFriendsDrawer .komi-drawer-online {
   position: absolute; inset: auto -1px -1px auto; width: 12px; height: 12px;
-  border: 2px solid #0d0d0d; border-radius: 50%; background: #fafafa; box-shadow: none;
+  border: 2px solid var(--komi-card); border-radius: 50%; background: #fafafa; box-shadow: none;
 }
 body #komiFriendsDrawer .komi-drawer-online[hidden] { display: none !important; }
 body #komiFriendsDrawer .komi-drawer-online:not([hidden])::after {
   content: ''; pointer-events: none; position: absolute; inset: -2px;
   border: 1px solid currentColor; border-radius: 50%; color: #fafafa;
-  animation: komi-drawer-obsidian-pulse 1.85s cubic-bezier(.22,1,.36,1) infinite;
+  animation: komi-drawer-obsidian-pulse 240ms ease-out 1;
 }
 @keyframes komi-drawer-obsidian-pulse {
   from { transform: scale(.74); opacity: .76; }
@@ -85,7 +85,7 @@ body #komiFriendsDrawer .komi-friend-room-join:focus-visible {
 body.komi-media-hub #notifDropdown:not([hidden]) {
   box-sizing:border-box;
   max-inline-size:calc(100vw - 24px);
-  background:#0d0d0d!important;
+  background:var(--komi-card)!important;
   color:#fafafa;
   border:1px solid rgb(255 255 255 / .10)!important;
 }

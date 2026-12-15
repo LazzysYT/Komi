@@ -60,11 +60,11 @@ const root=path.join(__dirname,'..');
    assert.equal(await page.locator('main#mainContainer section#catalog').count(),0,
      'The full catalog must stay on its own route');
    assert.equal(await page.locator('main#mainContainer section#shop').count(),1);
-   // Static first paint must deliver the eight new genre cards, not bulky selects.
+   // Static first paint must deliver the ten new genre cards, not bulky selects.
    const moods=storefront.locator('.komi-home-genres-section a.komi-mood-card');
-   assert.equal(await moods.count(),8,'Eight native mood links must work before JavaScript');
+   assert.equal(await moods.count(),10,'Ten native mood links must work before JavaScript');
    assert.deepEqual(await moods.evaluateAll(nodes=>nodes.map(node=>node.dataset.komiMoodGenre)),
-     ['Экшен','Романтика','Фэнтези','Комедия','Ужасы','Спорт','Исекай','Психологическое']);
+     ['Экшен','Романтика','Фэнтези','Повседневность','Драма','Комедия','Ужасы','Спорт','Исекай','Психологическое']);
    for(const mood of await moods.all()) {
     const href=new URL(await mood.getAttribute('href'),base);
     assert.equal(href.pathname,'/catalog');

@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, polish/navigation-player-20261124]
   push:
-    branches: [fix/v8-stability-20261124]
+    branches: [main, fix/v8-stability-20261124]
   workflow_dispatch:
 permissions:
   contents: read

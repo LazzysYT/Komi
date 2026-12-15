@@ -119,14 +119,16 @@ async function run(){
       await card.hover();
       await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).click();
     } else {
-      const actions=card.getByRole('button',{name:'Действия: QA Test 1',exact:true});
-      await actions.tap();
-      await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).waitFor({state:'visible'});
+      const more=card.locator('[data-komi-card-actions]');
+      await more.tap();
+      await card.locator('[data-komi-card-actions][aria-expanded=true]').waitFor({state:'attached'});
       const status=card.getByRole('button',{name:'Войти, чтобы добавить в список: QA Test 1',exact:true});
       await status.tap();
       await page.locator('#authModal.active').waitFor();
-      assert.equal(await card.locator('[data-komi-quick-open]').getAttribute('aria-expanded'),'false','A guest sees sign-in, not a private status menu');
+      assert.equal(await status.getAttribute('aria-expanded'),'false','A guest sees sign-in, not a private status menu');
       await page.locator('#authModal.active .komi-auth-close').click();
+      if(await more.getAttribute('aria-expanded')==='false') await more.tap();
+      assert.equal(await card.getByRole('button',{name:'Смотреть: QA Test 1',exact:true}).isVisible(),true);
       await card.locator('a.komi-discovery-card').tap();
       await page.waitForURL(origin+'/anime/900001');
       assert.equal(await page.getByRole('heading',{name:'Карточка тестового аниме'}).isVisible(),true);

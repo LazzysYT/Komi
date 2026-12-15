@@ -183,8 +183,14 @@ test('real episode route uses the shared header and preserves episode, source an
       assert.ok(headerBox.b<=headBox.y+1 && headBox.b<=videoBox.y+1,JSON.stringify({width,headerBox,headBox,videoBox}));
       if(width>=768) {
         assert.ok(videoBox.r<=sideBox.x+1 && Math.abs(videoBox.y-sideBox.y)<4,JSON.stringify({width,videoBox,sideBox}));
-        assert.ok(videoBox.x<=width*.04 && sideBox.r>=width*.95,
-          'The desktop layout should use the window rather than a centered fixed-width column');
+        const maxVideo=(page.viewportSize().height-310)*16/9;
+        assert.ok(sideBox.w>=279 && sideBox.w<=341,JSON.stringify({width,sideBox}));
+        if (videoBox.x>width*.04 || sideBox.r<width*.95) {
+          // A wide, short viewport is constrained by the space below the header.
+          assert.ok(Math.abs(videoBox.w-maxVideo)<4 && Math.abs(videoBox.x-(width-sideBox.r))<4,
+            JSON.stringify({width,videoBox,sideBox,maxVideo}));
+        }
+        assert.ok(videoBox.b+46<=page.viewportSize().height,'Playback controls must fit below the frame');
       }
       const firstRow=screen.getByRole('group',{name:'Плеер, перевод и серии',exact:true});
       if(width>=980){
@@ -304,7 +310,7 @@ test('real episode route uses the shared header and preserves episode, source an
         await page.waitForURL(origin+'/anime/'+id);
         assert.equal(await page.getByRole('heading',{name:longTitle,exact:true}).isVisible(),true);
         assert.equal(await page.locator('#komiSeoRelations .komi-title-relation-current[aria-current="page"]').isVisible(),true);
-        assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['blur(48px) saturate(0.15)','0.16']);
+        assert.deepEqual(await page.locator('.komi-title-backdrop img').evaluate(el=>{const s=getComputedStyle(el);return [s.filter,s.opacity];}),['blur(12px)','0.32']);
         assert.equal(await page.locator('#komiSeoPoster').evaluate(el=>getComputedStyle(el).filter),'none');
       }
       if([390,320].includes(width)){

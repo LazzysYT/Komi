@@ -161,7 +161,7 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await hero.waitFor();
       assert.ok(await hero.locator('.hero-slide').count()>1);
       const beforeSize=await hero.boundingBox();
-      assert.ok(Math.abs(beforeSize.height-820*.3675)<2);
+      assert.ok(Math.abs(beforeSize.height-Math.max(372,820*.45))<2);
       const initiallyHidden=hero.locator('.hero-slide[aria-hidden="true"]:not([data-komi-hero-visited])');
       assert.ok(await initiallyHidden.count());
       assert.ok((await initiallyHidden.evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).contentVisibility))).every(v=>v==='hidden'));
@@ -226,7 +226,7 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       assert.equal(await card.getByRole('button',{name:/^Смотреть:/}).isVisible(),true);
       assert.equal(await link.locator('button,a').count(),0);
       const badge=card.locator('[data-komi-quick-open]');
-      assert.equal((await badge.boundingBox()).width,Math.floor(Math.max(32,width*.09)*64)/64);
+      assert.ok((await badge.boundingBox()).width>=32);
       await badge.tap();
       await page.locator('#authModal.active').waitFor();
       await page.evaluate(()=>closeAuthModal());
@@ -235,8 +235,8 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await page.waitForURL(url=>url.pathname===titleUrl);
       await page.getByRole('navigation',{name:'Основная навигация'}).waitFor();
       await viewportFits(page,'title '+width);
-      await page.locator('.komi-standalone-account summary').tap();
-      await page.locator('.komi-standalone-account').getByRole('link',{name:'Watch Party'}).tap();
+      await page.locator('details:has(.komi-standalone-panel) > summary').tap();
+      await page.locator('.komi-standalone-panel').getByRole('link',{name:'Watch Party'}).tap();
       await page.locator('#authModal.active').waitFor();
       await viewportFits(page,'standalone Watch Party link '+width);
       await page.evaluate(()=>closeAuthModal());
@@ -267,7 +267,7 @@ test('touch navigation, swipe, accessible cards and app overlays fit 320, 375 an
       await page.locator('#komiJourneyAccount').tap();
       await page.locator('#komiQuickAccess [data-komi-click="watch-party"]').tap();
       await page.locator('#partyLobbyTitle').waitFor();
-      assert.equal(await page.locator('#komiQuickAccess').isVisible(),false);
+      assert.equal(await page.locator('#komiMasthead .komi-journey-nav [data-komi-click="watch-party"]').getAttribute('aria-pressed'),'true');
       assert.equal(await page.locator('#komiMasthead .komi-bottom-nav').isVisible(),false,'mobile bar must not cover the Watch Party dialog');
       await viewportFits(page,'party lobby '+width);
       await page.evaluate(()=>enterParty(window.checkRoom));

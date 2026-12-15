@@ -67,8 +67,8 @@ fs.mkdirSync(output,{recursive:true});
             const staticCards=[...homepageHtml.matchAll(/<a\b[^>]*class="komi-discovery-card komi-seo-card"[^>]*>/g)];
             assert.equal(staticCards.length,12,'First paint must expose twelve native recommendations');
             for(const [card]of staticCards)assert.match(card,/href="\/anime\/[1-9][0-9]{0,11}"/);
-            const staticGenres=[...homepageHtml.matchAll(/<a\b[^>]*class="komi-mood-card"[^>]*href="([^\"]+)"[^>]*data-komi-mood-genre="([^\"]+)"[^>]*>/g)];
-            assert.equal(staticGenres.length,8,'First paint must expose all eight native genre links');
+            const staticGenres=[...homepageHtml.matchAll(/<a\b[^>]*class="komi-home-filter-pill"[^>]*href="([^\"]+)"[^>]*data-komi-mood-genre="([^\"]+)"[^>]*>/g)];
+            assert.equal(staticGenres.length,10,'First paint must expose all ten native genre links');
             for(const [,href,genre]of staticGenres){
               const destination=new URL(href.replace(/&amp;/g,'&'),base);
               assert.equal(destination.pathname,'/catalog');
@@ -147,12 +147,12 @@ fs.mkdirSync(output,{recursive:true});
         if(homeContract==='storefront'){
           assert.ok(initial.cardCount>0&&initial.cardCount<=12,'The recommendation rail must contain real bounded cards');
           const genres=page.locator('.komi-home-discovery .komi-home-genres-section a[data-komi-mood-genre]');
-          assert.equal(await genres.count(),10,'Hydrated home must expose all ten genre links');
+          assert.equal(await genres.count(),10,'Hydrated home must preserve the deployed native genre links');
           if(exactRevision){
             const tabs=page.locator('.komi-home-genres-section [aria-label="Подборки каталога"] .komi-home-filter-pill');
             assert.equal(await tabs.count(),5,'Home category tabs must not duplicate the evening preset');
-            assert.equal(await tabs.first().evaluate(el=>getComputedStyle(el).boxShadow.includes('inset')),true);
-            assert.equal(await genres.first().evaluate(el=>getComputedStyle(el).fontSize),'12px');
+            assert.equal(await tabs.first().evaluate(el=>getComputedStyle(el).borderBottomWidth),'2px');
+            assert.equal(await genres.first().evaluate(el=>getComputedStyle(el).fontSize),'13px');
             for(const selector of ['.komi-home-updated','.komi-home-current-year']){
               const shelf=page.locator('#mainContainer '+selector);
               if(await shelf.count())await shelf.first().scrollIntoViewIfNeeded();

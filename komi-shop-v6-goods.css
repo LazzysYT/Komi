@@ -284,7 +284,7 @@
 }
 @keyframes komi-foil-sweep{0%,12%{background-position:115% 0}48%,100%{background-position:-45% 0}}
 #shop.komi-shop-studio .sv3-item [data-komi-title-id]::after{animation-play-state:paused!important;background-position:46% 0}
-#shop.komi-shop-studio .sv3-item :is(:hover,:focus-visible) [data-komi-title-id]::after{animation-play-state:running!important}
+#shop.komi-shop-studio .sv3-item:is(:hover,:focus-within) [data-komi-title-id]::after{animation-play-state:running!important}
 #shop.komi-shop-studio .sv3-title-sample[data-komi-title-id]{color:var(--foil-type)!important;border-color:var(--foil-edge)!important;background:linear-gradient(125deg,var(--foil-ink),var(--foil-paper) 45%,var(--foil-ink) 90%)!important}
 #shop.komi-shop-studio .sv9-plate[data-sv9-kind="title"]{background:radial-gradient(ellipse at 50% 55%,#27272790,#111116 73%)}
 #shop.komi-shop-studio .sv11-title-stage{width:100%;height:100%;box-sizing:border-box;display:grid;place-items:center;position:relative;isolation:isolate}
@@ -295,7 +295,7 @@
  #shop.komi-shop-studio .sv11-title-stage [data-komi-title-id]::before{width:11px;height:11px;flex-basis:11px}
 }
 @media(prefers-reduced-motion:reduce){
- [data-komi-title-id]::after{animation:none!important;background-position:48% 0!important}
+ [data-komi-title-id]::after{background-position:48% 0!important}
 }
 @media(forced-colors:active){
  [data-komi-title-id],#shop.komi-shop-studio .sv3-title-sample[data-komi-title-id]{color:CanvasText!important;background:Canvas!important;border-color:CanvasText!important;box-shadow:none!important}

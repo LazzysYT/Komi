@@ -1,8 +1,8 @@
 /* Shared chrome uses the same priority layer as the responsive masthead. */
 @layer komi-glass {
   :root {
-    --bento-panel:#111116;
-    --bento-hover:#181820;
+    --bento-panel:var(--komi-card,#111116);
+    --bento-hover:var(--komi-hover,#222229);
     --bento-light:inset 0 1px 0 rgb(255 255 255 / .06);
   }
   .komi-language-switch {
@@ -60,7 +60,7 @@
     }
     #komiMasthead .komi-top-account {min-width:max-content !important}
   }
-  @media(min-width:768px) and (max-width:1250px) {
+  @media(min-width:768px) and (max-width:1439px) {
     #komiMasthead #komiJourneyAccount > span,
     #komiMasthead #komiSearchTrigger :is(.komi-top-search-label,kbd) {display:none !important}
     #komiMasthead .komi-top-account {gap:3px !important}
@@ -73,7 +73,7 @@
     border:1px solid #ffffff0f !important;
     border-radius:20px !important;
     background:rgb(12 12 16 / .9) !important;
-    backdrop-filter:blur(24px) !important;
+    backdrop-filter:blur(12px) !important;
     box-shadow:var(--bento-light),0 18px 56px #0008 !important;
   }
   #komiQuickAccess .komi-hub-tools-panel {

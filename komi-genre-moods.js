@@ -37,7 +37,7 @@
     ['Психологическое', 'Игры разума', ['Психологическое', 'Психология', 'Психологический', 'Psychological']]
   ];
   const artKeys = new Map(Object.entries({
-    'Повседневность':'comedy', 'Драма':'romance', 'Экшен': 'action', 'Романтика': 'romance', 'Фэнтези': 'fantasy', 'Комедия': 'comedy',
+    'Повседневность':'daily', 'Драма':'drama', 'Экшен': 'action', 'Романтика': 'romance', 'Фэнтези': 'fantasy', 'Комедия': 'comedy',
     'Ужасы': 'horror', 'Спорт': 'sports', 'Исекай': 'isekai', 'Психологическое': 'mind'
   }));
   // The storefront already uses this Re:Zero banner. Provide a real isekai

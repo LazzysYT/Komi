@@ -18,7 +18,7 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
   body > .komi-standalone-header .komi-journey-nav { display: none !important; }
   body :is(#komiMasthead,.komi-standalone-header) > .komi-bottom-nav {
     display: grid !important; position: fixed;
-    z-index: 2; inset: auto 0 0; box-sizing: border-box;
+    z-index: var(--komi-z-dock, 2); inset: auto 0 0; box-sizing: border-box;
     grid-template-columns: repeat(5,minmax(0,1fr));
     height: var(--obs-mobile-bar,calc(59px + env(safe-area-inset-bottom,0px)));
     margin: 0;
@@ -34,7 +34,7 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
     min-width: 0; min-height: 44px; padding: 3px 0 0;
     color: var(--layout-nav-ink) !important; background: transparent !important;
     border: 0; border-radius: 6px; text-decoration: none; white-space: nowrap;
-    font: 650 clamp(9px,2.45vw,11px)/1.15 system-ui,sans-serif;
+    font: 650 clamp(10px,2.65vw,12px)/1.15 system-ui,sans-serif;
   }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav svg { width: 20px; height: 20px; flex: 0 0 20px; }
   body :is(#komiMasthead,.komi-standalone-header) .komi-bottom-nav > :is([aria-current],[aria-pressed="true"]) {
@@ -51,6 +51,7 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
   body:has(> .komi-standalone-header), body #mainAppLayoutContainer:has(> #komiMasthead) {
     padding-bottom: calc(var(--obs-mobile-bar,59px) + 12px) !important;
   }
+  body:fullscreen #komiMasthead .komi-bottom-nav,
   body:has(:is(#watchModal,#watchPartyModal,#authModal).active) #komiMasthead .komi-bottom-nav {
     visibility: hidden; pointer-events: none;
   }

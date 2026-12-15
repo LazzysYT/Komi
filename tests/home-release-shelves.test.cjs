@@ -73,7 +73,7 @@ test('recent cards retain the poster and link the action to the exact playable s
   const context = {core, now, artwork:()=>'https://media.test/portrait.jpg'};
   const withSeason = releases.renderRecent({...context,animeList:[card({episodes,lastEpisodeSeason:2})]});
   assert.equal(selectRecent([card({episodes,lastEpisodeSeason:2})])[0].still, 'https://media.test/s2.jpg');
-  assert.match(withSeason,/class="komi-discovery-card" href="\/anime\/42"/);
+  assert.match(withSeason,/class="komi-home-release-card" href="\/anime\/42"/);
   assert.match(withSeason,/href="\/anime\/42\?season=2&amp;episode=8#player"/);
   assert.match(withSeason,/data-komi-lazy-src="https:\/\/media.test\/portrait.jpg"/);
   assert.doesNotMatch(withSeason,/s[12]\.jpg|javascript:/);
@@ -382,8 +382,9 @@ test('the home calendar falls forward when a selected day has no confirmed dates
 test('fresh episode cards have a native title link and an exact playback action and preserve the list status ID', () => {
   const item = card({id:'54321',title:'Аниме <>&',lastEpisodeSeason:2});
   const html = releases.renderRecent({core,now,animeList:[item]});
-  assert.match(html,/data-komi-anime-id="54321" data-komi-card-watch="link" data-stream-episode-href="\/anime\/54321\?season=2&amp;episode=8#player"/);
-  assert.match(html,/<a class="komi-discovery-card" href="\/anime\/54321"/);
+  assert.match(html,/data-komi-anime-id="54321"/);
+  assert.match(html,/class="komi-release-watch" href="\/anime\/54321\?season=2&amp;episode=8#player"/);
+  assert.match(html,/<a class="komi-home-release-card" href="\/anime\/54321"/);
   assert.match(html,/<strong>Аниме &lt;&gt;&amp;<\/strong>/);
   assert.doesNotMatch(html,/data-komi-status-kind|data-komi-quick-open|data-komi-quick-status/);
 });

@@ -56,7 +56,7 @@ const UID='00000000-0000-4000-8000-000000000001';
     top:node.getBoundingClientRect().top, viewport:innerHeight,
     afterPublic:!!(document.querySelector('.komi-home-genres-section')?.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
   }));
-  assert.ok(positions.afterPublic && positions.top>movement.after[1] && positions.top<positions.viewport,JSON.stringify(positions));
+  assert.ok(positions.afterPublic && positions.top>0 && await shelf.evaluate(node=>!!(node.compareDocumentPosition(document.querySelector('.komi-home-popular')) & Node.DOCUMENT_POSITION_FOLLOWING)),JSON.stringify(positions));
   const readProgress=()=>page.evaluate(()=>window.KomiHomeDiscovery.recentProgress({
     currentUser,progress:komiEpisodeProgress,resumePreview:komiResumePreview,
     resumeReady:komiHomeCatalogReady&&komiResumeReadyUid===currentUser.authUserId
@@ -67,25 +67,24 @@ const UID='00000000-0000-4000-8000-000000000001';
     'Saved episode 6','Saved episode 5','Saved episode 4',
     'Saved episode 3','Saved episode 2','Saved episode 1'
   ]);
-  const heroResume=page.locator('#komiHomeHeroResume');
-  const widget=shelf.locator('.komi-journey-resume-card').first();
-  assert.equal(await heroResume.isVisible(),false,'No private Hero card on mobile');
+  const widget=page.locator('#komiHomeHeroResume');
+  assert.equal(await widget.isVisible(),false,'No private Hero card on mobile');
   await page.evaluate(()=>{window.fixtureActiveHeroImage=document.querySelector('#heroSlider .hero-slide.active img');});
   await page.setViewportSize({width:1440,height:900});
   await widget.getByText('Saved episode 6').waitFor();
   assert.equal(await widget.locator('progress').getAttribute('value'),'24');
-  assert.equal(await widget.getAttribute('data-komi-onclick'),"resumeKomiAnime('6')");
+  assert.equal(await widget.getByRole('button').getAttribute('data-komi-onclick'),"resumeKomiAnime('6')");
   assert.equal(await page.evaluate(()=>window.fixtureActiveHeroImage === document.querySelector('#heroSlider .hero-slide.active img')),
-    true,'Resizing the resume rail must not replace the active image');
+    true,'Revealing the Hero widget must not replace the active image');
   const position=await widget.evaluate(node=>({
-    top:node.getBoundingClientRect().top,
-    controls:document.querySelector('#heroSlider .komi-hub-carousel-controls').getBoundingClientRect().bottom
+    bottom:node.getBoundingClientRect().bottom,
+    controls:document.querySelector('#heroSlider .komi-hub-carousel-controls').getBoundingClientRect().top
   }));
-  assert.ok(position.top>position.controls,JSON.stringify(position));
+  assert.ok(position.bottom<position.controls,JSON.stringify(position));
   await page.locator('#komiHomePublicParty').evaluate(node=>{node.hidden=false;});
-  assert.equal(await heroResume.isVisible(),false,'The hero must leave room for an open party');
+  assert.equal(await widget.isVisible(),false,'An open room takes precedence over the resume card');
   await page.locator('#komiHomePublicParty').evaluate(node=>{node.hidden=true;});
-  assert.equal(await widget.isVisible(),true,'The resume rail remains available when the room disappears');
+  assert.equal(await widget.isVisible(),true,'The resume card returns when the room disappears');
   await page.evaluate(uid=>{
     komiHomeCatalogReady=false;
     komiHomePreviewCatalog=animeList.slice(0,2);
@@ -109,6 +108,6 @@ const UID='00000000-0000-4000-8000-000000000001';
   assert.equal(await shelf.count(),0,'Changing accounts must not restore the home rail');
   assert.equal(await widget.isVisible(),false,'Do not show account A on account B');
   assert.equal(errors.length,0,'Page errors: '+errors.join(';'));
-  console.log('PASS owner-only resume survives hydration on the first 375px viewport');
+  console.log('PASS owner-only resume survives hydration between the hero filters and public recommendations');
  } finally{await context.close();await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

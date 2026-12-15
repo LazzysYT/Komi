@@ -25,16 +25,16 @@ test('home cards omit blank metadata and pass poster alternates only to the home
   const anime = { id: '45211', title: 'Неполное описание', year: '  ', type: '',
     episodeCount: 9, syncStatus: 'synced', poster: 'https://image.example/legacy.jpg' };
   const home = scope.renderCard(anime, { variant: 'discovery' });
-  assert.match(home, /class="stream-episodes">9 сер\.<\/span>/);
+  assert.match(home, /<small>9 сер\.<\/small>/);
   assert.match(home, /data-komi-home-poster/);
   assert.match(home, /data-poster-alternates="\[&quot;https:\/\/image\.example\/alt\.jpg\?a=1&amp;b=2&quot;\]"/);
   assert.doesNotMatch(home, /data-komi-onerror/);
   anime.year = 2026;
-  assert.match(scope.renderCard(anime, { variant: 'discovery' }), /class="stream-episodes">9 сер\.<\/span>/);
+  assert.match(scope.renderCard(anime, { variant: 'discovery' }), /<small>2026 · 9 сер\.<\/small>/);
   const eager = scope.renderCard(anime, { variant: 'discovery', deferArtwork: false });
   assert.doesNotMatch(eager, /data-komi-home-(?:card|poster)|data-poster-alternates/);
   const catalog = scope.renderCard(anime, { variant: 'catalog' });
-  assert.match(catalog, /class="stream-episodes">9 сер\.<\/span>/);
+  assert.match(catalog, /<small>2026 · 9 сер\.<\/small>/);
   assert.doesNotMatch(catalog, /data-komi-home-(?:card|poster)|data-poster-alternates/);
 });
 
@@ -80,13 +80,13 @@ test('home title and episode cards do not underline their names, retaining click
       });
       await page.goto(origin, { waitUntil: 'load' });
       const title = page.locator('.komi-home-popular .komi-discovery-card');
-      const episode = page.locator('.komi-home-updated .komi-discovery-card');
+      const episode = page.locator('.komi-home-updated .komi-home-release-card');
       assert.equal(await title.locator('strong').textContent(), 'Монолог фармацевта 3');
-      assert.equal(await title.locator('small').textContent(), '2026 · Сериал');
+      assert.equal(await title.locator('small').textContent(), '2026 · Сериал · 9 сер.');
       assert.equal(await title.getAttribute('href'), '/anime/45211');
       assert.equal(await episode.getAttribute('href'), '/anime/45211');
-      const episodeWatch = page.locator('.komi-home-updated .komi-catalog-watch');
-      assert.equal(await page.locator('.komi-home-updated [data-stream-episode-href]').getAttribute('data-stream-episode-href'), '/anime/45211?episode=9#player');
+      const episodeWatch = page.locator('.komi-home-updated .komi-release-watch');
+      assert.equal(await episodeWatch.getAttribute('href'), '/anime/45211?episode=9#player');
       assert.equal(await episodeWatch.isVisible(), false);
       for (const card of [title, episode]) {
         await card.hover();

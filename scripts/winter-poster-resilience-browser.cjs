@@ -110,8 +110,11 @@ const decode = request => {
       monogram:getComputedStyle(el.parentElement,'::before').content,
       label:el.getAttribute('aria-label'), alt:el.alt
     }));
-    assert.equal(fallbackStyle.imageOpacity,'1','The local SVG must remain visible');
-    assert.equal(fallbackStyle.monogram,'none','No second fallback over the artwork');
+    assert.equal(fallbackStyle.imageOpacity,'1');
+    assert.equal(fallbackStyle.monogram,'none');
+    const cover=card('759').locator('.komi-missing-cover');
+    assert.ok(await cover.isVisible());
+    assert.ok((await cover.textContent()).trim().length>0);
     assert.equal(fallbackStyle.label,'Постер недоступен','The fallback remains accessible');
     assert.equal(fallbackStyle.alt,'','No visible native broken-image text');
     assert.notEqual(await card('759').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Settled slot retains an opaque backing');

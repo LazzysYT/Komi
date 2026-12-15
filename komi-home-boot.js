@@ -152,14 +152,14 @@
     };
   }
   const catalogStyles = [...(document.querySelectorAll?.('link[data-komi-catalog-href]') || [])];
-  const routeStyles = [...(document.querySelectorAll?.('link[data-komi-route-style-href]') || [])];
-  if (routeStyles.length) {
+  // The synchronous home boot runs before the parser reaches route links.
+  {
     window.komiActivateRouteStyles = view => {
       const group = view === 'watch' ? ['watch','comment-design','display'] :
         view === 'shop' ? ['shop','living','cosmetics','editions','display','comment-design'] :
         view === 'profile' ? ['profile','living','cosmetics','editions','display','comment-design','collection'] :
-        view === 'collection' ? ['collection'] : [];
-      for (const link of routeStyles) {
+        (view === 'collection' || view === 'packs') ? ['collection'] : [];
+      for (const link of document.querySelectorAll?.('link[data-komi-route-style-href]') || []) {
         const owner = link.dataset.komiDeferredStyle || 'collection';
         if (!link.dataset.komiRouteStyleHref || !group.includes(owner)) continue;
         link.href = link.dataset.komiRouteStyleHref;

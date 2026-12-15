@@ -86,6 +86,11 @@ function buildHomeShell() {
     if (!old.test(next)) throw Error('Missing static storefront marker');
     next = next.replace(old,()=> '<!-- komi-static-public-shelves -->\n            '+staticMarkup+'\n            <!-- /komi-static-public-shelves -->');
   }
+  // One genre order and one local fallback per genre, before and after hydration.
+  const moods = scope.KomiGenreMoods.render({navigation:true,deferImages:true});
+  const moodGrid = moods.match(/<div class="komi-moods-grid">[\s\S]*?<\/div>/)?.[0];
+  if (!moodGrid) throw Error('Missing genre artwork');
+  next = next.replace(/<div class="komi-moods-grid">[\s\S]*?<\/div>/,()=>moodGrid);
   const spotlight = scope.KomiHomeSeed.find(a=>String(a.id)==='52991' && a.komiFullDescription === true);
   const spotlightMarker = /(<div class="komi-seo-spotlight-facts"[\s\S]*?<\/div>\s*)<p(?: class="komi-static-hero-description line-clamp-3")?>[\s\S]*?<\/p>/;
   if (!spotlight || !spotlightMarker.test(next)) throw Error('Missing complete static spotlight');

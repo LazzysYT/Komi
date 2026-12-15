@@ -15,7 +15,7 @@ test('initial DOM exposes real crawlable anime card links without JS',()=>{
   assert.ok(cards.length>0&&cards.length<=12,'Compact SEO recommendations missing from original HTML');
   assert.equal(new Set(cards.map(x=>x[1])).size,cards.length,'duplicate anime IDs');
   assert.match(main,/href="\/catalog"/);
-  const genres=[...main.matchAll(/<a class="komi-mood-card" href="([^"]+)" data-komi-mood-genre="([^"]+)"/g)];
+  const genres=[...main.matchAll(/<a class="komi-home-filter-pill" href="([^"]+)" data-komi-mood-genre="([^"]+)"/g)];
   assert.ok(genres.length>0,'Genre navigation must work as native links');
   for(const [,href,genre] of genres) assert.equal(new URL(href,'https://komianime.online').searchParams.get('genre'),genre);
   assert.match(html,/function komiMaybeOpenSeoAnime\(\)/);
