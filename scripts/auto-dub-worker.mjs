@@ -151,13 +151,32 @@ async function download(asset, path, budget) {
   await pipeline(Readable.fromWeb(result.body),meter,createWriteStream(path,{flags:'wx'}));
 }
 
+export function existingDubStatus(episode, expectedVoices) {
+  const normalize=label=>String(label??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+  const wanted=new Set(expectedVoices.filter(voice=>voice.lang==='uk').map(voice=>normalize(voice.studio)).filter(Boolean));
+  if (!wanted.size) return 'waiting';
+  const all=episode?.episode_voices??[];
+  const matching=all.filter(voice=>voice.lang==='uk' && wanted.has(normalize(voice.studio_name)));
+  const hasStream=value=>{
+    try {
+      const url=new URL(value);
+      return url.protocol==='https:'&&!url.username&&!url.password&&/\.(?:m3u8|mp4)$/i.test(url.pathname);
+    } catch { return false; }
+  };
+  if (matching.some(voice=>hasStream(voice.stream_url || episode.master_m3u8_url))) return 'existing';
+  // An incomplete unique slot needs reconciliation; never upload another
+  // package into an already-occupied record or replace a protected master.
+  if (matching.length || episode?.source_type==='self_hosted') return 'waiting';
+  return 'missing';
+}
+
 async function publishEdition(supabase, edition, env) {
   const {data:episode,error} = await supabase.from('anime_episodes')
-    .select('source_type,master_m3u8_url,op_start,op_end,episode_voices(studio_name,lang),episode_subtitles(label,lang)')
+    .select('source_type,master_m3u8_url,op_start,op_end,episode_voices(studio_name,lang,stream_url),episode_subtitles(label,lang)')
     .eq('anime_id',edition.animeId).eq('episode_number',edition.episode).maybeSingle();
   if (error) throw new Error('Could not read the existing episode', {cause:error});
-  if(episode?.source_type==='self_hosted'||episode?.episode_voices.some(v=>v.lang==='uk')||
-    ![...edition.voices.values()].some(v=>v.lang==='uk')) return 'existing';
+  const status=existingDubStatus(episode,[...edition.voices.values()]);
+  if (status!=='missing') return status;
   const folder = await mkdtemp(join(tmpdir(),'komi-auto-dub-'));
   try {
     const budget = {remaining:editionDownloadLimitBytes};
@@ -247,7 +266,7 @@ async function publishEdition(supabase, edition, env) {
       const Failure = error.retryable ? DubSourceTemporaryError : DubSourceMismatch;
       throw new Failure(error.message,{cause:error});
     });
-    if (published.skipped) return 'existing';
+    if (published.skipped) return 'waiting';
     console.log(`Published ${edition.animeId}/${edition.episode}: ${voices.map(voice=>voice.lang).join(', ')}, ${subtitles.length} ASS track(s).`);
     return 'published';
   } finally {
