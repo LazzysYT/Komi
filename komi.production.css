@@ -4,26 +4,34 @@
 :root {
   --komi-deep: #050507;
   --komi-caption: #8A8A93;
-  --komi-radius-control: 7px;
-  --komi-radius-card: 9px;
-  --komi-radius-dialog: 12px;
+  --komi-radius-control: 12px;
+  --komi-radius-pill: 999px;
+  --komi-space-sm: 8px;
+  --komi-space-lg: 24px;
+  --komi-font: Inter, Manrope, sans-serif;
+  --komi-label: 600 13px/1.35 var(--komi-font);
+  --komi-section: 750 clamp(21px,2vw,30px)/1.2 Manrope, var(--komi-font);
+  --komi-stroke: 1.8;
+  --komi-press: 120ms;
+  --komi-hover-time: 180ms;
+  --komi-slide: 220ms;
+  --komi-dialog-time: 240ms;
+  --komi-ease: cubic-bezier(.22,.75,.24,1);
+  --komi-radius-card: 16px;
+  --komi-radius-dialog: 22px;
   --komi-gap: 16px;
   --komi-hit: 44px;
   --komi-z-dock: 2;
   color-scheme: dark;
   --komi-bg: #09090D;
-  /* DiagonalLines: 1px strokes on a small, static tile behind the content. */
-  --komi-diagonal-color: rgb(202 202 202 / .045);
-  --komi-diagonal-spacing: 10px;
-  --komi-diagonal-lines: repeating-linear-gradient(45deg,
-    var(--komi-diagonal-color) 0 1px, transparent 1px 50%);
+  --komi-diagonal-lines: none;
 
   --komi-surface: #111116;
   --komi-card: #111116;
   --komi-panel: var(--komi-surface);
-  --komi-hover: #222229;
+  --komi-hover: #18181F;
   --komi-ink: #F5F5F7;
-  --komi-muted: #8A8A93;
+  --komi-muted: #A6A6B0;
   --komi-divider: rgb(255 255 255 / .08);
   --komi-line: rgb(255 255 255 / .22);
   --komi-accent: #FAFAFA;
@@ -40,10 +48,7 @@
 }
 
 img[data-komi-poster-state="loading"] {
-  background-image: linear-gradient(110deg, #101010 30%, #202020 50%, #101010 70%) !important;
-  background-size: 240% 100%;
-  background-position: 100% 0;
-  animation: komi-poster-shimmer 1.45s ease-in-out infinite;
+  background-color: var(--komi-hover);
   object-position: -100vw -100vh !important;
   color: transparent;
 }
@@ -61,24 +66,43 @@ img[data-komi-poster-state="fallback"] {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 16px;
-  overflow: hidden;
-  background: linear-gradient(150deg,var(--komi-panel),var(--komi-deep));
-  color: var(--komi-muted);
-  text-align: center;
-  overflow-wrap: anywhere;
-  font: 600 14px/1.4 Manrope,Inter,sans-serif;
+  background: var(--komi-card);
+  font-size: 0;
+  pointer-events: none;
 }
-
-@keyframes komi-poster-shimmer {
-  to { background-position: 0 0; }
+.komi-missing-cover::before {
+  content: "K";
+  font: 850 clamp(28px, 4vw, 46px)/1 var(--komi-font);
+  color: #656570;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  img[data-komi-poster-state="loading"] { animation: none; }
+  :root {
+    --komi-press: 0s;
+    --komi-hover-time: 0s;
+    --komi-slide: 0s;
+    --komi-dialog-time: 0s;
+  }
 }
-
 @layer komi-glass {
+  :where(.komi-hub-overlay, .komi-quick-dialog, .komi-catalog-v6, .komi-home-storefront,
+    .komi-friends-drawer, .komi-info-page, .kc-page, #shop, #profile, #watchModal, #watchPartyModal)
+    button:enabled:active {
+    scale: .97;
+    transition: scale var(--komi-press) var(--komi-ease);
+  }
+  :where(.komi-journey-nav,.komi-bottom-nav,.hero-buttons,.komi-quick-dialog,.komi-catalog-search) svg[stroke="currentColor"] {
+    stroke-width: var(--komi-stroke);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(dialog[open],.modal.active > .modal-content,.komi-mobile-sheet-panel) {
+      animation: komi-enter var(--komi-dialog-time) var(--komi-ease);
+    }
+  }
+  @keyframes komi-enter {
+    from { opacity: 0; translate: 0 12px; }
+    to { opacity: 1; translate: 0 0; }
+  }
   :where(a,button,input,select,textarea,summary,[tabindex]):not(#searchInput):focus-visible {
     outline: 2px solid var(--komi-ink) !important;
     outline-offset: 2px;
@@ -124,7 +148,7 @@ img[data-komi-poster-state="fallback"] {
     #komiPlayerRecovery:not([hidden])), dialog:modal {
     background: var(--komi-floating) !important;
     border-color: var(--komi-divider) !important;
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(4px);
   }
 
   :where(#watchModalContent, #watchPartyModalContent) {
@@ -4789,7 +4813,7 @@ body > header .header-inner .logo-area .online-counter[hidden] { display:none!im
   margin: 0;
   padding: 0;
 }
-.komi-media-hub #mainContainer:not(:has(.komi-home-hero, .komi-seo-spotlight)) { padding-top: 68px; }
+.komi-media-hub #mainContainer:not(:has(.komi-home-hero, .komi-seo-spotlight)) { padding-top: var(--komi-space-sm); }
 .komi-media-hub .komi-side-nav {
   position: fixed !important;
   inset: 0 auto 0 0 !important;

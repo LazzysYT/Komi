@@ -4617,7 +4617,7 @@ body > header .header-inner .logo-area .online-counter[hidden] { display:none!im
   margin: 0;
   padding: 0;
 }
-.komi-media-hub #mainContainer:not(:has(.komi-home-hero, .komi-seo-spotlight)) { padding-top: 68px; }
+.komi-media-hub #mainContainer:not(:has(.komi-home-hero, .komi-seo-spotlight)) { padding-top: var(--komi-space-sm); }
 .komi-media-hub .komi-side-nav {
   position: fixed !important;
   inset: 0 auto 0 0 !important;
