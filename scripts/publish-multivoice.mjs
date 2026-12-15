@@ -103,6 +103,7 @@ async function* mediaFiles(root, directory = '') {
 }
 
 const managedStorageLimit = 850_000_000;
+const r2StorageLimit = 9_000_000_000;
 
 export function r2Storage(env) {
   try {
@@ -113,12 +114,13 @@ export function r2Storage(env) {
 }
 
 export function storageLimitBytes(env) {
-  const managed = env.MEDIA_S3_BUCKET === 'komi-self-hosted' && !r2Storage(env);
+  const cap = r2Storage(env) ? r2StorageLimit :
+    env.MEDIA_S3_BUCKET === 'komi-self-hosted' ? managedStorageLimit : null;
   const raw = env.MEDIA_MAX_STORAGE_GB?.trim();
-  if (!raw) return managed ? managedStorageLimit : null;
+  if (!raw) return cap;
   const bytes = Math.floor(Number(raw) * 1_000_000_000);
   if (!Number.isSafeInteger(bytes) || bytes < 1) throw new Error('MEDIA_MAX_STORAGE_GB must be a positive storage limit');
-  return managed ? Math.min(bytes,managedStorageLimit) : bytes;
+  return cap === null ? bytes : Math.min(bytes,cap);
 }
 
 export class MediaStorageCapacityError extends Error {
@@ -196,7 +198,10 @@ function objectStorage(env, supabase, cdn, rotateStorage, expectedMaster) {
         if (incoming > limit) throw new MediaStorageCapacityError('This episode would exceed MEDIA_MAX_STORAGE_GB');
         const objects = await listMediaObjects(client,bucket,abortSignal);
         if (bucket === 'komi-self-hosted') assertStorageWithinLimit(objects,limit);
-        if (rotateStorage && bucket === 'komi-self-hosted') {
+        // The original rotation candidate list can remove the only
+        // playable copy. R2 remains fail-closed until it has an atomically
+        // selected and verified external replacement for each eviction.
+        if (rotateStorage && bucket === 'komi-self-hosted' && !r2Storage(env)) {
           await rotateDubStorage({client,supabase,bucket,cdn,leaseId,abortSignal,keepMaster:expectedMaster},objects,incoming,limit);
         }
         if ([...objects.values()].reduce((total,size)=>total+size,incoming) > limit)
@@ -273,6 +278,16 @@ async function checkPublicMaster(url) {
   throw new Error('The uploaded master is not publicly readable from MEDIA_CDN_PUBLIC_URL');
 }
 
+export async function appendR2Voices(supabase, rows, master) {
+  const {data,error}=await supabase.from('episode_voices')
+    .upsert(rows,{onConflict:'episode_id,studio_name,lang',ignoreDuplicates:true})
+    .select('stream_url');
+  if (error || !Array.isArray(data)) throw new Error('Cannot verify appended R2 voices',{cause:error});
+  // Another worker may win the same unique key between preflight and this
+  // upsert. Its existing URL does not count as our newly published package.
+  return data.filter(row=>row.stream_url===master).length;
+}
+
 export async function publishEpisode(job, env = process.env, {
   checkMaster = checkPublicMaster,protectSelfHosted = false,rotateStorage = false,expectedMaster,
 } = {}) {
@@ -318,9 +333,12 @@ export async function publishEpisode(job, env = process.env, {
           const extra=built.voices.filter(v=>v.lang==='uk').map(v=>({episode_id:existing.id,studio_name:v.studio_name,
             lang:'uk',is_default:false,stream_url:master,source_type:'self_hosted'}));
           if(!extra.length) return {skipped:true};
-          const {error}=await supabase.from('episode_voices').upsert(extra,{onConflict:'episode_id,studio_name,lang',ignoreDuplicates:true});
-          if(error) throw Error('Cannot append R2 voice');
-          return {episodeId:existing.id,master,voices:extra.length,subtitles:0};
+          const inserted=await appendR2Voices(supabase,extra,master);
+          if (!inserted) {
+            console.warn('The uploaded R2 master was not linked; reconcile its new prefix before any retry:', prefix);
+            return {skipped:true,reason:'r2-voice-not-linked'};
+          }
+          return {episodeId:existing.id,master,voices:inserted,subtitles:0};
         }
       }
       const { data, error } = await supabase.rpc('publish_self_hosted_episode', {

@@ -66,7 +66,7 @@ const skipKey='komi.player.skip-opening';
 const StreamPlayer = forwardRef(function StreamPlayer({
   episode, source, progressKey, title, episodeTitle, preferredLanguage, fontUrls, autoPlay = false, autoNext = true,
   onPlay, onPause, onSeek, onNext, onProgress, onEnded, onVideo, onError,
-  videoId, locked = false, lockSpeed = false,
+  videoId, locked = false, lockSpeed = false, restoreSeparateVoice = true,
 }, ref) {
   const rootRef = useRef(null);
   const mountRef = useRef(null);
@@ -74,9 +74,23 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const hlsRef = useRef(null);
   const changeMedia = useRef(null);
   const changingMedia = useRef(null);
-  const selectedVoice = useRef(null);
-  const [voiceId,setVoiceId] = useState('');
-  const [activeSource,setActiveSource] = useState(source);
+  const voices = episode?.episode_voices ?? noTracks;
+  const endpoints = voices.map((voice,index)=>({id:String(index),label:voice.studio_name,
+    lang:trackLanguage(voice.lang,voice.studio_name),path:resolveMediaUrl(voice.stream_url) || source,default:Boolean(voice.is_default)}));
+  const separate = endpoints.some(voice=>voice.path!==source);
+  const [startVoice] = useState(()=>{
+    if (!restoreSeparateVoice || !separate) return null;
+    const saved=storedPlayerChoice(audioKey);
+    if (!saved?.lang || saved.lang==='und') return null;
+    return endpoints.find(voice=>voice.lang===saved.lang && voice.label===saved.label)
+      ?? endpoints.find(voice=>voice.lang===saved.lang)
+      ?? null;
+  });
+  // Choose before mounting the media engine. Avoid requesting the wrong
+  // manifest first or overwriting a preference when this episode lacks it.
+  const selectedVoice = useRef(startVoice);
+  const [voiceId,setVoiceId] = useState(startVoice?.id ?? '');
+  const [activeSource,setActiveSource] = useState(startVoice?.path ?? source);
   const readAudio = useRef(null);
   const commands = useRef({});
   const suppressed = useRef({});
@@ -120,10 +134,6 @@ const StreamPlayer = forwardRef(function StreamPlayer({
   const [fullscreen, setFullscreen] = useState(false);
   const [webFullscreen, setWebFullscreen] = useState(false);
   const callbacks = useRef({});
-  const voices = episode?.episode_voices ?? noTracks;
-  const endpoints = voices.map((voice,index)=>({id:String(index),label:voice.studio_name,
-    lang:trackLanguage(voice.lang,voice.studio_name),path:resolveMediaUrl(voice.stream_url) || source,default:Boolean(voice.is_default)}));
-  const separate = endpoints.some(voice=>voice.path!==source);
   const byExplicitVoice = endpoints.find(voice=>voice.id===voiceId);
   const initialVoice = endpoints.find(voice=>voice.path===source && voice.default) ?? endpoints.find(voice=>voice.path===source);
   useEffect(()=>{
@@ -489,7 +499,7 @@ const StreamPlayer = forwardRef(function StreamPlayer({
       if(changingMedia.current?.play) void play({silent:true});
     };
     const art = new Artplayer({
-      container: mountRef.current, url: source, type: 'm3u8', volume: 0.75, theme: '#f1f1f3',
+      container: mountRef.current, url: startVoice?.path ?? source, type: 'm3u8', volume: 0.75, theme: '#f1f1f3',
       playsInline: true, hotkey: false, autoPlayback: false, autoplay: false, mutex: false,
       backdrop: false, fastForward: false, gesture: false, miniProgressBar: false,
       moreVideoAttr: { preload: 'metadata', playsInline: true },

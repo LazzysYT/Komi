@@ -9,6 +9,16 @@ const streamCopyMaxBytes = 250_000_000;
 const videoTranscodeTimeoutMs = 18 * 60 * 1000;
 const localProtocols = ['-protocol_whitelist', 'file,crypto,data'];
 
+export function compactBitrateProfile(duration, voiceCount) {
+  // Budget the video and all stored AAC renditions together. This is a
+  // target, not a promise about final bytes; the bucket guard uses file sizes.
+  const audioKbps = 128;
+  const usableKbps = Math.floor(170_000_000 * 8 * 0.96 / duration / 1000);
+  const videoKbps = Math.max(350, Math.min(1450, usableKbps - voiceCount * audioKbps));
+  return {audioKbps, videoKbps};
+}
+
+
 export class HlsVideoInputError extends Error {
   constructor(message, { cause, retryable = false } = {}) {
     super(message, { cause });
@@ -97,7 +107,13 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir, compact
   const ratio=compact ? Math.min(1,720/video.height,1280/video.width) : 1;
   const width = transcode ? Math.ceil(video.width*ratio/2)*2 : video.width;
   const height = transcode ? Math.ceil(video.height*ratio/2)*2 : video.height;
-  if(compact) encoding[encoding.indexOf('-vf')+1]='scale='+width+':'+height;
+  const compactRate = compact ? compactBitrateProfile(duration, renditions.length) : null;
+  if (compactRate) {
+    encoding[encoding.indexOf('-vf')+1]='scale='+width+':'+height;
+    encoding[encoding.indexOf('-crf')+1]='25';
+    encoding[encoding.indexOf('-maxrate')+1]=compactRate.videoKbps+'k';
+    encoding[encoding.indexOf('-bufsize')+1]=(2*compactRate.videoKbps)+'k';
+  }
 
   await mkdir(dirname(destination), { recursive: true });
   const stage = await mkdtemp(join(dirname(destination), `.${basename(destination)}-`));
@@ -139,7 +155,7 @@ export async function buildMultiVoiceHls({ videoPath, voices, outputDir, compact
       filter.push('apad', `atrim=duration=${duration}`);
       await run(ffmpeg, [
         ...base, ...inputOffset, '-i', voice.path, '-map', `0:a:${voice.audioIndex}`, '-vn', '-af', filter.join(','),
-        '-acodec', 'aac', '-b:a', '192k', '-ac', '2', ...hls,
+        '-acodec', 'aac', '-b:a', (compactRate?.audioKbps ?? 192)+'k', '-ac', '2', ...hls,
       ], { cwd: audioDir });
       audioBandwidth = Math.max(audioBandwidth, await segmentBandwidth(audioDir));
     }

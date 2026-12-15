@@ -1,3 +1,4 @@
+import {compactBitrateProfile} from './build-multi-voice-hls.mjs';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -216,4 +217,14 @@ test('FFmpeg builds a shared video with aligned, delayed and advanced audio and 
   assert.equal(requests.length,publishedRequests);
   assert.equal(uploads.size,files);
   assert.equal(leases,0);
+});
+
+
+test('R2 compact video budgets all audio renditions for a normal-length episode',()=>{
+  const seconds=24*60;
+  const pair=compactBitrateProfile(seconds,2), trio=compactBitrateProfile(seconds,3);
+  assert.equal(pair.audioKbps,128);
+  assert.ok(trio.videoKbps<pair.videoKbps);
+  assert.ok((trio.videoKbps+3*trio.audioKbps)*1000*seconds/8<=170_000_000);
+  assert.ok(compactBitrateProfile(3600,2).videoKbps<pair.videoKbps);
 });

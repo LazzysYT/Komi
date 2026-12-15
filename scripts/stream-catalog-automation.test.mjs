@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {availableEpisodes, editionDownloadLimitBytes, feedAssets, feedSettings, parseDubWorkerArgs} from './auto-dub-worker.mjs';
-import {assertStorageWithinLimit,storageLimitBytes} from './publish-multivoice.mjs';
+import {availableEpisodes, editionDownloadLimitBytes, feedAssets, feedSettings, parseDubWorkerArgs, existingDubStatus} from './auto-dub-worker.mjs';
+import {appendR2Voices,assertStorageWithinLimit,storageLimitBytes} from './publish-multivoice.mjs';
 import {nyaaAssets,studioAudioIndex,torrentFile} from './dub-release-search.mjs';
 import {exactMetadataMatch, matchSeasonLinks, matchStandaloneSeasonLinks, providerMetadata} from './stream-season-match.mjs';
 
@@ -103,4 +103,34 @@ test('Ukrainian RSS and direct VTT feeds preserve the language and select the re
     {kind:'subtitle',batch:true,episode:2}).index,2);
   const [feed]=feedSettings(JSON.stringify([{kind:'subtitle',url:'https://subs.example/index',lang:'uk'}]));
   assert.equal(feedAssets(JSON.stringify({items:[{shikimori_id:42,episode:2,url:'/02.vtt'}]}),feed)[0].lang,'uk');
+});
+
+const master='https://media.komianime.online/self-hosted/25013/13/example/master.m3u8';
+const external='https://cdn.example/episode.m3u8';
+const expected=[{lang:'uk',studio:'AniUA'}];
+const row=(studio,stream_url)=>({lang:'uk',studio_name:studio,stream_url});
+const episode=(voices,source_type='anilibria',url=external)=>({source_type,master_m3u8_url:url,episode_voices:voices});
+
+test('another Ukrainian studio is not the requested AniUA lane',()=>{
+  assert.equal(existingDubStatus(episode([row('Melvoice',external)]),expected),'missing');
+  assert.equal(existingDubStatus(episode([row(' ANIUA ',master)]),expected),'existing');
+  assert.equal(existingDubStatus(episode([row('AniUA','javascript:invalid')]),expected),'waiting');
+  assert.equal(existingDubStatus(episode([row('Melvoice',external)],'self_hosted'),expected),'waiting');
+  assert.equal(existingDubStatus(null,[]),'waiting');
+});
+
+test('R2 append counts only committed rows pointing at the new exact master',async()=>{
+  const rows=[{episode_id:'episode',studio_name:'AniUA',lang:'uk',stream_url:master}];
+  const db=(data,error=null)=>({from(table){
+    assert.equal(table,'episode_voices');
+    return {upsert(input,options) {
+      assert.deepEqual(input,rows);
+      assert.equal(options.ignoreDuplicates,true);
+      return { select(column) {assert.equal(column,'stream_url');return {data,error};} };
+    }};
+  }});
+  assert.equal(await appendR2Voices(db([]),rows,master),0);
+  assert.equal(await appendR2Voices(db([{stream_url:external}]),rows,master),0);
+  assert.equal(await appendR2Voices(db([{stream_url:master}]),rows,master),1);
+  await assert.rejects(appendR2Voices(db(null),rows,master),/Cannot verify/);
 });
