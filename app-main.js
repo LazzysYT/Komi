@@ -4842,7 +4842,6 @@ async function komiLoadCatalogPages() {
         }
         const komiSearchField = document.getElementById('searchInput');
         const komiSearchClear = document.getElementById('komiSearchClear');
-        const komiSearchClose = document.getElementById('komiSearchClose');
         function syncKomiSearchActions() {
             if (komiSearchClear) komiSearchClear.hidden = !komiSearchField?.value;
         }
@@ -5030,7 +5029,7 @@ async function komiLoadCatalogPages() {
             const input = document.getElementById('searchInput');
             const dropdown = document.getElementById('searchDropdown');
             const inInput = event.target === input;
-            const inActions = event.target === komiSearchClear || event.target === komiSearchClose;
+            const inActions = event.target.closest?.('#komiSearchClear, #komiSearchClose');
             if (!input || !dropdown || (!inInput && !inActions && !dropdown.contains(event.target))) return;
             const expanded = dropdown.classList.contains('active');
             if (event.key === 'Enter' && inInput) {

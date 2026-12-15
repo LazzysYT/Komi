@@ -117,12 +117,12 @@ body.komi-media-hub #komiMasthead {
 body #komiMasthead .komi-journey-nav {
   display:flex!important;flex-flow:row nowrap!important;gap:3px!important;
   width:auto!important;min-width:0!important;background:rgb(255 255 255 / .08)!important;border:none!important;box-shadow:none!important;
-  position:relative!important;isolation:isolate;align-items:center!important;padding:4px!important;border-radius:999px!important;height:44px!important;box-sizing:border-box;
+  position:relative!important;isolation:isolate;align-items:center!important;padding:2px 4px!important;border-radius:999px!important;height:44px!important;box-sizing:border-box;
 }
 body #komiMasthead .komi-journey-nav > :is(a,button) {
   width:auto!important;min-width:0!important;flex:none!important;padding:0 12px!important;
   white-space:nowrap!important;color:#b8b8bf!important;font:550 14px Inter,sans-serif!important;
-  height:36px!important;min-height:36px!important;border-radius:999px!important;gap:7px!important;
+  height:40px!important;min-height:40px!important;border-radius:999px!important;gap:7px!important;
   background:transparent!important;box-shadow:none!important;border:0!important;
 }
 body #komiMasthead .komi-journey-nav > :is([aria-current=page],[aria-pressed=true],:hover,:focus-visible) {color:white!important;background:transparent!important}
@@ -178,7 +178,7 @@ body #komiMasthead #komiSearchTrigger {background:var(--stream-panel)!important;
 }
 @media(max-width:767px) {
   body #mainContainer .komi-home-hero #heroSlider {
-    height:clamp(410px,50svh,480px)!important;min-height:0!important;
+    height:clamp(400px,50svh,420px)!important;min-height:0!important;
   }
 }
 body #mainContainer .komi-home-storefront > .komi-home-hero {
@@ -216,7 +216,7 @@ body #mainContainer #heroSlider .hero-meta span {
   backdrop-filter:none;color:#dedee5!important;
 }
 body #mainContainer #heroSlider .hero-meta span + span::before {display:inline!important;content:"·";margin-right:6px}
-body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info) , .stream-benefits button,.stream-ranking [data-komi-rank-consent] {
+body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info),.stream-benefits button,.stream-ranking [data-komi-rank-consent] {
   padding:0 22px!important;height:46px!important;border:var(--stream-line)!important;border-radius:var(--komi-radius-pill)!important;
   background:rgba(255,255,255,.11)!important;backdrop-filter:none;color:white!important;cursor:pointer;
 }
@@ -240,6 +240,14 @@ body #mainContainer .komi-home-storefront .komi-home-filter-scroll {min-width:0!
   body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info){padding-inline:15px!important}
   body #mainContainer .komi-home-storefront .komi-home-heading {flex-wrap:wrap!important;gap:8px!important}
   body #mainContainer .komi-home-storefront .komi-home-subtitle {font-size:13px!important}
+}
+/* Skip image layout below the first rows. Keep the action layer and
+   focus rings outside containment, with the same 2:3 reserved space. */
+@supports (content-visibility:auto) {
+  #komiCatalogGrid .komi-catalog-card:nth-child(n+7) .komi-discovery-poster {
+    content-visibility:auto;
+    contain-intrinsic-size:auto none;
+  }
 }
 /* Poster controls stay within the cover, leaving the title link unobstructed. */
 body #mainContainer .komi-poster-card:not([data-komi-saved-card]),
