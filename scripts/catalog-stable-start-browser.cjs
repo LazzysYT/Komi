@@ -104,7 +104,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     const expected=await domIds(page);
     assert.deepEqual(expected.slice(0,3),['4749','4750','4751']);
     const first=page.locator('#komiCatalogGrid article').first();
-    assert.equal(await first.locator('small').textContent(),'2027 · Сериал');
+    assert.equal(await first.locator('small').textContent(),'2027 · Сериал · Анонс');
     assert.equal(await first.locator('.stream-episodes').textContent(),'Анонс');
     assert.equal(await first.locator('img').getAttribute('fetchpriority'),'high');
     await page.waitForFunction(async()=>Boolean((await KomiPublicCatalogCache.read())?.length));
@@ -161,7 +161,7 @@ const pixel=Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
     }
     assert.equal(await page.evaluate(()=>komiCatalogDubsLive),false,'Warm catalog is already visible with live data delayed');
     assert.deepEqual(await domIds(page),expected,'The public cache retains default ranking');
-    assert.equal(await first.locator('small').textContent(),'2027 · Сериал');
+    assert.equal(await first.locator('small').textContent(),'2027 · Сериал · Анонс');
     assert.equal(await first.locator('.stream-episodes').textContent(),'Анонс');
     await page.evaluate(()=>window.releaseCatalog());
     await waitForComplete(page);
