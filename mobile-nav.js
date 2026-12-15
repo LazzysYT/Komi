@@ -8,6 +8,18 @@
   if (/Mac|iPhone|iPad/.test(navigator.platform || '')) document.documentElement.classList.add('komi-mac-shortcut');
   // Keep native links (including modifier clicks) and let the router own selection.
   const bars = [...header.querySelectorAll('.komi-journey-nav,.komi-bottom-nav')];
+  // iOS pans the visual viewport without resizing the layout viewport.
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const updateDock = () => {
+      const editing = document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio]),[contenteditable=true]');
+      const covered = editing && viewport.scale === 1 && innerHeight - viewport.height > 120;
+      header.toggleAttribute('data-keyboard', Boolean(covered));
+    };
+    viewport.addEventListener('resize', updateDock);
+    document.addEventListener('focusin', updateDock);
+    document.addEventListener('focusout', () => requestAnimationFrame(updateDock));
+  }
   function alignIndicator(bar) {
     const active = bar.querySelector(':scope > :is([aria-current="page"],[aria-pressed="true"])');
     if (!active || !active.offsetWidth) {
@@ -59,6 +71,7 @@
       const to = next.getBoundingClientRect();
       if (Math.abs(to.top - from.top) > 12 || Math.abs(to.left - from.left) < 1) return;
       const fill = getComputedStyle(next).backgroundColor;
+      if (!window.KeyframeEffect || !('pseudoElement' in KeyframeEffect.prototype)) return;
       next.style.setProperty('--selection-fill',fill);
       next.classList.add('komi-moving-selection');
       const motion = next.animate([

@@ -164,6 +164,8 @@ body #komiMasthead #komiSearchTrigger {background:var(--stream-panel)!important;
 @media(max-width:767px){
   body.komi-media-hub #komiMasthead .komi-journey-nav {display:none!important}
   body.komi-media-hub #komiMasthead .komi-bottom-nav {position:fixed!important;bottom:0!important;display:grid!important;grid-template-columns:repeat(5,1fr)!important;background:rgba(9,9,13,.97)!important}
+  body.komi-media-hub #komiMasthead[data-keyboard] .komi-bottom-nav,
+  body:has(#komiMasthead[data-keyboard]) #komiFlower {display:none!important}
   body #komiMasthead .komi-bottom-nav [aria-current] {color:#ffffff!important}
 }
 @media(min-width:768px) {
@@ -214,8 +216,8 @@ body #mainContainer #heroSlider .hero-meta span {
   backdrop-filter:none;color:#dedee5!important;
 }
 body #mainContainer #heroSlider .hero-meta span + span::before {display:inline!important;content:"·";margin-right:6px}
-body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info),.stream-benefits button,.stream-ranking [data-komi-rank-consent] {
-  padding:0 22px!important;height:46px!important;border:var(--stream-line)!important;border-radius:var(--komi-radius-control)!important;
+body #mainContainer #heroSlider .hero-slide .hero-buttons :is(.komi-hub-play,.komi-hub-info) , .stream-benefits button,.stream-ranking [data-komi-rank-consent] {
+  padding:0 22px!important;height:46px!important;border:var(--stream-line)!important;border-radius:var(--komi-radius-pill)!important;
   background:rgba(255,255,255,.11)!important;backdrop-filter:none;color:white!important;cursor:pointer;
 }
 body #mainContainer #heroSlider .hero-slide .hero-buttons .komi-hub-info:first-child,

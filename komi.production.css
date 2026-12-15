@@ -60,7 +60,7 @@ img[data-komi-poster-state="fallback"] {
   object-position: center !important;
 }
 
-.komi-missing-cover { display: none; }
+.komi-discovery-poster .komi-missing-cover { display: none; }
 .komi-discovery-poster img[data-komi-poster-state="fallback"] + .komi-missing-cover {
   position: absolute;
   inset: 0;
@@ -70,7 +70,7 @@ img[data-komi-poster-state="fallback"] {
   font-size: 0;
   pointer-events: none;
 }
-.komi-missing-cover::before {
+.komi-discovery-poster .komi-missing-cover::before {
   content: "K";
   font: 850 clamp(28px, 4vw, 46px)/1 var(--komi-font);
   color: #656570;
