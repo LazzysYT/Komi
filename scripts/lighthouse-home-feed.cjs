@@ -4,6 +4,7 @@
 const fs=require('node:fs/promises');
 const feed=require('../api/home-feed');
 const catalog=require('../api/catalog');
+const poster=require('../api/poster');
 const {read}=require('../api/_seo');
 (async()=>{
  const output=process.argv[2];
@@ -32,13 +33,32 @@ const {read}=require('../api/_seo');
  if(catalogOutput){
   for(let trial=0;trial<5;trial++){
    let body='';
-   const res={statusCode:0,setHeader(){},end(value){body=value;}};
+   const headers={};
+   const res={statusCode:0,setHeader(key,value){headers[key.toLowerCase()]=value;},end(value){body=value;}};
    await catalog({method:'GET',url:'/catalog',query:{}},res);
    if(res.statusCode===200){
     if(typeof body!=='string'||!body.includes('data-komi-ordered-catalog')||!body.includes('id="komiCatalogBootRecords"')||!body.includes('komi.catalog-first-paint.css'))
      throw Error('Catalog benchmark requires actual built, ordered SSR cards');
     await fs.writeFile(catalogOutput,body);
-    console.log('Verified built catalog SSR for Lighthouse: %d bytes',Buffer.byteLength(body));
+    // Match a warm production SSR+poster response. A static server otherwise
+    // 404s the lead /api/poster, forcing an extra large cross-origin download.
+    const link=headers.link||'';
+    const lead=link.match(/^<([^>]+)>; rel=preload; as=image; fetchpriority=high$/)?.[1];
+    if (link && !lead) throw Error('Unexpected catalog preload header');
+    const meta={link};
+    if (lead?.startsWith('/api/poster?')) {
+     const source=new URL(lead,'https://komianime.online').searchParams.get('src');
+     const ph={};
+     let bytes;
+     const pr={statusCode:0,setHeader(key,value){ph[key.toLowerCase()]=value;},end(value){bytes=value;}};
+     await poster({method:'GET',query:{src:source}},pr);
+     if(pr.statusCode!==200||!Buffer.isBuffer(bytes)||!bytes.length||!ph['content-type']?.startsWith('image/'))
+      throw Error('Lead catalog image did not pass the existing poster handler');
+     meta.poster={url:lead,type:ph['content-type'],cache:ph['cache-control']};
+     await fs.writeFile(catalogOutput+'.poster',bytes);
+    }
+    await fs.writeFile(catalogOutput+'.meta.json',JSON.stringify(meta));
+    console.log('Verified built catalog SSR for Lighthouse: %d bytes, lead poster proxied: %s',Buffer.byteLength(body),!!meta.poster);
     break;
    }
    if(trial<4&&res.statusCode===503)await new Promise(resolve=>setTimeout(resolve,1000*(trial+1)));
