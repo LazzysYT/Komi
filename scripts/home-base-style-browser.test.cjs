@@ -58,3 +58,42 @@ test('home avoids a second base CSS cascade until an interaction or SPA navigati
     }
   }finally{await browser.close();}
 });
+
+test('daily SSR warms full styles after Hero decode, or immediately on intent',{skip:!built,timeout:45000},async()=>{
+  const html=require('../api/home.js').renderDailyHome(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+  assert.match(html,/data-komi-home-base-href="\/komi\.production\.css[^"]*"/);
+  assert.match(html,/<noscript><link rel="stylesheet" href="\/komi\.production\.css/);
+  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||process.env.KOMI_CHROME||undefined});
+  try{
+    for(const earlyIntent of [false,true]){
+      const page=await browser.newPage({viewport:{width:375,height:823},reducedMotion:'reduce'});
+      const state=()=>page.evaluate(()=>{
+        const base=document.querySelector('link[data-komi-deferred-style="base"]');
+        return {held:!!base?.dataset.komiHomeBaseHref,media:base?.media,
+          critical:!!document.querySelector('[data-komi-first-paint]')};
+      });
+      let releaseHero;
+      const waitForHero=new Promise(resolve=>{releaseHero=resolve;});
+      try{
+        await page.route('**/*',async route=>{
+          const {origin:requestOrigin,pathname}=new URL(route.request().url());
+          if(requestOrigin!==origin)return route.abort();
+          if(pathname==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+          if(pathname.startsWith('/api/'))return route.fulfill({json:[]});
+          if(pathname.startsWith('/assets/hero/daily/'))await waitForHero;
+          const file=path.resolve(root,pathname.slice(1));
+          if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
+          return route.fulfill({path:file});
+        });
+        await page.goto(origin,{waitUntil:'domcontentloaded'});
+        assert.deepEqual(await state(),{held:true,media:'print',critical:true});
+        if(earlyIntent) await page.keyboard.press('Tab');
+        else releaseHero();
+        await page.waitForFunction(()=>!!document.querySelector('link[data-komi-deferred-style="base"]')?.sheet);
+        assert.deepEqual(await state(),{held:false,media:earlyIntent?'all':'print',critical:!earlyIntent});
+        releaseHero();
+        await page.locator('.komi-home-hero').waitFor();
+      }finally{releaseHero();await page.close();}
+    }
+  }finally{await browser.close();}
+});

@@ -32,6 +32,8 @@ function renderDailyHome(source, now=Date.now()) {
   const publicShell=inlineHomeStyles(source).replace(
     /(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile)")>)/g,
     '$1 data-komi-route-style-href=$2').replace(
+    /(<link rel="stylesheet") href=("\/komi\.production\.css[^"]*" media="print" data-komi-deferred-style="base">)/,
+    '$1 data-komi-home-base-href=$2').replace(
     /<script defer src="(\/komi-winter\.js(?:\?v=[\w.-]+)?)"><\/script>/,
     (_tag,url)=>'<template data-komi-winter-after-hero="'+url+'"></template>');
   const markup=publicShell.replace(viewport,tag=>tag+

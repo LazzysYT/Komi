@@ -237,11 +237,18 @@
     link.media = 'all';
     if (link.sheet) document.querySelector('link[data-komi-first-paint]')?.remove();
   }
+  function requestHomeBaseStyle() {
+    const sheet = document.querySelector('link[data-komi-home-base-href]');
+    if (!sheet) return;
+    sheet.href = sheet.dataset.komiHomeBaseHref;
+    delete sheet.dataset.komiHomeBaseHref;
+  }
   function activateHomeBase() {
     if (!holdHomeBase) return;
     holdHomeBase = false;
     for (const event of homeBaseEvents) window.removeEventListener(event, activateHomeBase, true);
     delete window.komiActivateHomeBaseStyles;
+    requestHomeBaseStyle();
     const link = document.querySelector('link[data-komi-deferred-style="base"]');
     if (link && !link.dataset.komiCatalogHref) applyBaseStyle(link);
     for (const group of homeDeferredGroups) {
@@ -250,6 +257,10 @@
         sheet.media = 'all';
     }
   }
+  // Older entry HTML or direct hash routes retain their original behavior.
+  // For daily SSR, don't download and parse the full route cascade before
+  // the critical sheet has painted the Hero. Immediate input still wins.
+  if (!holdHomeBase) document.addEventListener('DOMContentLoaded',requestHomeBaseStyle,{once:true});
   if (holdHomeBase) {
     window.komiActivateHomeBaseStyles = activateHomeBase;
     for (const event of homeBaseEvents) window.addEventListener(event, activateHomeBase, {capture:true, passive:true});
@@ -446,6 +457,13 @@
     if (observer) observer.disconnect();
     if (timer !== null) clearTimeout(timer);
     document.removeEventListener?.('readystatechange',paintDailyPreview);
+    const warmBase = () => {
+      if (typeof requestAnimationFrame === 'function')
+        requestAnimationFrame(() => requestAnimationFrame(requestHomeBaseStyle));
+      else setTimeout(requestHomeBaseStyle,0);
+    };
+    if (firstImage) void firstImage.promise.then(warmBase);
+    else warmBase();
     if (isHomeEntry()) {
       if (firstImage) void firstImage.promise.then(ready=>{ if (ready && isHomeEntry()) activateFontsAfterPaint(); else activateFonts(); });
       else activateFontsAfterPaint();
