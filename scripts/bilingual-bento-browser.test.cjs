@@ -15,6 +15,16 @@ test('static entry points choose the Ukrainian shell before file routing and ret
   const mod={exports:{}};
   require('node:vm').runInNewContext(code,{URL,require,module:mod});
   const {default:route,config}=mod.exports;
+  for(const method of ['GET','HEAD']){
+    const response=route(new Request(origin+'/',{method}));
+    assert.equal(response.headers.get('x-middleware-rewrite'),origin+'/api/home');
+  }
+  const fallback=(entry,options)=>route(new Request(origin+entry,options)).headers.get('x-middleware-rewrite');
+  assert.equal(fallback('/',{method:'POST'}),null);
+  for(const query of ['?anime=5114','?watch-party=1','?code=fixture','?ref=fixture'])
+    assert.equal(fallback('/'+query),null);
+  assert.equal(fallback('/catalog'),null);
+  assert.equal(fallback('/',{headers:{cookie:'komi_lang=uk'}}),origin+'/uk-index.html');
   for(const entry of ['/','/index.html','/premium.html']){
     assert.ok(config.matcher.includes(entry));
     const url=origin+entry+'?watch-party=1';

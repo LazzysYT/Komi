@@ -168,6 +168,23 @@
     };
   }
   const canonicalWatch = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+  let watchModulesReady;
+  window.komiWaitForHomeWatchModules = () => {
+    if (watchModulesReady) return watchModulesReady;
+    const tags = [...document.querySelectorAll('script[data-komi-watch-module]')];
+    if (!tags.length) return null;
+    // Download in parallel, execute in source order: each adapter wraps
+    // the previous mount. On a network error the base player still works.
+    return watchModulesReady = Promise.all(tags.map(tag => new Promise(resolve => {
+      const script = document.createElement('script');
+      script.async = false;
+      const done = () => { tag.remove(); resolve(); };
+      script.addEventListener('load',done,{once:true});
+      script.addEventListener('error',done,{once:true});
+      script.src = tag.dataset.src;
+      tag.after(script);
+    }))).then(() => { watchModulesReady = null; });
+  };
   const routeModuleTags = () => [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
   // Unlike the catalog's deferred boot, the watch cover starts before
   // the parser reaches the placeholders at the end of the document.
@@ -237,11 +254,18 @@
     link.media = 'all';
     if (link.sheet) document.querySelector('link[data-komi-first-paint]')?.remove();
   }
+  function requestHomeBaseStyle() {
+    const sheet = document.querySelector('link[data-komi-home-base-href]');
+    if (!sheet) return;
+    sheet.href = sheet.dataset.komiHomeBaseHref;
+    delete sheet.dataset.komiHomeBaseHref;
+  }
   function activateHomeBase() {
     if (!holdHomeBase) return;
     holdHomeBase = false;
     for (const event of homeBaseEvents) window.removeEventListener(event, activateHomeBase, true);
     delete window.komiActivateHomeBaseStyles;
+    requestHomeBaseStyle();
     const link = document.querySelector('link[data-komi-deferred-style="base"]');
     if (link && !link.dataset.komiCatalogHref) applyBaseStyle(link);
     for (const group of homeDeferredGroups) {
@@ -250,9 +274,25 @@
         sheet.media = 'all';
     }
   }
+  // Older entry HTML or direct hash routes retain their original behavior.
+  // For daily SSR, don't download and parse the full route cascade before
+  // the critical sheet has painted the Hero. Immediate input still wins.
+  if (!holdHomeBase) document.addEventListener('DOMContentLoaded',requestHomeBaseStyle,{once:true});
   if (holdHomeBase) {
     window.komiActivateHomeBaseStyles = activateHomeBase;
     for (const event of homeBaseEvents) window.addEventListener(event, activateHomeBase, {capture:true, passive:true});
+    // Shared cosmetics can also appear in a home popover. Restore those
+    // URLs on real input, without warming the shop on every landing visit.
+    const inputEvents = ['pointerdown','keydown'];
+    const warmCosmetics = () => {
+      for (const event of inputEvents) window.removeEventListener(event,warmCosmetics,true);
+      for (const sheet of document.querySelectorAll('link[data-komi-route-style-href]')) {
+        if (!['living','cosmetics','editions'].includes(sheet.dataset.komiDeferredStyle)) continue;
+        sheet.href = sheet.dataset.komiRouteStyleHref;
+        delete sheet.dataset.komiRouteStyleHref;
+      }
+    };
+    for (const event of inputEvents) window.addEventListener(event,warmCosmetics,{capture:true,passive:true});
   }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
@@ -446,6 +486,9 @@
     if (observer) observer.disconnect();
     if (timer !== null) clearTimeout(timer);
     document.removeEventListener?.('readystatechange',paintDailyPreview);
+    // The full base sheet is inactive on the storefront. Do not download or
+    // parse its duplicate CSS just because the Hero finished decoding.
+    // Direct routes and the first real input already request its URL.
     if (isHomeEntry()) {
       if (firstImage) void firstImage.promise.then(ready=>{ if (ready && isHomeEntry()) activateFontsAfterPaint(); else activateFonts(); });
       else activateFontsAfterPaint();

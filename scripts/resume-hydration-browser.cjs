@@ -25,7 +25,8 @@ const UID='00000000-0000-4000-8000-000000000001';
       id:String(id),title:'Saved episode '+id,
       poster:'https://images.example.org/'+id+'.jpg',
       screenshots:[],genres:['Экшен'],year:'2026',shikiRating:8,
-      type:'Сериал',episodeCount:12,episodes:[]
+      type:'Сериал',episodeCount:12,episodes:[],syncStatus:'synced',
+      lastEpisodeAddedAt:new Date().toISOString(),lastEpisodeNumber:id+1
     });
     const full=[1,2,3,4,5,6].map(make);
     currentUser={username:'fixtureOwner',authUserId:uid};
@@ -41,7 +42,7 @@ const UID='00000000-0000-4000-8000-000000000001';
     const before=landmarks();
     komiEpisodeProgress=Object.fromEntries(full.map(a=>[
        'fixtureOwner_'+a.id,
-       {season:1,index:0,time:22,duration:90,updated:10000+Number(a.id)}
+       {season:1,index:0,time:22,duration:Number(a.id)===1?0:90,updated:10000+Number(a.id)}
     ]));
     komiResumeReadyUid=uid;
     komiStoreReadyResume();
@@ -67,6 +68,35 @@ const UID='00000000-0000-4000-8000-000000000001';
     'Saved episode 6','Saved episode 5','Saved episode 4',
     'Saved episode 3','Saved episode 2','Saved episode 1'
   ]);
+  const rail=page.locator('#home-resume-rail');
+  const unknown=rail.getByRole('button',{name:/Saved episode 1/});
+  assert.equal(await unknown.locator('progress').count(),0,'Unknown length must not show fictitious completion');
+  assert.match(await unknown.textContent(),/0:22/);
+  const recent=page.locator('#home-recent-rail');
+  const metrics=async()=>page.evaluate(()=>{
+    const resume=document.querySelector('#home-resume-rail');
+    const article=resume.querySelector('.komi-journey-resume-card');
+    const cover=document.querySelector('#home-recent-rail .komi-home-release-cover');
+    return {pageWidth:document.documentElement.scrollWidth,viewport:innerWidth,
+      scrollbar:getComputedStyle(resume).scrollbarWidth,
+      overflow:resume.scrollWidth-resume.clientWidth,cardHeight:article.offsetHeight,
+      artRatio:cover.offsetWidth/cover.offsetHeight,fit:getComputedStyle(cover.querySelector('img')).objectFit};
+  });
+  for(const width of [320,375,390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await recent.scrollIntoViewIfNeeded();
+    const m=await metrics();
+    assert.ok(m.pageWidth<=m.viewport && m.overflow>0 && m.cardHeight===70,JSON.stringify(m));
+    assert.equal(m.scrollbar,'none');
+    assert.ok(m.artRatio>1.72&&m.artRatio<1.84,JSON.stringify(m));
+    assert.equal(m.fit,'cover');
+    assert.match(await recent.locator('.komi-release-watch').first().getAttribute('href'),/episode=\d+#player$/);
+  }
+  const next=shelf.getByRole('button',{name:'Листать вперёд'});
+  await next.click();
+  await page.waitForFunction(()=>document.querySelector('#home-resume-rail').scrollLeft>16);
+  if(process.env.KOMI_RAIL_SCREENSHOT) await shelf.screenshot({path:process.env.KOMI_RAIL_SCREENSHOT});
+  await page.setViewportSize({width:375,height:850});
   const widget=page.locator('#komiHomeHeroResume');
   assert.equal(await widget.isVisible(),false,'No private Hero card on mobile');
   await page.evaluate(()=>{window.fixtureActiveHeroImage=document.querySelector('#heroSlider .hero-slide.active img');});

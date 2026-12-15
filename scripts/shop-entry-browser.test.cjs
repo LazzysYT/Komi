@@ -115,11 +115,19 @@ test('six-digit AniCoin balance fits the mobile shop masthead without covering t
      const rel=url.pathname==='/'||url.pathname==='/shop'?'index.html':url.pathname.slice(1);
      const file=path.resolve(root,rel);
      if(!file.startsWith(root+path.sep))return route.abort();
-     try{return await route.fulfill({body:await fs.readFile(file),contentType:types[path.extname(file)]});}
-     catch{return route.fulfill({status:404});}
+     try{
+      let body=await fs.readFile(file);
+      // Vercel serves the daily homepage shell for /#shop: the fragment
+      // isn't sent to the server. The direct /shop route still uses index.html.
+      if(routePath==='/#shop' && url.pathname==='/')
+       body=require('../api/home.js').renderDailyHome(body.toString('utf8'));
+      return await route.fulfill({body,contentType:types[path.extname(file)]});
+     }catch{return route.fulfill({status:404});}
     });
     await page.goto(origin+routePath,{waitUntil:'load'});
     assert.equal(await page.locator('html').getAttribute('data-komi-shop-route'),'true');
+    if(routePath==='/#shop' && await page.locator('[data-komi-first-paint]').count())
+     await page.waitForFunction(()=>!!document.querySelector('link[data-komi-deferred-style="base"]')?.sheet);
     const geometry=await page.evaluate(()=>{
      const wallet=document.querySelector('#komiHeaderAniCoin');
      const number=wallet.querySelector('#komiHeaderAniCoinValue');

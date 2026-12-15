@@ -281,20 +281,4 @@
     return context;
   };
 
-  // A detail action opens the existing anime details accordion; the card itself
-  // still opens the episode normally, including on touch screens.
-  document.addEventListener('click', event => {
-    const detail = event.target.closest?.('[data-komi-card-detail]');
-    if (!detail) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const id = detail.closest('.anime-card')?.dataset.komiAnimeId;
-    if (!/^[1-9][0-9]{0,14}$/.test(String(id || '')) || typeof root.openWatchModal !== 'function') return;
-    Promise.resolve(root.openWatchModal(id)).then(() => {
-      const pane = document.querySelector('#watchModal .komi-clean-extras');
-      if (!pane) return;
-      pane.open = true;
-      pane.scrollIntoView({block:'start',behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
-    }).catch(error => console.warn('Komi details:',error));
-  }, true);
 })(globalThis);

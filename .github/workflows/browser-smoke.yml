@@ -128,6 +128,7 @@ jobs:
           python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/komi-minified.log 2>&1 &
           node scripts/v8-critical-browser.cjs
           node scripts/home-first-paint-browser.cjs
+          node --test scripts/home-base-style-browser.test.cjs
           node scripts/winter-poster-resilience-browser.cjs
           node scripts/v8-guest-browser.cjs
           node scripts/shop-v3-browser.cjs

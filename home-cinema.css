@@ -367,7 +367,8 @@ body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-cover :
 }
 
 body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-cover .komi-home-release-poster {
-  object-fit: contain;
+  /* A portrait is a crop, not a narrow thumbnail floating in a 16:9 card. */
+  object-position: center 32%;
 }
 body.komi-media-hub #mainContainer .komi-home-updated .komi-home-release-copy time { font-size: 12px; font-weight: 400; }
 .komi-home-updated .komi-home-release-episode { color: var(--komi-muted); }

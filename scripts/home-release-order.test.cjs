@@ -173,3 +173,16 @@ test('home calendar defaults to the nearest nonempty local day and preserves exp
  assert.equal(notice,'');
  assert.match(releases.renderUpcoming({...base,animeList:[],scheduleError:true}),/Обновить расписание/);
 });
+
+
+test('fresh rail can use known episode art, with a checked banner fallback',()=>{
+ const scope=vm.createContext({});
+ vm.runInContext(code('home-release-shelves.js'),scope);
+ const anime=item('42','Cover fixture',{poster:'',banner:'https://example.test/banner.jpg'});
+ const html=scope.KomiHomeReleases.renderRecent({posterSource:()=>({preferred:'/anime-artwork.svg'})},[{
+  anime,id:'42',number:2,season:1,date:Date.now(),href:'/anime/42?season=1&episode=2#player',still:'https://example.test/episode.jpg'
+ }]);
+ assert.match(html,/data-komi-release-art="https:\/\/example\.test\/episode\.jpg"/);
+ assert.match(html,/data-komi-lazy-src="https:\/\/example\.test\/banner\.jpg"/);
+ assert.match(html,/href="\/anime\/42\?season=1&amp;episode=2#player"/);
+});

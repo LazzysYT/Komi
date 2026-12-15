@@ -52,7 +52,7 @@ test('endpoint uses bounded anonymous input, rejects oversized or incomplete dat
   assert.equal(bad.headers['Cache-Control'],'no-store');
  }
 });
-test('guest uses bounded public rows only on home; catalog/search and fallback are still complete',{timeout:45000},async()=>{
+test('guest uses bounded public rows only on home; catalog/search and fallback are still complete',{timeout:60000},async()=>{
  const oldFetch=global.fetch; global.fetch=controlledFetch;
  const server=http.createServer((req,res)=>{
   const pathname=new URL(req.url,'http://local').pathname;
@@ -71,7 +71,7 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||undefined});
  try {
   assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/name="komi-bounded-home-feed"/,'build this test with KOMI_HOME_FEED_ENABLED=1');
-  for(const mode of ['browse','search','fallback','desktop']){
+  for(const mode of ['browse','search','fallback','desktop','slow','hung','early-intent']){
    const cx=await browser.newContext({viewport:{width:mode==='desktop'?1440:390,height:844},isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
    const page=await cx.newPage();
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
@@ -86,12 +86,32 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
      shikimori_id:99001,data:{title:'Маяк в каталоге',year:'2026',shikiRating:8,episodeCount:1,syncStatus:'synced'}
     }]:[]});
    });
-   await page.route('**/api/home-feed?year=*',route=>{
+   let onRequested;
+   const requested=new Promise(resolve=>{onRequested=resolve;});
+   await page.route('**/api/home-feed?year=*',async route=>{
     requests++;
-    return mode==='fallback'?route.fulfill({status:503}):route.continue();
+    onRequested();
+    if(mode==='fallback')return route.fulfill({status:503});
+    // An edge response arriving after the old 1.8 s cutoff should
+    // still supply the shelf, without reading the full catalog.
+    if(mode==='slow'||mode==='hung'||mode==='early-intent'){
+     await new Promise(resolve=>setTimeout(resolve,mode==='slow'?2600:4500));
+    }
+    try{return await route.continue();}catch{}
    });
    await page.goto(base,{waitUntil:'domcontentloaded'});
-   if(mode==='fallback'){
+   if(mode==='early-intent'){
+    await requested;
+    await page.keyboard.press('Control+k');
+    await page.locator('#searchInput').fill('Маяк в каталоге');
+    await page.waitForFunction(()=>window.eval('komiCatalogSearchReady'),null,{timeout:3000});
+    await page.locator('#searchDropdown').getByText('Маяк в каталоге',{exact:false}).first().waitFor({state:'visible'});
+    assert.equal(requests,1);assert.ok(scans>=2);
+   }else if(mode==='slow'){
+    await page.locator('html[data-komi-bounded-home="ready"]').waitFor({state:'attached',timeout:4500});
+    await page.locator('#home-recent-rail a[href*="episode="]').first().waitFor({state:'attached'});
+    assert.equal(requests,1);assert.equal(scans,0);
+   }else if(mode==='fallback'||mode==='hung'){
     await page.waitForFunction(()=>window.eval('komiCatalogSearchReady'),null,{timeout:12000});
     assert.equal(requests,1);assert.ok(scans>=2);assert.equal(await page.locator('html[data-komi-bounded-home]').count(),0);
    }else{
