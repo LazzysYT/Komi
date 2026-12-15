@@ -168,6 +168,23 @@
     };
   }
   const canonicalWatch = document.querySelector('meta[name="komi-watch-entry-id"]')?.content;
+  let watchModulesReady;
+  window.komiWaitForHomeWatchModules = () => {
+    if (watchModulesReady) return watchModulesReady;
+    const tags = [...document.querySelectorAll('script[data-komi-watch-module]')];
+    if (!tags.length) return null;
+    // Download in parallel, execute in source order: each adapter wraps
+    // the previous mount. On a network error the base player still works.
+    return watchModulesReady = Promise.all(tags.map(tag => new Promise(resolve => {
+      const script = document.createElement('script');
+      script.async = false;
+      const done = () => { tag.remove(); resolve(); };
+      script.addEventListener('load',done,{once:true});
+      script.addEventListener('error',done,{once:true});
+      script.src = tag.dataset.src;
+      tag.after(script);
+    }))).then(() => { watchModulesReady = null; });
+  };
   const routeModuleTags = () => [...(document.querySelectorAll?.('script[data-komi-catalog-module]') || [])];
   // Unlike the catalog's deferred boot, the watch cover starts before
   // the parser reaches the placeholders at the end of the document.

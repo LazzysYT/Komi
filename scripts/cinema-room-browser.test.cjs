@@ -12,6 +12,13 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const height=width===1366?768:900;
   const p=await b.newPage({viewport:{width,height},hasTouch:width===390,reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
+  const modules=['cinema-layout-v3.js','cinema-hud-v4.js','cinema-clean-v5.js','cinema-watch-monochrome.js','komi-watch-compact-v6.js'];
+  const watchRequests=[];
+  p.on('request',request=>{
+   const file=new URL(request.url()).pathname.slice(1);
+   if(modules.includes(file))watchRequests.push(file);
+  });
+  const dailyShell=width===390 ? require('../api/home').renderDailyHome(fs.readFileSync(path.join(root,'index.html'),'utf8')) : '';
   const art=fs.readFileSync(path.join(root,wide));
   await p.route('**/*',async r=>{
    const u=new URL(r.request().url()),f=u.pathname.slice(1);
@@ -21,6 +28,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
     return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#09090b center/cover no-repeat url(/preview/1.webp);height:100vh;display:grid;place-items:center}button{font:24px sans-serif;width:60px;height:60px;border:1px solid #fff8;border-radius:50%;color:white;background:#101016aa;display:grid;place-items:center}button::before{content:"";;border:8px solid transparent;border-left:13px solid white;margin-left:10px}</style><button aria-label="Начать просмотр"></button>'});
    }
    if(u.origin!==origin||u.pathname.startsWith('/api/'))return r.fulfill({contentType:'application/json',body:'{}'});
+   if(!f && dailyShell)return r.fulfill({contentType:'text/html',body:dailyShell});
    if(!f||/^anime\/\d+$/.test(f))return r.fulfill({contentType:'text/html',path:path.join(root,'index.html')});
    if(!/^[a-z0-9_./-]+$/i.test(f))return r.abort();
    const target=path.join(root,f);
@@ -28,6 +36,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   });
   await p.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>typeof window.KomiMobileSheets?.openSource==='function'&&typeof window.openWatchModal==='function');
+  if(dailyShell)assert.deepEqual(watchRequests,[],'daily home must not request watch adapters before playback');
   await p.evaluate(async()=>{
    const base={id:'5114',shikimoriId:5114,title:'Стальной алхимик: Братство',type:'ТВ Сериал',year:2009,shikiRating:9.11,poster:'https://media.test/preview/poster.webp',komiDetailsLoaded:true,episodeCount:64};
    base.episodes=Array.from({length:68},(_,i)=>({season:1,number:i+1,
@@ -40,6 +49,7 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
    localStorage.setItem('komi_source_5114','Озвучка AniLibria');
    await openWatchModal('5114',1,0,'Озвучка AniLibria');
   });
+  if(dailyShell)assert.deepEqual(watchRequests.slice().sort(),modules.slice().sort());
   const dock=p.locator('.komi-cinema-v7 .komi-player-support'),heading=p.locator('.komi-cinema-v7 > .komi-player-heading'),frame=p.locator('.komi-cinema-v7 iframe');
   const next=p.locator('#komiNextEpisode');
   await next.waitFor();

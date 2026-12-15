@@ -36,7 +36,12 @@ function renderDailyHome(source, now=Date.now()) {
     '$1 data-komi-home-base-href=$2').replace(
     /<script defer src="(\/komi-winter\.js(?:\?v=[\w.-]+)?)"><\/script>/,
     (_tag,url)=>'<template data-komi-winter-after-hero="'+url+'"></template>');
-  const markup=publicShell.replace(viewport,tag=>tag+
+  // These adapters wrap the player mount in source order; a public visit
+  // does not need any of their code until the watch view opens.
+  const homeShell=publicShell.replace(
+    /<script defer src="\.\/(cinema-layout-v3|cinema-hud-v4|cinema-clean-v5|cinema-watch-monochrome|komi-watch-compact-v6)(\.js(?:\?v=[\w.-]+)?)"><\/script>/g,
+    (_tag,name,suffix)=>'<script data-komi-watch-module data-src="/'+name+suffix+'"></script>');
+  const markup=homeShell.replace(viewport,tag=>tag+
     '\n    <link rel="preload" as="image" href="'+art+'" fetchpriority="high" referrerpolicy="no-referrer" data-komi-hero-preload>');
   return markup.replace(/<template class="komi-boot-real-hero">[\s\S]*?<\/template>/, fragment=>
     fragment.replace(new RegExp('<article\\b[^>]*data-komi-anime-id="'+lead+'"[^>]*>[\\s\\S]*?<\\/article>'), slide=>

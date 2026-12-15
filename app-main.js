@@ -7142,16 +7142,36 @@ async function komiLoadCatalogPages() {
             return KomiPlayerCore.episodePresentation(animeId, season, episodes);
         }
 
+        // A detail action opens the existing anime details accordion; the card itself
+        // still opens the episode normally, including on touch screens.
+        document.addEventListener('click', event => {
+          const detail = event.target.closest?.('[data-komi-card-detail]');
+          if (!detail) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const id = detail.closest('.anime-card')?.dataset.komiAnimeId;
+          if (!/^[1-9][0-9]{0,14}$/.test(String(id || '')) || typeof openWatchModal !== 'function') return;
+          Promise.resolve(openWatchModal(id)).then(() => {
+            const pane = document.querySelector('#watchModal .komi-clean-extras');
+            if (!pane) return;
+            pane.open = true;
+            pane.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+          }).catch(error => console.warn('Komi details:',error));
+        }, true);
+
+        let komiWatchEntryRequest = 0;
         async function openWatchModal(id, selectedSeason = null, selectedEpIdx = 0, requestedSource = null, requestedEpisodeNumber = null, watchOptions = null) {
             window.komiActivateHomeBaseStyles?.();
             komiBindPremiumClient();
             window.komiActivateCatalogExtensions?.();
             window.komiActivateRouteStyles?.('watch');
             const initialWatchRoute = location.href;
+            const entryRequest = ++komiWatchEntryRequest;
             const stylesReady = window.komiWaitForDirectWatchCss?.();
-            if (stylesReady) {
-                await stylesReady;
-                if (location.href !== initialWatchRoute) return;
+            const modulesReady = window.komiWaitForHomeWatchModules?.();
+            if (stylesReady || modulesReady) {
+                await Promise.all([stylesReady,modulesReady]);
+                if (location.href !== initialWatchRoute || entryRequest !== komiWatchEntryRequest) return;
             }
             // Cold episode links can arrive before the signed-in account is restored.
             const accountReady = window.komiWaitForPlaybackAccount?.();

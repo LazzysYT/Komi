@@ -630,10 +630,13 @@
 .komi-media-hub .komi-home-continue .komi-home-progress-rail { padding-bottom:10px; }
 @keyframes komiHeroKenBurns {from{scale:1}to{scale:1.045}}
 @keyframes komiHeroReveal {from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
-@media (prefers-reduced-motion:no-preference) {
+/* Keep the carousel and meter on phones, without an always-scaling full-width bitmap. */
+@media (min-width:641px) and (prefers-reduced-motion:no-preference) {
   .komi-media-hub .komi-home-hero .hero-slide.active.komi-art-ready:not([data-komi-promo]) .komi-hub-hero-art {
     animation:komiHeroKenBurns 7s ease-out both !important;
   }
+}
+@media (prefers-reduced-motion:no-preference) {
   /* Text and Watch are usable at first paint, independent of artwork timing. */
   .komi-media-hub .komi-home-hero .hero-slide.active .komi-home-hero-content > * { animation:none; }
   .komi-media-hub .komi-home-hero #heroSlider:is([data-komi-hero-paused="true"],[data-komi-hero-visible="false"]) .hero-slide.active .komi-hub-hero-art {animation-play-state:paused !important;}
