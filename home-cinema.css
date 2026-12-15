@@ -863,7 +863,7 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider {
   }
 }
 body.komi-media-hub #mainContainer .komi-home-storefront {
-  & .komi-home-updated .komi-home-release-rail.komi-home-release-state {
+  & .komi-home-updated:not([aria-busy=true]) .komi-home-release-rail.komi-home-release-state {
     min-height: 0 !important;
     height: auto !important;
     padding-block: 10px;

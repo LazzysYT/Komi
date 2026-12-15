@@ -103,10 +103,10 @@ body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-
 }
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]),
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number.komi-episode-watched:not(.active):not([aria-current="true"]) :is(.komi-list-label,strong,small,.komi-watched-icon) {
-  color: var(--komi-muted) !important;
+  color: rgb(255 255 255 / .35) !important;
 }
 body #watchModal.komi-watch-page :is(#watchModalContent,#komiMobileSheet) .komi-watch-sidebar .komi-episode-number-grid .komi-episode-number:is(.active,[aria-current="true"]) {
-  background: var(--komi-accent) !important; color: var(--komi-bg) !important;
+  background: var(--komi-accent) !important; color: #050505 !important;
   border-color: var(--komi-accent) !important; font-weight: 700 !important;
   border-radius: var(--komi-radius-control) !important;
   scroll-margin-block: var(--komi-gap);

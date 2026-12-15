@@ -879,7 +879,7 @@ body #komiQuickAccess #accountExit > button {white-space:nowrap}
   @media (min-width: 768px) {
     .komi-home-hero :is(.komi-hub-info, .komi-hero-party) {
       background: rgb(255 255 255 / .1) !important;
-      backdrop-filter: none !important;
+      backdrop-filter: blur(3px) !important;
     }
   }
   .komi-home-hero :is(.komi-hub-info, .komi-hero-party):hover { background: #fff3 !important; }
