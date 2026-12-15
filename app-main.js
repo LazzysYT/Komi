@@ -6675,7 +6675,7 @@ async function komiLoadCatalogPages() {
             if (!source.url) return '<div class="komi-player-notice" role="status">Для этой серии пока нет доступного плеера.</div>';
             if (source.kind === 'video' || source.kind === 'hls') return '<div class="player-box"><video id="animeVideoPlayer" aria-label="Видеоплеер аниме" controls preload="metadata" playsinline></video></div>';
             const originPermission = new URL(source.url).origin === location.origin ? '' : ' allow-same-origin';
-            return '<div class="player-box"><iframe title="Внешний видеоплеер" src="' +
+            return '<div class="player-box"><iframe title="Внешний видеоплеер" aria-describedby="komiExternalPlaybackNotice" src="' +
                 escapeFriendHtml(source.url) + '" sandbox="allow-scripts' + (restrictedEmbed ? '' : ' allow-forms') + ' allow-presentation' + originPermission +
                 '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
         }
@@ -7260,20 +7260,24 @@ async function komiLoadCatalogPages() {
             const catalogWatchEpisodes = KomiPlayerCore.playableQuarantinedTitleEpisodes(
                 Array.isArray(anime.episodes) ? anime.episodes : [],anime.id);
             const streams = window.KomiStreams;
-            let streamRows = streams ? await streams.read(_supabase, anime) : [];
-            if (requestToken !== komiDetailOpenToken) return;
-            if (streams && !streamRows.length && !watchOptions?.skipStream) {
-                const number = Number(requestedEpisodeNumber) || KomiPlayerCore.episodeNumber(catalogWatchEpisodes[selectedEpIdx] || {}) || 1;
-                const updated = await Promise.race([
-                    streams.request(_supabase, anime, number),
-                    new Promise(resolve => setTimeout(() => resolve(false), 1800))
-                ]);
-                if (updated) streamRows = await streams.read(_supabase, anime);
-            }
+            const streamRows = streams ? await streams.read(_supabase, anime) : [];
             if (requestToken !== komiDetailOpenToken) return;
             const {episodes:watchEpisodes, streamFor} = streams
                 ? streams.catalogEpisodes(catalogWatchEpisodes, streamRows, anime.id)
                 : {episodes:catalogWatchEpisodes, streamFor:() => null};
+            const mayResolveExact = !!accountId && !!streams?.warmExactEpisode && !watchOptions?.skipStream &&
+                (requestedSource === null || requestedSource === streams.sourceName);
+            let resolvedExact = null;
+            let attemptedExact = false;
+            const warmEpisode = async (episode, season, stream) => {
+                if (!mayResolveExact || attemptedExact) return null;
+                attemptedExact = true;
+                const route = location.href;
+                const row = await streams.warmExactEpisode(_supabase, anime, episode, season, stream, audioLanguage,{viewer:accountId});
+                return route === location.href && currentUser?.authUserId === accountId ? row : null;
+            };
+            const isExactResolved = (ep, season) => resolvedExact?.episode_number === KomiPlayerCore.episodeNumber(ep) &&
+                !ep?.supplemental && season === 1;
             if (!watchEpisodes.length) {
                 const notice = komiCatalogAnnounced(anime) ? 'Анонс. Серий для просмотра пока нет.' :
                     'Серии для «'+escapeFriendHtml(anime.title)+'» пока не добавлены. Бот проверит источники при следующей синхронизации.';
@@ -7296,10 +7300,20 @@ async function komiLoadCatalogPages() {
                     }).filter(ep=>ep.playable)),progressForResume) : null;
             let seasonWanted = resumeChoice?.season ?? (selectedSeason === null ? Number(progressForResume?.season) : Number(selectedSeason));
             const playableLinkedEpisode = (ep, season) => KomiPlayerCore.episodeNumber(ep) === requestedEpisodeNumber &&
-                (!!streamFor(ep, season) || Object.keys(KomiPlayerCore.watchEpisodeSources(ep.sources, {animeId:anime.id,season,number:requestedEpisodeNumber})).length);
+                (isExactResolved(ep,season) || !!streamFor(ep, season) || Object.keys(KomiPlayerCore.watchEpisodeSources(ep.sources, {animeId:anime.id,season,number:requestedEpisodeNumber})).length);
             if (requestedEpisodeNumber !== null) {
-                const linked = seasonNumbers.filter(season => (selectedSeason === null || season === Number(selectedSeason)) &&
+                const candidates = seasonNumbers.filter(season => selectedSeason === null || season === Number(selectedSeason));
+                const linked = candidates.filter(season =>
                     KomiPlayerCore.seasonEpisodes(watchEpisodes,season).some(ep=>playableLinkedEpisode(ep,season)));
+                if (!linked.length && seasonNumbers.length === 1 && candidates[0] === 1) {
+                    const episode = KomiPlayerCore.seasonEpisodes(watchEpisodes,1)
+                        .find(ep => !ep.supplemental && KomiPlayerCore.episodeNumber(ep) === requestedEpisodeNumber);
+                    if (episode) {
+                        resolvedExact = await warmEpisode(episode,1,null);
+                        if (requestToken !== komiDetailOpenToken) return;
+                        if (resolvedExact) linked.push(1);
+                    }
+                }
                 if (linked.length !== 1) {
                     const body = document.getElementById('watchModalContent');
                     const options = linked.map(season => '<button type="button" class="btn-secondary" id="komiEpisodeLinkSeason'+
@@ -7349,7 +7363,15 @@ async function komiLoadCatalogPages() {
                 setKomiAdFreeOnly(anime.id, activeSeason, activeIndex, false);
             const hasApproved = Object.entries(sources).some(([name, url]) => KomiPlayerCore.verifiedAdFree(name, url));
             const adFreeOnly = komiAdFreeOnly(anime.id, activeSeason, activeIndex, hasApproved);
-            const episodeStream = streamFor(currentEp, activeSeason);
+            const knownStream = streamFor(currentEp, activeSeason);
+            const episodeStream = (isExactResolved(currentEp,activeSeason) ? resolvedExact :
+                await warmEpisode(currentEp,activeSeason,knownStream)) || knownStream;
+            if (requestToken !== komiDetailOpenToken) return;
+            // A cold guest keeps the existing title-only queue path. Repeated
+            // episode opens never call the authenticated Edge resolver.
+            if (!episodeStream && catalogWatchEpisodes.length && !watchOptions?.skipStream &&
+                (requestedSource === null || requestedSource === streams?.sourceName))
+                void streams?.requestQueue?.(_supabase,anime);
             const streamCandidate = !watchOptions?.skipStream && (requestedSource === null || requestedSource === streams?.sourceName)
                 ? episodeStream : null;
             let streamEpisode = null;
@@ -7473,7 +7495,6 @@ async function komiLoadCatalogPages() {
                     : KomiPlayerCore.fallbackPlaybackSource(sources, selectedSource, {preferredAudioLanguage:audioLanguage}).name)
                 : '';
             const isExternalPlayer = !streamEpisode && komiPlayerKind(activeUrl) === 'embed';
-            if (streamRows.length && !episodeStream) void streams?.request(_supabase, anime, displayNumber);
             const sourceOffer = sourcePlan.strictBlocked ? KomiPlayerCore.selectPlaybackSource(sources, {
                 requestedSource:matchedSourceRequest, preferredSource:effectivePreference, preferredAudioLanguage:audioLanguage
             }) : null;
@@ -7567,10 +7588,10 @@ async function komiLoadCatalogPages() {
 
                     <div class="komi-watch-stage">
                         <div class="komi-watch-main">
-                            <div class="player-wrapper">${playerHtml}</div>
+                            <div class="player-wrapper${isExternalPlayer ? ' komi-external-playback-frame' : ''}">${playerHtml}</div>
                             ${nextLabel || isExternalPlayer ? '<div class="komi-watch-playback-notes">' +
                                 (nextLabel ? '<p id="komiNextTranslation" class="komi-watch-next-translation">'+escapeFriendHtml(nextLabel)+'</p>' : '') +
-                                (isExternalPlayer ? '<p class="komi-watch-provider-access">Внешний плеер · возможна реклама</p>' : '') +
+                                (isExternalPlayer ? '<p id="komiExternalPlaybackNotice" class="komi-watch-provider-access"><strong>Внешний плеер</strong><span>Возможна реклама</span></p>' : '') +
                                 '</div>' : ''}
                             <div class="komi-player-heading">
                                 <div>${watchBack}<h1 tabindex="-1"${alternateText(watchLocale?.title)}>${escapeFriendHtml(anime.title)}</h1>

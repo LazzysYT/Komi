@@ -12,6 +12,8 @@ on:
       - 'scripts/sync-resolve-all.mjs'
       - 'supabase/migrations/*external_hls_resolution.sql'
       - 'scripts/stream-catalog-automation.test.mjs'
+      - 'scripts/stream-resolve-on-demand.test.mjs'
+      - 'scripts/legacy-player-shell-browser.test.cjs'
       - 'scripts/stream-season-match.mjs'
       - 'scripts/auto-dub-worker.*'
       - 'scripts/dub-*.mjs'
@@ -45,7 +47,8 @@ jobs:
       - run: command -v ffmpeg && command -v ffprobe || brew install ffmpeg
       - run: npx playwright install webkit chromium
       - run: npm run build
-      - run: node --test scripts/external-hls-resolvers.test.mjs scripts/publish-multivoice.test.mjs scripts/sync-anime-streams.test.mjs scripts/stream-catalog-automation.test.mjs scripts/dub-sources-and-rotation.test.mjs scripts/dub-rutor-and-subtitles.test.mjs
+      - run: node --test scripts/external-hls-resolvers.test.mjs scripts/stream-resolve-on-demand.test.mjs scripts/publish-multivoice.test.mjs scripts/sync-anime-streams.test.mjs scripts/stream-catalog-automation.test.mjs scripts/dub-sources-and-rotation.test.mjs scripts/dub-rutor-and-subtitles.test.mjs
+      - run: node --test scripts/legacy-player-shell-browser.test.cjs
       - run: node scripts/stream-player-browser.mjs chromium
       - run: node scripts/stream-player-browser.mjs webkit
         env:

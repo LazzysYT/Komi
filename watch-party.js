@@ -497,7 +497,7 @@ async function enterParty(room) {
             </div>
             <div class="komi-party-room-layout">
                 <section class="komi-party-screen-panel" aria-label="Видеоплеер совместного просмотра">
-                    <div class="komi-party-video-frame" id="partyPlayerFrame"><div class="komi-party-reactions-overlay" id="partyReactionsOverlay" aria-hidden="true"></div><div id="komiPartyStream" hidden></div><video id="partyVideoElement" style="width:100%;height:100%" playsinline preload="metadata" ${host ? 'controls' : ''}></video><iframe id="partyEmbedElement" title="Внешний видеоплеер" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay;fullscreen;picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:none"></iframe></div>
+                    <div class="komi-party-video-frame" id="partyPlayerFrame"><div class="komi-party-reactions-overlay" id="partyReactionsOverlay" aria-hidden="true"></div><div id="komiPartyStream" hidden></div><video id="partyVideoElement" style="width:100%;height:100%" playsinline preload="metadata" ${host ? 'controls' : ''}></video><iframe id="partyEmbedElement" title="Внешний видеоплеер" aria-describedby="partySyncMode" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay;fullscreen;picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:none"></iframe></div>
                     <p id="partyStatus" role="status"></p>
                     <p id="partySyncMode" class="komi-party-sync-notice" role="status" aria-live="polite"></p>
                     <div class="komi-party-source-panel">
@@ -566,6 +566,7 @@ async function enterParty(room) {
         video = fallbackVideo;
     }
     const embed = document.getElementById('partyEmbedElement');
+    const playerFrame = document.getElementById('partyPlayerFrame');
     const status = document.getElementById('partyStatus');
     const syncMode = document.getElementById('partySyncMode');
     const syncBadge = document.getElementById('partySyncBadge');
@@ -1038,7 +1039,7 @@ async function enterParty(room) {
         paintSync(mode);
         const notice = {
             full:'Полная синхронизация: воспроизведение, пауза, перемотка и серия (MP4/HLS).',
-            limited:'Ограниченная синхронизация: только серия и озвучка. Пауза и перемотка внешнего плеера не синхронизируются.',
+            limited:'Ограниченная синхронизация: только серия и озвучка. Запуск, пауза и перемотка внешнего плеера не синхронизируются.',
             missing:'Источник недоступен: синхронизация этой серии невозможна.',
             loading:'Готовим встроенный плеер. Синхронизация начнётся после загрузки видео.',
             failed:'Не удалось загрузить встроенное видео. Ведущий может выбрать другой источник.',
@@ -1058,6 +1059,7 @@ async function enterParty(room) {
     function applyState(state) {
         latestState = state;
         const option = options.find(item => item.episode === state.episode && item.source === state.source);
+        playerFrame.classList.toggle('komi-external-playback-frame', option?.kind === 'iframe');
         if (!option) {
             status.textContent = 'Этот источник отсутствует в вашем каталоге.';
             loadedOption = null;

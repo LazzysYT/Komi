@@ -4,6 +4,8 @@
     const assetDirectory = '/dist/stream-player/';
     const pending = new Map();
     const requested = new Map();
+    const queued = new Map();
+    const lastRequestByViewer = new Map();
     const mounts = new WeakMap();
     const episodeFields = 'id,anime_id,shikimori_id,episode_number,master_m3u8_url,op_start,op_end,source_type,episode_voices(id,studio_name,lang,is_default,stream_url,source_type),episode_subtitles(id,label,ass_url,lang)';
     let bundle;
@@ -106,22 +108,96 @@
         };
     }
 
-    async function request(client, anime, episode=1) {
+    async function requestQueue(client, anime) {
         const id = Number(anime?.shikimoriId || anime?.id);
-        if (!client || !Number.isSafeInteger(id) || id < 1 || requested.get(id) > Date.now()) return;
-        if (requested.size >= 256) requested.delete(requested.keys().next().value);
-        requested.set(id, Date.now() + 300000);
-        try {
-            const result = await client.rpc('request_anime_stream', {p_shikimori_id:id, p_title:String(anime.title || '').slice(0, 240)});
-            if (result?.error || !client.functions?.invoke || !Number.isSafeInteger(episode) || episode<1) return false;
-            if (!(await client.auth?.getSession?.())?.data?.session) return false;
-            const {data} = await client.functions.invoke('resolve-episode?id='+id+'&episode='+episode, {body:{}});
-            if (data?.published) {
-                pending.delete(Number(anime.id)+':'+id);
-                return true;
+        if (!client?.rpc || !Number.isSafeInteger(id) || id < 1) return false;
+        const now = Date.now();
+        const entry = queued.get(id);
+        if (entry?.until > now) return entry.promise;
+        if (queued.size >= 256) queued.delete(queued.keys().next().value);
+        const promise = (async () => {
+            try {
+                const result = await client.rpc('request_anime_stream', {p_shikimori_id:id, p_title:String(anime.title || '').slice(0,240)});
+                return !result?.error;
+            } catch {
+                return false;
             }
+        })();
+        queued.set(id,{until:now+300000,promise});
+        return promise;
+    }
+
+    async function request(client, anime, episode, {viewer: expectedViewer,signal} = {}) {
+        const id = Number(anime?.shikimoriId || anime?.id);
+        if (!client?.functions?.invoke || !Number.isSafeInteger(id) || id < 1 ||
+            !Number.isSafeInteger(episode) || episode < 1 || episode > 10000) return false;
+        try {
+            const viewer = (await client.auth?.getSession?.())?.data?.session?.user?.id;
+            if (!viewer || (expectedViewer && viewer !== expectedViewer) || signal?.aborted) return false;
+            const now = Date.now();
+            const key = viewer + ':' + id;
+            const previous = requested.get(key);
+            if (previous?.until > now) return previous.episode === episode ? previous.promise : false;
+            if (lastRequestByViewer.get(viewer) > now) return false;
+            if (lastRequestByViewer.size >= 16) lastRequestByViewer.delete(lastRequestByViewer.keys().next().value);
+            lastRequestByViewer.set(viewer, now + 5000);
+            if (requested.size >= 256) requested.delete(requested.keys().next().value);
+            const promise = (async () => {
+                try {
+                    if (!await requestQueue(client,anime)) return false;
+                    const {data} = await client.functions.invoke('resolve-episode?id='+id+'&episode='+episode, {body:{}});
+                    if (!data?.published) return false;
+                    pending.delete(Number(anime.id)+':'+id);
+                    return true;
+                } catch {
+                    return false;
+                }
+            })();
+            requested.set(key, {episode,until:now+300000,promise});
+            return promise;
         } catch {
-            // The reserve player remains available if the queue cannot be reached.
+            // The reserve player remains available when authentication is offline.
+            return false;
+        }
+    }
+
+    function needsExactResolution(anime, episode, season, stream, language) {
+        const number = KomiPlayerCore.episodeNumber(episode);
+        if (!number || number > 10000 || season !== 1 || episode?.supplemental === true ||
+            !Array.isArray(anime?.episodes) || anime.episodes.some(item => Number(item?.season) > 1) ||
+            !anime.episodes.some(item => item && !item.supplemental && Number(item.number) === number)) return false;
+        if (!stream) return true;
+        let lang = {RUS:'ru', UKR:'uk'}[language];
+        try {
+            const saved = JSON.parse(root.localStorage?.getItem('komi.player.audio') || 'null')?.lang;
+            if (saved === 'ru' || saved === 'uk') lang = saved;
+        } catch { /* Account preference still applies when storage is unavailable. */ }
+        return !!lang && stream.source_type !== 'self_hosted' &&
+            !(stream.episode_voices || []).some(voice => voice.lang === lang);
+    }
+
+    async function warmExactEpisode(client, anime, episode, season, stream, language, {timeoutMs=1800,viewer}={}) {
+        if (!needsExactResolution(anime, episode, season, stream, language)) return null;
+        const number = KomiPlayerCore.episodeNumber(episode);
+        const controller = new AbortController();
+        let timer;
+        try {
+            return await Promise.race([
+                request(client, anime, number, {viewer,signal:controller.signal}).then(async published => {
+                    if (!published || controller.signal.aborted) return null;
+                    const id = Number(anime.shikimoriId || anime.id);
+                    const {data: candidate,error} = await client.from('anime_episodes').select(episodeFields)
+                        .eq('anime_id',id).eq('shikimori_id',id).eq('episode_number',number)
+                        .not('master_m3u8_url','is',null).abortSignal(controller.signal).maybeSingle();
+                    return !error && candidate && Number(candidate.anime_id) === id &&
+                        Number(candidate.shikimori_id) === id && candidate.episode_number === number &&
+                        candidate.master_m3u8_url?.trim() && (!stream || stream.id === candidate.id) ? candidate : null;
+                }).catch(() => null),
+                new Promise(resolve => { timer = setTimeout(resolve,timeoutMs,null); })
+            ]);
+        } finally {
+            clearTimeout(timer);
+            controller.abort();
         }
     }
 
@@ -219,5 +295,5 @@
         return player;
     }
 
-    root.KomiStreams = {read, request, markOpened, showVoices, observeCards, catalogEpisodes, load, mount, unmount, sourceName};
+    root.KomiStreams = {read, request, markOpened, showVoices, observeCards, catalogEpisodes, load, mount, unmount, sourceName, warmExactEpisode, requestQueue};
 })(window);
