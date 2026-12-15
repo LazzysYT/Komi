@@ -76,7 +76,8 @@ test('recent cards retain the poster and link the action to the exact playable s
   assert.match(withSeason,/class="komi-home-release-card" href="\/anime\/42"/);
   assert.match(withSeason,/href="\/anime\/42\?season=2&amp;episode=8#player"/);
   assert.match(withSeason,/data-komi-lazy-src="https:\/\/media.test\/portrait.jpg"/);
-  assert.doesNotMatch(withSeason,/s[12]\.jpg|javascript:/);
+  assert.match(withSeason,/data-komi-release-art="https:\/\/media.test\/s2\.jpg"/);
+  assert.doesNotMatch(withSeason,/s1\.jpg|javascript:|\bsrc="[^"]*s2\.jpg/);
   assert.equal(selectRecent([card({episodes})])[0].still, '');
 });
 
