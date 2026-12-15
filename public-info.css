@@ -54,7 +54,8 @@ html:has(.komi-info-page) { color-scheme: dark; scrollbar-gutter: stable; scroll
 }
 .info-error h1 { font: var(--komi-section); margin: 24px 0 0; }
 .info-error p { color: var(--komi-muted); margin: 12px 0 0; }
-.info-error nav { display: flex; flex-wrap: wrap; gap: var(--komi-space-sm); }
+.info-error nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--komi-space-sm); margin-top: var(--komi-space-lg); }
+.info-error .info-button { margin: 0; }
 .info-intro { padding: 56px 0 48px; max-width: 820px; }
 .info-intro-compact { padding-bottom: 48px; }
 .info-eyebrow { margin: 0 0 18px; color: var(--info-muted); font-size: 13px; font-weight: 650; letter-spacing: .025em; }
