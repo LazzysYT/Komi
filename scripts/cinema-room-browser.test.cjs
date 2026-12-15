@@ -37,6 +37,13 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   await p.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>typeof window.KomiMobileSheets?.openSource==='function'&&typeof window.openWatchModal==='function');
   if(dailyShell)assert.deepEqual(watchRequests,[],'daily home must not request watch adapters before playback');
+  if(dailyShell){
+   for(const group of ['watch','shop','living','cosmetics','editions','comment-design']){
+    const sheet=p.locator('link[data-komi-deferred-style="'+group+'"]');
+    assert.equal(await sheet.getAttribute('href'),null);
+    assert.ok(await sheet.getAttribute('data-komi-route-style-href'));
+   }
+  }
   await p.evaluate(async()=>{
    const base={id:'5114',shikimoriId:5114,title:'Стальной алхимик: Братство',type:'ТВ Сериал',year:2009,shikiRating:9.11,poster:'https://media.test/preview/poster.webp',komiDetailsLoaded:true,episodeCount:64};
    base.episodes=Array.from({length:68},(_,i)=>({season:1,number:i+1,
@@ -54,6 +61,12 @@ test('cinema room stacks title, video and playback strip; extras and iframe reco
   const next=p.locator('#komiNextEpisode');
   await next.waitFor();
   await p.waitForFunction(()=>document.querySelector('link[data-komi-deferred-style="watch"]')?.sheet);
+  if(dailyShell){
+   await p.waitForFunction(()=>document.querySelector('link[data-komi-deferred-style="comment-design"]')?.sheet);
+   for(const group of ['shop','living','cosmetics','editions']){
+    assert.equal(await p.locator('link[data-komi-deferred-style="'+group+'"]').getAttribute('href'),null);
+   }
+  }
   const allow=p.locator('#komiAllowUnverifiedSource');
   await frame.waitFor();
   assert.equal(await allow.count(),0,'ordinary iframe opens immediately when no verified option exists');

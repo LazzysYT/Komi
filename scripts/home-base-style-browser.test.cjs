@@ -87,8 +87,12 @@ test('daily SSR warms full styles after Hero decode, or immediately on intent',{
         });
         await page.goto(origin,{waitUntil:'domcontentloaded'});
         assert.deepEqual(await state(),{held:true,media:'print',critical:true});
-        if(earlyIntent) await page.keyboard.press('Tab');
-        else releaseHero();
+        const cosmetics=page.locator('link[data-komi-deferred-style="living"]');
+        assert.equal(await cosmetics.getAttribute('href'),null);
+        if(earlyIntent){
+          await page.keyboard.press('Tab');
+          assert.match(await cosmetics.getAttribute('href'), /^\/komi-living-profile\.css/);
+        }else releaseHero();
         await page.waitForFunction(()=>!!document.querySelector('link[data-komi-deferred-style="base"]')?.sheet);
         assert.deepEqual(await state(),{held:false,media:earlyIntent?'all':'print',critical:!earlyIntent});
         releaseHero();

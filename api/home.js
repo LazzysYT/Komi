@@ -30,7 +30,7 @@ function renderDailyHome(source, now=Date.now()) {
   // Keep shared cosmetics available on home. Fetch route-only sheets in
   // their original cascade slots when the corresponding view opens.
   const publicShell=inlineHomeStyles(source).replace(
-    /(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile)")>)/g,
+    /(<link rel="stylesheet") href=("[^"]+" media="print" (?:data-komi-collection-style|data-komi-deferred-style="(?:shop|watch|profile|living|cosmetics|editions|comment-design)")>)/g,
     '$1 data-komi-route-style-href=$2').replace(
     /(<link rel="stylesheet") href=("\/komi\.production\.css[^"]*" media="print" data-komi-deferred-style="base">)/,
     '$1 data-komi-home-base-href=$2').replace(

@@ -281,6 +281,18 @@
   if (holdHomeBase) {
     window.komiActivateHomeBaseStyles = activateHomeBase;
     for (const event of homeBaseEvents) window.addEventListener(event, activateHomeBase, {capture:true, passive:true});
+    // Shared cosmetics can also appear in a home popover. Restore those
+    // URLs on real input, without warming the shop on every landing visit.
+    const inputEvents = ['pointerdown','keydown'];
+    const warmCosmetics = () => {
+      for (const event of inputEvents) window.removeEventListener(event,warmCosmetics,true);
+      for (const sheet of document.querySelectorAll('link[data-komi-route-style-href]')) {
+        if (!['living','cosmetics','editions'].includes(sheet.dataset.komiDeferredStyle)) continue;
+        sheet.href = sheet.dataset.komiRouteStyleHref;
+        delete sheet.dataset.komiRouteStyleHref;
+      }
+    };
+    for (const event of inputEvents) window.addEventListener(event,warmCosmetics,{capture:true,passive:true});
   }
   // Start font CSS without making the first screen depend on a remote stylesheet.
   document.addEventListener('load', event => {
