@@ -44,6 +44,7 @@ jobs:
       - run: npm ci
       - run: command -v ffmpeg && command -v ffprobe || brew install ffmpeg
       - run: npx playwright install webkit chromium
+      - run: node --test scripts/external-hls-light.test.mjs
       - run: npm run build
       - run: node --test scripts/external-hls-resolvers.test.mjs scripts/publish-multivoice.test.mjs scripts/sync-anime-streams.test.mjs scripts/stream-catalog-automation.test.mjs scripts/dub-sources-and-rotation.test.mjs scripts/dub-rutor-and-subtitles.test.mjs
       - run: node scripts/stream-player-browser.mjs chromium

@@ -28,7 +28,7 @@ const media=createPartnerReader({interval:0});
 const cdn=new Set(['https://cache.libria.fun']);
 const permitted=url=>url.protocol==='https:' && !url.port && !url.username && !url.password && !url.hash &&
   /^cache\d*\.libria\.fun$/.test(url.hostname);
-async function checkLiberty(value){
+async function checkLiberty(value,readMedia=media,request=fetch){
   const url=new URL(value);
   if(!cdn.has(url.origin)||!permitted(url)||!/^\/videos\/media\/ts\/[\w/.-]+\.m3u8$/.test(url.pathname)||
      [...url.searchParams].some(([k,v])=>!['countryIso','isAuthorized','isWithVideoAds','isWithVideoAdsAlways'].includes(k)||!/^[a-z0-9]*$/i.test(v))) throw Error('Unexpected playlist');
@@ -36,11 +36,11 @@ async function checkLiberty(value){
   const reader=async (u,options)=>{
     if(options.method!=='HEAD') {
       if(u.href!==url.origin+url.pathname) throw Error('Unexpected variant');
-      return media(url,options);
+      return readMedia(url,options);
     }
     let current=u;
     for(let i=0;i<3&&permitted(current);i++){
-      const r=await fetch(current,{method:'HEAD',redirect:'manual',headers:{Origin:origin},signal:AbortSignal.timeout(7000)});
+      const r=await request(current,{method:'HEAD',redirect:'manual',headers:{Origin:origin},signal:AbortSignal.timeout(7000)});
       if(!['*',origin].includes(r.headers.get('access-control-allow-origin'))) break;
       if(r.ok) return r.headers;
       if(![301,302,307,308].includes(r.status)) break;
@@ -59,7 +59,9 @@ export async function checkVost(value,head=media){
   if(!/^video\/mp4\b/.test(h.get('content-type'))||!(Number(h.get('content-length'))>0)||h.get('accept-ranges')!=='bytes') throw Error('Unavailable MP4');
   return u.href;
 }
-export async function russian(card,release,show,missing){
+export async function russian(card,release,show,missing,{libertyAbsent=false,request=fetch}={}){
+  const apiRead=request===fetch?read:createPartnerReader({interval:350,request});
+  const readMedia=request===fetch?media:createPartnerReader({interval:0,request});
   const matches=[],issues=[];
   const want=new Set(missing);
   async function verify(list,studio,check){
@@ -74,17 +76,18 @@ export async function russian(card,release,show,missing){
     }
   }
   if(release&&want.size) try{
-    const r=JSON.parse(await read(new URL('anime/releases/'+release,liberty),{maxBytes:4000000}));
-    if(eligible(r)&&r.shikimori?.id===card.anime_id)
-      await verify(r.episodes.map(e=>[e.ordinal,e.hls_720||e.hls_480||e.hls_1080]),'AniLibria',checkLiberty);
+    const r=JSON.parse(await apiRead(new URL('anime/releases/'+release,liberty),{maxBytes:4000000}));
+    if(eligible(r)&&Number(r.shikimori?.id)===Number(card.anime_id))
+      await verify(r.episodes.map(e=>[e.ordinal,e.hls_720||e.hls_480||e.hls_1080]),'AniLibria',url=>checkLiberty(url,readMedia,request));
+    else issues.push('release');
   }catch{issues.push('release')}
-  if(show&&want.size) try{
+  if(!release&&libertyAbsent===true&&show&&want.size) try{
     await sleep(250);
-    const playlist=createPartnerReader({request:(url,options)=>fetch(url,{...options,method:'POST',body:new URLSearchParams({id:show})})});
+    const playlist=createPartnerReader({request:(url,options)=>request(url,{...options,method:'POST',body:new URLSearchParams({id:show})})});
     const rows=JSON.parse(await playlist(new URL('playlist',vost),{maxBytes:2000000}));
     const list=rows.map(r=>[Number(/^(\d+) серия$/iu.exec(r.name)?.[1]),r]);
     if(list.length<=Number(card.seasons[1]) && list.every(([n])=>n>0)&&new Set(list.map(([n])=>n)).size===list.length)
-      await verify(list,'AnimeVost',async r=>checkVost(r.hd).catch(()=>checkVost(r.std)));
+      await verify(list,'AnimeVost',async r=>checkVost(r.hd,readMedia).catch(()=>checkVost(r.std,readMedia)));
   }catch{issues.push('playlist')}
   return {matches,issues};
 }
