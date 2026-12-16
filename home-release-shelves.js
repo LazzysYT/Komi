@@ -237,7 +237,7 @@
       '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder' +
-        (!context.recentReady && !context.recentFailed ? ' aria-busy="true"' : '')) + '>' +
+        (!context.recentReady && !context.recentFailed ? ' data-komi-release-pending' : '')) + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2><p class="komi-home-subtitle">Только что вышли у популярных онгоингов</p></div>' +
       '<div class="komi-home-release-actions"><a class="komi-home-all stream-calendar" href="/schedule" aria-label="Календарь серий">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/assets/navigation-icons.svg#calendar-days"/></svg>Календарь</a>' +
