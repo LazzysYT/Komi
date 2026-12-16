@@ -260,7 +260,12 @@ body #mainContainer .komi-home-storefront .komi-home-filter-scroll {min-width:0!
   /* Keep the hero and fresh episodes eager. Reserve one mobile rail
      until it nears the viewport, then retain its measured height. */
   @media (max-width:767px) {
-    #mainContainer .komi-home-discovery > :is(.komi-home-popular,.komi-home-current-year,.stream-evening,.komi-home-upcoming) {
+    /* The cover already has a 2:3 box. Keep links and rail snapping live. */
+    #mainContainer .komi-home-rail > .komi-poster-card:nth-child(n+5) .komi-discovery-poster {
+      content-visibility:auto;
+      contain-intrinsic-size:auto none;
+    }
+    #mainContainer .komi-home-discovery > :is(.komi-home-current-year,.stream-evening,.komi-home-upcoming) {
       content-visibility:auto;
       contain-intrinsic-block-size:auto 422px;
     }
