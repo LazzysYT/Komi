@@ -58,7 +58,7 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
   const pathname=new URL(req.url,'http://local').pathname;
   if(pathname==='/api/home-feed'){req.query=Object.fromEntries(new URL(req.url,'http://local').searchParams);return handler(req,res);}
   const target=path.resolve(root,'.'+(pathname==='/'||pathname==='/catalog'?'/index.html':pathname));
-  if(!target.startsWith(root+'/')||!fs.existsSync(target)||!fs.statSync(target).isFile()){res.statusCode=404;res.end();return;}
+  if(!target.startsWith(root+path.sep)||!fs.existsSync(target)||!fs.statSync(target).isFile()){res.statusCode=404;res.end();return;}
   const file=fs.readFileSync(target),ct=type[path.extname(target)]||'application/octet-stream';
   res.setHeader('Content-Type',ct);
   if(/gzip/.test(req.headers['accept-encoding']||'')&&/html|javascript|css|svg/.test(ct)){
@@ -71,7 +71,7 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
  const browser=await chromium.launch({executablePath:process.env.KOMI_CHROMIUM||undefined});
  try {
   assert.match(fs.readFileSync(path.join(root,'index.html'),'utf8'),/name="komi-bounded-home-feed"/,'build this test with KOMI_HOME_FEED_ENABLED=1');
-  for(const mode of ['browse','search','fallback','desktop','slow','hung','early-intent']){
+  for(const mode of ['browse','search','fallback','desktop','slow','hung','early-intent','recover']){
    const cx=await browser.newContext({viewport:{width:mode==='desktop'?1440:390,height:844},isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
    const page=await cx.newPage();
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
@@ -91,7 +91,7 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
    await page.route('**/api/home-feed?year=*',async route=>{
     requests++;
     onRequested();
-    if(mode==='fallback')return route.fulfill({status:503});
+    if(mode==='fallback'||(mode==='recover'&&requests===1))return route.fulfill({status:503});
     // An edge response arriving after the old 1.8 s cutoff should
     // still supply the shelf, without reading the full catalog.
     if(mode==='slow'||mode==='hung'||mode==='early-intent'){
@@ -107,13 +107,13 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
     await page.waitForFunction(()=>window.eval('komiCatalogSearchReady'),null,{timeout:3000});
     await page.locator('#searchDropdown').getByText('Маяк в каталоге',{exact:false}).first().waitFor({state:'visible'});
     assert.equal(requests,1);assert.ok(scans>=2);
-   }else if(mode==='slow'){
+   }else if(mode==='slow'||mode==='recover'){
     await page.locator('html[data-komi-bounded-home="ready"]').waitFor({state:'attached',timeout:4500});
     await page.locator('#home-recent-rail a[href*="episode="]').first().waitFor({state:'attached'});
-    assert.equal(requests,1);assert.equal(scans,0);
+    assert.equal(requests,mode==='recover'?2:1);assert.equal(scans,0);
    }else if(mode==='fallback'||mode==='hung'){
     await page.waitForFunction(()=>window.eval('komiCatalogSearchReady'),null,{timeout:12000});
-    assert.equal(requests,1);assert.ok(scans>=2);assert.equal(await page.locator('html[data-komi-bounded-home]').count(),0);
+    assert.equal(requests,mode==='fallback'?2:1);assert.ok(scans>=2);assert.equal(await page.locator('html[data-komi-bounded-home]').count(),0);
    }else{
     await page.locator('html[data-komi-bounded-home="ready"]').waitFor({state:'attached',timeout:10000});
     await page.locator('#home-recommendations-rail').waitFor({state:'attached'});

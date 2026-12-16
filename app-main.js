@@ -452,7 +452,14 @@ let komiStartCatalogFromHomeFeed = null;
 let komiHomeFeed = null;
 let komiHomeFeedMode = false;
 async function loadKomiHomeFeed(signal) {
-    const response = await fetch('/api/home-feed?year='+new Date().getFullYear(),{signal,credentials:'same-origin'});
+    const url = '/api/home-feed?year='+new Date().getFullYear();
+    const options = {signal,credentials:'same-origin'};
+    let response = await fetch(url,options);
+    // A transient 503 should not immediately start a full catalog scan.
+    // Both attempts share the original deadline and search cancellation.
+    if (response.status === 503 && !signal.aborted && !response.headers.has('Retry-After')) {
+        response = await fetch(url,options);
+    }
     if (!response.ok) throw new Error('Home feed unavailable');
     const data = await response.json();
     if (data?.version!==1 || !Number.isFinite(data.issuedAt) ||
