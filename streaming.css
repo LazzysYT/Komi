@@ -257,6 +257,17 @@ body #mainContainer .komi-home-storefront .komi-home-filter-scroll {min-width:0!
 /* Skip image layout below the first rows. Keep the action layer and
    focus rings outside containment, with the same 2:3 reserved space. */
 @supports (content-visibility:auto) {
+  /* Keep the hero and fresh episodes eager. Reserve one mobile rail
+     until it nears the viewport, then retain its measured height. */
+  @media (max-width:767px) {
+    #mainContainer .komi-home-discovery > :is(.komi-home-popular,.komi-home-current-year,.stream-evening,.komi-home-upcoming) {
+      content-visibility:auto;
+      contain-intrinsic-block-size:auto 422px;
+    }
+    #mainContainer .komi-home-discovery > .komi-home-upcoming {
+      contain-intrinsic-block-size:auto 340px;
+    }
+  }
   #komiCatalogGrid .komi-catalog-card:nth-child(n+7) .komi-discovery-poster {
     content-visibility:auto;
     contain-intrinsic-size:auto none;

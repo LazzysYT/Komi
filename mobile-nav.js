@@ -136,12 +136,20 @@
     };
   }
   const showFlower = flower && initFlower(flower);
+  // ResizeObserver handles initial layout. Coalesce later route changes
+  // without measuring the same selection again during feed hydration.
+  let indicatorFrame = 0;
+  let lastSelection;
   function syncSelectedTabs() {
     const pathView = location.pathname === '/catalog' ? 'catalog' : location.pathname === '/profile' ? 'profile'
       : location.pathname === '/shop' ? 'shop' : location.pathname === '/' && location.hash === '#mine' ? 'mine'
       : location.pathname === '/' ? 'home' : '';
     const view = typeof currentView === 'string' ? currentView : pathView;
     const partyOpen = party?.classList.contains('active') || false;
+    const selection = partyOpen ? 'watch-party' : view;
+    if (selection === lastSelection) return;
+    const initialSelection = lastSelection === undefined;
+    lastSelection = selection;
     routes.forEach(control => {
       const isParty = control.dataset.komiClick === 'watch-party';
       if (isParty) {
@@ -151,7 +159,12 @@
       } else control.removeAttribute('aria-current');
     });
     showFlower?.(view === 'home' && !partyOpen);
-    bars.forEach(alignIndicator);
+    if (!initialSelection && !indicatorFrame) {
+      indicatorFrame = requestAnimationFrame(() => {
+        indicatorFrame = 0;
+        bars.forEach(alignIndicator);
+      });
+    }
   }
   window.KomiMobileNav = {syncSelectedTabs};
   if (party) new MutationObserver(syncSelectedTabs).observe(party,{attributes:true,attributeFilter:['class']});

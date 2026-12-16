@@ -58,7 +58,7 @@ function rewriteStartup(html){
   }
   // Load storefront modules when their routes are opened. The same loader
   // already owns these modules on direct catalog entries.
-  return built.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3)(\.js[^"\s]*)"><\/script>/g,
+  return built.replace(/<script defer src="\.\/(komi-collection|komi-shop-v3|komi-shop-social)(\.js[^"\s]*)"><\/script>/g,
     '<script data-komi-catalog-module="$1" data-src="/$1$2"></script>');
 }
 
