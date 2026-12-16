@@ -248,7 +248,7 @@ fs.mkdirSync(output,{recursive:true});
               assert.equal(new URL(titleTab.url()).pathname,'/anime/52991');
               assert.match(await titleTab.locator('h1').innerText(),/Фрирен/);
               if(exactRevision&&host==='komianime.online'){
-                await titleTab.waitForFunction(()=>{const img=document.querySelector('.komi-title-backdrop img');return img&&getComputedStyle(img).filter==='blur(48px) saturate(0.15)'&&getComputedStyle(img).opacity==='0.16';},null,{timeout:12000});
+                await titleTab.waitForFunction(()=>{const img=document.querySelector('.komi-title-backdrop img');return img&&getComputedStyle(img).filter==='blur(12px)'&&getComputedStyle(img).opacity==='0.32';},null,{timeout:12000});
                 console.log('PASS production title backdrop');
               }
               assert.equal(await titleTab.locator('link[rel="canonical"]').getAttribute('href'),
@@ -274,8 +274,9 @@ fs.mkdirSync(output,{recursive:true});
         const posterText=await posterResponse.text();
         assert.ok(posterText.includes('<svg')&&posterText.includes('</svg>'),'Poster fallback must be valid SVG markup');
         if(exactRevision){
-          assert.match(posterText,/>K<\/text>/);
-          assert.match(posterText,/fill="#111116"/);
+          const fallback=fs.readFileSync(path.join(__dirname,'../anime-artwork.svg'),'utf8');
+          const normalize=svg=>svg.replaceAll('\r\n','\n').trim();
+          assert.equal(normalize(posterText),normalize(fallback),'Published fallback must match the release artwork');
           assert.doesNotMatch(posterText,/Нет обложки|Постер недоступен/);
         }
         await page.waitForFunction(()=>{
