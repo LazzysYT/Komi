@@ -16,6 +16,12 @@ const base=process.env.KOMI_TEST_URL||'http://127.0.0.1:8765/';
       <script src="/accessibility.js"></script></body></html>`
     }));
     await page.goto(url,{waitUntil:'load'});
+    const handled=await page.evaluate(()=>!document.dispatchEvent(new KeyboardEvent('keydown',{
+      key:'л',code:'KeyK',ctrlKey:true,cancelable:true,bubbles:true
+    })));
+    assert.ok(handled,'Ctrl+K with a Cyrillic layout should prevent browser search');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'searchInput');
+    await page.locator('#searchInput').blur();
     await page.keyboard.press('Control+k');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'searchInput');
     assert.equal(await page.evaluate(()=>document.getElementById('searchInput').selectionStart),0);

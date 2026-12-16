@@ -78,7 +78,7 @@
         // Keyboard discoverability for the existing header live search.
         // Don't steal shortcuts from open dialogs or embedded players.
         if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey &&
-            String(event.key).toLowerCase() === 'k') {
+            (event.code === 'KeyK' || String(event.key).toLowerCase() === 'k')) {
             if (overlays.some(modal => modal.classList.contains('active')) ||
                 document.querySelector('dialog:modal:not(#komiSearchPanel), #komiMobileSheet.is-open')) return;
             if (globalThis.KomiHybridSearch?.openHeaderSearch?.()) {
