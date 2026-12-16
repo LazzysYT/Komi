@@ -188,7 +188,25 @@
         if (root?.matches?.(cardSelector)) refreshCard(root);
         root?.querySelectorAll?.(cardSelector).forEach(refreshCard);
     }
+    // Guest cards outside the viewport have no saved status. Keep the SSR
+    // link live and populate the sibling controls as the poster approaches.
+    const nearby = typeof IntersectionObserver === 'function' && new IntersectionObserver(entries => {
+        for (const {target,isIntersecting} of entries) {
+            if (!target.isConnected || isIntersecting) nearby.unobserve(target);
+            if (target.isConnected && isIntersecting) mountCard(target);
+        }
+    }, {rootMargin:'280px 160px'});
     function refreshCard(card) {
+        if (nearby && !desktop.matches && card.isConnected &&
+            (typeof currentUser === 'undefined' || !currentUser?.authUserId) &&
+            card.matches('.komi-poster-card:not([data-komi-saved-card]),.komi-episode-status-card') &&
+            !card.querySelector('[data-komi-poster-status]') && !card.contains(document.activeElement)) {
+            nearby.observe(card);
+            return;
+        }
+        mountCard(card);
+    }
+    function mountCard(card) {
         syncCardStatus(card);
         const panel = card.querySelector('[data-komi-card-panel]');
         // Touch cards expose their own More button. The hidden playback
@@ -252,6 +270,12 @@
         new MutationObserver(records => {
             for (const record of records) {
                 if (record.type === 'attributes' && record.target.matches(cardSelector)) refreshCard(record.target);
+                // Release observed targets when filters replace a grid.
+                if (nearby) for (const node of record.removedNodes) {
+                    if (node.nodeType !== 1 || node.isConnected) continue;
+                    nearby.unobserve(node);
+                    node.querySelectorAll(cardSelector).forEach(card => nearby.unobserve(card));
+                }
                 for (const node of record.addedNodes)
                     if (node.nodeType === 1) refreshStatusCards(node);
             }
@@ -400,8 +424,10 @@
             ensureCardActions(event.target.closest?.(cardSelector));
     });
     document.addEventListener('focusin', event => {
-        if (!desktop.matches || event.target.matches?.(':focus-visible'))
-            ensureCardActions(event.target.closest?.(cardSelector));
+        const card = event.target.closest?.(cardSelector);
+        if (!card) return;
+        if (!desktop.matches) mountCard(card);
+        if (!desktop.matches || event.target.matches?.(':focus-visible')) ensureCardActions(card);
     });
     document.addEventListener('click', event => {
         const target = event.target.closest?.('[data-komi-card-actions]');

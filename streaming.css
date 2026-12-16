@@ -260,6 +260,12 @@ body #mainContainer .komi-home-storefront .komi-home-filter-scroll {min-width:0!
   /* Keep the hero and fresh episodes eager. Reserve one mobile rail
      until it nears the viewport, then retain its measured height. */
   @media (max-width:767px) {
+    /* The first two episodes remain eager. Each later tile already has
+       its width from the rail grid and stretches to the shared row height. */
+    #home-recent-rail > .komi-episode-status-card:nth-child(n+3) > .komi-home-release-card {
+      content-visibility:auto;
+      contain-intrinsic-block-size:auto none;
+    }
     /* The cover already has a 2:3 box. Keep links and rail snapping live. */
     #mainContainer .komi-home-rail > .komi-poster-card:nth-child(n+5) .komi-discovery-poster {
       content-visibility:auto;
