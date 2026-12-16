@@ -60,6 +60,18 @@ function ttl(now) {
   }
   return Math.max(0,left-1);
 }
+// Start the same requests as the HTML before Chrome parses the shell.
+// Derive revisioned URLs from the built markup to avoid duplicate downloads.
+function homeHints(markup, lead) {
+  const art=daily.artwork(lead);
+  if (!safeArt.test(art) || !markup.includes('href="'+art+'" fetchpriority="high"')) return '';
+  const hints=['<'+art+'>; rel=preload; as=image; fetchpriority=high; referrerpolicy=no-referrer'];
+  for(const [,url] of markup.matchAll(/<link rel="(?:stylesheet|preload" as="script)" href="(\/(?:komi-home-entry\.js|streaming\.css|komi\.first-paint\.css)\?v=[\w.-]+(?:&amp;critical=[\w.-]+)?)"/g)){
+    const type=url.startsWith('/komi-home-entry.')?'script':'style';
+    hints.push('<'+url.replace('&amp;','&')+'>; rel=preload; as='+type);
+  }
+  return hints.join(', ');
+}
 function handler(req,res) {
   if (!['GET','HEAD'].includes(req.method)) {
     res.statusCode=405; res.setHeader('Allow','GET, HEAD'); return res.end();
@@ -68,7 +80,11 @@ function handler(req,res) {
   const useHero=!query.has('anime')&&!query.has('watch-party');
   const now=Date.now();
   const lead=daily.lead(now);
-  if (useHero && cached?.lead!==lead) cached={lead,markup:renderDailyHome(shell(),now)};
+  if (useHero && cached?.lead!==lead) {
+    const markup=renderDailyHome(shell(),now);
+    cached={lead,markup,hints:homeHints(markup,lead)};
+  }
+  if (useHero && cached.hints) res.setHeader('Link',cached.hints);
   res.statusCode=200;
   res.setHeader('Content-Type','text/html; charset=utf-8');
   res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
