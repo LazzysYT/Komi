@@ -11,7 +11,7 @@ const json=(res,status,value)=>{
  res.end(JSON.stringify(value));
 };
 module.exports=async (req,res)=>{
- if(process.env.KOMI_HOME_FEED_ENABLED!=='1')return json(res,404,{error:'disabled'});
+ if(!require('./_home-feed-enabled')())return json(res,404,{error:'disabled'});
  if(req.method!=='GET'){res.setHeader('Allow','GET');return json(res,405,{error:'method'});}
  const yearText=typeof req.query?.year==='string'?req.query.year:'';
  const year=Number(yearText), utcYear=new Date().getUTCFullYear();
