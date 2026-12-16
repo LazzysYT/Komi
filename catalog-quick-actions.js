@@ -191,8 +191,10 @@
     function refreshCard(card) {
         syncCardStatus(card);
         const panel = card.querySelector('[data-komi-card-panel]');
-        if ((!desktop.matches && card.matches('.komi-poster-card:not([data-komi-saved-card])')) ||
-            panel?.hasAttribute('data-komi-controls-mounted')) ensureCardActions(card);
+        // Touch cards expose their own More button. The hidden playback
+        // controls are needed only on opening the panel or focusing the card.
+        if (panel?.hasAttribute('data-komi-controls-mounted') ||
+            card.contains(document.activeElement)) ensureCardActions(card);
     }
     let refreshPending = false;
     window.KomiCardStatus = {
@@ -398,7 +400,7 @@
             ensureCardActions(event.target.closest?.(cardSelector));
     });
     document.addEventListener('focusin', event => {
-        if (desktop.matches && event.target.matches?.(':focus-visible'))
+        if (!desktop.matches || event.target.matches?.(':focus-visible'))
             ensureCardActions(event.target.closest?.(cardSelector));
     });
     document.addEventListener('click', event => {
