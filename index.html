@@ -6,6 +6,15 @@
     <!-- Closed surfaces stay absent even if external styles or scripts are delayed.
          Use the same active/open/hidden state as the existing UI owners. -->
     <style id="komi-initial-visibility">
+        /* Use one fallback while the mobile shell is being laid out. The
+           existing font stacks take over with the Hero or live catalog. */
+        @media (max-width: 767px) {
+            html.komi-home-booting:has([data-komi-hero-preload]) #komiMasthead *,
+            html:has(#komi-font-css[media="print"]) body:has([data-komi-ssr-catalog])
+              :is(#mainContainer, #komiMasthead, #mainAppLayoutContainer) * {
+                font-family: sans-serif !important;
+            }
+        }
         .modal-overlay:not(.active),
         #watchModal:not(.active),
         #mainContainer[hidden],
