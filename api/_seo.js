@@ -35,4 +35,23 @@ function send(res, status, type, body) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(body);
 }
-module.exports = { SOURCE, CANONICAL, html, safeImage, plainText, read, send };
+function sendCatalogUnavailable(req, res, section) {
+  const title = section === 'anime' ? 'Страница аниме временно недоступна' : 'Основной каталог временно недоступен';
+  res.setHeader('X-Robots-Tag', 'noindex');
+  res.setHeader('Retry-After', '120');
+  const body = req.method === 'HEAD' ? '' : `<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>${title} | KomiAnime</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:clamp(16px,5vw,40px);background:#09090d;color:#fafafa;font:16px/1.55 system-ui,sans-serif}
+main{max-width:34rem;margin:10vh auto 0;padding:clamp(18px,5vw,36px);background:#111116;border:1px solid rgba(255,255,255,.08);border-radius:18px}
+small,p{color:#c3c3cc}h1{font-size:clamp(24px,5vw,36px);line-height:1.2;margin:.55em 0}nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+a{color:inherit;padding:10px 14px;display:inline-flex;align-items:center;min-height:44px;border-radius:8px}a:first-child{background:#fafafa;color:#09090d;text-decoration:none;font-weight:700}a:focus-visible{outline:2px solid #fafafa;outline-offset:3px}
+</style></head><body>
+<main><small>KomiAnime</small><h1>${title}</h1>
+<p>Пока основной каталог недоступен, искать аниме и смотреть информацию о тайтлах можно в резервном каталоге. Вход и просмотр серий там недоступны.</p>
+<nav aria-label="Куда перейти"><a href="/catalog-reserve/">Открыть резервный каталог</a><a href="/">На главную</a></nav>
+</main></body></html>`;
+  return send(res, 503, 'text/html; charset=utf-8', body);
+}
+module.exports = { SOURCE, CANONICAL, html, safeImage, plainText, read, send, sendCatalogUnavailable };

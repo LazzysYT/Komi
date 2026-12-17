@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {CANONICAL,html,safeImage,plainText,read,send} = require('./_seo');
+const {CANONICAL,html,safeImage,plainText,read,send,sendCatalogUnavailable} = require('./_seo');
 const {posterApiUrl} = require('../poster-cache-client');
 const player = require('../player-core');
 const {watchMetadata} = require('../komi-page-meta');
@@ -301,7 +301,10 @@ ${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpi
     return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
   } catch(e) {
     console.error('SEO anime page:',e.message);
-    res.setHeader('X-Robots-Tag','noindex');
-    return send(res,503,'text/plain; charset=utf-8','Каталог временно недоступен');
+    if (req.query?.voices === '1') {
+      res.setHeader('X-Robots-Tag','noindex');
+      return send(res,503,'text/plain; charset=utf-8','Каталог временно недоступен');
+    }
+    return sendCatalogUnavailable(req,res,'anime');
   }
 };
