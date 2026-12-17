@@ -64,6 +64,16 @@ const page = (...ids) => ({data: ids.map(id => ({
 })), error: null, status: 200});
 const failed = status => ({error: new Error('fixture ' + status), status});
 
+test('a quota response on the first page stops before any continuation or retry', async () => {
+    const {env, requested, backoff, timers} = fixture(() => failed(402));
+    await env.loadDataFromCloud();
+    assert.deepEqual(requested, [[0,48]]);
+    assert.deepEqual(backoff, []);
+    assert.equal(timers.size, 0);
+    assert.equal(env.catalogInitialLoadFailed, true);
+    assert.equal(env.komiCatalogSearchReady, false);
+});
+
 test('a continuation timeout aborts only its request and resumes without replaying earlier pages', async () => {
     const {env, requested, backoff, signals, timers} = fixture((cursor, n) =>
         cursor === 0 ? page(1) : cursor === 1 ? page(2) : n === 3 ? 'timeout' : cursor === 2 ? page(3) : page());

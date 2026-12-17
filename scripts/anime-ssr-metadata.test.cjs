@@ -53,6 +53,53 @@ test('anime SSR returns unique canonical and social card without client-side rou
     assert.equal(calls,2);
   }finally{global.fetch=prev;}
 });
+test('title probes read only an ID, and only watch entries need the update time',async t=>{
+  const calls=[];
+  const episodes=[{season:2,number:3,sources:{Original:'https://fixture.invalid/3.m3u8'}}];
+  const row={shikimori_id:52991,data:{...anime,episodes},updated_at:'2026-12-01T00:00:00Z'};
+  t.mock.method(global,'fetch',async url=>{
+    const q=new URL(url).searchParams;
+    calls.push(Object.fromEntries(q));
+    const selected=Object.fromEntries(q.get('select').split(',').map(k=>[k,row[k]]));
+    return Response.json(q.get('shikimori_id')==='eq.52991'?[selected]:[]);
+  });
+  const request=async(method,query={})=>{
+    const res=mockRes();
+    await handler({method,query:{id:'52991',...query}},res);
+    return res;
+  };
+  const head=await request('HEAD');
+  assert.equal(head.statusCode,200);
+  assert.equal(head.body,'');
+  assert.deepEqual(calls[0],{select:'shikimori_id',data:'cs.{}',shikimori_id:'eq.52991',limit:'1'});
+  assert.equal((await request('HEAD',{id:'999999'})).statusCode,404);
+  const page=await request('GET');
+  assert.equal(calls[2].select,'data');
+  assert.match(page.body,/season=2&amp;episode=3#player/);
+  assert.deepEqual(head.headers,page.headers);
+  const watch=await request('GET',{autoplay:'1',season:'2',episode:'3'});
+  assert.equal(calls[3].select,'data,updated_at');
+  const seed=JSON.parse(watch.body.match(/id="komiWatchEntryData">([^<]+)/)[1]);
+  assert.deepEqual(seed,{id:'52991',data:row.data,updatedAt:row.updated_at});
+  const watchHead=await request('HEAD',{autoplay:'1'});
+  assert.deepEqual(watchHead.headers,watch.headers);
+  assert.equal(watchHead.body,'');
+  assert.equal(calls[4].select,'shikimori_id');
+  assert.equal((await request('HEAD',{voices:'1'})).body,'');
+  assert.equal(calls.length,5);
+});
+
+test('failed probes do not retry or fetch the whole catalog',async t=>{
+  const upstream=t.mock.method(global,'fetch',async()=>new Response('quota',{status:402}));
+  t.mock.method(console,'error',()=>{});
+  const res=mockRes();
+  await handler({method:'HEAD',query:{id:'52991'}},res);
+  assert.equal(res.statusCode,503);
+  assert.equal(res.headers['cache-control'],'no-store');
+  assert.equal(upstream.mock.callCount(),1);
+  assert.equal(new URL(upstream.mock.calls[0].arguments[0]).pathname,'/rest/v1/anime_catalog');
+});
+
 test('title voice badges read the exact upstream title through its public endpoint',async()=>{
   const prev=global.fetch;
   global.fetch=async(url,opts)=>{

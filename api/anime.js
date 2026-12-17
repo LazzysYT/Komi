@@ -91,9 +91,17 @@ module.exports = async function animePage(req,res) {
       const names = voices.map(row => row.studio_name).filter(name => typeof name === 'string' && name.trim());
       return send(res,200,'application/json; charset=utf-8',req.method === 'HEAD' ? '' : JSON.stringify(names));
     }
-    const rows = await read('anime_catalog', {
-      select:'shikimori_id,data,updated_at', shikimori_id:'eq.'+rawId,limit:1
-    });
+    const lookup = {shikimori_id:'eq.'+rawId,limit:1};
+    const autoplay = req.query?.autoplay === '1';
+    if (req.method === 'HEAD') {
+      // Related titles only need an existence check. Require a JSON object
+      // without returning the episode sources of every linked title.
+      const [match] = await read('anime_catalog', {...lookup,select:'shikimori_id',data:'cs.{}'});
+      if (!match) return notFound(req,res);
+      if (autoplay) res.setHeader('X-Robots-Tag','noindex, follow');
+      return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8','');
+    }
+    const rows = await read('anime_catalog', {...lookup,select:autoplay ? 'data,updated_at' : 'data'});
     const row = rows[0];
     if (!row || !row.data || typeof row.data !== 'object') {
       return notFound(req,res);
@@ -118,9 +126,9 @@ module.exports = async function animePage(req,res) {
     const animePath = '/anime/' + rawId;
     const animeUrl = CANONICAL + animePath;
     const watchUrl = animePath + '#player';
-    if (req.query?.autoplay === '1') {
+    if (autoplay) {
       res.setHeader('X-Robots-Tag','noindex, follow');
-      return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':watchEntry({...row,shikimori_id:rawId},title,metaDescription,animeUrl));
+      return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',watchEntry({...row,shikimori_id:rawId},title,metaDescription,animeUrl));
     }
     const format = player.titleTypeLabel(data);
     const movie = format === 'Фильм';
@@ -253,7 +261,7 @@ module.exports = async function animePage(req,res) {
 <script defer src="/player-core.js?v=20261214-mono"></script>
 <script defer src="/komi-comments.js?v=20261209-profile-display-avatar"></script>
 <script defer src="/komi-title-status.js?v=20261207-title-comments-auth"></script>
-<script defer src="/anime-details.js?v=20261208-title-recommendations"></script>
+<script defer src="/anime-details.js?v=20261217-title-probes"></script>
 <script defer src="/komi-mobile-motion.js?v=20261205-mobile"></script>
 <script type="application/ld+json">${jsonLd}</script>
 <style>*,*:before,*:after{box-sizing:border-box}body{margin:0;background:var(--komi-bg);color:var(--komi-ink);font:16px/1.6 system-ui,sans-serif}a{color:inherit}header{padding:22px max(24px,5vw);border-bottom:1px solid var(--komi-divider)}header a{text-decoration:none;font-weight:800;font-size:20px}main{max-width:1080px;margin:52px auto;padding:0 24px;display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:38px}img{display:block;width:100%;border-radius:18px;background:var(--komi-card);border:1px solid var(--komi-divider)}h1{font-size:clamp(28px,4vw,48px);line-height:1.2;margin:0 0 18px}p{color:var(--komi-muted)}small{color:var(--komi-muted)}.actions{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0}.action{display:inline-flex;padding:13px 22px;border:1px solid var(--komi-line);border-radius:12px;text-decoration:none;font-weight:700;background:var(--komi-card)}.primary{background:var(--komi-accent);color:var(--komi-accent-ink)}@media(max-width:650px){header{padding:14px 16px}main{grid-template-columns:1fr;margin:16px auto;padding:0 16px;gap:14px}main>div{display:flex;justify-content:center}img{width:auto;height:clamp(155px,32vh,220px);max-width:100%;object-fit:contain}h1{font-size:clamp(23px,7vw,31px);margin-bottom:6px}.actions{margin:12px 0;gap:8px}.action{padding:11px 14px}.actions .primary{width:100%;justify-content:center}}</style>
@@ -298,7 +306,7 @@ ${playableLinks ? '<section aria-labelledby="komiSeoEpisodes"><h2 id="komiSeoEpi
   (playable.length>24 ? '<a href="'+watchUrl+'">Все серии</a>' : '')+'</section>' : ''}
 <p id="komiSeoWatchNotice" role="status" aria-live="polite"></p>
 </article><section id="komiSeoRecommendations" aria-labelledby="komiSeoRecommendationsTitle"><h2 id="komiSeoRecommendationsTitle">Похожие аниме</h2><p class="komi-seo-recommendation-source">Рекомендации AniList</p><div class="komi-seo-recommendation-grid" aria-busy="true">${'<span class="komi-seo-recommendation-skeleton" aria-hidden="true"></span>'.repeat(6)}</div><p role="status" aria-live="polite"></p><noscript><p><a href="/catalog">Посмотреть каталог аниме</a></p></noscript></section><div id="komiTitleComments"></div></main><footer class="page-footer" aria-label="О KomiAnime"><nav class="title-breadcrumbs" aria-label="Путь к странице">${breadcrumbLinks}</nav><a href="/about">О проекте</a><a href="/contacts">Контакты</a></footer></body></html>`;
-    return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',req.method==='HEAD'?'':page);
+    return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8',page);
   } catch(e) {
     console.error('SEO anime page:',e.message);
     res.setHeader('X-Robots-Tag','noindex');

@@ -53,13 +53,16 @@ test('standalone title keeps original art, neutral franchise and shared list con
   for(const width of [320,375,390,768,1440]){
    const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});
    page.setDefaultTimeout(7000);
+   let sharedTitleProbes=0;
    await page.route('**/*',route=>{
     const url=new URL(route.request().url());
+    if(url.pathname==='/anime/101' && route.request().method()==='HEAD')sharedTitleProbes++;
     if(url.hostname==='cdn.jsdelivr.net'&&url.pathname.includes('supabase-js'))return route.fulfill({contentType:'application/javascript',body:accountFixture});
     if(url.hostname==='graphql.anilist.co'){
      const node=(id,format,title,year)=>({id,idMal:id,type:'ANIME',format,seasonYear:year,status:'FINISHED',title:{romaji:title}});
      return route.fulfill({json:{data:{Media:{id:Number(id),relations:{edges:[
       {relationType:'PREQUEL',node:node(81,'TV','Приквел теста',2022)},
+      {relationType:'SEQUEL',node:node(101,'TV','Рекомендация 1',2026)},
       {relationType:'SEQUEL',node:node(82,'OVA','OVA теста',2027)},
       {relationType:'SUMMARY',node:node(83,'MOVIE','Фильм теста',2027)},
       {relationType:'OTHER',node:node(84,'TV','Посторонняя часть',2027)}
@@ -138,6 +141,8 @@ test('standalone title keeps original art, neutral franchise and shared list con
    await page.locator('.komi-seo-recommendation').first().waitFor();
    assert.equal(await page.locator('.komi-seo-recommendation').count(),6);
    assert.equal(await page.locator('.komi-seo-recommendation').first().getAttribute('href'),'/anime/101');
+   assert.equal(await page.locator('#komiSeoRelations a[href="/anime/101"]').count(),1);
+   assert.equal(sharedTitleProbes,1,'Related and recommended links share the same HEAD probe');
    assert.equal(await page.locator('.komi-seo-recommendation small').first().textContent(),'2026 · Сериал · Вышло');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const comments=page.locator('#komiTitleComments');
