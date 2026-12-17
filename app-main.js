@@ -5725,8 +5725,53 @@ async function komiLoadCatalogPages() {
         }
         window.komiRouteWatchPartyLobby = komiRouteWatchPartyLobby;
 
+        function komiShowAuthUnavailable() {
+            const button = document.querySelector('#authModal [data-komi-click="auth-google"]');
+            if (!button) return;
+            let note = document.getElementById('komiAuthUnavailable');
+            if (!note) {
+                note = document.createElement('p');
+                note.id = 'komiAuthUnavailable';
+                note.className = 'komi-auth-hint';
+                note.setAttribute('role', 'alert');
+                button.before(note);
+            }
+            const link = document.createElement('a');
+            link.href = '/catalog-reserve/';
+            link.textContent = 'Открыть резервный каталог';
+            note.hidden = false;
+            note.replaceChildren('Вход и регистрация временно недоступны. Сбрасывать пароль не нужно. ', link);
+        }
+
+        function komiAuthQuotaError(error) {
+            return Number(error?.status) === 402 || error?.code === 'exceed_egress_quota' ||
+                /\bexceed(?:ed)?_egress_quota\b/i.test(String(error?.message || ''));
+        }
+
+        let komiGoogleAuthChecking = false;
         async function showGoogleAuthInfo() {
             if (!_supabase) { alert('Supabase недоступен. Попробуй позже.'); return; }
+            if (komiGoogleAuthChecking) return;
+            komiGoogleAuthChecking = true;
+            const modal = document.getElementById('authModal');
+            let unavailable = false;
+            try {
+                // OAuth follows a navigation before a quota error can be
+                // surfaced locally. Probe on click only, without a session.
+                const response = await fetch(SUPABASE_URL + '/auth/v1/settings', {
+                    headers: { apikey: SUPABASE_ANON_KEY },
+                    credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(2500)
+                });
+                unavailable = response.status === 402;
+            } catch {
+                // An inconclusive probe must not disable the existing login.
+            } finally {
+                komiGoogleAuthChecking = false;
+            }
+            if (modal && !modal.classList.contains('active')) return;
+            if (unavailable) { komiShowAuthUnavailable(); return; }
+            const note = document.getElementById('komiAuthUnavailable');
+            if (note) note.hidden = true;
             komiClearGoogleAudio();
             const host = window.location?.origin;
             const registering = document.getElementById('tabRegisterBtn')?.classList?.contains('active');
@@ -5747,6 +5792,7 @@ async function komiLoadCatalogPages() {
             } catch (error) {
                 komiClearGoogleAudio();
                 komiClearPartyLobbyOAuth();
+                if (komiAuthQuotaError(error)) { komiShowAuthUnavailable(); return; }
                 console.error('Google OAuth:', error);
                 alert('Не удалось открыть Google: ' + (error.message || 'проверь настройки Google OAuth в Supabase'));
             }
@@ -6001,6 +6047,7 @@ async function komiLoadCatalogPages() {
             } catch(error) { alert(error?.message || 'Не удалось выполнить вход.'); return; }
             if (attempt.skipped) return;
             const { error } = attempt.value;
+            if (komiAuthQuotaError(error)) { komiShowAuthUnavailable(); return; }
             if (error) { alert("Не удалось войти: " + error.message); return; }
             await queueKomiSessionRestore();
         }
@@ -6029,6 +6076,7 @@ async function komiLoadCatalogPages() {
             } catch(error) { alert(error?.message || 'Не удалось выполнить регистрацию.'); return; }
             if (attempt.skipped) return;
             const { data: signupData, error: signupError } = attempt.value;
+            if (komiAuthQuotaError(signupError)) { komiShowAuthUnavailable(); return; }
             if (signupError) { alert('Не удалось зарегистрироваться: ' + signupError.message); return; }
             if (!signupData.session) {
                 closeAuthModal();
