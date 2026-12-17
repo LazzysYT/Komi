@@ -58,6 +58,12 @@ try {
     const source=fs.readFileSync(path.join(root,file+'.html'),'utf8');
     fs.writeFileSync(path.join(root,'uk-'+file+'.html'),await ukrainianPage(source));
   }
+  // Also protect static entry points on hosts that serve files before middleware.
+  if(process.env.VITE_SUPABASE_READONLY_OFF==='true'){
+    const shell=fs.readFileSync(path.join(root,'catalog-reserve/index.html'));
+    for(const name of ['index','uk-index','premium','uk-premium','admin-security'])
+      fs.writeFileSync(path.join(root,name+'.html'),shell);
+  }
 } finally {
   for(const {output} of pending)fs.rmSync(output,{force:true});
 }

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,follow">
 <meta name="description" content="Резервный каталог KomiAnime. Поиск по сохранённым карточкам аниме.">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src https://shikimori.one https://*.shikimori.one https://shikimori.io https://*.shikimori.io https://shikimori.me https://*.shikimori.me; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src https://shikimori.one https://*.shikimori.one https://shikimori.io https://*.shikimori.io https://shikimori.me https://*.shikimori.me; base-uri 'none'; form-action 'none'; connect-src 'none'; frame-src https://kodikdb.com https://kodikplayer.com">
 <title>Резервный каталог · KomiAnime</title>
 <style>
 :root{color-scheme:dark;--bg:#09090d;--card:#111116;--hover:#191920;--text:#f6f6f8;--muted:#b6b6c2;--line:rgba(255,255,255,.12);font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
@@ -21,14 +21,19 @@ a{color:inherit}button,input,select{font:inherit}a:focus-visible,button:focus-vi
 dialog{width:min(100% - 30px,480px);max-height:calc(100% - 30px);padding:23px;color:var(--text);background:#15151b;border:1px solid #3e3e4a;border-radius:18px}dialog::backdrop{background:#000b}dialog h2{line-height:1.15;margin:0 0 6px;overflow-wrap:anywhere}dialog p{color:var(--muted);margin:0 0 14px;overflow-wrap:anywhere}dialog .action{min-width:100px}.detail-meta{margin-block:16px!important}.detail-text{border-top:1px solid var(--line);padding-top:14px}.hide,[hidden]{display:none!important}.footer{border-top:1px solid var(--line);padding:15px 0 25px;color:var(--muted);font-size:.78rem}
 @media(max-width:620px){.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.cards{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}}
 @media(max-width:360px){.wrap{width:calc(100% - 24px)}.card-text{padding:8px}.pagination{gap:6px}.page{min-width:65px}.action{padding-inline:7px}}
+.services{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.services a{display:inline-flex;align-items:center;text-decoration:none}
+#player{width:100%;aspect-ratio:16/9;border:0;margin-top:16px;background:var(--bg)}
+.intro h1{overflow-wrap:anywhere}
+.intro .action{margin-top:16px}
 </style>
-<script defer src="./catalog-data.js"></script>
-<script defer src="./app.js"></script>
+<script defer src="/catalog-reserve/catalog-data.js"></script>
+<script defer src="/catalog-reserve/app.js"></script>
 </head>
 <body>
 <header class="header"><div class="wrap">
-  <a class="brand" href="https://komianime.online/"><span class="brand-mark" aria-hidden="true">K</span>KomiAnime</a>
-  <a class="home-link" href="https://komianime.online/">На главную</a>
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">K</span>KomiAnime</a>
+  <a class="home-link" href="/">На главную</a>
 </div></header>
 <main class="wrap">
   <section class="intro" aria-labelledby="heading">
