@@ -153,10 +153,10 @@ body #komiHeaderAniCoin svg { width: 15px; height: 15px; flex: 0 0 15px; }
 }
 @media (prefers-reduced-motion:no-preference) {
   #komiMasthead :is(.komi-journey-nav,.komi-bottom-nav)[data-fluid]::after {
-    transition: transform .36s var(--fluid-ease), width .36s var(--fluid-ease);
+    transition: transform var(--komi-slide) var(--fluid-ease), width var(--komi-slide) var(--fluid-ease);
   }
   #komiMasthead :is(.komi-journey-nav,.komi-bottom-nav) > :is(a,button) > span {
-    transition: transform .28s cubic-bezier(.32,.72,0,1);
+    transition: transform var(--komi-hover-time) cubic-bezier(.32,.72,0,1);
   }
 }
 @media (forced-colors:active) {

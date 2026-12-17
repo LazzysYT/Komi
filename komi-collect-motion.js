@@ -4,7 +4,7 @@
     const pointer = root.matchMedia('(hover: hover) and (pointer: fine)');
     const balances = new Map();
     const walletMotion = new WeakMap();
-    const number = new Intl.NumberFormat('ru-RU');
+    let number;
     let surface, bounds, frame, x, y;
 
     function clear() {
@@ -57,7 +57,7 @@
         if(!node)return;
         const numeric=Number(value);
         const valid=!!owner&&value!=null&&Number.isSafeInteger(numeric)&&numeric>=0;
-        const next=valid?number.format(numeric):'—';
+        const next=valid?(number ??= new Intl.NumberFormat('ru-RU')).format(numeric):'—';
         const previous=balances.get(slot);
         const priorAnimation=walletMotion.get(node);
         const canAnimate=!reduce.matches&&!root.KomiMobileMotion?.limited();

@@ -1555,14 +1555,14 @@ body > header {
 
 /* Komi partners page */
 .komi-partners-page{display:flex;flex-direction:column;gap:24px;max-width:1150px;width:100%;margin:0 auto}
-.komi-partners-hero{padding:clamp(26px,5vw,58px);border:1px solid var(--komi-divider);border-radius:28px;background:radial-gradient(circle at 100% 0%,var(--komi-panel),transparent 42%),var(--komi-card)}
+.komi-partners-hero{padding:clamp(22px,4vw,48px);border:1px solid var(--komi-divider);border-radius:var(--komi-radius-dialog);background:var(--komi-card)}
 .komi-partners-eyebrow{color:var(--komi-muted);font-size:11px;letter-spacing:2px;font-weight:800}
 .komi-partners-hero h1{font-size:clamp(28px,3.2vw,43px);letter-spacing:-1px;margin:14px 0;color:#fff}
 .komi-partners-hero p{max-width:650px;color:var(--komi-muted);font-size:14px;line-height:1.8}
 .komi-partners-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .komi-partners-panel{min-width:0;padding:27px;border:1px solid var(--komi-divider);background:var(--komi-card);border-radius:22px}
 .komi-partners-symbol{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--komi-line);border-radius:15px;background:var(--komi-panel);color:#fff;font-size:24px;margin-bottom:19px}
-.komi-partners-panel h2{color:#fff;font-size:20px;margin-bottom:10px}
+.komi-partners-panel h2{color:#fff;font:var(--komi-section);margin-bottom:10px}
 .komi-partners-panel p{color:var(--komi-muted);line-height:1.75;font-size:13px}
 .komi-partners-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:21px}
 .komi-partners-actions a{text-decoration:none;padding:12px 17px;border:1px solid var(--komi-line);border-radius:13px;background:var(--komi-panel);color:#f4f4f4;font-weight:700;font-size:12px}

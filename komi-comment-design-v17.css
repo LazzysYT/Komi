@@ -2,9 +2,9 @@
 .komi-written-comment,
 #watchModal #komiAnimeComments .komi-comment.komi-written-comment,
 #watchModal #watchModalContent .komi-cinema-v7 #komiAnimeComments .komi-comment.komi-written-comment:not(.komi-comment-promoted):not([class*="komi-store-"]){
- --kc-paper:#141416;--kc-heading:#1b1b1e;--kc-rim:#3d3d43;--kc-mark:#85858e;--kc-rule:#ffffff14;
+ --kc-paper:var(--komi-card);--kc-heading:var(--komi-hover);--kc-rim:var(--komi-divider);--kc-mark:#85858e;--kc-rule:#ffffff14;
  position:relative;isolation:isolate;display:block;min-width:0;text-align:left;
- border:1px solid var(--kc-rim)!important;border-radius:9px!important;
+ border:1px solid var(--kc-rim)!important;border-radius:var(--komi-radius-card)!important;
  background:var(--kc-paper)!important;box-shadow:none!important;color:#eee;
  padding:0!important;overflow:hidden;min-height:0
 }
@@ -187,12 +187,12 @@ button.komi-comment-v17-chip:disabled{opacity:.65;cursor:wait}
 }
 #watchModal #watchModalContent #komiAnimeComments.komi-comments .komi-comments-input {
  grid-column:1!important;box-sizing:border-box;min-height:44px!important;height:44px!important;
- max-height:168px;field-sizing:fixed;overflow:auto;
+ max-height:168px;field-sizing:fixed;overflow:auto;transition:height var(--komi-hover-time) var(--komi-ease);
  border:1px solid var(--discussion-border)!important;border-radius:12px!important;
  background:#0d0d10!important;padding:11px 13px!important;line-height:20px!important;
 }
 #watchModal #watchModalContent #komiAnimeComments.komi-comments .komi-comments-form:focus-within .komi-comments-input {
- height:96px!important;
+ height:96px!important;border-color:var(--komi-ink)!important;
 }
 #watchModal #watchModalContent #komiAnimeComments.komi-comments .komi-comments-form .komi-comments-actions {
  grid-column:1!important;justify-content:flex-end!important;

@@ -33,7 +33,7 @@ const micro='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><
    await page.addScriptTag({content:read('home-discovery.js')});
    await page.addScriptTag({content:'let currentSlideIndex=0,slideInterval=null,komiHomeCatalogReady=true;window.KomiHeroArt={isPaused:()=>true};'+runtime});
    await page.evaluate(({ids,names})=>{
-     const animeList=ids.map((id,i)=>({id,title:names[i],episodeCount:5,shikiRating:8,poster:'https://hero.test/old.jpg'}));
+     const animeList=ids.map((id,i)=>({id,title:names[i],syncStatus:'synced',episodeCount:5,shikiRating:8,poster:'https://hero.test/old.jpg'}));
      document.querySelector('#mainContainer').innerHTML=KomiHomeDiscovery.render({animeList,currentSlideIndex:0,renderCard:()=>'',year:()=>2026,describe:()=>'',artwork:a=>a.poster});
      document.addEventListener('click',e=>{const t=e.target.closest('.hero-dot');if(t)setSlide([...t.parentElement.children].indexOf(t));});
    },{ids,names});

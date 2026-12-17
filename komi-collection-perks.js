@@ -2,7 +2,7 @@
 'use strict';
 const revision='20261129-shop-journal-routes';
 const pageSize=25;
-const date=new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'});
+let historyDate;
 const kinds={credit:'Начисление',spend:'Списание',purchase:'Покупка',gift_sent:'Подарок отправлен',gift_received:'Подарок получен',trade:'Обмен'};
 const sources={watch:'Просмотр',premium_welcome:'Активация Premium',daily_quest:'Ежедневное задание',
  referral_reward:'Приглашение друга',promo_anicoin_code:'Промокод AniCoin',shop_retirement_refund:'Возврат за косметику',
@@ -107,7 +107,10 @@ async function loadHistory(s,more=false){
  }
 }
 function timeLabel(when){
- const stamp=new Date(when);return Number.isNaN(stamp.getTime())?'':date.format(stamp);
+ const stamp=new Date(when);
+ if(Number.isNaN(stamp.getTime()))return '';
+ historyDate ??= new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'});
+ return historyDate.format(stamp);
 }
 function drawHistory(body,s){
  if(!s.owner){body.append(button('Войти',()=>login('Войди, чтобы посмотреть историю AniCoin.')));return;}

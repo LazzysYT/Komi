@@ -17,11 +17,18 @@ body.komi-journey-detail main .komi-journey-detail-art img {
 }
 body.komi-journey-detail article h1 { color: var(--komi-ink); font-size: clamp(24px, 3.5vw, 48px); line-height: 1.14; text-wrap: balance; overflow-wrap: anywhere; }
 body.komi-journey-detail .komi-title-metadata li {
-  color: rgb(250 250 250 / .60);
-  font: 500 .75rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
+  color: var(--komi-muted);
+  font: 550 .8125rem/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;
   font-variant-numeric: tabular-nums;
 }
-body.komi-journey-detail .actions .action { color: #fafafa; background: #111116; }
+body.komi-journey-detail .actions .action {
+  color: var(--komi-ink);
+  background: var(--komi-card);
+  border-radius: var(--komi-radius-pill);
+  min-height: var(--komi-hit);
+  transition: background-color var(--komi-hover-time), scale var(--komi-press);
+}
+body.komi-journey-detail .actions .action:active { scale: .97; }
 body.komi-journey-detail .actions .primary { color: #09090d; background: #f4f4f6; }
 body.komi-journey-detail .komi-title-status {
   isolation: auto; overflow: visible; padding: 0; border: 0; outline: none;

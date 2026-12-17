@@ -45,7 +45,7 @@ try {
   fs.writeFileSync(overrideOutput,overrides.css);
   const marker='<meta name="komi-turnstile-sitekey" content="">';
   if(overrides.html.split(marker).length!==2)throw Error('Missing or duplicate Turnstile configuration');
-  const feedEnabled=process.env.KOMI_HOME_FEED_ENABLED==='1';
+  const feedEnabled=require('../api/_home-feed-enabled')();
   const builtHtml=overrides.html.replace(marker,'<meta name="komi-turnstile-sitekey" content="'+publicSiteKey+'">');
   fs.writeFileSync(builtIndex,feedEnabled
     ? builtHtml.replace('</head>','<meta name="komi-bounded-home-feed" content="1"></head>')

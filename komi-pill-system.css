@@ -1,6 +1,4 @@
-/* KomiAnime · Pill & recessed-segment design system (2026-11-22)
- * Additive visual layer. Do not replace existing actions, ids or form state.
- */
+/* Shared segmented controls. */
 :root {
   --komi-pill-base: var(--komi-bg);
   --komi-pill-matte: var(--komi-card);
@@ -17,10 +15,10 @@
 :where(body:has(#store-filters)) :is(#store-filters,.store-filters,.studio-tabs)::-webkit-scrollbar{display:none}
 .komi-media-hub :is(.komi-catalog-category-pills button,.sv3-category-tabs button,.komi-catalog-chips button,.komi-friends-tabs button,.profile-section-tabs button,.profile-nav-tabs button,.profile-tabs button,.premium-tabs button,.komi-catalog-genre-tag),
 :where(body:has(#store-filters)) :is(#store-filters button,.store-filters button,.studio-tabs button){
-  appearance:none;flex:0 0 auto;white-space:nowrap;border-radius:999px!important;min-height:44px;padding:13px 26px!important;
+  appearance:none;flex:0 0 auto;white-space:nowrap;border-radius:999px!important;min-height:44px;padding:10px 16px!important;
   border:1px solid rgba(255,255,255,.07)!important;background:var(--komi-card)!important;color:var(--komi-muted)!important;
-  box-shadow:none!important;font-family:Manrope,Inter,sans-serif!important;font-size:13px!important;font-weight:600!important;
-  line-height:1.2!important;letter-spacing:-.01em;cursor:pointer;transition:background .18s,color .18s,transform .12s,box-shadow .18s;
+  box-shadow:none!important;font:var(--komi-label)!important;
+  line-height:1.2!important;letter-spacing:-.01em;cursor:pointer;transition:background-color var(--komi-hover-time),color var(--komi-hover-time),scale var(--komi-press);
 }
 .komi-media-hub :is(.komi-catalog-category-pills button,.sv3-category-tabs button,.komi-catalog-chips button,.komi-friends-tabs button,.profile-section-tabs button,.profile-nav-tabs button,.profile-tabs button,.premium-tabs button,.komi-catalog-genre-tag):is(.active,.is-active,[aria-pressed="true"],[aria-selected="true"]),
 :where(body:has(#store-filters)) :is(#store-filters button,.store-filters button,.studio-tabs button):is(.active,.is-active,[aria-pressed="true"],[aria-selected="true"]){

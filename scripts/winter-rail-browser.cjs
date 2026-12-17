@@ -29,7 +29,7 @@ function routeOffline(route) {
         reducedMotion: width === 320 ? 'reduce' : 'no-preference'
       });
       await page.route('**/*', routeOffline);
-      await page.addInitScript(() => { Date.now = () => Date.parse('2026-12-15T12:00:00Z'); });
+      await page.addInitScript(() => { Date.now = () => Date.parse('2026-12-15T12:00:00Z'); localStorage.setItem('komi-winter-snow','on'); });
       await page.goto(base, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('html.komi-winter', { state: 'attached' });
       await page.waitForFunction(() => document.querySelector('link[href^="/komi-genre-moods.css?"]')?.sheet);
@@ -73,28 +73,12 @@ function routeOffline(route) {
       await page.locator('details:has(.komi-winter-toggle):not([open]) > summary').click();
       const snowToggle = page.getByRole('button', {name:'Снегопад'});
       const flakes = snow.locator('.komi-winter-flake');
-      if (width === 320) {
-        assert.equal(await snowToggle.count(),0);
-        assert.equal(await flakes.count(),0);
-      } else {
-        assert.equal(await snowToggle.getAttribute('aria-pressed'),'false');
-        assert.equal(await flakes.count(),0);
-        await snowToggle.click();
-        assert.equal(await snowToggle.getAttribute('aria-pressed'),'true');
-        assert.equal(await flakes.count(),width<768?6:12);
-        const styles = await flakes.evaluateAll(elements=>elements.map(el=>{
-          const css=getComputedStyle(el);
-          return {color:css.backgroundColor,opacity:Number(css.opacity),size:parseFloat(css.width)};
-        }));
-        assert.ok(styles.every(({color,opacity,size})=>color==='rgb(228, 228, 231)'&&opacity>=.15&&opacity<=.25&&size>0&&size<=2.5));
-        assert.equal(await snow.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-        if (width === 390 || width === 1440) {
-          await snowToggle.click();
-          assert.equal(await snowToggle.getAttribute('aria-pressed'),'false');
-          assert.equal(await flakes.count(),0);
-          assert.equal(await page.evaluate(()=>localStorage.getItem('komi-winter-snow')),'off');
-        }
-      }
+      // Seasonal picks remain available even though the visual effect is retired.
+      assert.equal(await snowToggle.count(),0,'No snowfall action in the accessible settings');
+      assert.equal(await snow.count(),0,'A legacy opt-in must not mount the snow layer');
+      assert.equal(await page.locator('.komi-winter-flake').count(),0);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('komi-winter-snow')),'on',
+        'Retiring the effect must not rewrite a stored preference');
       await page.keyboard.press('Escape');
       await friendsButton.click();
       const drawer = page.locator('#komiFriendsDrawer');
@@ -168,8 +152,8 @@ function routeOffline(route) {
         await page.goto(base, { waitUntil: 'domcontentloaded' });
         await page.locator('html.komi-winter').waitFor({state:'attached'});
       }
-      if ([320,390,1440].includes(width)) assert.equal(await flakes.count(),0,'Reduced motion and saved off preference survive reload');
-      console.log(`Winter collection and monochrome snow verified at ${width}px`);
+      assert.equal(await page.locator('.komi-winter-snow,.komi-winter-flake').count(),0,'No snowfall after reload');
+      console.log(`Winter collection without snowfall verified at ${width}px`);
       await page.close();
     }
     const expired = await browser.newPage();

@@ -452,7 +452,14 @@ let komiStartCatalogFromHomeFeed = null;
 let komiHomeFeed = null;
 let komiHomeFeedMode = false;
 async function loadKomiHomeFeed(signal) {
-    const response = await fetch('/api/home-feed?year='+new Date().getFullYear(),{signal,credentials:'same-origin'});
+    const url = '/api/home-feed?year='+new Date().getFullYear();
+    const options = {signal,credentials:'same-origin'};
+    let response = await fetch(url,options);
+    // A transient 503 should not immediately start a full catalog scan.
+    // Both attempts share the original deadline and search cancellation.
+    if (response.status === 503 && !signal.aborted && !response.headers.has('Retry-After')) {
+        response = await fetch(url,options);
+    }
     if (!response.ok) throw new Error('Home feed unavailable');
     const data = await response.json();
     if (data?.version!==1 || !Number.isFinite(data.issuedAt) ||
@@ -4842,7 +4849,6 @@ async function komiLoadCatalogPages() {
         }
         const komiSearchField = document.getElementById('searchInput');
         const komiSearchClear = document.getElementById('komiSearchClear');
-        const komiSearchClose = document.getElementById('komiSearchClose');
         function syncKomiSearchActions() {
             if (komiSearchClear) komiSearchClear.hidden = !komiSearchField?.value;
         }
@@ -5030,7 +5036,7 @@ async function komiLoadCatalogPages() {
             const input = document.getElementById('searchInput');
             const dropdown = document.getElementById('searchDropdown');
             const inInput = event.target === input;
-            const inActions = event.target === komiSearchClear || event.target === komiSearchClose;
+            const inActions = event.target.closest?.('#komiSearchClear, #komiSearchClose');
             if (!input || !dropdown || (!inInput && !inActions && !dropdown.contains(event.target))) return;
             const expanded = dropdown.classList.contains('active');
             if (event.key === 'Enter' && inInput) {
@@ -8206,7 +8212,20 @@ async function komiLoadCatalogPages() {
             } catch { /* The ordinary catalog scan can recover an unavailable seed. */ }
         }
         komiMaybeOpenSeoAnime();
-        render();
+        // Let the already attached daily Hero paint before hydrating the guest
+        // shell. Feed loading and input listeners below start in this task.
+        const bootHome = currentView === 'home' && !currentUser && !komiHomeHasSavedPreview &&
+            location.pathname === '/' && !location.search && !location.hash &&
+            !Object.keys(komiGuestProgress || {}).length && document.visibilityState === 'visible' &&
+            document.querySelector('meta[name="komi-bounded-home-feed"][content="1"]') &&
+            document.querySelector('#mainContainer > .komi-home-discovery[data-komi-boot-preview]');
+        if (bootHome) {
+            requestAnimationFrame(() => setTimeout(() => {
+                // A fast feed, navigation or user input may have taken over.
+                if (currentView === 'home' && bootHome.isConnected &&
+                    bootHome.hasAttribute('data-komi-boot-preview')) render();
+            }, 0));
+        } else render();
         // Public preview is interactive immediately; give the visible hero a
         // short head start before downloading the full catalog. User input,
         // catalog routes and deep links bypass the wait.

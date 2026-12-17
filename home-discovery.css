@@ -678,8 +678,8 @@ body > header > .header-inner{
   background: transparent !important;
   border-bottom: 1px solid var(--komi-divider) !important;
 }
-.komi-schedule h1 { margin: 0; font: 800 clamp(30px, 5vw, 52px)/1.06 Inter, sans-serif; }
-.komi-schedule h2 { margin: 0 0 14px; font: 700 19px/1.3 Inter, sans-serif; }
+.komi-schedule h1 { margin: 0; font: 750 clamp(26px, 4vw, 42px)/1.12 var(--komi-font); letter-spacing:-.035em; }
+.komi-schedule h2 { margin: 0 0 var(--komi-gap); font: var(--komi-section); }
 .komi-schedule-header p, .komi-schedule-status { margin: 10px 0 0; color: var(--komi-muted); font: 400 14px/1.55 Inter, sans-serif; }
 .komi-schedule-columns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 48px); margin-top: 26px; }
 .komi-schedule-days { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }

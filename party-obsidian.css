@@ -2,14 +2,14 @@
 #watchPartyModal.komi-party-room-active {
   --pt-text:var(--komi-ink);
   --pt-muted:var(--komi-muted);
-  --pt-line:rgb(255 255 255 / .15);
-  --party-motion:cubic-bezier(.22,1,.36,1);
+  --pt-line:var(--komi-divider);
+  --party-motion:var(--komi-ease);
 }
 body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalContent {
-  background:#050505 !important;
+  background:var(--komi-bg) !important;
 }
 #watchPartyModal.komi-party-room-active .komi-party-room-header {
-  background:#0d0d0d !important;
+  background:var(--komi-card) !important;
   border-radius:16px;
   min-width:0;
 }
@@ -67,7 +67,7 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
 #watchPartyModal.komi-party-room-active #partyParticipants {
   display:flex;align-items:center;position:relative;
   min-width:0;margin-top:8px;width:fit-content;max-width:100%;
-  padding-inline:5px;background:#0d0d0d;border:1px solid var(--komi-divider);border-radius:10px;
+  padding-inline:5px;background:var(--komi-card);border:1px solid var(--komi-divider);border-radius:var(--komi-radius-control);
 }
 #watchPartyModal #partyParticipants summary {
   display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;
@@ -98,7 +98,7 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
   position:absolute;z-index:5;inset:100% auto auto 0;
   display:grid;gap:3px;min-width:min(190px,100%);max-width:min(290px,100%);max-height:220px;
   overflow:auto;overscroll-behavior:contain;margin:0;padding:7px;
-  list-style:none;background:#161616;color:#fafafa;border:1px solid var(--pt-line);border-radius:10px;
+  list-style:none;background:#161616;color:#fafafa;border:1px solid var(--pt-line);border-radius:var(--komi-radius-control);
   box-shadow:0 10px 25px #0009;
 }
 #watchPartyModal .komi-party-member-list li {
@@ -114,7 +114,7 @@ body.komi-media-hub #watchPartyModal.komi-party-room-active #watchPartyModalCont
 }
 #watchPartyModal.komi-party-room-active #partyCopyInvite {
   background:#fafafa;color:#050505;border-color:#fafafa;
-  transition:background-color .22s var(--party-motion), box-shadow .22s var(--party-motion), transform .22s var(--party-motion);
+  transition:background-color var(--komi-hover-time) var(--party-motion), box-shadow var(--komi-hover-time) var(--party-motion), transform var(--komi-hover-time) var(--party-motion);
 }
 #watchPartyModal.komi-party-room-active #partyCopyInvite:hover {
   background:white;color:#050505;box-shadow:0 0 20px rgb(255 255 255 / .22);

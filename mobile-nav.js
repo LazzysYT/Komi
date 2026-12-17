@@ -8,6 +8,18 @@
   if (/Mac|iPhone|iPad/.test(navigator.platform || '')) document.documentElement.classList.add('komi-mac-shortcut');
   // Keep native links (including modifier clicks) and let the router own selection.
   const bars = [...header.querySelectorAll('.komi-journey-nav,.komi-bottom-nav')];
+  // iOS pans the visual viewport without resizing the layout viewport.
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const updateDock = () => {
+      const editing = document.activeElement?.matches('textarea,input:not([type=checkbox],[type=radio]),[contenteditable=true]');
+      const covered = editing && viewport.scale === 1 && innerHeight - viewport.height > 120;
+      header.toggleAttribute('data-keyboard', Boolean(covered));
+    };
+    viewport.addEventListener('resize', updateDock);
+    document.addEventListener('focusin', updateDock);
+    document.addEventListener('focusout', () => requestAnimationFrame(updateDock));
+  }
   function alignIndicator(bar) {
     const active = bar.querySelector(':scope > :is([aria-current="page"],[aria-pressed="true"])');
     if (!active || !active.offsetWidth) {
@@ -41,6 +53,40 @@
       }
     });
   }
+  // Filter rows can be replaced by the route renderer. Animate only the
+  // new marker, keeping labels and focus targets in their final positions.
+  const groups = ['.komi-home-filter-scroll .komi-home-filter-row', '.komi-catalog-quick-chips',
+    '.kc-tabs', '.komi-comments-thread-switch', '.komi-friends-tabs'];
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('button[aria-pressed]');
+    if (!button || button.disabled || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const selector = groups.find(group => button.parentElement?.matches(group));
+    if (!selector) return;
+    const previous = button.parentElement.querySelector(':scope > [aria-pressed="true"]');
+    if (!previous || previous === button) return;
+    const from = previous.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      const next = document.querySelector(selector + ' > button[aria-pressed="true"]');
+      if (!next || !next.offsetWidth || !next.animate) return;
+      const to = next.getBoundingClientRect();
+      if (Math.abs(to.top - from.top) > 12 || Math.abs(to.left - from.left) < 1) return;
+      const fill = getComputedStyle(next).backgroundColor;
+      if (!window.KeyframeEffect || !('pseudoElement' in KeyframeEffect.prototype)) return;
+      next.style.setProperty('--selection-fill',fill);
+      next.classList.add('komi-moving-selection');
+      const motion = next.animate([
+        {transform:'translateX(' + (from.left-to.left) + 'px) scaleX(' + from.width/to.width + ')'},
+        {transform:'none'}
+      ], {duration: parseFloat(getComputedStyle(next).getPropertyValue('--komi-slide')) || 200,
+        easing:'cubic-bezier(.22,.75,.24,1)', pseudoElement:'::before'});
+      const clear = () => {
+        next.classList.remove('komi-moving-selection');
+        next.style.removeProperty('--selection-fill');
+      };
+      motion.onfinish = motion.oncancel = clear;
+    });
+  }, true);
+
   const flower = document.getElementById('komiFlower');
   function initFlower(nav) {
     const trigger = nav.querySelector('button');
@@ -90,12 +136,20 @@
     };
   }
   const showFlower = flower && initFlower(flower);
+  // ResizeObserver handles initial layout. Coalesce later route changes
+  // without measuring the same selection again during feed hydration.
+  let indicatorFrame = 0;
+  let lastSelection;
   function syncSelectedTabs() {
     const pathView = location.pathname === '/catalog' ? 'catalog' : location.pathname === '/profile' ? 'profile'
       : location.pathname === '/shop' ? 'shop' : location.pathname === '/' && location.hash === '#mine' ? 'mine'
       : location.pathname === '/' ? 'home' : '';
     const view = typeof currentView === 'string' ? currentView : pathView;
     const partyOpen = party?.classList.contains('active') || false;
+    const selection = partyOpen ? 'watch-party' : view;
+    if (selection === lastSelection) return;
+    const initialSelection = lastSelection === undefined;
+    lastSelection = selection;
     routes.forEach(control => {
       const isParty = control.dataset.komiClick === 'watch-party';
       if (isParty) {
@@ -105,7 +159,12 @@
       } else control.removeAttribute('aria-current');
     });
     showFlower?.(view === 'home' && !partyOpen);
-    bars.forEach(alignIndicator);
+    if (!initialSelection && !indicatorFrame) {
+      indicatorFrame = requestAnimationFrame(() => {
+        indicatorFrame = 0;
+        bars.forEach(alignIndicator);
+      });
+    }
   }
   window.KomiMobileNav = {syncSelectedTabs};
   if (party) new MutationObserver(syncSelectedTabs).observe(party,{attributes:true,attributeFilter:['class']});
