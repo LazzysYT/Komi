@@ -3,7 +3,7 @@
 // same shell and links; the normal app enhances it with search and filters.
 const fs = require('node:fs');
 const path = require('node:path');
-const {CANONICAL, html, plainText, read, send} = require('./_seo');
+const {CANONICAL, html, plainText, read, send, sendCatalogUnavailable} = require('./_seo');
 const {homePosterSource, posterApiUrl} = require('../poster-cache-client');
 const {posterEpisodeLabel, titleReleaseYear, titleTypeLabel, catalogFirstScreen, catalogListingWatchable, announcedRelease, episodeInventory, episodeCardLabel} = require('../player-core');
 
@@ -242,8 +242,6 @@ module.exports = async function catalogPage(req, res) {
     return require('./_locale').sendPage(req,res,200,'text/html; charset=utf-8', req.method === 'HEAD' ? '' : page);
   } catch (error) {
     console.error('SEO catalog:', error.message);
-    res.setHeader('X-Robots-Tag', 'noindex');
-    res.setHeader('Retry-After', '120');
-    return send(res, 503, 'text/plain; charset=utf-8', req.method === 'HEAD' ? '' : 'Каталог временно недоступен. Попробуйте обновить страницу позже.');
+    return sendCatalogUnavailable(req, res, 'catalog');
   }
 };
