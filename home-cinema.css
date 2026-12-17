@@ -863,8 +863,9 @@ body.komi-media-hub #mainContainer .komi-home-hero #heroSlider {
   }
 }
 body.komi-media-hub #mainContainer .komi-home-storefront {
+  /* Only settled empty/error states can give up the reserved card height. */
+  & .komi-home-updated .komi-home-release-state[data-komi-recent-settled] { min-height: 0; }
   & .komi-home-updated .komi-home-release-rail.komi-home-release-state {
-    min-height: 0 !important;
     height: auto !important;
     padding-block: 10px;
     display: block;

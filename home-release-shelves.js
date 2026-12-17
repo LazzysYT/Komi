@@ -231,10 +231,11 @@
   }
   function renderRecent(context = {}, entries = selectRecent(context.animeList, context)) {
     if (!entries.length && !context.reserveRecent) return '';
+    const settled = context.recentReady || context.recentFailed ? ' data-komi-recent-settled' : '';
     const status = context.recentFailed ? 'Не удалось обновить список серий.' :
       context.recentReady ? 'Недавно добавленных серий пока нет.' : 'Проверяем новые серии…';
     const rail = entries.length ? recentCards(entries, context) :
-      '<div class="komi-home-release-rail komi-home-release-state" role="status"><p>' + status + '</p></div>';
+      '<div class="komi-home-release-rail komi-home-release-state" role="status"' + settled + '><p>' + status + '</p></div>';
     return '<section class="komi-home-shelf komi-feature-section komi-home-updated" aria-labelledby="komiHomeRecentTitle"' +
       (entries.length ? '' : ' data-komi-fresh-placeholder') + '>' +
       '<div class="komi-home-heading"><div><h2 id="komiHomeRecentTitle">Свежие серии</h2><p class="komi-home-subtitle">Только что вышли у популярных онгоингов</p></div>' +
