@@ -6,6 +6,24 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const {cachedPosterUrl, homePosterSource} = require('../poster-cache-client.js');
 const root = path.join(__dirname, '..');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+// Shared assets must advance together when a shell revision changes.
+function syncAssetVersions(html) {
+  function revision(name) {
+    const tag = '<meta name="komi-' + name + '-revision" content="';
+    const value = html.split(tag)[1]?.split('"')[0];
+    if (!/^\d{8}-[\w-]+$/.test(value || '')) throw Error('Missing revision: ' + name);
+    return value;
+  }
+  const shared = ['ui','profile','wallet','collection'].map(name => revision(name).slice(9)).join('-');
+  const assets = {
+    'app-main.js': revision('app') + '-' + shared,
+    'komi-community.js': revision('ui'),
+    'dynamic-ui-events.js': revision('ui')
+  };
+  return html.replace(/(src="\.\/)(app-main\.js|komi-community\.js|dynamic-ui-events\.js)\?v=[^"]+/g,
+    (_,prefix,file) => prefix + file + '?v=' + assets[file]);
+}
+
 function staticCard(anime, core) {
   const id = String(anime.id ?? '');
   if (!/^[1-9][0-9]{0,14}$/.test(id)) return '';
@@ -68,7 +86,7 @@ function buildHomeShell() {
   const file = path.join(root,'index.html'), html = fs.readFileSync(file,'utf8');
   const marker = /(<template class="komi-boot-real-hero">)[\s\S]*?(<\/template>)/;
   if (!marker.test(html)) throw new Error('Dormant hero template marker missing');
-  let next = html.replace(marker, (_match,start,end)=>start+hero+end);
+  let next = syncAssetVersions(html).replace(marker, (_match,start,end)=>start+hero+end);
   const section = id => markup.match(new RegExp('<section\\b[^>]*\\bid="'+id+'"[^>]*>[\\s\\S]*?<\\/section>'))?.[0] || '';
   const recent = scope.KomiHomeReleases.renderRecent({reserveRecent:true});
   const filters = section('komiHomeFilters');

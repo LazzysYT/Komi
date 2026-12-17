@@ -23,7 +23,7 @@ function routeOffline(route) {
     ...(process.env.KOMI_CHROME ? { executablePath: process.env.KOMI_CHROME } : {})
   });
   try {
-    for (const width of [320, 390, 767, 768, 1274, 1440]) {
+    for (const width of [320, 375, 390, 767, 768, 1274, 1440]) {
       const page = await browser.newPage({
         viewport: { width, height: 830 },
         reducedMotion: width === 320 ? 'reduce' : 'no-preference'
@@ -88,7 +88,7 @@ function routeOffline(route) {
         }));
         assert.ok(styles.every(({color,opacity,size})=>color==='rgb(228, 228, 231)'&&opacity>=.15&&opacity<=.25&&size>0&&size<=2.5));
         assert.equal(await snow.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
-        if (width === 390 || width === 1440) {
+        if (width === 375 || width === 390 || width === 1440) {
           await snowToggle.click();
           assert.equal(await snowToggle.getAttribute('aria-pressed'),'false');
           assert.equal(await flakes.count(),0);
@@ -116,7 +116,7 @@ function routeOffline(route) {
         await page.locator('#komiFriendsDrawer').getByRole('button', { name: 'Закрыть' }).click();
         assert.equal(await drawer.getAttribute('aria-hidden'), 'true');
       }
-      if (width === 320 || width === 390 || width === 1440) {
+      if (width === 320 || width === 375 || width === 390 || width === 1440) {
         const hero = page.locator('.komi-home-hero');
         assert.equal(await hero.locator('.hero-dot').count(), 5);
         assert.equal(await hero.locator('[data-komi-promo],[data-komi-hero-video]').count(),0);
