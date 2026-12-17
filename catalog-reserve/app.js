@@ -1,7 +1,18 @@
 'use strict';
 
-(() => {
+(async () => {
   const byId = (id) => document.getElementById(id);
+  const path = location.pathname.replace(/\/+$/, '');
+  const autonomous = !/^\/catalog-reserve(?:\/index.html)?$/.test(path);
+  if (autonomous && (!path || /index\.html$|^\/anime\//.test(path))) {
+    await new Promise(resolve => {
+      const seed = document.createElement('script');
+      seed.onload = seed.onerror = resolve;
+      seed.src = '/komi-home-seed.js';
+      document.head.append(seed);
+    });
+  }
+  const featured = new Map((window.KomiHomeSeed || []).map(a => [a.shikimoriId,a]));
   const control = {
     query: byId('query'), kind: byId('kind'), year: byId('year'),
     summary: byId('summary'), cards: byId('cards'), page: byId('page'),
@@ -52,7 +63,7 @@
     const kind = types.get(text(kindValue, 40).toLowerCase()) || '';
     const rating = Number(ratingValue);
     const score = Number.isFinite(rating) && rating > 0 && rating <= 10 ? rating : null;
-    rows.push({ id:n, title, original, year, kind, score, image:poster(posterValue),
+    rows.push({ id:n, title, original, year, kind, score, image:poster(posterValue) || poster(featured.get(n)?.poster),
       search:normalize(title + ' ' + original) });
   }
   if (!rows.length) {
@@ -116,7 +127,10 @@
     const body = block('span','card-text');
     body.append(block('span','card-name',row.title),block('span','card-meta',meta(row)));
     button.append(cover,body);
-    button.addEventListener('click',()=>showDetail(row,button));
+    button.addEventListener('click',()=>{
+      if (autonomous) location.assign('/anime/' + row.id);
+      else showDetail(row,button);
+    });
     item.append(button);
     return item;
   }
@@ -144,5 +158,67 @@
   control.year.addEventListener('change',filter);
   control.prev.addEventListener('click',() => { if (page) { page--; render(); control.summary.focus(); } });
   control.next.addEventListener('click',() => { if ((page + 1) * size < selected.length) { page++; render(); control.summary.focus(); } });
-  render();
+  function configurePage() {
+    const params = new URLSearchParams(location.search);
+    const heading = byId('heading');
+    const intro = document.querySelector('.intro');
+    const lead = intro.querySelector('.lead');
+    const notice = document.querySelector('.notice');
+    const nav = block('nav','services');
+    nav.setAttribute('aria-label','Разделы сайта');
+    for (const [url, label] of [['/catalog','Каталог'],['/login','Вход'],['/watch-party','Watch Party'],['/shop','AniCoin']]) {
+      const link = block('a','action',label);
+      link.href = url;
+      nav.append(link);
+    }
+    notice.after(nav);
+    notice.replaceChildren(block('strong','','Технические работы до 3 января'),
+      block('span','','Вход, друзья, Watch Party и AniCoin временно недоступны. Прогресс не синхронизируется.'));
+    const id = path.match(/^\/anime\/([^/]+)$/)?.[1] || params.get('anime');
+    const services = ['party','watch-party','login','auth','profile','shop','code','anicoin','friends'];
+    const maintenance = (!['','/index.html','/uk-index.html','/catalog','/search'].includes(path) &&
+      !path.startsWith('/anime/')) || services.includes(location.hash.slice(1).toLowerCase()) ||
+      services.some(key => params.has(key));
+    control.query.value = (params.get('q') || params.get('search') || '').slice(0,120);
+    if (maintenance) {
+      heading.textContent = 'Технические работы до 3 января';
+      lead.textContent = notice.lastChild.textContent + ' Пока можно искать аниме в сохранённом каталоге.';
+      notice.remove();
+    } else if (id) {
+      const row = rows.find(item => String(item.id) === id);
+      heading.textContent = row?.title || 'Тайтла нет в сохранённой копии';
+      lead.textContent = row ? [row.original,meta(row)].filter(Boolean).join(' · ') : 'Попробуй поиск по названию ниже.';
+      // Match the local ID to the provider's own poster path. Never send
+      // arbitrary route parameters, session data or progress to an embed.
+      const match = row?.image && new URL(row.image).pathname.match(/^\/(?:uploads\/poster\/animes\/|system\/animes\/original\/)(\d+)(?:\/|\.)/);
+      if (row && (featured.has(row.id) || (match && match[1] === id))) {
+        const play = block('button','action','Открыть плеер Kodik');
+        intro.append(play,block('p','lead','Доступность зависит от Kodik. Если видео не открылось, ниже есть резервный каталог.'));
+        play.onclick = () => {
+          const frame = block('iframe');
+          frame.id = 'player';
+          frame.title = 'Kodik · ' + row.title;
+          frame.allowFullscreen = true;
+          frame.referrerPolicy = 'no-referrer';
+          frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+          frame.src = 'https://kodikdb.com/find-player?shikimoriID=' + row.id;
+          play.replaceWith(frame);
+        };
+      } else if (row) {
+        intro.append(block('p','lead','Нет проверенной ссылки на видео. Ниже доступен резервный каталог.'));
+      }
+      nav.firstChild.href = '/catalog-reserve/';
+      nav.firstChild.textContent = 'Резервный каталог';
+    } else if (path === '/search') {
+      heading.textContent = 'Поиск по каталогу';
+    } else if (featured.size && path !== '/catalog' && location.hash !== '#catalog' && !control.query.value) {
+      heading.textContent = 'Аниме из подборки Komi';
+      lead.textContent = 'Сначала подборка главной, затем весь каталог. Поиск работает по всем карточкам.';
+      const rank = new Map([...featured.keys()].map((id,i) => [id,i]));
+      rows.sort((a,b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+    }
+    document.title = heading.textContent + ' · KomiAnime';
+  }
+  if (autonomous) configurePage();
+  filter();
 })();
