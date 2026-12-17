@@ -33,8 +33,18 @@ function mountKomiSeoRelations(id, disclosure) {
     const releaseStatuses = {FINISHED:'Вышло',RELEASING:'Выходит',NOT_YET_RELEASED:'Анонс',CANCELLED:'Отменено',HIATUS:'Приостановлено'};
     const current = list.querySelector('[data-komi-current-relation]');
     let pending = false, loaded = false;
+    // Both panels can reference the same title. Share the pending lookup and
+    // its result only for the lifetime of this page, never across visitors.
+    const probes = new Map();
+    function localTitleExists(path) {
+        if (!probes.has(path)) {
+            probes.set(path, fetch(path,{method:'HEAD',signal:AbortSignal.timeout(2500)})
+                .then(response => response.ok, () => false));
+        }
+        return probes.get(path);
+    }
     const recommendationSection = document.getElementById('komiSeoRecommendations');
-    if (recommendationSection) mountKomiSeoRecommendations(id,recommendationSection);
+    if (recommendationSection) mountKomiSeoRecommendations(id,recommendationSection,localTitleExists);
     async function loadRelations() {
         if (!disclosure.open || pending || loaded) return;
         pending = true;
@@ -55,10 +65,7 @@ function mountKomiSeoRelations(id, disclosure) {
                 let href = 'https://anilist.co/anime/' + node.id;
                 if (Number.isSafeInteger(localId) && localId > 0) {
                     const path = '/anime/' + localId;
-                    try {
-                        const result = await fetch(path,{method:'HEAD',signal:AbortSignal.timeout(2500)});
-                        if (result.ok) href = path;
-                    } catch {}
+                    if (await localTitleExists(path)) href = path;
                 }
                 const item = document.createElement('li');
                 item.dataset.komiRelationType = relationType;
@@ -116,7 +123,7 @@ function mountKomiSeoRelations(id, disclosure) {
 
 /* Standalone title recommendations share the already-requested AniList data.
    Resolve local links only when the panel approaches the viewport. */
-function mountKomiSeoRecommendations(id,section) {
+function mountKomiSeoRecommendations(id,section,localTitleExists) {
     const grid=section.querySelector('.komi-seo-recommendation-grid');
     const feedback=section.querySelector('[role="status"]');
     if(!grid||!feedback)return;
@@ -134,7 +141,7 @@ function mountKomiSeoRecommendations(id,section) {
                 const local=Number(n.idMal);let href='https://anilist.co/anime/'+n.id;
                 if(Number.isSafeInteger(local)&&local>0&&local!==id){
                     const path='/anime/'+local;
-                    try {if((await fetch(path,{method:'HEAD',signal:AbortSignal.timeout(2500)})).ok)href=path;}catch{}
+                    if(await localTitleExists(path))href=path;
                 }
                 const link=document.createElement('a');link.className='komi-seo-recommendation';link.href=href;
                 const art=document.createElement('span');art.className='komi-seo-recommendation-art';art.setAttribute('aria-hidden','true');art.textContent='K';
