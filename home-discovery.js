@@ -411,6 +411,11 @@
       '<button type="button" class="komi-home-filter-pill" aria-pressed="' + (key === selected) + '" ' +
       collectionAction(key) + '>' + escape(key === 'recent' ? 'Обновления' : label) + '</button>').join('');
     return '<section class="komi-home-genres-section komi-feature-section" id="komiHomeFilters" aria-labelledby="komiHomeFiltersTitle">' +
+      '<aside class="komi-reserve-notice" aria-label="Доступность каталога">' +
+      '<p>Основной каталог временно недоступен. В резервном каталоге можно искать аниме, но смотреть серии пока нельзя</p>' +
+      '<a class="komi-home-catalog-link" href="/catalog">Весь каталог</a>' +
+      '<a class="komi-reserve-link" href="/catalog-reserve/">Открыть резервный каталог</a>' +
+      '</aside>' +
       '<div class="komi-home-filter-bar"><div class="komi-home-filter-scroll">' +
       '<div class="komi-home-heading"><h2 id="komiHomeFiltersTitle">Что посмотреть сегодня</h2></div>' +
       (categories ? '<div class="komi-home-filter-row" role="group" aria-label="Подборки каталога">' + categories + '</div>' : '') + '</div>' +
