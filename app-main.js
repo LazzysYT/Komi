@@ -8212,7 +8212,20 @@ async function komiLoadCatalogPages() {
             } catch { /* The ordinary catalog scan can recover an unavailable seed. */ }
         }
         komiMaybeOpenSeoAnime();
-        render();
+        // Let the already attached daily Hero paint before hydrating the guest
+        // shell. Feed loading and input listeners below start in this task.
+        const bootHome = currentView === 'home' && !currentUser && !komiHomeHasSavedPreview &&
+            location.pathname === '/' && !location.search && !location.hash &&
+            !Object.keys(komiGuestProgress || {}).length && document.visibilityState === 'visible' &&
+            document.querySelector('meta[name="komi-bounded-home-feed"][content="1"]') &&
+            document.querySelector('#mainContainer > .komi-home-discovery[data-komi-boot-preview]');
+        if (bootHome) {
+            requestAnimationFrame(() => setTimeout(() => {
+                // A fast feed, navigation or user input may have taken over.
+                if (currentView === 'home' && bootHome.isConnected &&
+                    bootHome.hasAttribute('data-komi-boot-preview')) render();
+            }, 0));
+        } else render();
         // Public preview is interactive immediately; give the visible hero a
         // short head start before downloading the full catalog. User input,
         // catalog routes and deep links bypass the wait.

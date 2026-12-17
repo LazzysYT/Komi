@@ -74,6 +74,15 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
   for(const mode of ['browse','search','fallback','desktop','slow','hung','early-intent','recover']){
    const cx=await browser.newContext({viewport:{width:mode==='desktop'?1440:390,height:844},isMobile:mode!=='desktop',hasTouch:mode!=='desktop',reducedMotion:'reduce'});
    const page=await cx.newPage();
+   if(mode==='slow')await page.addInitScript(()=>{
+    const observer=new MutationObserver(()=>{
+     const image=document.querySelector('[data-komi-boot-preview] .hero-slide.active .komi-hub-hero-art');
+     if(!image)return;
+     window.firstBootHero=image;
+     observer.disconnect();
+    });
+    observer.observe(document,{childList:true,subtree:true});
+   });
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
    let scans=0,requests=0,rpc=0;
    await page.route('https://**/*',route=>route.abort());
@@ -110,6 +119,11 @@ test('guest uses bounded public rows only on home; catalog/search and fallback a
    }else if(mode==='slow'||mode==='recover'){
     await page.locator('html[data-komi-bounded-home="ready"]').waitFor({state:'attached',timeout:4500});
     await page.locator('#home-recent-rail a[href*="episode="]').first().waitFor({state:'attached'});
+    if(mode==='slow'){
+     assert.ok(await page.evaluate(()=>window.firstBootHero?.isConnected &&
+       window.firstBootHero===document.querySelector('.hero-slide.active .komi-hub-hero-art')),
+       'the first guest render must adopt the original daily Hero');
+    }
     assert.equal(requests,mode==='recover'?2:1);assert.equal(scans,0);
    }else if(mode==='fallback'||mode==='hung'){
     await page.waitForFunction(()=>window.eval('komiCatalogSearchReady'),null,{timeout:12000});
